@@ -32,9 +32,9 @@ clientes compatibles][clients].
 
 ## Inicio rápido
 
-Abre una terminal en la carpeta del proyecto. npmjs es la opción principal.
-Usa `@latest` para recibir la versión estable más reciente. Indica el número
-para ejecutar siempre la misma versión.
+Abre una terminal en la carpeta del proyecto y elige un comando. npmjs es
+la opción principal. `@latest` pide la versión marcada como más reciente en
+el registro. Indica el número para repetir la instalación con esa versión.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang es --purpose agents
@@ -43,7 +43,8 @@ npx --yes @pathbit/agentdevkit@0.0.42 init --lang es --purpose agents
 
 En el asistente, usa las flechas para navegar y **Espacio** para marcar cada
 agente. Pulsa **Enter** para confirmar o **Esc** para cancelar. Si confirmas
-sin marcar ningún agente, el kit instala los recursos compartidos.
+sin marcar ningún agente, el kit instala los recursos compartidos. Si la
+terminal pide una lista de IDs, escribe `codex` para seleccionar Codex.
 
 Para cambiar la selección más adelante:
 
@@ -69,14 +70,19 @@ Consulta la selección con `npx @pathbit/agentdevkit agents`.
 
 ## Otras formas de ejecutar
 
-En npm 12 o posterior, estos comandos permiten solo la fuente indicada.
-En npm 11 o anterior, omite `--allow-remote=root` o `--allow-git=root`.
-[Opciones oficiales de npm][npm-source-options].
+### Desde npmjs con pnpm o Yarn
+
+Si ya usas pnpm o Yarn moderno, ejecuta el mismo paquete con `dlx`.
+Consulta los [comandos y requisitos previos][package-managers].
 
 ### Desde un lanzamiento de GitHub
 
 Ejecuta el archivo `.tgz` de una versión publicada. Basta con Node.js y el
 `npx` que incluye.
+
+En los ejemplos de GitHub, npm 12 o posterior requiere un permiso para
+el origen indicado. En npm 11 o anterior, omite `--allow-remote=root` o
+`--allow-git=root`. [Opciones oficiales de npm][npm-source-options]
 
 <!-- markdownlint-disable MD013 -->
 
@@ -184,6 +190,7 @@ la licencia y los archivos propios de tu proyecto.
 [help]: docs/es/guides/troubleshooting.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues/new/choose
 [packages]: docs/es/maintainers/packages.md
+[package-managers]: docs/es/guides/installation.md#pnpm-y-yarn
 [prerequisites]: docs/es/guides/prerequisites.md
 [node-download]: https://nodejs.org/en/download
 [git-download]: https://git-scm.com/install/

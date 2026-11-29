@@ -31,9 +31,9 @@ projects written in any language. The kit generates references for
 
 ## Quick start
 
-Open a terminal in your project folder. npmjs is the default way to run the
-kit. Use `@latest` for the newest stable release. Specify the version number
-to run the same version every time.
+Open a terminal in your project folder and choose one command. npmjs is
+the default. `@latest` requests the version marked as latest in the registry.
+Specify a version number to repeat the installation with that version.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang en --purpose agents
@@ -42,7 +42,8 @@ npx --yes @pathbit/agentdevkit@0.0.42 init --lang en --purpose agents
 
 In the setup wizard, use the arrow keys to move and **Space** to mark each
 agent. Press **Enter** to confirm or **Esc** to cancel. Confirming with no
-agents marked installs the shared resources.
+agents marked installs the shared resources. If the terminal asks for IDs,
+enter `codex` to select Codex.
 
 To change the selection later:
 
@@ -68,13 +69,18 @@ Check the selection with `npx @pathbit/agentdevkit agents`.
 
 ## Other ways to run
 
-On npm 12 or later, these commands permit only the specified source.
-On npm 11 or earlier, omit `--allow-remote=root` or `--allow-git=root`.
-[Official npm options][npm-source-options].
+### From npmjs with pnpm or Yarn
+
+If you already use pnpm or modern Yarn, run the same package with `dlx`.
+See the [commands and prerequisites][package-managers].
 
 ### From a GitHub release
 
 Run the `.tgz` for a published version. It requires Node.js and its bundled `npx`.
+
+The GitHub examples below require permission for the given source on npm 12
+or later. On npm 11 or earlier, omit `--allow-remote=root` or
+`--allow-git=root`. [Official npm options][npm-source-options]
 
 <!-- markdownlint-disable MD013 -->
 
@@ -182,6 +188,7 @@ your project's license and files.
 [help]: docs/en/guides/troubleshooting.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues/new/choose
 [packages]: docs/en/maintainers/packages.md
+[package-managers]: docs/en/guides/installation.md#pnpm-and-yarn
 [prerequisites]: docs/en/guides/prerequisites.md
 [node-download]: https://nodejs.org/en/download
 [git-download]: https://git-scm.com/install/

@@ -35,10 +35,12 @@ na pasta do projeto. Para executar o tarball de uma release ou o código da
 
 ### npm público
 
-É o caminho padrão e não exige conta nem login:
+O npmjs é o caminho principal e funciona sem conta. Escolha `@latest` para
+a versão mais recente ou fixe o número para repetir o mesmo teste.
 
 ```console
-npx @pathbit/agentdevkit init
+npx @pathbit/agentdevkit@latest init
+npx @pathbit/agentdevkit@0.0.42 init
 ```
 
 Se o npm pedir confirmação para baixar o pacote, confirme para continuar.
@@ -57,23 +59,38 @@ quando você for usá-los. O kit não os instala durante `init`.
 Para testar o menu no checkout em desenvolvimento, use
 `npm run cli -- init` ou `npm run cli -- agents --select`.
 
-Com outro gerenciador instalado, você também pode executar:
-
-```console
-pnpm dlx @pathbit/agentdevkit init
-yarn dlx @pathbit/agentdevkit init
-bun x @pathbit/agentdevkit init
-```
-
-As quatro formas foram exercitadas no macOS com a versão `0.0.30` publicada.
-O contrato de preservação da versão atual está em [Git e migração](#git-e-migração).
-Com Yarn, `yarn dlx -q` evita mensagens do gerenciador antes da saída `--json`.
-
 Para escolher explicitamente esse registry:
 
 ```console
 npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init
 ```
+
+### pnpm e Yarn
+
+Se já usa [pnpm][pnpm-install] ou [Yarn moderno][yarn-install], escolha uma
+das linhas do seu gerenciador. Todos esses comandos usam o pacote do npmjs.
+O `dlx` executa o pacote sem adicioná-lo às dependências do projeto. Yarn
+Classic (1.x) não oferece esse comando.
+
+```console
+pnpm dlx @pathbit/agentdevkit@latest init
+pnpm dlx @pathbit/agentdevkit@0.0.42 init
+```
+
+```console
+yarn dlx @pathbit/agentdevkit@latest init
+yarn dlx @pathbit/agentdevkit@0.0.42 init
+```
+
+Confira a versão com `--version` no lugar de `init`. Se o gerenciador
+aplicar uma política de idade mínima, uma publicação recente pode ficar
+indisponível. Nessa situação, `@latest` pode resolver para uma versão
+anterior e um número fixo pode falhar. Aguarde a liberação ou use o fluxo
+com `npx` para obter a versão recém-publicada do npmjs.
+[Política do pnpm][pnpm-age] · [Política do Yarn][yarn-age]
+
+Se você já usa Bun, a alternativa é `bun x @pathbit/agentdevkit init`.
+Aprenda a [instalar Bun][bun-install].
 
 ### GitHub Packages
 
@@ -117,22 +134,27 @@ e `AGENTS.md`. Comece com o ID do cliente que você usa. É possível acrescenta
 outro depois com `agents add <id>`. A opção `--agents all` seleciona todos
 os clientes ativos. [Lista de clientes][clients]
 
-Após instalar, confirme a versão e confira o diagnóstico:
+Ao final de `init`, confira se `AGENTS.md` e a pasta `.pbai4devs` existem
+na raiz do projeto. Rode o diagnóstico com a mesma versão que instalou.
+Este exemplo usa a versão do começo rápido.
 
 ```console
-npx @pathbit/agentdevkit --version
-npx @pathbit/agentdevkit doctor
+npx @pathbit/agentdevkit@0.0.42 --version
+npx @pathbit/agentdevkit@0.0.42 doctor
 ```
 
-Num projeto com Git, use também `npx @pathbit/agentdevkit sync --check`
-para conferir os apontamentos. Sem Git, `doctor` pode informar uma
-pendência de regras locais do Git. [Diagnóstico e sincronização][diagnostics]
+Em um projeto com Git, execute também
+`npx @pathbit/agentdevkit@0.0.42 sync --check`. A verificação deve indicar
+que os apontamentos dos clientes escolhidos estão sincronizados. Sem Git,
+`doctor` pode apontar uma pendência nas regras locais do Git.
+[Diagnóstico e sincronização][diagnostics]
 
-Se escolheu GitHub Packages, use o mesmo prefixo
-`npx --registry=https://npm.pkg.github.com` nesses comandos. Para fixar uma
-versão, acrescente-a ao nome do pacote. Use a mesma versão para simular,
-aplicar e verificar.
-Consulte `npx @pathbit/agentdevkit next` para retomar pelo objetivo do projeto.
+Use o mesmo prefixo do gerenciador escolhido nos comandos de verificação.
+Para gerar JSON com Yarn, use `--json` na CLI e `-q` após `dlx` para
+ocultar as mensagens do gerenciador. Em GitHub Packages, mantenha a opção
+`--registry` antes do nome do pacote.
+
+Consulte `npx @pathbit/agentdevkit@0.0.42 next` para retomar pelo objetivo do projeto.
 Prepare [as ferramentas](prerequisites.md#depois-de-instalar-o-kit) quando a
 tarefa exigir.
 
@@ -306,6 +328,12 @@ Se houver erro, consulte [solução de problemas](troubleshooting.md).
 [spec]: ../specs/security-ecosystem/SPEC.md
 [tokens]: https://github.com/settings/tokens
 [github-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages
+
+[pnpm-install]: https://pnpm.io/installation
+[yarn-install]: https://yarnpkg.com/getting-started/install
+[pnpm-age]: https://pnpm.io/settings/dependency-resolution#minimumreleaseage
+[yarn-age]: https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate
+[bun-install]: https://bun.sh/docs/installation
 
 [reading-pt]: installation.md
 [reading-en]: ../en/guides/installation.md

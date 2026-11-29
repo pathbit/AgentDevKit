@@ -11,7 +11,8 @@ os passos necessários, removendo segredos e dados privados.
 
 ## Preparar o checkout
 
-Use Git e Node.js 24+ com npm:
+Instale [Git][git-download] e [Node.js 24+ com npm][runtime]. Na raiz
+do checkout, use o `package-lock.json` do repositório com `npm ci`.
 
 ```console
 git clone https://github.com/pathbit/AgentDevKit.git
@@ -45,7 +46,16 @@ publicação.
 Leia o [guia do código-fonte][source] e o [design](docs/product/design.md).
 Modifique fontes e templates, não catálogos, estado ou arquivos dos clientes.
 
+Para melhorar um guia, localize as três versões pelo seletor de idiomas.
+Documente o que instalar, onde baixar, em qual pasta executar o comando e
+qual resultado esperar. Rode o exemplo em uma pasta de teste. Mantenha os
+mesmos pré-requisitos, comandos e resultados em PT-BR, inglês e espanhol.
+
 ## Verificar e enviar
+
+Para mudanças só em Markdown, comece com `npm run check`. Ele confere
+a estrutura do kit e os links. Para mudanças no código, siga também a
+rotina de testes abaixo.
 
 ```console
 npm test
@@ -71,6 +81,8 @@ Mantenha tokens fora do código e do `.npmrc` versionado.
 
 [Wiki](docs/README.md) · [Licença MIT](LICENSE)
 
+[runtime]: docs/guides/prerequisites.md
+[git-download]: https://git-scm.com/install/
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [source]: docs/maintainers/development.md
 [tests]: docs/guides/tools-and-testing.md
