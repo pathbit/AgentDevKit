@@ -90,10 +90,10 @@ La actualización elimina los prompts anteriores de propiedad verificada
 y conserva los archivos propios o editados. Si el diagnóstico indica
 `legacy-copilot-prompt-preserved`, revisa las rutas indicadas antes de mover
 esos archivos. Vuelve a abrir la sesión de Copilot y prueba `/diagnosticar`
-u otro comando instalado. Las fuentes están en `.pbai4devs/` y los espejos
-de Copilot quedan en el proyecto y Git los ignora. Usa el kit para
-regenerar los espejos del proyecto y conserva la copia de seguridad de
-cualquier intento anterior de migración de VS Code.
+u otro comando instalado. Las fuentes están en `.pbai4devs/`. Para
+mantener los espejos fuera de Git, aplica las [reglas de exclusión de
+Copilot][copilot-ignore] al `.gitignore` del proyecto. Conserva la copia
+de seguridad de cualquier intento anterior de migración de VS Code.
 [Guía de migración de VS Code](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
 
 ## Retomar después de una interrupción
@@ -491,3 +491,4 @@ Utilice las [issues del proyecto][issues] o vuelva a [índice](../README.md).
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: ../../en/guides/troubleshooting.md
 [reading-es]: troubleshooting.md
+[copilot-ignore]: ../kit/COMPATIBILIDADE.md
