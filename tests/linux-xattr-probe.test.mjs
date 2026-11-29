@@ -144,7 +144,7 @@ test("installer preserves Linux attribute added before removal", { skip: linuxCl
   let injected = false;
   t.mock.method(fs, 'writeFileSync', (name, ...args) => {
     const result = originalWrite(name, ...args);
-    if (!injected && String(name).includes('/.agent-tests/agentdevkit/backups/')) {
+    if (!injected && String(name).includes('/.pbai4devs/.local/agentdevkit/backups/')) {
       const set = spawnSync('/usr/bin/setfattr', ['-n', 'user.pathbit-remove', '-v', 'fixture', '--', file]);
       assert.equal(set.status, 0);
       injected = true;

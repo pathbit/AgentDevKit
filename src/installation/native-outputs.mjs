@@ -6,7 +6,7 @@ import { stagedContains } from './git-index.mjs';
 import { nativeMarkdown, blockDigest } from './ownership.mjs';
 
 export function reconcileNativeOutputs({
-  target, stage, desired, previous, installedState, derived, unknownRemovedFiles,
+  target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
   synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
   stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
   blockHash, stagedHuman, satisfiedReferences, mixedPaths,
@@ -14,6 +14,8 @@ export function reconcileNativeOutputs({
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, removedBlocks, removedFiles } = derived;
   const protectedClaude = new Set(), protectedUnknownRemoved = new Set(), protectedDivergedDerived = new Set(), legacyClaudeUnverified = new Set();
+  const copilotCommandSkills = new Set(synchronized.commandSkillTargets ?? []);
+  const protectedCopilotCommands = new Set([...copilotCommandSkills].filter(path => !desired.has(path)));
   const canMigrateClaude = (path, current, replacement) => canMigrateClaudeReference({
     target: path, current, replacement, recordedHash: derivedFiles[path] ?? previous?.files[path],
     blocked: installedState?.blocks?.[path] || derivedBlocks[path] || removedBlocks.includes(path) || Object.hasOwn(removedFiles, path),
@@ -110,6 +112,13 @@ export function reconcileNativeOutputs({
     if (nativeZcodeAgent(path)) {
       recordPreserved(path, 'zcode-agent-preserved'); desired.delete(path); continue;
     }
+    if (copilotCommandSkills.has(path)) {
+      protectedCopilotCommands.add(path);
+      recordPreserved(path, 'copilot-command-skill-preserved'); desired.delete(path); continue;
+    }
+    if (versioned && !confirmedBlock) {
+      recordPreserved(path, 'existing-file'); desired.delete(path); continue;
+    }
     const source = content.toString('utf8'), marker = '<!-- gerado: sincronizar-agentes -->';
     const index = source.indexOf(marker);
     if (index < 0) fail('E_TEMPLATE', `Missing reference marker: ${path}`);
@@ -124,6 +133,6 @@ export function reconcileNativeOutputs({
     discovery.entries = discovery.entries.filter(entry => !overlapsPreserved(entry.path));
     desired.set(path, Buffer.from(`${JSON.stringify(discovery, null, 2)}\n`));
   }
-  const projectionConflicts = [...protectedClaude, ...protectedUnknownRemoved, ...protectedDivergedDerived];
+  const projectionConflicts = [...protectedClaude, ...protectedUnknownRemoved, ...protectedDivergedDerived, ...protectedCopilotCommands];
   return { projectionConflicts, legacyClaudeUnverified, canMigrateClaude, observeClaudeMigration, overlapsPreserved };
 }

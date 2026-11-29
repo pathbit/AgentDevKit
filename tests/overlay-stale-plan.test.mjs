@@ -51,7 +51,7 @@ test("change during backup blocks state publication", { timeout: 180000 }, t => 
   const before = new Map(paths.map(path => [path, readFileSync(join(root, path))]));
   let changed = false, failure;
   t.mock.method(fs, 'writeFileSync', (file, ...args) => {
-    if (!changed && typeof file === 'string' && file.includes(`${sep}.agent-tests${sep}agentdevkit${sep}backups${sep}`)) {
+    if (!changed && typeof file === 'string' && file.includes(`${sep}.pbai4devs${sep}.local${sep}agentdevkit${sep}backups${sep}`)) {
       changed = true;
       originalWrite(target, content);
     }
@@ -62,7 +62,7 @@ test("change during backup blocks state publication", { timeout: 180000 }, t => 
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.ok(changed, 'a fixture precisa chegar ao backup');
   assert.equal(failure?.code, 'E_CHANGED');
-  const backup = failure?.uncertainPaths?.find(path => path.includes('.agent-tests/agentdevkit/backups/'));
+  const backup = failure?.uncertainPaths?.find(path => path.includes('.pbai4devs/.local/agentdevkit/backups/'));
   assert.ok(backup, 'o erro deve indicar o backup preservado');
   assert.ok(existsSync(join(root, backup)), 'o backup indicado deve existir');
   const backedState = plan.changes.find(change => [state, derived].includes(change.path) && change.beforeHash);

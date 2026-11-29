@@ -85,7 +85,7 @@ if (process.platform === 'win32') {
     t.mock.method(fs, 'openSync', (path, flags, ...args) => {
       if (!injected && typeof path === 'string' && flags === 'wx+') {
         injected = true;
-        const parent = join(root, '.agent-tests'); escaped = join(external, path);
+        const parent = join(root, '.pbai4devs/.local'); escaped = join(external, path);
         fs.renameSync(parent, `${parent}.saved`); fs.symlinkSync(external, parent, 'dir');
       }
       return open(path, flags, ...args);
@@ -256,12 +256,12 @@ for (const kind of ['install', 'sync']) {
       ({ target, run } = prepareSyncUpdate(root));
     }
     const before = fs.readFileSync(target), identity = fs.statSync(target, { bigint: true });
-    const names = fs.readdirSync(root).filter(name => name !== '.agent-tests');
+    const names = fs.readdirSync(root);
     const lstat = fs.lstatSync;
     let checked = false;
     t.mock.method(fs, 'lstatSync', (path, options) => {
       const result = lstat(path, options);
-      if (typeof path === 'string' && path.startsWith(join(root, '.agent-tests', 'agentdevkit', 'recovery', 'backups') + sep)
+      if (typeof path === 'string' && path.startsWith(join(root, '.pbai4devs', '.local', 'agentdevkit', 'recovery', 'backups') + sep)
         && path.endsWith(sep + 'stage') && options === undefined) {
         checked = true;
         result.dev += 1;
@@ -272,7 +272,11 @@ for (const kind of ['install', 'sync']) {
     assert.throws(run, error => error.code === 'EXDEV' && error.recovery?.status === 'pending');
     assert.ok(checked);
     assertPreserved(target, before, identity);
-    assert.deepEqual(fs.readdirSync(root).filter(name => name !== '.agent-tests'), names);
+    if (!names.includes('.pbai4devs')) {
+      assert.deepEqual(fs.readdirSync(join(root, '.pbai4devs')), ['.local']);
+      names.push('.pbai4devs');
+    }
+    assert.deepEqual(fs.readdirSync(root).sort(), names.sort());
   });
 }
 
@@ -560,7 +564,7 @@ for (const kind of ['install', 'sync']) for (const variant of ['iguais', 'difere
     failAfterPublication(t, {
       target: first, run, variant, created: true,
       later: path => typeof path === 'string' && path !== first && path.startsWith(root + sep)
-        && !path.startsWith(join(root, '.agent-tests') + sep) && fs.existsSync(first),
+        && !path.startsWith(join(root, '.pbai4devs/.local') + sep) && fs.existsSync(first),
     });
   });
 }
@@ -660,13 +664,13 @@ test("sync: failure after update does not change public paths in recovery", { ti
 
 // Proposal for a contract: authorization to change the existing file and
 // preservation of your metadata are distinct checks.
-// does not observe reversed mutations, .agent-tests or ACL/xattrs from other files.
+// does not observe reversed mutations, local recovery or ACL/xattrs from other files.
 function protectedMetadataTree(root) {
   const rows = [];
   const walk = (relative = '') => {
     for (const name of fs.readdirSync(join(root, relative)).sort()) {
       const part = relative ? `${relative}/${name}` : name;
-      if (part === '.git' || part === '.agent-tests') continue;
+      if (part === '.git' || part === '.local') continue;
       const absolute = join(root, part), info = fs.lstatSync(absolute, { bigint: true });
       if (info.isSymbolicLink()) rows.push([part, 'link', fs.readlinkSync(absolute)]);
       else if (info.isDirectory()) { rows.push([part, 'directory', Number(info.mode & 0o777n)]); walk(part); }

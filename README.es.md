@@ -38,7 +38,7 @@ el registro. Indica el número para repetir la instalación con esa versión.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang es --purpose agents
-npx --yes @pathbit/agentdevkit@0.0.42 init --lang es --purpose agents
+npx --yes @pathbit/agentdevkit@0.0.43 init --lang es --purpose agents
 ```
 
 En el asistente, usa las flechas para navegar y **Espacio** para marcar cada
@@ -87,7 +87,7 @@ el origen indicado. En npm 11 o anterior, omite `--allow-remote=root` o
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.42/agentdevkit-0.0.42.tgz init --lang es --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.43/agentdevkit-0.0.43.tgz init --lang es --purpose agents
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -122,6 +122,8 @@ empezar en cada caso.
 
 - **Revisar y actualizar.** Consulta [cómo simular y aplicar un `update`][update].
   Usa `sync` para regenerar referencias con los recursos ya instalados.
+- **Configurar un clon nuevo.** Consulta [cómo recrear los agentes con la
+  selección guardada en Git][shared-setup].
 - **Cambiar los clientes.** Consulta la selección con `agents` y ajusta los
   IDs con `agents add <id>` o `agents remove <id>`. Consulta la [CLI][cli].
 - **Elegir herramientas opcionales.** Ejecuta
@@ -197,6 +199,7 @@ la licencia y los archivos propios de tu proyecto.
 [install]: docs/es/guides/installation.md
 [preview]: docs/es/guides/installation.md#simular-en-un-proyecto-existente
 [update]: docs/es/guides/installation.md#actualizar-y-elegir-agentes
+[shared-setup]: docs/es/guides/installation.md#recrear-la-configuración-de-agentes-desde-git
 [workflow]: docs/es/guides/workflow.md
 [plugins]: docs/es/guides/plugins.md
 [comparison]: docs/es/guides/comparacao.md

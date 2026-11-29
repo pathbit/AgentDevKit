@@ -17,7 +17,7 @@ const repositoryRoot = realpathSync.native(resolve(dirname(fileURLToPath(import.
 const hash = content => createHash('sha256').update(content).digest('hex');
 const portable = path => path.split(sep).join('/');
 const statePath = '.pbai4devs/state/agentdevkit.json';
-const recoveryPath = '.agent-tests/agentdevkit/recovery';
+const recoveryPath = '.pbai4devs/.local/agentdevkit/recovery';
 const registry = 'https://registry.npmjs.org';
 const put = (path, text) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); };
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -570,7 +570,7 @@ function checkPreservedManagedEdit({ root, previousRecovery, before, after, befo
   assert.equal(after[statePath].mode, before[statePath].mode, 'As permissões do estado foram alteradas.');
   const backup = outcome.backup;
   assert.ok(typeof backup === 'string', 'Backup do estado anterior é obrigatório.');
-  assert.match(backup, /^\.agent-tests\/agentdevkit\/backups\/[A-Za-z0-9-]+$/, 'Backup fora do diretório local esperado.');
+  assert.match(backup, /^\.pbai4devs\/\.local\/agentdevkit\/backups\/[A-Za-z0-9-]+$/, 'Backup fora do diretório local esperado.');
   assert.ok(!Object.hasOwn(before, backup), 'Backup informado já existia.');
   const backupState = `${backup}/${statePath}`;
   const backupParents = parentPaths(backupState);

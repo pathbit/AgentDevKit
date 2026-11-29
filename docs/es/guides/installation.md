@@ -39,7 +39,7 @@ la versión más reciente o indica el número para repetir la misma prueba.
 
 ```console
 npx @pathbit/agentdevkit@latest init
-npx @pathbit/agentdevkit@0.0.42 init
+npx @pathbit/agentdevkit@0.0.43 init
 ```
 
 Si npm pide permiso para descargar el paquete, confirma para continuar.
@@ -72,12 +72,12 @@ Classic (1.x) no ofrece este comando.
 
 ```console
 pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@0.0.42 init
+pnpm dlx @pathbit/agentdevkit@0.0.43 init
 ```
 
 ```console
 yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@0.0.42 init
+yarn dlx @pathbit/agentdevkit@0.0.43 init
 ```
 
 Sustituye `init` por `--version` para confirmar la versión. Si el gestor
@@ -138,12 +138,12 @@ raíz del proyecto. Ejecuta el diagnóstico con la misma versión que
 instalaste. El ejemplo usa la versión del inicio rápido.
 
 ```console
-npx @pathbit/agentdevkit@0.0.42 --version
-npx @pathbit/agentdevkit@0.0.42 doctor
+npx @pathbit/agentdevkit@0.0.43 --version
+npx @pathbit/agentdevkit@0.0.43 doctor
 ```
 
 En un proyecto Git, ejecuta también
-`npx @pathbit/agentdevkit@0.0.42 sync --check`. La comprobación debe indicar
+`npx @pathbit/agentdevkit@0.0.43 sync --check`. La comprobación debe indicar
 que las referencias de los clientes seleccionados están sincronizadas. Sin
 Git, `doctor` puede indicar una regla de exclusión de Git pendiente.
 [Diagnóstico y sincronización][diagnostics]
@@ -153,7 +153,7 @@ JSON con Yarn, pasa `--json` a la CLI y añade `-q` después de `dlx` para
 ocultar los mensajes del gestor. Con GitHub Packages, coloca la opción
 `--registry` antes del nombre del paquete.
 
-Ejecuta `npx @pathbit/agentdevkit@0.0.42 next` para retomar el objetivo del proyecto.
+Ejecuta `npx @pathbit/agentdevkit@0.0.43 next` para retomar el objetivo del proyecto.
 Prepara [las herramientas](prerequisites.md#despu%C3%A9s-de-instalar-el-kit)
 cuando la tarea lo requiera.
 
@@ -216,7 +216,9 @@ seguridad](troubleshooting.md#conflictos-y-copias-de-seguridad) Antes de restaur
 
 El generador completo permanece en el paquete npm. Él no copia `bin/`, `src/`,
 `scripts/release/` o las pruebas del producto para el proyecto atendido.
-Instalar el kit no inicia una aplicación ni instala todas las herramientas. La
+Instalar el kit no inicia una aplicación ni instala todas las herramientas.
+`init`, `sync` y `update` guardan los datos de recuperación en
+`.pbai4devs/.local/` y no crean la carpeta `.agent-tests/`. La
 licencia existente en la raíz del proyecto no se sustituye. La copia del hub
 identifica la licencia de los recursos de AgentDevKit, sin redefinir la del
 proyecto.
@@ -231,12 +233,46 @@ compruebe el estado y ajuste las reglas del proyecto.
 Al actualizar o sincronizar, el kit migra el bloque de exclusiones de 0.0.21
 Cuando comprueba su contenido y hay una sola obra. Elimina la marca y las
 duplicatas del bloque, preserva el orden de las reglas efectivas y guarda el
-original en `.agent-tests/agentdevkit/ignore-migrations/`. Bloques alterados o
+original en `.git/info/agentdevkit-ignore-migrations/`. Bloques alterados o
 compartidos quedan pendientes para revisión. `doctor` e `sync --check` También
 apuntan credenciales visibles y artefactos ya rastreados.
 
 Ignorar no elimina archivos ya rastreados. El equipo decide cómo ajustar el
 seguimiento. `--dry-run` e `sync --check` No alteran el índice.
+
+## Recrear la configuración de agentes desde Git
+
+Después de instalar el kit, crea `.pbai4devs/project.json` para registrar el
+idioma y los clientes del equipo. Este ejemplo selecciona Codex y Claude.
+
+```json
+{"schemaVersion": 1, "language": "pt", "clients": ["codex", "claude"]}
+```
+
+Versiona el hub y este archivo. Usa las reglas de exclusión del proyecto
+para mantener locales las carpetas de clientes generadas. Si el equipo ya
+mantiene `AGENTS.md` o `CLAUDE.md`, conserva el archivo y añade un enlace a
+`.pbai4devs/INSTRUCTIONS.md`.
+
+Después de clonar, ejecuta estos comandos en la raíz con Node.js 24 o superior.
+Los comandos usan las fuentes del repositorio y funcionan sin acceso a npm.
+
+```console
+node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
+node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
+```
+
+Para renovar las fuentes del kit y volver a aplicar la selección, revisa el
+plan y ejecuta la actualización con una versión compatible con `project.json`.
+
+```console
+npx --yes @pathbit/agentdevkit@latest update --dry-run
+npx --yes @pathbit/agentdevkit@latest update
+```
+
+Si el repositorio tiene `.pbai4devs/source-lock.json`, el kit usa sus hashes
+para identificar las copias que puede actualizar con seguridad. Revisa el
+diff y versiona los cambios del hub y de su archivo de hashes.
 
 ## Actualizar y elegir agentes
 
@@ -279,7 +315,7 @@ igual no comprueba propiedad: contenido humano y archivos adicionales no deben
 ser descartados para reconstruir apuntamientos. Remociones automáticas se
 restringen a archivos obsoletos cuya propiedad puede ser comprobada. `--force`
 no autoriza sustituir contenido propio; las copias de seguridad se quedan en
-`.agent-tests/` y deben ser revisados cuando haya reparación administrada.
+`.pbai4devs/.local/` y deben ser revisados cuando haya reparación administrada.
 
 En entradas como `AGENTS.md` o `CLAUDE.md` y en recursos nativos compatibles, el
 kit puede añadir una referencia delimitada:

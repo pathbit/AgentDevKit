@@ -286,7 +286,7 @@ for (const kind of ['update da CLI', 'sync direto']) {
     assertUnchanged(human);
 
     const lock = Buffer.from('lock existente criado fora do kit\n');
-    const migrationRoot = join(root, '.agent-tests/agentdevkit/ignore-migrations');
+    const migrationRoot = join(root, '.git/info/agentdevkit-ignore-migrations');
     writeFileSync(exclude + '.lock', lock, { flag: 'wx' });
     const blocked = apply();
     assert.notEqual(blocked.status, 0, blocked.stdout + blocked.stderr);
@@ -303,10 +303,10 @@ for (const kind of ['update da CLI', 'sync direto']) {
     const migration = kind === 'update da CLI'
       ? JSON.parse(applied.stdout).localIgnore?.legacyMigration
       : { backup: applied.stdout.match(/^Exclusao legada migrada\. Backup local: (.+)\r?$/m)?.[1] };
-    assert.match(migration?.backup ?? '', /^\.agent-tests\/agentdevkit\/ignore-migrations\/[a-f0-9-]+$/);
+    assert.match(migration?.backup ?? '', /^\.git\/info\/agentdevkit-ignore-migrations\/[a-f0-9-]+$/);
     const backupFile = join(root, migration.backup, 'exclude');
     assert.deepEqual(readFileSync(backupFile), before);
-    assert.equal(git(root, 'check-ignore', '--', migration.backup + '/exclude'), migration.backup + '/exclude');
+    assert.equal(git(root, 'ls-files', '--', migration.backup + '/exclude'), '');
     if (process.platform !== 'win32') {
       assert.equal(statSync(join(root, migration.backup)).mode & 0o777, 0o700);
       assert.equal(statSync(exclude).mode & 0o7777, mode);

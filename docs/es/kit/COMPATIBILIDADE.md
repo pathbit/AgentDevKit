@@ -57,8 +57,8 @@ por Google][gemini-transition]
 - **Proyecto.** Recursos en `.github/skills/`, `.github/agents/` e
   `.github/instructions/`. Use `AGENTS.md` o `.github/copilot-instructions.md`
   Como entrada de instrucciones.
-- **Preferencias de CLI En el proyecto.** `.github/copilot/settings.json` Puede
-  ser compartido. `.github/copilot/settings.local.json` guarda ajustes locales.
+- **Configuración de la CLI en el proyecto.** Según la convención del kit,
+  los archivos de `.github/copilot/` quedan en el repositorio local.
 - **Preferencias y recursos personales.** A CLI usa `~/.copilot/` por patrón.
   `COPILOT_HOME` selecciona otro directorio personal.
 - **Editor.** `.vscode/` Es opcional para la configuración de VS Code.
@@ -70,6 +70,32 @@ configuración de la CLI Son administrados por el usuario. Copilot CLI También
 reconoce skills del proyecto en `.agents/skills` e `.claude/skills`. [Caminos de
 las skills][cp] · [Preferencias de CLI][cp-config] · [Instrucciones del
 repositorio][cp-instructions]
+
+Con `copilot` seleccionado, el kit genera los comandos como archivos
+`.github/skills/<id>/SKILL.md` que se invocan explícitamente. Por ejemplo,
+ejecuta `/diagnosticar` en una sesión de Copilot en el proyecto. Si una skill
+ya usa el mismo nombre, el comando recibe el prefijo `command-`, como
+`/command-preparar-dev`. La fuente queda en `.pbai4devs/commands/`. Todo el
+proceso ocurre dentro del repositorio local.
+
+Versiona las fuentes del kit en `.pbai4devs`. Añade estas reglas al `.gitignore`
+de la raíz para mantener locales los archivos de Copilot. `.github` sigue
+disponible para workflows, acciones, plantillas y `CODEOWNERS`.
+
+```gitignore
+/.github/skills/
+/.github/agents/
+/.github/instructions/
+/.github/prompts/
+/.github/rules/
+/.github/copilot/
+/.github/hooks/
+/.github/copilot-instructions.md
+```
+
+Si VS Code ofrece `/migrate-customizations` para prompts antiguos del kit,
+actualiza AgentDevKit y sincroniza el proyecto. Consulta cómo el editor
+trata los formatos antiguos. [Migración en VS Code][cp-migrate]
 
 Use `copilot skill list` e `copilot instruction list` en la raíz del repositorio
 para consultar el descubrimiento local, si su versión de CLI Ofrecer estos
@@ -94,7 +120,7 @@ Los caminos son relativos a la carpeta del cliente, excepto donde se indica.
 - Copilot: `skills/nome/SKILL.md`, `agents/nome.agent.md`,
   `instructions/grupo/nome.instructions.md` para reglas globales o por glob,
   `rules/grupo/nome/RULE.md` para referencias explícitas y
-  `prompts/grupo/nome.prompt.md` para local.
+  `skills/<id>/SKILL.md` para comandos que se invocan de forma explícita.
 - OpenCode: `skills/grupo/nome/SKILL.md`, `commands/grupo/nome.md`,
   `agents/grupo/nome.md`; reglas como referencias.
 - Antigravity: skills y reglas agrupadas, agentes planos registrados en los
@@ -235,6 +261,7 @@ AgentDevKit.
 [cp]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
 [cp-config]: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 [cp-instructions]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions
+[cp-migrate]: https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills
 [codex-roots]: https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/ext/skills/src/host_roots.rs#L127-L164
 [codex-agents]: https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents
 [claude-skills]: https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name

@@ -7,6 +7,8 @@
 /agents.json
 /rules.json
 /espelhos.conf
+/project.json
+/source-lock.json
 /estado/derived.json
 /adapters/**
 /tools/*/**

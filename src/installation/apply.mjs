@@ -12,9 +12,10 @@ import { legacyStatePath } from '../config.mjs';
 import { text } from '../i18n.mjs';
 import { buildRecoveryEntries } from '../../.pbai4devs/scripts/lib/recovery-entries.mjs';
 import { createPrivateRecoveryDirectory } from '../../.pbai4devs/scripts/lib/recovery-privacy.mjs';
-import { assertRecoveryStageVolume, completeProjectRecovery, inspectProjectRecovery, startProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
+import { assertRecoveryStageVolume, completeProjectRecovery, inspectProjectRecovery, installationBackupPath, protectLocalStorage, startProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { hash, portable, fail, stat, safePath, nativeOutputBoundary, read, assertTargetUnchanged } from './filesystem.mjs';
-import { stagedDivergences, stagedContains } from './git-index.mjs';
+import { stagedDivergences, stagedContains, trackedPath } from './git-index.mjs';
+import { isHubSource, sourceLockPath } from './source-lock.mjs';
 import { publishPlannedFile } from './publish-file.mjs';
 import { allowsStagedBlock, allowedManaged } from './ownership.mjs';
 import { loadState, readDerivedState } from './state.mjs';
@@ -121,7 +122,11 @@ export function applyPlan(plan) {
     }
   };
   assertFallbackChecks();
-  const stagedHuman = stagedDivergences(target);
+  const stagedHuman = stagedDivergences(target, { collectTracked: plan.versioned });
+  if (plan.versioned && plan.changes.some(change => trackedPath(target, stagedHuman, change.path)
+    && (plan.mode !== 'update' || !isHubSource(change.path) && change.path !== sourceLockPath))) {
+    fail('E_STAGED', 'A planned change overlaps tracked project content; review and create a new plan.');
+  }
   const retiredClaude = plan.changes.find(change => change.path === legacyClaudeGitTarget && change.action === 'remove');
   const assertClaudeRetirementUntracked = () => {
     if (!retiredClaude) return;
@@ -130,7 +135,7 @@ export function applyPlan(plan) {
   };
   assertClaudeRetirementUntracked();
   if (plan.changes.some(change => stagedContains(target, stagedHuman.gitlinks || new Set(), change.path))
-    || plan.changes.some(change => change.beforeHash !== null) && stagedContains(target, stagedHuman.gitlinks || new Set(), '.agent-tests/agentdevkit/backups')) fail('E_STAGED', 'A planned change is inside a Git submodule; its contents are preserved.');
+    || plan.changes.some(change => change.beforeHash !== null) && stagedContains(target, stagedHuman.gitlinks || new Set(), installationBackupPath)) fail('E_STAGED', 'A planned change is inside a Git submodule; its contents are preserved.');
   const currentState = loadState(target);
   const derivedState = readDerivedState(target);
   const currentBlocks = {
@@ -182,7 +187,7 @@ export function applyPlan(plan) {
     const info = stat(safePath(target, item.path));
     if (!info?.isFile() || (info.mode & 0o777) !== item.mode || hash(readFileSync(safePath(target, item.path))) !== hash(item.content)) fail('E_CHANGED', `State file changed after planning: ${item.path}`);
   }
-  const backupParent = '.agent-tests/agentdevkit/backups';
+  const backupParent = installationBackupPath;
   safePath(target, backupParent);
   for (const change of plan.changes) safePath(target, change.path);
   const before = new Map(plan.changes.map(change => [change.path, read(target, change.path)]));
@@ -291,6 +296,7 @@ export function applyPlan(plan) {
           if (!existing.isDirectory() || existing.isSymbolicLink()) throw error;
         }
       }
+      protectLocalStorage(target, backupParent);
       const directory = process.platform === 'win32'
         ? join(safePath(target, backupParent), randomUUID())
         : mkdtempSync(join(safePath(target, backupParent), `${Date.now()}-`));
@@ -443,7 +449,7 @@ export function derivePruneCandidates(plan) {
     }
     if (chain.length) chains.push(chain);
   }
-  return { chains, retiredRoots: [...(plan.retiredRoots || [])].filter(root => adapterRoots.includes(root)) };
+  return { chains, retiredRoots: [...(plan.retiredRoots || [])].filter(root => root !== '.github' && adapterRoots.includes(root)) };
 }
 
 function pruneRemovedDirectories(plan, candidates, validateCandidates, onRemove) {

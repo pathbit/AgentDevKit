@@ -151,6 +151,19 @@ vite.config.ts.timestamp-*
 
 ## Testes e artefatos locais de agentes
 /.[Aa][Gg][Ee][Nn][Tt]-[Tt][Ee][Ss][Tt][Ss]/
+/.agents/
+/.codex/
+/AGENTS.md
+
+## Recursos locais do Copilot
+/.github/skills/
+/.github/agents/
+/.github/instructions/
+/.github/prompts/
+/.github/rules/
+/.github/copilot/
+/.github/hooks/
+/.github/copilot-instructions.md
 
 ## Resultados e relatórios de testes
 [Tt][Ee][Ss][Tt][Rr][Ee][Ss][Uu][Ll][Tt][Ss]/

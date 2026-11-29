@@ -9,13 +9,17 @@ import { actualStatePath } from './state.mjs';
 const syncUpgrade = path => Object.assign(new Error(`The installed synchronization format needs review: ${path}`), { code: 'E_UPGRADE', syncPath: path });
 
 export function prepareInstallationStage({
-  target, stage, mode, active, selected, previous, previousBlocks, derived,
+  target, stage, mode, versioned, active, selected, previous, previousBlocks, derived,
   initialStatePath, initialDerivedPath, initialStateBytes, initialDerivedBytes, stageDependencies,
   stagedHuman, preserveNative, recordPreserved, observeNative, outputBlocked, synchronizeStage,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, config: derivedConfig, removedBlocks, removedFiles } = derived;
   const existing = copyResources(join(target, '.pbai4devs'), join(stage, '.pbai4devs'));
+  if (versioned) for (const relative of existing) {
+    const path = `.pbai4devs/${relative}`;
+    stageDependencies.set(path, hash(read(stage, path)));
+  }
   const bundled = mode === 'init' || mode === 'update' ? copyResources(join(packageRoot, '.pbai4devs'), join(stage, '.pbai4devs')) : [];
   if (mode === 'init' || mode === 'update') {
     const license = read(packageRoot, 'LICENSE');
@@ -34,10 +38,13 @@ export function prepareInstallationStage({
     const path = `.pbai4devs/${relative}`;
     if (internal.has(relative)) continue;
     const current = read(target, path);
+    if (versioned && (!current || hash(current) !== stageDependencies.get(path))) fail('E_CHANGED', `Hub source changed while planning: ${path}`);
     if (!current || previous?.files?.[path] === hash(current) && !stagedContains(target, stagedHuman, path)) continue;
     if (supplied.has(relative)) write(stage, path, current);
     preservedHub.add(path);
-    recordPreserved(path, stagedContains(target, stagedHuman, path) ? 'staged-content-differs' : previous?.files?.[path] ? 'edited-managed-file' : 'existing-file');
+    if (!versioned || mode !== 'sync') {
+      recordPreserved(path, stagedContains(target, stagedHuman, path) ? 'staged-content-differs' : previous?.files?.[path] ? 'edited-managed-file' : 'existing-file');
+    }
   }
   if (!active.roots.length || active.skillRoots.length) {
     const runtime = ['scripts/lib/adapters.mjs', 'scripts/sincronizar-agentes/SCRIPT.mjs'];
@@ -47,7 +54,7 @@ export function prepareInstallationStage({
       if (!script?.toString('utf8').split(/\r?\n/).includes('// agentdevkit-manifest: selective-clients-v1')) {
         throw syncUpgrade(path);
       }
-      if (!supplied.has(relative) || preservedHub.has(path)) stageDependencies.set(path, hash(script));
+      if (!versioned && (!supplied.has(relative) || preservedHub.has(path))) stageDependencies.set(path, hash(script));
     }
     if (active.skillRoots.length) {
       const relative = 'templates/clients/ADAPTERS.json', path = `.pbai4devs/${relative}`;
@@ -56,7 +63,7 @@ export function prepareInstallationStage({
       if (!current || current.skillFallback !== '.agents' || !Array.isArray(current.requires) || current.requires.includes('antigravity')) {
         throw syncUpgrade(path);
       }
-      if (!supplied.has(relative) || preservedHub.has(path)) stageDependencies.set(path, hash(policy));
+      if (!versioned && (!supplied.has(relative) || preservedHub.has(path))) stageDependencies.set(path, hash(policy));
     }
   }
   if (bundled.length) for (const [path, digest] of Object.entries(previous?.files || {})) {

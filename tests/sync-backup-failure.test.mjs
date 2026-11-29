@@ -40,7 +40,7 @@ for (const oldAtime of [false, true]) test(`sync --force guarda cópia anterior 
   put(root, source, '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
   const result = synchronize(options);
   assert.ok(result.backupRoot, 'sync deve informar o diretório de backup');
-  assert.ok(relative(root, result.backupRoot).startsWith(`.agent-tests${sep}`));
+  assert.ok(relative(root, result.backupRoot).startsWith(`.pbai4devs${sep}.local${sep}`));
   const backup = join(result.backupRoot, catalog), backupTimes = fs.statSync(backup);
   assert.ok(Math.abs(backupTimes.atimeMs - sourceTimes.atimeMs) < 1, 'cópia deve preservar horário de acesso observado');
   assert.ok(Math.abs(backupTimes.mtimeMs - sourceTimes.mtimeMs) < 1, 'cópia deve preservar horário de modificação observado');
@@ -165,7 +165,7 @@ for (const { name, owner, mode } of [
   fs.chownSync(catalog, owner, gid);
   fs.chmodSync(catalog, mode);
   const safeRefusal = owner !== uid;
-  const evidenceRoot = join(root, '.agent-tests');
+  const evidenceRoot = join(root, '.pbai4devs/.local');
   const evidenceSnapshot = () => fs.existsSync(evidenceRoot)
     ? fs.readdirSync(evidenceRoot, { recursive: true }).sort().map(path => {
       const fullPath = join(evidenceRoot, path);
@@ -255,7 +255,7 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
         assert.ok(saved.length < backupSource.length);
         assert.deepEqual(saved, backupSource.subarray(0, saved.length));
       }
-      assert.deepEqual(fs.readFileSync(join(root, ...relative(join(root, '.agent-tests'), backup).split(sep).slice(1))), backupSource);
+      assert.deepEqual(fs.readFileSync(join(root, ...relative(join(root, '.pbai4devs/.local'), backup).split(sep).slice(1))), backupSource);
       assert.equal(failed, true, 'uma falha no backup deve interromper o sync');
       assert.deepEqual(fs.readFileSync(pointer), before, 'apontamento não deve ser atualizado');
       assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);

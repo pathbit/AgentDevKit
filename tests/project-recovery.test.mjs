@@ -70,7 +70,7 @@ test("existing project binds bytes prior to start and keeps changes after resolu
   assert.deepEqual(inspectProjectRecovery(target), noHistory);
   assert.deepEqual(readdirSync(target), ['README.md']);
   const tx = startProjectRecovery(target, [{ path: 'README.md', type: 'file', action: 'update', mode: 0o644, data: original }]);
-  assert.equal(tx.store, join(target, '.agent-tests', 'agentdevkit', 'recovery'));
+  assert.equal(tx.store, join(target, '.pbai4devs', '.local', 'agentdevkit', 'recovery'));
   const begin = JSON.parse(readFileSync(join(tx.journal, 'records', '000000000001.begin.json'), 'utf8'));
   assert.equal(begin.manifest, tx.manifest);
   assert.deepEqual(readFileSync(join(tx.backup, 'blobs', '00000001.bin')), original);

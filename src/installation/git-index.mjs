@@ -1,6 +1,6 @@
 import { realpathSync, closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { safeGitEnvironment, gitOutputLines, gitPathsOverlap } from '../../.pbai4devs/scripts/lib/git-environment.mjs';
+import { safeGitEnvironment, gitOutputLines, gitPathsOverlap, gitPathKey } from '../../.pbai4devs/scripts/lib/git-environment.mjs';
 import { spawnSync } from 'node:child_process';
 import { dirname, isAbsolute, relative, resolve, sep, join } from 'node:path';
 import { indexContentMatches, noGitRepository } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
@@ -16,7 +16,7 @@ const canonicalExisting = path => {
 
 // Protect staged human bytes that differ from the working tree, without
 // treating an unchanged HEAD entry as a staged edit or rewriting the index.
-export function stagedDivergences(root) {
+export function stagedDivergences(root, { collectTracked = false } = {}) {
   let anchor = resolve(root);
   while (!existsSync(anchor)) {
     const parent = dirname(anchor);
@@ -63,6 +63,8 @@ export function stagedDivergences(root) {
     fail('E_GIT', 'Unable to safely resolve Git worktree paths.');
   }
   const prefixParts = prefix ? prefix.split('/') : [];
+  const withinTarget = parts => parts.length > prefixParts.length
+    && prefixParts.every((_part, index) => gitPathsOverlap(prefixParts.slice(0, index + 1).join('/'), parts.slice(0, index + 1).join('/'), { root: gitCwd }));
   // `git diff` against the worktree respects assume-unchanged and
   // skip-worktree, so compare the actual bytes to the index blobs instead.
   const stagedResult = run(['diff', '--cached', '--no-renames', '--no-ext-diff', '--no-textconv', '--name-only', '-z']);
@@ -80,7 +82,7 @@ export function stagedDivergences(root) {
     return result;
   };
   const paths = new Set(records(stagedResult.stdout).map(decode));
-  const entries = new Map(), gitlinks = new Set();
+  const entries = new Map(), gitlinks = new Set(), tracked = new Set();
   for (const bytes of records(indexResult.stdout)) {
     const tab = bytes.indexOf(9);
     const record = bytes.subarray(0, tab).toString('ascii');
@@ -89,6 +91,10 @@ export function stagedDivergences(root) {
     if (!match) fail('E_GIT', 'Unable to parse the Git index safely.');
     const rawName = bytes.subarray(tab + 1);
     const name = rawName.toString('utf8');
+    if (collectTracked) {
+      const parts = name.split('/');
+      if (withinTarget(parts)) tracked.add(parts.slice(prefixParts.length).join('/'));
+    }
     if (match[1] === '160000') {
       gitlinks.add(name);
       const indexedParts = name.split('/');
@@ -103,12 +109,14 @@ export function stagedDivergences(root) {
     else entries.set(name, { mode: match[1], oid: match[2] });
   }
   const divergent = new Set();
+  divergent.tracked = tracked;
+  divergent.trackedKeys = new Set([...tracked].map(gitPathKey));
   divergent.deleted = new Set();
   divergent.stagedNames = new Set();
   divergent.gitlinks = new Set();
   for (const name of paths) {
     const parts = name.split('/');
-    if (parts.length <= prefixParts.length || prefixParts.some((_part, index) => !gitPathsOverlap(prefixParts.slice(0, index + 1).join('/'), parts.slice(0, index + 1).join('/'), { root: gitCwd }))) continue;
+    if (!withinTarget(parts)) continue;
     const path = parts.slice(prefixParts.length).join('/');
     divergent.stagedNames.add(path);
     if (gitlinks.has(name)) divergent.gitlinks.add(path);
@@ -142,6 +150,12 @@ export function stagedDivergences(root) {
     } finally { if (fd !== undefined) closeSync(fd); }
   }
   return divergent;
+}
+
+export function trackedPath(root, index, path) {
+  if (index.trackedKeys?.has(gitPathKey(path))) return true;
+  return process.platform === 'win32' && [...(index.tracked || [])]
+    .some(candidate => gitPathsOverlap(candidate, path, { root, allowMissingTarget: true }));
 }
 
 // A staged name may use another case for the same path on macOS or Windows.

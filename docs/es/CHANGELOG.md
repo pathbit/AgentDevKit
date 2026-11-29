@@ -7,6 +7,16 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.43
+
+- `init`, `sync` y `update` ya no crean `.agent-tests/`. El kit guarda los
+  nuevos diarios y respaldos en `.pbai4devs/.local/` y sigue leyendo diarios anteriores.
+- `.pbai4devs/project.json` permite recrear los clientes seleccionados en un
+  clon limpio. `sync` usa las fuentes del repositorio. `update` renueva las fuentes
+  que el kit puede verificar como propias y vuelve a aplicar la selección del proyecto.
+- Los comandos de Copilot pasan a ser skills que se invocan de forma explícita
+  en `.github/skills/`, dentro del proyecto.
+
 ## 0.0.42
 
 - En macOS, `init` y `update` aceptan la procedencia que el sistema añade a un

@@ -4,6 +4,7 @@ import { fail, safePath, read, stat, hash } from './filesystem.mjs';
 import { allowedManaged, nativeMarkdown, nativeToml, nativeManagedText, blockDigest } from './ownership.mjs';
 import { statePath, legacyStatePath } from '../config.mjs';
 import { canonicalEntrypoint } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
+import { readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
 
 export function loadState(root, { rawClients = false } = {}) {
   const content = read(root, actualStatePath(root)); if (content === null) return null;
@@ -153,14 +154,14 @@ export function inspectRemovalHistory(target) {
   return state ? unverifiedRemovalIssues(state, readDerivedState(target)) : [];
 }
 
-export function inspect(target) {
+export function inspect(target, { project = readProjectConfig(target) } = {}) {
   const state = loadState(target);
-  if (!state) return { installed: false, issues: [{ code: 'missing', path: statePath }] };
+  if (!state) return { installed: Boolean(project), ...(project ? { language: project.language } : {}), issues: [{ code: 'missing', path: statePath }] };
   const derived = readDerivedState(target);
   // An orphaned removal record can be legitimate history, but the current
   // installation state cannot corroborate it. Do not silently report it clean.
   const issues = unverifiedRemovalIssues(state, derived);
-  if (state.clients?.length === 0) issues.push({ code: 'client-selection-retired', path: statePath });
+  if (!project && state.clients?.length === 0) issues.push({ code: 'client-selection-retired', path: statePath });
   for (const [path, digest] of Object.entries(state.files)) {
     if (derived.blocks[path] || derived.removedBlocks.includes(path)) continue;
     const content = read(target, path);
@@ -176,5 +177,5 @@ export function inspect(target) {
     if (content && [derived.entries[path], derived.files[path]].some(value => value && hash(content) === value)) continue;
     if (!content || blockDigest(path, content) !== digest) issues.push({ code: content ? 'modified' : 'missing', path });
   }
-  return { installed: true, version: state.version, language: state.language, issues };
+  return { installed: true, version: state.version, language: project?.language ?? state.language, issues };
 }

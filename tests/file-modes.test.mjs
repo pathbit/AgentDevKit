@@ -318,7 +318,7 @@ test("atomic writing and backups preserve permissions even with a restrictive", 
 
 for (const mask of [0o000, 0o022, 0o077]) test(`raiz do backup preserva proteção da pasta original com umask ${mask.toString(8)}`, { skip: posixOnly }, t => {
   const root = fixture(t), state = join(root, '.pbai4devs/state/agentdevkit.json');
-  const privateParent = dirname(state), parent = join(root, '.agent-tests/agentdevkit/backups');
+  const privateParent = dirname(state), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   chmodSync(privateParent, 0o700); chmodSync(state, 0o640);
   mkdirSync(join(parent, 'humano'), { recursive: true });
   chmodSync(parent, 0o755); writeFileSync(join(parent, 'humano', 'conteudo'), 'dados humanos');
@@ -337,7 +337,7 @@ for (const mask of [0o000, 0o022, 0o077]) test(`raiz do backup preserva proteç�
 
 test("New backup ancestors are private with permissive umask", { skip: posixOnly }, t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  const parent = join(root, '.agent-tests');
+  const parent = join(root, '.pbai4devs/.local');
   assert.equal(mode(parent), 0o700);
   assert.equal(existsSync(join(parent, 'agentdevkit/backups')), false);
   const previous = process.umask(0o000); let result;
@@ -354,7 +354,8 @@ test("without previous files does not create backup directory", t => {
   assert.equal(spawnSync('git', ['init', '--quiet', root]).status, 0);
   const result = applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
   assert.equal(result.backup, null);
-  assert.equal(existsSync(join(root, '.agent-tests/agentdevkit/backups')), false);
+  assert.equal(existsSync(join(root, '.agent-tests')), false);
+  assert.equal(existsSync(join(root, '.pbai4devs/.local/agentdevkit/backups')), false);
 });
 
 test("failure to create private root prevents changes in planned files", t => {
@@ -370,7 +371,7 @@ test("failure to create private root prevents changes in planned files", t => {
   const plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
   const plannedBefore = plannedSnapshot(root, plan);
   let intercepted = false;
-  const backupRoot = join(root, '.agent-tests', 'agentdevkit', 'backups');
+  const backupRoot = join(root, '.pbai4devs', '.local', 'agentdevkit', 'backups');
   if (process.platform === 'win32') {
     const spawn = childProcess.spawnSync, prefix = win32.toNamespacedPath(backupRoot) + sep;
     t.mock.method(childProcess, 'spawnSync', (program, args, options) => {
@@ -404,7 +405,7 @@ test("failure to create private root prevents changes in planned files", t => {
 
 test("failed to create ancestor does not apply planned files", t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  const before = plannedSnapshot(root, plan), blocked = join(root, '.agent-tests/agentdevkit');
+  const before = plannedSnapshot(root, plan), blocked = join(root, '.pbai4devs/.local/agentdevkit');
   const original = fs.mkdirSync; let intercepted = false;
   t.mock.method(fs, 'mkdirSync', (path, ...args) => {
     if (String(path) === blocked) { intercepted = true; throw Object.assign(new Error('falha sintética no ancestral'), { code: 'ENOSPC' }); }
@@ -418,7 +419,7 @@ test("failed to create ancestor does not apply planned files", t => {
 
 test("backup root refusal with unexpectedly wide mode before copying", { skip: posixOnly }, t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  const before = plannedSnapshot(root, plan), parent = join(root, '.agent-tests/agentdevkit/backups');
+  const before = plannedSnapshot(root, plan), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   const original = fs.mkdtempSync; let directory;
   t.mock.method(fs, 'mkdtempSync', (prefix, ...args) => {
     const path = original(prefix, ...args);
@@ -434,7 +435,7 @@ test("backup root refusal with unexpectedly wide mode before copying", { skip: p
 
 test("copy failure preserves project and partial backup for inspection", { skip: posixOnly }, t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  const before = plannedSnapshot(root, plan), parent = join(root, '.agent-tests/agentdevkit/backups');
+  const before = plannedSnapshot(root, plan), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   const original = fs.writeFileSync, cause = Object.freeze(Object.assign(new Error('falha sintética na cópia'), { code: 'EIO' })); let copies = 0, failure;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
     if (String(path).startsWith(`${parent}/`) && ++copies === 2) throw cause;
@@ -447,7 +448,7 @@ test("copy failure preserves project and partial backup for inspection", { skip:
   assert.deepEqual(plannedSnapshot(root, plan), before);
   const directories = fs.readdirSync(parent);
   assert.equal(directories.length, 1);
-  assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(`.agent-tests/agentdevkit/backups/${directories[0]}`));
+  assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(`.pbai4devs/.local/agentdevkit/backups/${directories[0]}`));
   assert.equal(mode(join(parent, directories[0])) & 0o077, 0);
   assert.ok(fs.readdirSync(join(parent, directories[0])).length > 0);
 });
@@ -455,7 +456,7 @@ test("copy failure preserves project and partial backup for inspection", { skip:
 test("failure after posting change informs backup without asserting its integrity", t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
   const cause = Object.freeze(Object.assign(new Error('falha após publicação'), { code: 'EIO' }));
-  const parent = join(root, '.agent-tests/agentdevkit/backups');
+  const parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   let injected = false, failure;
   afterReplacement(t, join(root, 'AGENTS.md'), () => { if (!injected) { injected = true; throw cause; } });
   try { applyPlan(plan); } catch (error) { failure = error; }
@@ -463,11 +464,11 @@ test("failure after posting change informs backup without asserting its integrit
   assert.ok(injected && failure); assert.equal(failure.code, 'EIO');
   const directories = fs.readdirSync(parent);
   assert.equal(directories.length, 1);
-  assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(`.agent-tests/agentdevkit/backups/${directories[0]}`));
+  assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(`.pbai4devs/.local/agentdevkit/backups/${directories[0]}`));
 });
 
 for (const shape of ['erro', 'agregado']) test(`CLI JSON encaminha caminho de backup parcial e pede revisão (${shape})`, { timeout: 120000 }, async t => {
-  const root = fixture(t), parent = join(root, '.agent-tests/agentdevkit/backups');
+  const root = fixture(t), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   writeFileSync(join(root, 'sentinela.txt'), 'arquivo humano preparado\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '--', 'sentinela.txt']).status, 0);
   const index = readFileSync(join(root, '.git/index')), config = readFileSync(join(root, '.git/config'));
@@ -484,7 +485,7 @@ for (const shape of ['erro', 'agregado']) test(`CLI JSON encaminha caminho de ba
   assert.equal(injected, true); assert.notEqual(exit, 0);
   const result = JSON.parse(text), directories = fs.readdirSync(parent);
   assert.equal(result.ok, false); assert.equal(result.error.code, 'EIO'); assert.equal(directories.length, 1);
-  assert.ok(result.error.preservedPaths.includes(`.agent-tests/agentdevkit/backups/${directories[0]}`));
+  assert.ok(result.error.preservedPaths.includes(`.pbai4devs/.local/agentdevkit/backups/${directories[0]}`));
   assert.ok(result.next.some(item => item.stage === 'revisao'));
   assert.match(result.next[0].instruction, /backups may be incomplete/i);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
@@ -512,7 +513,7 @@ for (const format of ['json', 'humano']) test(`CLI não promete ausência de alt
 
 test("crash on backup copy is refused without replacing existing content", t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  const before = plannedSnapshot(root, plan), parent = join(root, '.agent-tests/agentdevkit/backups');
+  const before = plannedSnapshot(root, plan), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   const original = fs.writeFileSync; let collision;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
     if (!collision && String(path).startsWith(`${parent}${process.platform === 'win32' ? '\\' : '/'}`)) {

@@ -24,7 +24,7 @@ function observePublicCreates(t, root, { beforeOpen, afterClose } = {}) {
   const open = fs.openSync, close = fs.closeSync, descriptors = new Map(), closed = [];
   t.mock.method(fs, 'openSync', (path, flags, ...rest) => {
     const name = typeof path === 'string' && path.startsWith(root + sep) ? relative(root, path).split(sep).join('/') : '';
-    if (flags !== 'wx' || !name || name.startsWith('.agent-tests/') || name.startsWith('.git/')) return open(path, flags, ...rest);
+    if (flags !== 'wx' || !name || name.startsWith('.pbai4devs/.local/') || name.startsWith('.git/')) return open(path, flags, ...rest);
     beforeOpen?.(path, name);
     const fd = open(path, flags, ...rest);
     descriptors.set(fd, path);
@@ -747,7 +747,7 @@ for (const operation of ['init', 'sync']) test(`${operation} recusa backup em Gi
     synchronize(syncOptions);
     put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Alterada.\n---\n\n# Demo\n');
   }
-  const nested = join(root, '.agent-tests'); mkdirSync(nested, { recursive: true }); git(nested, 'init', '-q');
+  const nested = join(root, '.pbai4devs/.local'); mkdirSync(nested, { recursive: true }); git(nested, 'init', '-q');
   put(nested, 'human.txt', 'preservar\n'); git(nested, 'add', 'human.txt');
   const contents = fs.readdirSync(nested).sort(), recovery = inspectProjectRecovery(root);
   const topIndex = readFileSync(join(root, '.git/index')), innerIndex = readFileSync(join(nested, '.git/index'));
@@ -781,8 +781,8 @@ for (const operation of ['init', 'sync']) test(`${operation} recusa backup sob g
     put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n'); synchronize(options);
     put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
   }
-  git(root, 'update-index', '--add', '--cacheinfo', `160000,${git(source, 'rev-parse', 'HEAD')},.agent-tests`);
-  const artifactRoot = join(root, '.agent-tests');
+  git(root, 'update-index', '--add', '--cacheinfo', `160000,${git(source, 'rev-parse', 'HEAD')},.pbai4devs/.local`);
+  const artifactRoot = join(root, '.pbai4devs/.local');
   mkdirSync(artifactRoot, { recursive: true });
   const contents = fs.readdirSync(artifactRoot).sort(), recovery = inspectProjectRecovery(root);
   const index = readFileSync(join(root, '.git/index'));
@@ -806,8 +806,8 @@ for (const location of ['irmao', 'candidato', 'descendente', 'alias']) test(`syn
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(repo, '.pbai4devs/templates/gitignore', name)));
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n'); synchronize(options);
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
-  const candidate = '.agent-tests/sync-backup.12345678-1234-4234-8234-123456789abc';
-  const link = location === 'irmao' ? '.agent-tests/unrelated' : location === 'candidato' ? candidate : location === 'alias' ? candidate.toUpperCase() : `${candidate}/inner`;
+  const candidate = '.pbai4devs/.local/sync-backup.12345678-1234-4234-8234-123456789abc';
+  const link = location === 'irmao' ? '.pbai4devs/.local/unrelated' : location === 'candidato' ? candidate : location === 'alias' ? candidate.toUpperCase() : `${candidate}/inner`;
   git(root, 'update-index', '--add', '--cacheinfo', `160000,${git(source, 'rev-parse', 'HEAD')},${link}`);
   if (location === 'irmao') put(root, `${link}/sentinela`, 'conteúdo humano\n');
   const index = readFileSync(join(root, '.git/index'));
@@ -835,7 +835,7 @@ test("sync preserves concurrently created backup folder", { timeout: 120000 }, t
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(repo, '.pbai4devs/templates/gitignore', name)));
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n'); synchronize(options);
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
-  const candidate = join(root, '.agent-tests/sync-backup.12345678-1234-4234-8234-123456789abc'), mkdir = fs.mkdirSync;
+  const candidate = join(root, '.pbai4devs/.local/sync-backup.12345678-1234-4234-8234-123456789abc'), mkdir = fs.mkdirSync;
   observeBackupName(t);
   const createCompetingDirectory = () => {
     if (existsSync(candidate)) return;
@@ -870,7 +870,7 @@ test("sync does not overwrite file created concurrently within backup", { timeou
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(repo, '.pbai4devs/templates/gitignore', name)));
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n'); synchronize(options);
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
-  const backupRoot = join(root, '.agent-tests/sync-backup.12345678-1234-4234-8234-123456789abc'), open = fs.openSync;
+  const backupRoot = join(root, '.pbai4devs/.local/sync-backup.12345678-1234-4234-8234-123456789abc'), open = fs.openSync;
   let collision;
   observeBackupName(t);
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
@@ -896,7 +896,7 @@ test('falha congelada durante backup parcial informa a pasta preservada', { time
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(repo, '.pbai4devs/templates/gitignore', name)));
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n'); synchronize(options);
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
-  const backupRoot = join(root, '.agent-tests/sync-backup.12345678-1234-4234-8234-123456789abc');
+  const backupRoot = join(root, '.pbai4devs/.local/sync-backup.12345678-1234-4234-8234-123456789abc');
   const originalOpen = fs.openSync, originalWrite = fs.writeSync, originalClose = fs.closeSync;
   const failure = Object.freeze(Object.assign(new Error('falha sintética'), { code: 'EIO' }));
   let fd, partial;
@@ -943,9 +943,9 @@ test("sync failure after posting informs backup without changing index or ignore
   try { synchronize(options); } catch (error) { failure = error; }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.ok(injected && failure); assert.equal(failure.code, 'EIO');
-  const backups = fs.readdirSync(join(root, '.agent-tests')).filter(name => name.startsWith('sync-backup.'));
+  const backups = fs.readdirSync(join(root, '.pbai4devs/.local')).filter(name => name.startsWith('sync-backup.'));
   assert.equal(backups.length, 1);
-  assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(join(root, '.agent-tests', backups[0])));
+  assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(join(root, '.pbai4devs/.local', backups[0])));
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
 });
@@ -1077,7 +1077,7 @@ for (const variant of ['iguais', 'diferentes']) test(`sync interrompe backup sub
   const open = fs.openSync, write = fs.writeSync; let fd, backup, changed = false, human;
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
     const result = open(path, flags, ...args);
-    if (typeof path === 'string' && resolve(path).startsWith(join(root, '.agent-tests') + sep) && flags === 'wx+') { fd = result; backup = resolve(path); }
+    if (typeof path === 'string' && resolve(path).startsWith(join(root, '.pbai4devs/.local') + sep) && flags === 'wx+') { fd = result; backup = resolve(path); }
     return result;
   });
   t.mock.method(fs, 'writeSync', (descriptor, ...args) => {
@@ -1110,7 +1110,7 @@ test("sync limits backup when source grows during copying", { timeout: 120000 },
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
     const result = open(path, flags, ...args);
     if (path === source && typeof flags === 'number') sourceFd = result;
-    if (typeof path === 'string' && resolve(path).startsWith(join(root, '.agent-tests') + sep) && flags === 'wx+') backup = resolve(path);
+    if (typeof path === 'string' && resolve(path).startsWith(join(root, '.pbai4devs/.local') + sep) && flags === 'wx+') backup = resolve(path);
     return result;
   });
   t.mock.method(fs, 'readSync', (fd, ...args) => {
@@ -1137,7 +1137,7 @@ test("sync detects backup corruption with unchanged size", { timeout: 120000 }, 
   let fd, backup, corrupted = false;
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
     const result = open(path, flags, ...args);
-    if (typeof path === 'string' && resolve(path).startsWith(join(root, '.agent-tests') + sep) && flags === 'wx+') { fd = result; backup = resolve(path); }
+    if (typeof path === 'string' && resolve(path).startsWith(join(root, '.pbai4devs/.local') + sep) && flags === 'wx+') { fd = result; backup = resolve(path); }
     return result;
   });
   t.mock.method(fs, 'writeSync', (target, data, offset, length, position) => {
@@ -1341,7 +1341,7 @@ for (const format of ['json', 'humano']) test(`init sem hardlinks no diário inf
   const index = readFileSync(join(root, '.git/index')), link = fs.linkSync;
   let stage;
   t.mock.method(fs, 'linkSync', (from, to) => {
-    if (from.startsWith(join(root, '.agent-tests', 'agentdevkit', 'recovery', 'journal', 'staging') + sep)) {
+    if (from.startsWith(join(root, '.pbai4devs', '.local', 'agentdevkit', 'recovery', 'journal', 'staging') + sep)) {
       stage = from; throw Object.assign(new Error('hardlink unavailable'), { code: 'ENOTSUP' });
     }
     return link(from, to);
@@ -1351,7 +1351,8 @@ for (const format of ['json', 'humano']) test(`init sem hardlinks no diário inf
     let output = ''; const writer = { write: chunk => { output += chunk; } };
     const status = await cliMain(['init', '--agents', 'codex', '--target', root, '--yes', ...(format === 'json' ? ['--json'] : [])], { stdout: writer, stderr: writer });
     assert.notEqual(status, 0); assert.ok(stage && existsSync(stage));
-    assert.equal(existsSync(join(root, '.pbai4devs')), false);
+    assert.deepEqual(fs.readdirSync(join(root, '.pbai4devs')), ['.local']);
+    assert.equal(existsSync(join(root, '.agent-tests')), false);
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
     assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'humano staged\n');
     const journal = dirname(dirname(stage));
@@ -1402,7 +1403,8 @@ test("volume without hardlinks interrupts reservation and preserves human file a
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'humano staged\n');
-  assert.equal(existsSync(join(root, '.pbai4devs')), false);
+  assert.deepEqual(fs.readdirSync(join(root, '.pbai4devs')), ['.local']);
+  assert.equal(existsSync(join(root, '.agent-tests')), false);
 });
 
 test("failure after exclusive publication preserves the published bytes and their identity", { timeout: 120000 }, t => {

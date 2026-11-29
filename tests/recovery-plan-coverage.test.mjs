@@ -64,7 +64,7 @@ for (const scenario of ['update-sem-conteudo', 'remove-com-conteudo', 'conteudo-
     assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
     assert.deepEqual(fs.readFileSync(join(root, '.git/info/exclude')), exclude);
     assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
-    assert.equal(fs.existsSync(join(root, '.agent-tests')), false);
+    assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false);
   });
 }
 
@@ -106,7 +106,7 @@ for (const action of ['update', 'create', 'remove', 'mixed']) nodeTest(`plano co
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(fs.readFileSync(join(root, '.git/info/exclude')), exclude);
   assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
-  assert.equal(fs.existsSync(join(root, '.agent-tests')), false, 'plano inválido não deve criar backup');
+  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false, 'plano inválido não deve criar backup');
 });
 
 test("change of actions during backup is refused before public changes", { timeout: 120000 }, t => {
@@ -122,7 +122,7 @@ test("change of actions during backup is refused before public changes", { timeo
   const write = fs.writeFileSync; let changed = false;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
     const result = write(path, ...args);
-    if (!changed && typeof path === 'string' && path.includes(`${sep}.agent-tests${sep}agentdevkit${sep}backups${sep}`)) {
+    if (!changed && typeof path === 'string' && path.includes(`${sep}.pbai4devs${sep}.local${sep}agentdevkit${sep}backups${sep}`)) {
       changed = true; plan.changes.push({ ...change });
     }
     return result;
@@ -170,7 +170,7 @@ test("plan change during backup blocks pruning before public changes", { timeout
   assert.ok(plan.changes.some(change => change.path === 'AGENTS.md' && change.action === 'update'));
   const write = fs.writeFileSync; let changed = false;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
-    if (!changed && typeof path === 'string' && path.includes(`${sep}.agent-tests${sep}agentdevkit${sep}backups${sep}`)) {
+    if (!changed && typeof path === 'string' && path.includes(`${sep}.pbai4devs${sep}.local${sep}agentdevkit${sep}backups${sep}`)) {
       changed = true; plan.retiredRoots.length = 0;
     }
     return write(path, ...args);
@@ -198,7 +198,7 @@ test("Single-use iterator is refused before creating backup or changing the proj
   }
   assert.deepEqual(fs.readFileSync(join(root, 'AGENTS.md')), human);
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
-  assert.equal(fs.existsSync(join(root, '.agent-tests')), false);
+  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false);
 });
 
 test("root change during pruning prevents removing unmarked root", { timeout: 120000 }, t => {
@@ -324,8 +324,8 @@ function traceRun(t, root, operation, { captureRecursiveParents = false } = {}) 
 }
 
 function syncPublicEvents(events) {
-  const recovery = '.agent-tests/agentdevkit/recovery';
-  return events.filter(({ path }) => path !== '.agent-tests' && path !== '.agent-tests/agentdevkit'
+  const recovery = '.pbai4devs/.local/agentdevkit/recovery';
+  return events.filter(({ path }) => path !== '.pbai4devs/.local' && path !== '.pbai4devs/.local/.gitignore' && path !== '.pbai4devs/.local/agentdevkit'
     && path !== recovery && !path.startsWith(recovery + '/'));
 }
 
@@ -344,7 +344,7 @@ function assertSyncLogicalOperations(events, operations) {
 function assertCoverage(events, entries, { allowRoot = false } = {}) {
   const paths = new Set(entries.map(entry => entry.path));
   assert.ok(events.length > 0, 'instrumentação não observou chamadas');
-  const relevant = events.filter(event => event.path !== '.agent-tests' && !event.path.startsWith('.agent-tests/') && !(allowRoot && event.path === ''));
+  const relevant = events.filter(event => event.path !== '.pbai4devs/.local' && !event.path.startsWith('.pbai4devs/.local/') && !(allowRoot && event.path === ''));
   const missing = relevant.filter(event => {
     const logical = event.path.replace(/\.agentdevkit-[0-9a-f-]{36}$/i, '');
     return !paths.has(event.path) && !paths.has(logical);
@@ -517,7 +517,7 @@ test("direct sync: new observed outputs require plan available before writing", 
   const events = traceRun(t, root, () => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} }));
   const publicEvents = syncPublicEvents(events);
   assert.ok(events.some(event => event.operation === 'linkSync' && event.argument === 1
-    && event.path.startsWith('.agent-tests/agentdevkit/recovery/journal/records/')), 'a fixture deve observar o diário excluído');
+    && event.path.startsWith('.pbai4devs/.local/agentdevkit/recovery/journal/records/')), 'a fixture deve observar o diário excluído');
   assert.ok(publicEvents.some(event => event.operation === 'openSync' && event.flags === 'wx' && event.path === '.claude/skills/novo/SKILL.md'));
   assert.ok(publicEvents.some(event => event.operation === 'writeFileSync' && event.path === '.claude/skills/novo/SKILL.md'));
   const allowed = new Set(actions.flatMap(item => [item.path, ...(item.parents || [])]));
@@ -639,7 +639,7 @@ test("init Codex: candidate covers observed directories and explicit exclusions"
   const paths = new Map(report.entries.map(entry => [entry.path, entry]));
   let applied;
   const events = traceRun(t, root, () => { applied = applyPlan(plan); }, { captureRecursiveParents: true });
-  const privatePath = path => path === '.agent-tests' || path.startsWith('.agent-tests/');
+  const privatePath = path => path === '.pbai4devs/.local' || path.startsWith('.pbai4devs/.local/');
   const mkdirs = [...new Set(events.filter(event => event.operation === 'mkdir-created' && event.path && !privatePath(event.path)).map(event => event.path))];
   const missing = mkdirs.filter(path => !paths.has(path));
   assert.deepEqual(missing, []);
@@ -652,7 +652,7 @@ test("init Codex: candidate covers observed directories and explicit exclusions"
   assert.ok(temporaries.length > 0, 'a fixture deve observar nomes temporários físicos');
   assert.ok(temporaries.every(path => !paths.has(path)), 'o candidato não deve fingir que um nome temporário é o destino final');
   assert.equal(typeof applied.backup, 'string', 'a aplicação deve informar o backup criado');
-  assert.match(applied.backup, /^\.agent-tests\/agentdevkit\/backups\/[^/]+$/);
+  assert.match(applied.backup, /^\.pbai4devs\/\.local\/agentdevkit\/backups\/[^/]+$/);
   const backupFile = `${applied.backup}/AGENTS.md`;
   assert.ok(events.some(event => event.path === backupFile && event.operation === 'writeFileSync'), 'a instrumentação deve observar a gravação do backup específico');
   assert.deepEqual(fs.readFileSync(join(root, ...backupFile.split('/'))), agentsBefore);
@@ -725,5 +725,5 @@ test("installer can read external target if an ancestor turns symlink between va
   assert.equal(externalRead, true, 'a leitura por caminho deve alcançar o arquivo externo sintético');
   assert.deepEqual(readFile(external), externalBytes, 'o arquivo externo permanece intacto');
   assert.deepEqual(readFile(join(moved, 'secret.txt')), internalBytes, 'o arquivo original permanece intacto');
-  assert.equal(fs.existsSync(join(root, '.agent-tests')), false, 'a aplicação deve falhar antes de criar o backup');
+  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false, 'a aplicação deve falhar antes de criar o backup');
 });

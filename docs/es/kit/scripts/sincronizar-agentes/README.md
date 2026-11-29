@@ -15,7 +15,7 @@ node --test .pbai4devs/scripts/sincronizar-agentes/tests/TEST.mjs
 
 `--check` Sólo confiere y muestra hasta diez caminos en conflicto; la ejecución
 normal actualiza los recursos. `--force` puede guardar copia de seguridad en
-`.agent-tests/` antes de reparar caminos administrados; conflictos protegidos
+`.pbai4devs/.local/` antes de reparar caminos administrados; conflictos protegidos
 continúan bloqueados. El sync directo usa el mismo diario de la CLI para
 registrar la operación y proteger la etapa temporal. Si hay una espera, detenga
 los procesos que escriben en el proyecto y consulte `npx @pathbit/agentdevkit
@@ -96,7 +96,7 @@ manifiesto Antigravity o la retirada de los apuntamientos legados de Kimi.
 El sync directo preserva las reglas humanas de ignore y el índice Git. El bloque
 legado de la versión 0.0.21 en `.git/info/exclude` Puede ser migrado cuando hay
 prueba de autoría y una sola obra. El original está en
-`.agent-tests/agentdevkit/ignore-migrations/`. Apuntamientos y artefactos pueden
+`.git/info/agentdevkit-ignore-migrations/`. Apuntamientos y artefactos pueden
 ser visibles; comprueba el estado antes de añadir archivos. El diagnóstico
 informa archivos privados expuestos y bloques antiguos en el exclude que todavía
 puedan afectar a otras worktrees. Entradas nuevas utilizan las templates; hashes

@@ -61,7 +61,7 @@ function ignored(root, path, extraEnv = {}) {
   return result.status === 0;
 }
 
-test("backup of human content can be visible without changing ignores or project index", t => {
+test("backup of human content stays ignored without changing project rules or index", t => {
   const root = fixture(t), human = '# Instruções humanas\n\nMarcador sintético de conteúdo privado.\n', ignore = '# Regras próprias do projeto\n';
   put(root, 'AGENTS.md', human); put(root, '.gitignore', ignore);
   chmodSync(join(root, 'AGENTS.md'), 0o640);
@@ -74,8 +74,8 @@ test("backup of human content can be visible without changing ignores or project
   assert.deepEqual(read(root, backup), Buffer.from(human));
   const modeMask = process.platform === 'win32' ? 0o200 : 0o777;
   assert.equal(statSync(join(root, backup)).mode & modeMask, originalMode & modeMask);
-  assert.equal(ignored(root, backup), false);
-  assert.match(command(root, ['status', '--short', '--untracked-files=all', '--', backup]), /^\?\? /);
+  assert.equal(ignored(root, backup), true);
+  assert.equal(command(root, ['status', '--short', '--untracked-files=all', '--', backup]), '');
   assert.deepEqual(index(root), beforeIndex);
   assert.deepEqual(read(root, '.gitignore'), Buffer.from(ignore));
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), beforeExclude);
