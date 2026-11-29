@@ -86,9 +86,10 @@ The update removes legacy prompts with verified ownership and preserves
 custom or edited files. If the diagnostics list
 `legacy-copilot-prompt-preserved`, review the reported paths before moving
 those files. Reopen the Copilot session and try `/diagnosticar` or another
-installed command. The sources live in `.pbai4devs/`, and the Copilot
-mirrors stay local and ignored by Git. Use the kit to regenerate the project
-mirrors and keep the backup from any previous VS Code migration attempt.
+installed command. The sources live in `.pbai4devs/`. To keep the
+mirrors out of Git, apply the [Copilot ignore rules][copilot-ignore] to the
+project's `.gitignore`. Keep the backup from any previous VS Code
+migration attempt.
 [VS Code migration guide](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
 
 ## Resume after interruption
@@ -460,3 +461,4 @@ or return to [Contents](../README.md).
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: troubleshooting.md
 [reading-es]: ../../es/guides/troubleshooting.md
+[copilot-ignore]: ../kit/COMPATIBILIDADE.md
