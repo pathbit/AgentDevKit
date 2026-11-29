@@ -7,14 +7,14 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-Instale **Node.js 24+ con npm**. El npm incluye la orden `npx`, que ejecuta
-AgentDevKit sin instalación global. Use runtime y el administrador de paquetes
-que su proyecto ya usa para compilar y probar la aplicación. Git es opcional
-para instalar el kit.
+Instala **Node.js 24+ con npm**. El comando `npx` que incluye npm ejecuta
+AgentDevKit sin instalación global. Usa el entorno de ejecución y el gestor
+de paquetes de tu proyecto para compilar y probar la aplicación. Git es
+opcional para instalar el kit.
 
 ## Consulte antes de instalar
 
-En el terminal de la computadora o del agente, ejecute:
+Ejecuta estos comandos en la terminal de tu equipo o de tu agente.
 
 ```console
 node --version
@@ -22,97 +22,101 @@ npm --version
 npx --version
 ```
 
-Con Node 24+ y los tres comandos funcionando, siga el [comienzo
-rápido](../../../README.es.md#inicio-r%C3%A1pido) o ver los [métodos de
-instalación](installation.md#instalar). Utilice el mismo entorno en el que
-abrirá el proyecto: Windows y WSLPor ejemplo, tienen instalaciones separadas.
+Cuando tengas Node.js 24+ y los tres comandos funcionen, sigue el
+[inicio rápido](../../../README.es.md#inicio-r%C3%A1pido) o consulta los
+[métodos de instalación](installation.md#instalar). Haz la comprobación en el
+entorno donde abrirás el proyecto. Por ejemplo, Windows y WSL tienen
+instalaciones de Node.js independientes.
 
 ## Windows
 
-Use **Node.js 24.13.1 la serie 24 o posterior LTS**o Node.js LTS 26 o posterior.
-Estas series incluyen la corrección de remoción en caminos Windows con acentos.
-Consulte la versión antes de ejecutar el kit. [Notas del Node.js
-24.13.1][node-unicode].
+Usa **Node.js 24.13.1 o posterior de la serie 24 LTS**, o Node.js LTS 26 o
+posterior. Estas versiones corrigen la eliminación de archivos en rutas de
+Windows con caracteres acentuados. Comprueba la versión antes de ejecutar
+el kit. [Notas de Node.js 24.13.1][node-unicode].
 
-En PowerShell, con [WinGet][winget] disponible:
+Si tienes [WinGet][winget], ejecuta el siguiente comando en PowerShell.
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS --exact --source winget
 ```
 
-Sin WinGet, abra el [descarga oficial del Node.js][node], seleccione una versión
-LTS compatible y use el instalador Windows `.msi` de su arquitectura. Mantenga
-npm y la inclusión en PATH habilitados. Cierre y reabra el terminal; en VS Code,
-reabra también el terminal integrado. Repita los tres comandos arriba.
+Para instalarlo manualmente, elige una versión LTS compatible en la
+[página oficial de descargas de Node.js][node] y usa el instalador `.msi`
+de Windows para tu arquitectura. Mantén activadas las opciones de instalar
+npm y añadir Node.js a PATH. Vuelve a abrir la terminal, incluida la
+terminal integrada de VS Code, y repite los tres comandos anteriores.
 
 ## macOS
 
-No [descarga oficial][node], seleccione Node LTS 24 o superior y el instalador
-macOS `.pkg`. Concluya la instalación, reabra el terminal y compruebe las
-versiones. El instalador incluye npm y npx.
+En la [página oficial de descargas][node], elige Node.js LTS 24 o posterior y
+el instalador `.pkg` de macOS. Completa la instalación, vuelve a abrir la
+terminal y comprueba las versiones. El instalador incluye npm y npx.
 
-Si ya usa Homebrew, puede mantener ese flujo:
+Si ya usas Homebrew, instala Node.js con estos comandos.
 
 ```sh
 brew install node@24
 export PATH="$(brew --prefix node@24)/bin:$PATH"
 ```
 
-La segunda línea vale para el terminal actual. Para otros terminales, siga las
-instrucciones de PATH Muestras por Homebrew; no reemplace su perfil entero. Vea
-[fórmula oficial][brew].
+La segunda línea se aplica a la terminal actual. Para otras terminales,
+sigue las instrucciones de Homebrew para añadir Node.js a PATH en tu perfil
+actual. [Fórmula oficial de Homebrew][brew].
 
 ## Linux
 
-En Bash o Zsh, use el [nvm][nvm] Para instalar Node 24 en su usuario. Em
-Debian/Ubuntu, prepare las dependencias si faltan:
+En Bash o Zsh, usa [nvm][nvm] para instalar Node.js 24 en tu cuenta de
+usuario. En Debian o Ubuntu, instala estas dependencias si es necesario.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl ca-certificates tar xz-utils
 ```
 
-En otra distribución, instale los equivalentes por su administrador de paquetes.
-Ejecute el instalador oficial de nvm y luego instale Node:
+En otra distribución, instala los paquetes equivalentes con tu gestor de
+paquetes. Ejecuta el instalador oficial de nvm antes de instalar Node.js.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
 ```
 
-Reabra la terminal para cargar nvm; entonces ejecute:
+Vuelve a abrir la terminal para cargar nvm y ejecuta los siguientes comandos.
 
 ```sh
 nvm install 24
 nvm use 24
 ```
 
-nvm configura el perfil de su usuario e incluye npm/npx con Node. En Alpine u
-otra distribución con musl, confirme el soporte de la versión y arquitectura en
-[descarga oficial][node]; no use un binario glibc en ese ambiente.
+nvm configura tu perfil de usuario. Node.js incluye npm y npx. En Alpine y
+otras distribuciones que usan musl, comprueba la compatibilidad de la versión
+y la arquitectura en la [página oficial de descargas][node]. Los binarios
+compilados para glibc requieren un entorno con glibc.
 
 ## Preparados con ayuda del agente
 
-También puedes pedir en la aplicación o terminal de tu agente:
+Puedes pedir ayuda en la aplicación o la terminal de tu agente con este texto.
 
-> Echa un vistazo a Node, npm y npx en este ambiente. Si faltan, instale Node
-> 24+ por
-> mecanismo adecuado para mi sistema, preserve la configuración existente y
-> continúe hasta validar las tres órdenes. Después me ayude a elegir npm o
-> GitHub Packages y los agentes que usaré en este proyecto.
+> Comprueba Node.js, npm y npx en este entorno. Si falta alguno, instala
+> Node.js 24+ con el método adecuado para mi sistema. Conserva la
+> configuración existente y verifica que funcionen los tres comandos.
+> Luego ayúdame a elegir npm o GitHub Packages y los agentes para el proyecto.
 
-El agente necesita acceso a la terminal, a la red y a los permisos de
-instalación del sistema. Sin Node/npm, o `npx` Aún no puede ejecutar el kit. El
-launcher acepta Node 18 para preparar un runtime local. Versiones afectadas en
-Windows pueden reutilizar una caché compatible. Para instalar un runtime desde
-una de estas versiones, utilice el administrador del sistema.
+El agente necesita acceso a la terminal y a la red, además de permiso para
+instalar software en el sistema. Instala Node.js y npm antes de ejecutar el
+kit con `npx`. El lanzador acepta Node.js 18 para preparar un entorno de
+ejecución local. En Windows, las versiones afectadas pueden reutilizar un
+entorno compatible de la caché. Si partes de una de esas versiones y
+necesitas instalar un entorno de ejecución, usa el gestor de paquetes del
+sistema.
 
-O [bootstrap del kit][bootstrap] usa `tar` nativo cuando necesita descargar un
-runtime, verifica el checksum y no altera el PATH permanentemente.
+Cuando el [bootstrap del kit][bootstrap] descarga un entorno de ejecución,
+usa `tar` nativo, comprueba la suma de verificación y usa un PATH temporal.
 
 ## Después de instalar el kit
 
-Elija las herramientas necesarias para la tarea. Para preparar y verificar solo
-lint Markdown, por ejemplo:
+Elige las herramientas necesarias para tu tarea. Por ejemplo, estos comandos
+preparan y comprueban solo el linter de Markdown.
 
 ```console
 npx @pathbit/agentdevkit plugins info markdownlint-cli2
@@ -120,14 +124,15 @@ npx @pathbit/agentdevkit plugins install markdownlint-cli2
 npx @pathbit/agentdevkit plugins check markdownlint-cli2
 ```
 
-Para usar GitHub Packages, añade `--registry=https://npm.pkg.github.com` antes
-del nombre del paquete, como en el [guía de
-instalación](installation.md#github-packages). O [guía de
-complementos](plugins.md) explica cómo elegir un elemento por el ID. `tools
-setup` prepara y verifica las herramientas compatibles de una selección. `tools
-setup base` limita la preparación al navegador y lint. La instalación de los
-CLIs no instala navegadores, FFmpeg ni concede permisos de escritorio; vea los
-requisitos de la tarea en [herramientas y pruebas](tools-and-testing.md).
+Para usar GitHub Packages, añade `--registry=https://npm.pkg.github.com`
+antes del nombre del paquete, como se muestra en la
+[guía de instalación](installation.md#github-packages). La
+[guía de complementos](plugins.md) explica cómo elegir una herramienta por
+su ID. `tools setup` prepara y comprueba las herramientas compatibles de una
+selección. `tools setup base` se limita a las herramientas de navegador y
+lint. Los navegadores, FFmpeg y los permisos de escritorio se preparan por
+separado cuando la tarea los requiere. Consulta los requisitos en
+[herramientas y pruebas](tools-and-testing.md).
 
 [Wiki](../README.md) · [Instalar el kit](installation.md)
 

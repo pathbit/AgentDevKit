@@ -32,12 +32,14 @@ Use the [public package on npmjs](https://www.npmjs.com/package/@pathbit/agentde
 in your project folder. To use a release tarball or run from `main`, see
 [other ways to run](../../../README.en.md#other-ways-to-run).
 
-### public npm
+### Public npm
 
-Public npm is the default. You can use it without an account.
+npmjs is the default and works without an account. Choose `@latest` for
+the latest version, or specify a version to repeat the same test.
 
 ```console
-npx @pathbit/agentdevkit init
+npx @pathbit/agentdevkit@latest init
+npx @pathbit/agentdevkit@0.0.42 init
 ```
 
 If npm requests confirmation to download the package, confirm to continue.
@@ -56,24 +58,38 @@ them. The kit does not install them during `init`. To test the menu in the
 developing checkout, use `npm run cli -- init` or `npm run cli -- agents
 --select`.
 
-If you already use another package manager, use its launcher.
-
-```console
-pnpm dlx @pathbit/agentdevkit init
-yarn dlx @pathbit/agentdevkit init
-bun x @pathbit/agentdevkit init
-```
-
-The four forms were exercised in macOS with the version `0.0.30` published. The
-contract to preserve the current version is in [Git and
-migration](#git-and-migration)With Yarn, `yarn dlx -q` avoids messages from the
-manager before exit `--json`.
-
 To explicitly choose this registry:
 
 ```console
 npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init
 ```
+
+### pnpm and Yarn
+
+If you already use [pnpm][pnpm-install] or [modern Yarn][yarn-install],
+choose a line for your package manager. These commands use the package
+from npmjs. `dlx` runs the package without adding it to your project's
+dependencies. Yarn Classic (1.x) does not provide this command.
+
+```console
+pnpm dlx @pathbit/agentdevkit@latest init
+pnpm dlx @pathbit/agentdevkit@0.0.42 init
+```
+
+```console
+yarn dlx @pathbit/agentdevkit@latest init
+yarn dlx @pathbit/agentdevkit@0.0.42 init
+```
+
+Replace `init` with `--version` to confirm the version. A package manager
+with a minimum release age can hold back a new publication. In that case,
+`@latest` may resolve to an earlier version and an exact version may fail.
+Wait for the release to become eligible or use `npx` to get the newly
+published version from npmjs.
+[pnpm policy][pnpm-age] · [Yarn policy][yarn-age]
+
+If you already use Bun, run `bun x @pathbit/agentdevkit init`. See how to
+[install Bun][bun-install].
 
 ### GitHub Packages
 
@@ -96,10 +112,9 @@ Then install with npx:
 npx --registry=https://npm.pkg.github.com @pathbit/agentdevkit init
 ```
 
-The npx options, like `--registry`♪ Stay ♪ **before** of the package name.
-`@pathbit:registry` already configured may prevail over this option; check out
-the [registry
-diagnosis](troubleshooting.md#download-platform-or-failing-tool).
+Put npx options such as `--registry` **before** the package name. An existing
+`@pathbit:registry` setting can take precedence. See the
+[registry diagnostics](troubleshooting.md#download-platform-or-failing-tool).
 
 ### Options and verification
 
@@ -117,22 +132,27 @@ explicit or saved choice, `none` prepare the shared instructions and
 later with `agents add <id>`. Option `--agents all` selects all active
 customers. [Client list][clients]
 
-After installing, confirm the version and check the diagnosis:
+After `init`, check for `AGENTS.md` and `.pbai4devs` at your project root.
+Run diagnostics with the same version you installed. This example uses
+the version from the quick start.
 
 ```console
-npx @pathbit/agentdevkit --version
-npx @pathbit/agentdevkit doctor
+npx @pathbit/agentdevkit@0.0.42 --version
+npx @pathbit/agentdevkit@0.0.42 doctor
 ```
 
-In a project with Git, use it too `npx @pathbit/agentdevkit sync --check` To
-check the notes. `doctor` You can report a to-do of local Git rules. [Diagnosis
-and Synchronisation][diagnostics]
+In a Git project, also run `npx @pathbit/agentdevkit@0.0.42 sync --check`.
+The check should report that the selected clients' references are in sync.
+In a folder without Git, `doctor` can report an outstanding Git ignore
+rule. [Diagnostics and synchronization][diagnostics]
 
-If you chose GitHub Packages, use the same prefix `npx
---registry=https://npm.pkg.github.com` in these commands. To fix a version, add
-it to the package name. Use the same version to simulate, apply and verify. `npx
-@pathbit/agentdevkit next` to resume for the purpose of the project.
-[tools](prerequisites.md#after-installing-the-kit) when the task demands.
+Use your chosen package manager's prefix for the verification commands.
+For JSON with Yarn, pass `--json` to the CLI and add `-q` after `dlx` to
+hide the package manager's messages. With GitHub Packages, keep the
+`--registry` option before the package name.
+
+Run `npx @pathbit/agentdevkit@0.0.42 next` to resume work on the project's goal.
+Set up [tools](prerequisites.md#after-installing-the-kit) when a task needs them.
 
 ### Simulate on an existing project
 
@@ -299,6 +319,12 @@ error, see [troubleshooting](troubleshooting.md).
 [spec]: ../specs/security-ecosystem/SPEC.md
 [tokens]: https://github.com/settings/tokens
 [github-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages
+
+[pnpm-install]: https://pnpm.io/installation
+[yarn-install]: https://yarnpkg.com/getting-started/install
+[pnpm-age]: https://pnpm.io/settings/dependency-resolution#minimumreleaseage
+[yarn-age]: https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate
+[bun-install]: https://bun.sh/docs/installation
 
 [reading-pt]: ../../guides/installation.md
 [reading-en]: installation.md
