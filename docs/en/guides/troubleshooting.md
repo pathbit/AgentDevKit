@@ -113,8 +113,8 @@ the existing ancestor and the missing root components at the start. For an
 existing project, the kit stores new journals in `.pbai4devs/.local/agentdevkit/recovery/`.
 It still reads existing journals in `.agent-tests/agentdevkit/recovery/`.
 If the project directory is missing, the kit reserves a folder in the nearest
-existing ancestor and continues to use it after creating the project. This folder is named
-`.agentdevkit-recovery-<hash>`. If the ancestor belongs to another Git
+existing ancestor and continues to use it after creating the project. The folder
+is named `.agentdevkit-recovery-<hash>`. If the ancestor belongs to another Git
 repository, check out the rules of ignore of that repository before preparing a
 commit. Your backup may contain the previous contents of the project files.
 

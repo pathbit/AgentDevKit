@@ -296,7 +296,6 @@ export function applyPlan(plan) {
           if (!existing.isDirectory() || existing.isSymbolicLink()) throw error;
         }
       }
-      protectLocalStorage(target, backupParent);
       const directory = process.platform === 'win32'
         ? join(safePath(target, backupParent), randomUUID())
         : mkdtempSync(join(safePath(target, backupParent), `${Date.now()}-`));
@@ -308,6 +307,7 @@ export function applyPlan(plan) {
           fail('E_BACKUP', 'The new backup directory could not be verified as private.');
         }
         if (process.platform === 'darwin' && inspectMacDirectoryAcl(safePath(target, backup)) !== 'empty') fail('E_BACKUP', 'The new backup directory ACL could not be verified as private.');
+        protectLocalStorage(target, backup);
         for (const [path, content] of copies) {
           const backupFile = `${backup}/${path}`;
           assertNoNestedGit(target, [backupFile]);
