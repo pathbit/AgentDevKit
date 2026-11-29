@@ -72,6 +72,30 @@ No macOS, `/tmp` e `/var/folders` são aceitos quando forem os aliases de
 sistema esperados. Destinos que atravessam links humanos continuam recusados,
 inclusive quando apontados por `TMPDIR`, `TEMP` ou `TMP`.
 
+## Aviso de migração do Copilot no VS Code
+
+As versões antigas do AgentDevKit geravam comandos como arquivos
+`.prompt.md` em `.github/prompts/`. O modo Copilot do VS Code oferece
+migrar esses arquivos para skills. Atualize o kit na raiz do projeto para
+recriar os comandos em `.github/skills/<nome>/SKILL.md`, no próprio
+workspace.
+
+```console
+npx @pathbit/agentdevkit@latest update --dry-run
+npx @pathbit/agentdevkit@latest update
+npx @pathbit/agentdevkit@latest sync --check
+```
+
+A atualização remove os prompts legados com propriedade verificada e
+preserva arquivos próprios ou editados. Se o diagnóstico listar
+`legacy-copilot-prompt-preserved`, revise os caminhos indicados antes de
+mover esses arquivos. Reabra a sessão do Copilot e teste `/diagnosticar`
+ou outro comando instalado. As fontes ficam em `.pbai4devs/` e os
+espelhos do Copilot ficam locais e ignorados pelo Git. Use o kit para
+regenerar os espelhos do projeto e guarde o backup de qualquer tentativa
+anterior do VS Code.
+[Guia de migração do VS Code](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
+
 ## Retomar após uma interrupção
 
 Consulte o diário do projeto e confira a geração, o ID, a fase e o caminho

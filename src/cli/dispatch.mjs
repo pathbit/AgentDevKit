@@ -15,7 +15,7 @@ import { classifyRecoveryEffects } from '../../.pbai4devs/scripts/lib/recovery-e
 import { inspectProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { projectConfigPath, readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
 import { usage, selectedClients, purposes, parseArgs } from './arguments.mjs';
-import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
+import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, retainedCopilotPromptsWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
 import { print } from './output.mjs';
 import { recoverySummary, publishedOperation, recoveryReport } from './recovery-report.mjs';
 import { cancelledPrompt, canShowClientMenu, selectClientsFromMenu } from './client-menu.mjs';
@@ -187,6 +187,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         result.preserved = plan.preserved;
         if (plan.scopeOmissions.length) { result.scopeOmissions = plan.scopeOmissions; (result.warnings ||= []).push(claudeScopeWarning(language, plan.scopeOmissions)); }
         if (plan.retainedClaudeRules.length) { result.retainedClaudeRules = plan.retainedClaudeRules; (result.warnings ||= []).push(retainedClaudeWarning(language)); found.issues.push(...plan.retainedClaudeRules.map(path => ({ code: 'claude-activation-unverified', path }))); }
+        if (plan.retainedCopilotPrompts.length) {
+          (result.warnings ||= []).push(retainedCopilotPromptsWarning(language));
+          found.issues.push(...plan.retainedCopilotPrompts.map(path => ({ code: 'legacy-copilot-prompt-preserved', path })));
+        }
         found.issues.push(...plan.derivedFileDiagnostics, ...plan.hardlinkBlockers, ...plan.ownerBlockers, ...plan.aclBlockers, ...plan.xattrBlockers);
         if (plan.xattrUnverified.length) { result.xattrUnverified = plan.xattrUnverified; (result.warnings ||= []).push(linuxXattrWarning(language)); }
         if (plan.localIgnore.worktreeScope) (result.warnings ||= []).push(worktreeWarning(language));
@@ -254,6 +258,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       planCanApply = plan.canApply;
       result.preserved = plan.preserved;
       if (options.command === 'sync' && options.check && (plan.derivedFileDiagnostics.length || plan.removalDiagnostics.length)) result.issues = [...plan.derivedFileDiagnostics, ...plan.removalDiagnostics];
+      if (plan.retainedCopilotPrompts.length) {
+        (result.warnings ||= []).push(retainedCopilotPromptsWarning(language));
+        (result.issues ||= []).push(...plan.retainedCopilotPrompts.map(path => ({ code: 'legacy-copilot-prompt-preserved', path })));
+      }
       if (plan.hardlinkBlockers.length || plan.ownerBlockers.length || plan.aclBlockers.length || plan.xattrBlockers.length) result.issues = [...(result.issues || []), ...plan.hardlinkBlockers, ...plan.ownerBlockers, ...plan.aclBlockers, ...plan.xattrBlockers];
       if (plan.xattrUnverified.length) { result.xattrUnverified = plan.xattrUnverified; (result.warnings ||= []).push(linuxXattrWarning(language)); }
       if (plan.scopeOmissions.length) { result.scopeOmissions = plan.scopeOmissions; (result.warnings ||= []).push(claudeScopeWarning(language, plan.scopeOmissions)); }
@@ -285,7 +293,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }
       const preview = options.dryRun || (options.command === 'sync' && options.check);
       if (!plan.canApply || preview) {
-        result.ok = plan.canApply && (!options.check || result.plan.length === 0 && !plan.retainedClaudeRules.length && !plan.derivedFileDiagnostics.length && !plan.removalDiagnostics.length && plan.localIgnore.status !== 'no-git' && !plan.localIgnoreCheck.trackedOutputs.length && !(plan.localIgnoreCheck.pending || []).some(isBlockingLocalIgnore));
+        result.ok = plan.canApply && (!options.check || result.plan.length === 0 && !plan.retainedCopilotPrompts.length && !plan.retainedClaudeRules.length && !plan.derivedFileDiagnostics.length && !plan.removalDiagnostics.length && plan.localIgnore.status !== 'no-git' && !plan.localIgnoreCheck.trackedOutputs.length && !(plan.localIgnoreCheck.pending || []).some(isBlockingLocalIgnore));
         result.message = result.error
           ? ({ pt: 'A operação requer revisão dos metadados.', en: 'The operation requires a metadata review.', es: 'La operación requiere revisar los metadatos.' })[language]
           : text(language, !plan.canApply ? 'conflict' : options.check && !result.ok ? 'unhealthy' : 'plan'); exitCode = result.ok ? 0 : 1;

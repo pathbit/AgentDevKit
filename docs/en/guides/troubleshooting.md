@@ -69,6 +69,28 @@ On macOS, `/tmp` e `/var/folders` are accepted when it is the expected system
 aliases. Destinations that cross human links continue to be refused, even when
 pointed out by `TMPDIR`, `TEMP` or `TMP`.
 
+## Copilot migration notice in VS Code
+
+Older AgentDevKit versions generated commands as `.prompt.md` files in
+`.github/prompts/`. The VS Code Copilot harness offers to migrate those
+files to skills. Update the kit from the project root to regenerate the
+commands as `.github/skills/<name>/SKILL.md` in the workspace.
+
+```console
+npx @pathbit/agentdevkit@latest update --dry-run
+npx @pathbit/agentdevkit@latest update
+npx @pathbit/agentdevkit@latest sync --check
+```
+
+The update removes legacy prompts with verified ownership and preserves
+custom or edited files. If the diagnostics list
+`legacy-copilot-prompt-preserved`, review the reported paths before moving
+those files. Reopen the Copilot session and try `/diagnosticar` or another
+installed command. The sources live in `.pbai4devs/`, and the Copilot
+mirrors stay local and ignored by Git. Use the kit to regenerate the project
+mirrors and keep the backup from any previous VS Code migration attempt.
+[VS Code migration guide](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
+
 ## Resume after interruption
 
 Check the project log and check the generation, ID, phase and expected backup

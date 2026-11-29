@@ -7,6 +7,15 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.44
+
+- La sincronización directa convierte el formato anterior de los comandos
+  de Copilot en skills locales. El diagnóstico enumera los prompts
+  conservados que pueden mantener visible el aviso de migración de VS Code.
+- En macOS, la limpieza de prompts generados admite el atributo de
+  procedencia asignado por el sistema. Los archivos con otros atributos
+  ampliados siguen sujetos a revisión.
+
 ## 0.0.43
 
 - `init`, `sync` y `update` ya no crean `.agent-tests/`. El kit guarda los

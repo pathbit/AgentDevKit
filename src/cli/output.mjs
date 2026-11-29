@@ -135,6 +135,7 @@ export function print(result, options, output) {
       'protected-state-directory': { pt: 'Diretório de estado com bits POSIX especiais; preserve e revise', en: 'State directory has special POSIX bits; preserve and review', es: 'Directorio de estado con bits POSIX especiales; conserve y revise' },
       'state-directory-xattr-present': { pt: 'Diretório de estado com atributos estendidos; preserve e revise', en: 'State directory has extended attributes; preserve and review', es: 'Directorio de estado con atributos extendidos; conserve y revise' },
       'state-directory-xattr-unverified': { pt: 'Atributos estendidos do diretório de estado não verificados; preserve e revise', en: 'State directory extended attributes not verified; preserve and review', es: 'Atributos extendidos del directorio de estado no verificados; conserve y revise' },
+      'legacy-copilot-prompt-preserved': { pt: 'Prompt legado do Copilot preservado para revisão', en: 'Legacy Copilot prompt preserved for review', es: 'Prompt anterior de Copilot conservado para revisión' },
       'plan-inspection-failed': { pt: 'Não foi possível concluir o planejamento', en: 'Could not complete planning', es: 'No se pudo completar la planificación' },
     };
     const label = labels[item.code]?.[result.language] ?? item.code;

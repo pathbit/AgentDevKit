@@ -25,6 +25,7 @@ import { legacyStateMigration } from './legacy-state.mjs';
 import { prepareInstallationStage } from './prepare-stage.mjs';
 import { planStateRecords } from './plan-state.mjs';
 import { cleanupInstallationStage } from './stage-cleanup.mjs';
+import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sincronizar-agentes/references.mjs';
 import { reconcileNativeOutputs } from './native-outputs.mjs';
 import { isHubSource, mergeSourceOwnership, parseSourceLock, sourceLockPath, updatedSourceLock } from './source-lock.mjs';
 
@@ -343,7 +344,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       if (desired.has(path)) continue;
       if (changes.some(change => change.path === path)) continue;
       if (preserved.get(path)?.reason === 'zcode-agent-preserved') continue;
-      if (/^\.github\/prompts\/.+\.prompt\.md$/.test(path)) {
+      if (legacyCopilotPrompt(path)) {
         if (!boundary(path) && read(target, path)) recordPreserved(path, 'existing-file');
         continue;
       }
@@ -472,6 +473,11 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       if (!known || !generatedReference(current)) { recordPreserved(full, 'existing-file'); continue; }
       changes.push({ path: full, action: 'remove', content: null, beforeHash: hash(current) });
     }
+    const removedPrompts = new Set(changes.filter(change => change.action === 'remove').map(change => change.path));
+    const retainedCopilotPrompts = nativeFiles('.github/prompts').filter(path => legacyCopilotPrompt(path) && !removedPrompts.has(path));
+    for (const path of retainedCopilotPrompts) {
+      if (!preserved.has(path)) recordPreserved(path, 'legacy-copilot-prompt-preserved');
+    }
     const legacy = '.pbai4devs/adapters/README.md', legacyRoot = '.pbai4devs/adapters';
     const legacyRootInfo = stat(join(target, legacyRoot));
     const legacyInfo = legacyRootInfo?.isDirectory() ? stat(join(target, legacy)) : null;
@@ -553,14 +559,16 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     if (process.platform === 'darwin') for (const { path, action } of changes) {
       const file = safePath(target, path);
       if (!stat(file)?.isFile()) continue;
-      const code = inspectMacXattrBlocker(file, action === 'update' && nativeMetadataCopySupported);
+      const code = inspectMacXattrBlocker(file, action === 'update' && nativeMetadataCopySupported, {
+        allowSystemProvenance: action === 'remove' && legacyCopilotPrompt(path),
+      });
       if (code) xattrBlockers.push({ path, code });
     }
     const xattrUnverified = linuxXattrChecks.filter(item => item.status !== 'present').map(item => item.path);
     assertTargetUnchanged(target, targetSnapshot);
     // A conflict means ownership or the managed bytes could not be proven.
     // Backups do not authorize replacing user content, even with --force.
-    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
+    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }
   finally {
     cleanupInstallationStage({

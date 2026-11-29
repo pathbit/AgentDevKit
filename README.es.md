@@ -38,7 +38,7 @@ el registro. Indica el número para repetir la instalación con esa versión.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang es --purpose agents
-npx --yes @pathbit/agentdevkit@0.0.43 init --lang es --purpose agents
+npx --yes @pathbit/agentdevkit@0.0.44 init --lang es --purpose agents
 ```
 
 En el asistente, usa las flechas para navegar y **Espacio** para marcar cada
@@ -87,7 +87,7 @@ el origen indicado. En npm 11 o anterior, omite `--allow-remote=root` o
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.43/agentdevkit-0.0.43.tgz init --lang es --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.44/agentdevkit-0.0.44.tgz init --lang es --purpose agents
 ```
 
 <!-- markdownlint-enable MD013 -->

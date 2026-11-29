@@ -5,6 +5,7 @@ import { assertLinuxXattrsUnchanged, inspectLinuxXattr, inspectMacAcl, inspectMa
 import { fileOwnerIssue } from '../../.pbai4devs/scripts/lib/file-owner.mjs';
 import { chmodSync, lstatSync, readFileSync, writeFileSync, readdirSync, mkdirSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sincronizar-agentes/references.mjs';
 import { legacyClaudeGitTarget } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { planLocalIgnore, assertLocalIgnoreUnchanged, applyLocalIgnore, planUntrack } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
 import { checkWindowsFileChanges, copyFileWithNativeMetadata, inspectMacWriteProtection, nativeMetadataCopySupported } from '../../.pbai4devs/scripts/lib/native-metadata.mjs';
@@ -62,7 +63,9 @@ export function applyPlan(plan) {
     const action = plan.changes?.find(change => change.path === blocker.path)?.action;
     if (!stat(file)?.isFile()) fail('E_CHANGED', 'The planned file changed; review and create a new plan.');
     let status = null;
-    if (process.platform === 'darwin') status = inspectMacXattrBlocker(file, action === 'update' && nativeMetadataCopySupported);
+    if (process.platform === 'darwin') status = inspectMacXattrBlocker(file, action === 'update' && nativeMetadataCopySupported, {
+      allowSystemProvenance: action === 'remove' && legacyCopilotPrompt(blocker.path),
+    });
     if (process.platform === 'linux' && inspectLinuxXattr(file) === 'present') status = 'xattr-present';
     if (status !== blocker.code) fail('E_CHANGED', 'The planned metadata changed; review and create a new plan.');
     throw xattrProtectionError(blocker.path, status);
@@ -231,7 +234,9 @@ export function applyPlan(plan) {
           const code = acl === 'present' ? 'E_PROTECTED_METADATA' : 'E_METADATA_UNSUPPORTED';
           throw Object.assign(new Error('ACL requires review.'), { code, path: change.path, metadataTargetVerified: true, metadataReason: acl === 'present' ? 'acl-present' : 'acl-unverified' });
         }
-        const blocker = inspectMacXattrBlocker(safePath(target, change.path), change.action === 'update' && nativeMetadataCopySupported);
+        const blocker = inspectMacXattrBlocker(safePath(target, change.path), change.action === 'update' && nativeMetadataCopySupported, {
+          allowSystemProvenance: change.action === 'remove' && legacyCopilotPrompt(change.path),
+        });
         if (blocker) throw xattrProtectionError(change.path, blocker);
       }
       if (info?.isFile() && (info.mode & 0o7000)) {
@@ -376,7 +381,7 @@ export function applyPlan(plan) {
           throw xattrProtectionError(path, 'xattr-present');
         }
         if (process.platform === 'darwin' && stat(file)?.isFile()) {
-          const blocker = inspectMacXattrBlocker(file, false);
+          const blocker = inspectMacXattrBlocker(file, false, { allowSystemProvenance: legacyCopilotPrompt(path) });
           if (blocker) throw xattrProtectionError(path, blocker);
         }
         rmSync(file);

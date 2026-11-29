@@ -30,8 +30,8 @@ objetivo. Documente esta distinción sin prohibir opciones válidas; no generali
 el canal de errores más allá de lo que se ha verificado. Preserve argumentos y
 documentos.
 
-Cuando sea aplicable, vea el prompt nativo generado en `.github/prompts/`:
-contiene solo metadatos, H1 y el enlace al origen. El manifiesto se genera; no
+En Copilot, revisa la skill de comando en `.github/skills/<nombre>/SKILL.md`.
+Contiene metadatos, un título y el enlace al origen. El manifiesto se genera; no
 lo edite a mano. No prometa importación o ejecución automática por Markdown.
 
 Actualizar índice/guia, siga las reglas de estructura y calidad y finalice con
