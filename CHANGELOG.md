@@ -8,6 +8,8 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 ## 0.0.44
 
+- A atualização confere no próprio checkout os links de comandos para
+  documentação e scripts do projeto que ficam fora do hub.
 - A sincronização direta converte o formato legado dos comandos do Copilot
   em skills locais. O diagnóstico lista os prompts preservados que podem
   manter visível o aviso de migração do VS Code.

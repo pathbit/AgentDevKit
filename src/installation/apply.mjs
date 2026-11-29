@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { assertUnredirectedGitEnvironment, assertNoNestedGit } from '../../.pbai4devs/scripts/lib/git-environment.mjs';
+import { assertCatalogReference, hasCatalogReference } from '../../.pbai4devs/scripts/lib/catalog.mjs';
 import { withPotentialPartial, withUncertainPath } from '../../.pbai4devs/scripts/lib/error-reporting.mjs';
 import { assertLinuxXattrsUnchanged, inspectLinuxXattr, inspectMacAcl, inspectMacDirectoryAcl, inspectMacXattrBlocker } from '../../.pbai4devs/scripts/lib/xattr-probe.mjs';
 import { fileOwnerIssue } from '../../.pbai4devs/scripts/lib/file-owner.mjs';
@@ -108,6 +109,11 @@ export function applyPlan(plan) {
   assertLocalIgnoreUnchanged(plan.localIgnore);
   // These were real inputs to private-stage decisions, even if not outputs.
   const assertStageDependencies = () => {
+    if (plan.projectCatalogReferences !== undefined && !Array.isArray(plan.projectCatalogReferences)) fail('E_PLAN', 'Invalid project catalog references.');
+    for (const path of plan.projectCatalogReferences || []) {
+      try { assertCatalogReference(target, path); }
+      catch { fail('E_CHANGED', `Project catalog reference changed after planning: ${path}`); }
+    }
     if (plan.stageDependencies !== undefined && !Array.isArray(plan.stageDependencies)) fail('E_PLAN', 'Invalid stage dependencies.');
     for (const item of plan.stageDependencies || []) {
       if (!item || typeof item.path !== 'string' || (item.expectedHash !== null && !/^[a-f0-9]{64}$/.test(item.expectedHash))) fail('E_PLAN', 'Invalid stage dependency.');
@@ -439,6 +445,7 @@ export function applyPlan(plan) {
 export function derivePruneCandidates(plan) {
   const legacy = '.pbai4devs/adapters/README.md';
   const removed = plan.changes.filter(change => change.action === 'remove' && (allowedManaged(change.path) || change.path === legacy));
+  const referenced = path => hasCatalogReference(plan.target, plan.projectCatalogReferences || [], path);
   const parents = new Set(removed.map(change => portable(dirname(change.path))));
   if (removed.some(change => change.path === legacy)) {
     parents.add('.pbai4devs/adapters/antigravity');
@@ -448,13 +455,14 @@ export function derivePruneCandidates(plan) {
   for (let parent of [...parents].sort((left, right) => right.length - left.length)) {
     const boundary = parent.startsWith('.pbai4devs/') ? '.pbai4devs' : adapterRoots.find(root => parent.startsWith(`${root}/`));
     const chain = [];
-    while (boundary && parent.startsWith(`${boundary}/`)) {
+    while (boundary && parent.startsWith(`${boundary}/`) && !referenced(parent)) {
       chain.push(parent);
       parent = portable(dirname(parent));
     }
     if (chain.length) chains.push(chain);
   }
-  return { chains, retiredRoots: [...(plan.retiredRoots || [])].filter(root => root !== '.github' && adapterRoots.includes(root)) };
+  return { chains, retiredRoots: [...(plan.retiredRoots || [])].filter(root =>
+    root !== '.github' && adapterRoots.includes(root) && !referenced(root)) };
 }
 
 function pruneRemovedDirectories(plan, candidates, validateCandidates, onRemove) {

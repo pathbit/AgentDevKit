@@ -5,6 +5,7 @@ import { fileOwnerIssue } from '../../.pbai4devs/scripts/lib/file-owner.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createPrivateSyncStage, synchronizePrivateStage, isReference } from '../../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { assertCatalogReference, hasCatalogReference } from '../../.pbai4devs/scripts/lib/catalog.mjs';
 import { legacyClaudeGitSource } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { planLocalIgnore, checkLocalIgnore, planUntrack, mergeGitignore, ignoreBegin, ignoreEnd } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
 import { nativePathBoundary } from '../../.pbai4devs/scripts/lib/native-paths.mjs';
@@ -57,6 +58,11 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   const initialDerivedPath = initialStatePath.replace(/agentdevkit\.json$/, 'derived.json');
   const initialStateBytes = read(target, initialStatePath), initialDerivedBytes = read(target, initialDerivedPath);
   const stageDependencies = new Map();
+  const projectCatalogReferences = new Set();
+  const checkProjectReference = path => {
+    assertCatalogReference(target, path);
+    projectCatalogReferences.add(path);
+  };
   const projectBytes = readProjectConfigBytes(target);
   const project = parseProjectConfig(projectBytes);
   const versioned = project !== null;
@@ -199,7 +205,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
         return synchronizePrivateStage({
           root: stage, ...(check ? { check } : {}), force: true, localIgnores: false,
           generateEntrypoints: false, recordDerivedState: false, outputBlocked, output() {},
-        }, stageHandle);
+        }, stageHandle, checkProjectReference);
       } catch (error) { stageSyncError = error; stageSyncFailed = true; throw error; }
     };
     const { existing, bundled, supplied, internal, preservedHub, synchronized } = prepareInstallationStage({
@@ -532,6 +538,9 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     const localIgnoreCheck = checkLocalIgnore(localIgnore, { replacedBlocks: replacedIgnoreBlocks(target, changes, previous) });
     conflicts.push(...(untrack?.conflicts || []), ...localIgnoreCheck.missing);
     const derivedFileDiagnostics = diagnosePreservedDerivedToml(derivedFiles, preserved, knownBlocks, path => read(target, path));
+    const referencedRemoval = changes.find(({ path, action }) =>
+      action === 'remove' && hasCatalogReference(target, projectCatalogReferences, path));
+    if (referencedRemoval) fail('E_CONFLICT', `A project command still links to ${referencedRemoval.path}, which the update would remove. Update the command link before retrying.`);
     const hardlinkBlockers = changes.flatMap(change => {
       const info = stat(safePath(target, change.path));
       if (!info?.isFile()) return [];
@@ -568,7 +577,9 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     assertTargetUnchanged(target, targetSnapshot);
     // A conflict means ownership or the managed bytes could not be proven.
     // Backups do not authorize replacing user content, even with --force.
-    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
+    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes,
+      projectCatalogReferences: [...projectCatalogReferences],
+      stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }
   finally {
     cleanupInstallationStage({

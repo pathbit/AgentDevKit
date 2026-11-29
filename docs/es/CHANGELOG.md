@@ -9,6 +9,8 @@ language: es
 
 ## 0.0.44
 
+- La actualización comprueba en el propio checkout los enlaces de comandos
+  a la documentación y los scripts del proyecto fuera del hub.
 - La sincronización directa convierte el formato anterior de los comandos
   de Copilot en skills locales. El diagnóstico enumera los prompts
   conservados que pueden mantener visible el aviso de migración de VS Code.

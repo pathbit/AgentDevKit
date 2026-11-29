@@ -30,8 +30,8 @@ export function synchronize(options = {}) {
   return runSynchronization(options);
 }
 
-export function synchronizePrivateStage(options, handle) {
-  return runSynchronization(options ?? {}, { handle });
+export function synchronizePrivateStage(options, handle, checkProjectReference) {
+  return runSynchronization(options ?? {}, { handle, checkProjectReference });
 }
 
 function runSynchronization({ root = projectRoot, check = false, force = false, localIgnores = true, generateEntrypoints = true, recordDerivedState = true, inspectEffects = false, outputBlocked, output = console.log }, privateAccess) {
@@ -93,7 +93,10 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   });
   const { agents, discoveries, ignoreRoots, legacy } = manifest;
   const managed = value => [...agents.keys()].some(agent => value.startsWith(agent + '/'));
-  const built = buildCatalog(root, { captureRuleInputs: agents.has('.claude') });
+  const built = buildCatalog(root, {
+    captureRuleInputs: agents.has('.claude'),
+    checkProjectReference: privateAccess?.checkProjectReference,
+  });
   const { sources, rules, entries, omittedClaude, invalidClaude, claudeScopeBoundaries, missing, targets, commandSkillTargets } = resolveNativeTargets(manifest, built, {
     check, safe, absolute, preserveUnknown, unavailable, managed, referenceFile,
   });

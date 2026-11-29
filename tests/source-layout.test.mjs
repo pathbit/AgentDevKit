@@ -32,6 +32,80 @@ function cli(root, args, status = 0) {
   assert.equal(result.status, status, `agentdevkit ${args.join(' ')}: ${result.error?.stack || ''}\nsignal: ${result.signal || 'none'}\n${result.stdout || ''}${result.stderr || ''}`); return JSON.parse(result.stdout);
 }
 
+test("update validates project command links outside the private stage", t => {
+  const root = fixture(t);
+  cli(root, ['init', '--agents', 'claude']);
+  const command = '.pbai4devs/commands/custom/inspect/COMMAND.md';
+  const document = 'docs/project-overview.md';
+  const content = '# Project overview\n';
+  write(root, document, content);
+  write(root, 'scripts/README.md', '# Project scripts\n');
+  write(root, command, [
+    '---', 'description: Inspect the project.', '---', '# Inspect',
+    '[Overview](../../../../docs/project-overview.md)',
+    '[Scripts](../../../../scripts/)',
+  ].join('\n') + '\n');
+  git(root, 'add', '--', command, document, 'scripts/README.md');
+  const index = git(root, 'ls-files', '--stage', '-z');
+
+  assert.equal(cli(root, ['update', '--dry-run']).ok, true);
+  assert.equal(cli(root, ['update']).ok, true);
+  const catalog = JSON.parse(read(root, '.pbai4devs/catalog.json'));
+  assert.deepEqual(catalog.commands.find(item => item.path === command).references, [document, 'scripts']);
+  assert.equal(read(root, document), content);
+  assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
+
+  const plan = planInstallation({ target: root, mode: 'update' });
+  const catalogBefore = read(root, '.pbai4devs/catalog.json');
+  rmSync(join(root, document));
+  assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED');
+  assert.throws(() => planInstallation({ target: root, mode: 'update' }), /Referencia ausente no catalogo: docs\/project-overview\.md/);
+  assert.equal(read(root, '.pbai4devs/catalog.json'), catalogBefore);
+  assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
+});
+
+test("update avoids invalidating project links when retiring generated client files", t => {
+  const root = fixture(t);
+  cli(root, ['init', '--agents', 'claude']);
+  const command = '.pbai4devs/commands/custom/inspect/COMMAND.md';
+  const target = '.claude/commands/diagnosticar.md';
+  const installed = read(root, target);
+  const config = read(root, statePath);
+  const commandWithLink = path => [
+    '---', 'description: Inspect the project.', '---', '# Inspect',
+    `[Client help](../../../../${path})`,
+  ].join('\n') + '\n';
+  write(root, command, commandWithLink(target));
+  const assertRetirementBlocked = () => {
+    const preview = cli(root, ['update', '--agents', 'codex', '--dry-run'], 1);
+    assert.equal(preview.error.code, 'E_CONFLICT');
+    assert.match(preview.error.detail, /\bdiagnosticar\.md\b/i);
+    assert.equal(read(root, target), installed);
+    assert.equal(read(root, statePath), config);
+  };
+  assertRetirementBlocked();
+
+  const renamed = target.replace('diagnosticar', 'Diagnosticar');
+  const renameCommand = (from, to) => {
+    const intermediate = join(root, target + '.rename');
+    fs.renameSync(join(root, from), intermediate);
+    fs.renameSync(intermediate, join(root, to));
+  };
+  renameCommand(target, renamed);
+  if (existsSync(join(root, target))) {
+    write(root, command, commandWithLink(renamed));
+    assertRetirementBlocked();
+  }
+  renameCommand(renamed, target);
+
+  write(root, command, commandWithLink('.claude/commands/'));
+  assert.equal(cli(root, ['update', '--agents', 'codex']).ok, true);
+  assert.equal(existsSync(join(root, target)), false);
+  assert.equal(fs.statSync(join(root, '.claude/commands')).isDirectory(), true);
+  const catalog = JSON.parse(read(root, '.pbai4devs/catalog.json'));
+  assert.deepEqual(catalog.commands.find(item => item.path === command).references, ['.claude/commands']);
+});
+
 test("doctor and sync check report artifacts tracked without changing the index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   write(root, '.playwright-mcp/trace.zip', 'trace');
