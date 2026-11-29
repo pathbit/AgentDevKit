@@ -31,6 +31,23 @@ use `agentdevkit agents <lista>`; sync does not activate all customers.
 Output: updated notes or divergences found. Templates, scripts, tools, status,
 tests, documents and guides are outside the mirrors.
 
+## Migrate Copilot commands
+
+The legacy format `formato|.github|commands|prompt` generates manually invoked
+command skills under `.github/skills/<name>/SKILL.md`. In a manifest maintained
+by the project, replace that format with `formato|.github|commands|command-skill`.
+
+If synchronization rejects an explicit `nativo|.github/prompts/...` mapping,
+check which command it points to. Keep the command source under
+`.pbai4devs/commands/`, use the `command-skill` format and remove only the
+superseded mapping line from the manifest.
+
+Before applying, review `preserved` in the output of `sync --dry-run --json`.
+Project-owned or edited prompts stay in the project and may keep the VS Code
+migration notice visible. Review the listed paths before moving those files.
+After applying, run `sync --check` and invoke the command in Copilot with the
+project open.
+
 [reading-pt]: ../../../../../.pbai4devs/commands/sincronizar/COMMAND.md
 [reading-en]: COMMAND.md
 [reading-es]: ../../../../es/kit/commands/sincronizar/COMMAND.md

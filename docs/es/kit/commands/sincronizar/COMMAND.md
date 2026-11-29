@@ -33,6 +33,24 @@ Salida: apuntamientos actualizados o divergencias encontradas. Templates,
 scripts, herramientas, estado, pruebas, documentos y guías quedan fuera de los
 espejos.
 
+## Migrar comandos de Copilot
+
+El formato antiguo `formato|.github|commands|prompt` genera skills de comandos
+de invocación manual en `.github/skills/<nombre>/SKILL.md`. En un manifiesto
+mantenido por el proyecto, sustituye ese formato por
+`formato|.github|commands|command-skill`.
+
+Si la sincronización rechaza una asignación explícita
+`nativo|.github/prompts/...`, comprueba a qué comando apunta. Conserva la fuente
+del comando en `.pbai4devs/commands/`, usa el formato `command-skill` y retira
+del manifiesto solo la línea de la asignación sustituida.
+
+Antes de aplicar los cambios, revisa `preserved` en la salida de
+`sync --dry-run --json`. Los prompts propios o editados permanecen en el proyecto
+y pueden mantener visible el aviso de migración de VS Code. Revisa las rutas
+indicadas antes de mover los archivos. Después de aplicar los cambios, ejecuta
+`sync --check` e invoca el comando en Copilot dentro del espacio de trabajo.
+
 [reading-pt]: ../../../../../.pbai4devs/commands/sincronizar/COMMAND.md
 [reading-en]: ../../../../en/kit/commands/sincronizar/COMMAND.md
 [reading-es]: COMMAND.md

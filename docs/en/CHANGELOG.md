@@ -9,6 +9,8 @@ language: en
 
 ## 0.0.44
 
+- Updates validate command links to project documentation and scripts
+  outside the hub against the project checkout.
 - Direct sync converts the legacy Copilot command layout to local skills.
   Diagnostics list the preserved prompts that can keep the VS Code
   migration notice visible.
