@@ -28,7 +28,7 @@ for (const kind of ['install', 'sync']) for (const scenario of ['herdada', 'indi
       path = 'gerenciado.txt'; put(root, path, 'conteúdo sintético privado\n');
       const before = fs.readFileSync(join(root, path));
       const plan = { target: root, canApply: true, language: 'pt', changes: [{ path, action: 'update', content: Buffer.from('novo\n'), beforeHash: createHash('sha256').update(before).digest('hex') }], localIgnore: { edits: [] }, retiredRoots: [] };
-      operation = () => applyPlan(plan); backupParent = '.agent-tests/agentdevkit/backups';
+      operation = () => applyPlan(plan); backupParent = '.pbai4devs/.local/agentdevkit/backups';
     } else {
       put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
       for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${name}`, import.meta.url)));
@@ -37,7 +37,7 @@ for (const kind of ['install', 'sync']) for (const scenario of ['herdada', 'indi
       const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
       synchronize(options); path = '.claude/skills/demo/SKILL.md';
       put(root, source, '---\nname: demo\ndescription: Alterada.\n---\n\n# Demo\n');
-      operation = () => synchronize(options); backupParent = '.agent-tests';
+      operation = () => synchronize(options); backupParent = '.pbai4devs/.local';
     }
     fs.mkdirSync(join(root, backupParent), { recursive: true });
     const acl = 'everyone allow list,search,readattr,readextattr,readsecurity,file_inherit,directory_inherit';
@@ -51,7 +51,7 @@ for (const kind of ['install', 'sync']) for (const scenario of ['herdada', 'indi
     if (scenario === 'indisponivel') {
       t.mock.method(childProcess, 'spawnSync', (command, args, ...rest) => {
         const file = args?.at(-1);
-        if (command === '/bin/ls' && typeof file === 'string' && file.includes(kind === 'install' ? '/agentdevkit/backups/' : '/.agent-tests/sync-backup.')) {
+        if (command === '/bin/ls' && typeof file === 'string' && file.includes(kind === 'install' ? '/agentdevkit/backups/' : '/.pbai4devs/.local/sync-backup.')) {
           injected = true; return { status: 1, signal: null, stdout: Buffer.alloc(0), stderr: Buffer.from('privado-sintetico') };
         }
         return spawn(command, args, ...rest);
@@ -108,7 +108,7 @@ test("CLI init daily refusal with ACL inherited before copying data", { timeout:
   assert.equal(result.status, 1, result.stderr); const body = JSON.parse(result.stdout);
   assert.equal(body.error.code, 'E_RECOVERY_ACL_UNSAFE');
   assert.equal(body.recovery.status, 'invalid');
-  const store = join(root, '.agent-tests', 'agentdevkit', 'recovery');
+  const store = join(root, '.pbai4devs', '.local', 'agentdevkit', 'recovery');
   assert.deepEqual(fs.readdirSync(store), [], 'nenhum registro ou backup deve ter sido gravado');
   const recoveryAcl = spawnSync('/bin/ls', ['-lde', '--', store], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' } });
   assert.equal(recoveryAcl.status, 0);

@@ -8,13 +8,14 @@ import { actualStatePath, replaceJsonMember, reconcileStateBytes } from './state
 
 export function planStateRecords({
   target, desired, mode, language, bundled, previous, installedState, clients, local,
+  versioned, sourceVersion,
   selected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
   migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, config: derivedConfig, removedBlocks, removedFiles } = derived;
-  const manifest = { schemaVersion: 1, version: bundled.length ? packageInfo.version : previous.version, language, files: {}, blocks: {} };
-  if (mode !== 'sync' || clients !== undefined || previous?.clients !== undefined) manifest.clients = selected;
+  const manifest = { schemaVersion: 1, version: bundled.length ? packageInfo.version : versioned ? sourceVersion : previous.version, language, files: {}, blocks: {} };
+  if (versioned || mode !== 'sync' || clients !== undefined || previous?.clients !== undefined) manifest.clients = selected;
   if (local) manifest.local = true;
   for (const [path, content] of desired) {
     if (path === 'README.md' || migratedHuman.has(path) || preservedHub.has(path)) continue;
@@ -59,6 +60,17 @@ export function planStateRecords({
   }
   const derivedBytes = !migration ? read(target, derivedPath) : null;
   let nextDerivedBytes = derivedBytes;
+  if (nextDerivedBytes && versioned && Object.keys(derivedEntries).length) {
+    const finalState = JSON.parse(stateContent);
+    const entries = Object.fromEntries(Object.entries(derivedEntries).filter(([path]) => {
+      const content = desired.get(path);
+      return !content || finalState.files[path] !== hash(content);
+    }));
+    if (Object.keys(entries).length !== Object.keys(derivedEntries).length) {
+      observeNative(derivedPath, derivedBytes);
+      nextDerivedBytes = replaceJsonMember(nextDerivedBytes, 'entries', entries);
+    }
+  }
   if (nextDerivedBytes && Object.keys(removedFiles).length) {
     const finalState = JSON.parse(stateContent);
     const remaining = Object.fromEntries(Object.entries(removedFiles).filter(([path, digest]) =>

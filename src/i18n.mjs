@@ -1,3 +1,5 @@
+import { agentLanguageInstruction } from '../.pbai4devs/scripts/lib/managed-content.mjs';
+
 export const languages = ['pt', 'en', 'es'];
 export function normalizeLanguage(value) {
   const locale = String(value || '').toLowerCase();
@@ -40,7 +42,7 @@ const messages = {
     project: 'Projeto', readme: 'AgentDevKit instalado. Leia AGENTS.md e siga as etapas de produto, design e implementação.', state: 'Estado local do AgentDevKit e configuração compartilhada do projeto.',
     readmePrerequisites: 'Pré-requisitos',
     readmeTools: 'Para usar o AgentDevKit, instale [Node.js 24 LTS ou mais recente com npm](https://nodejs.org/en/download). Documente aqui as ferramentas obrigatórias da aplicação quando a stack estiver definida.',
-    agentLanguage: 'Responda em português do Brasil, salvo quando o usuário solicitar outro idioma.', inspect: 'Verifique a instalação', workflow: 'Consulte a próxima etapa', install: 'Inicialize este projeto', repair: 'Confira a sincronização', review: 'Revise os arquivos em conflito', tools: 'Resultado da ferramenta', plugins: 'Plugins do AgentDevKit', ready: 'Verificação concluída.', installed: 'Instalado.', 'already-installed': 'Já instalado.',
+    agentLanguage: agentLanguageInstruction.pt, inspect: 'Verifique a instalação', workflow: 'Consulte a próxima etapa', install: 'Inicialize este projeto', repair: 'Confira a sincronização', review: 'Revise os arquivos em conflito', tools: 'Resultado da ferramenta', plugins: 'Plugins do AgentDevKit', ready: 'Verificação concluída.', installed: 'Instalado.', 'already-installed': 'Já instalado.',
   },
   en: {
     reviewUpdate: 'Review the update plan',
@@ -76,7 +78,7 @@ const messages = {
     project: 'Project', readme: 'AgentDevKit installed. Read AGENTS.md and follow the product, design and implementation stages.', state: 'AgentDevKit state and shared project configuration.',
     readmePrerequisites: 'Prerequisites',
     readmeTools: 'To use AgentDevKit, install [Node.js 24 LTS or newer with npm](https://nodejs.org/en/download). Document the required application tools here once the stack is defined.',
-    agentLanguage: 'Respond in English unless the user requests another language.', inspect: 'Check the installation', workflow: 'Review the next stage', install: 'Initialize this project', repair: 'Check synchronization', review: 'Review conflicting files', tools: 'Tool result', plugins: 'AgentDevKit plugins', ready: 'Check complete.', installed: 'Installed.', 'already-installed': 'Already installed.',
+    agentLanguage: agentLanguageInstruction.en, inspect: 'Check the installation', workflow: 'Review the next stage', install: 'Initialize this project', repair: 'Check synchronization', review: 'Review conflicting files', tools: 'Tool result', plugins: 'AgentDevKit plugins', ready: 'Check complete.', installed: 'Installed.', 'already-installed': 'Already installed.',
   },
   es: {
     reviewUpdate: 'Revise el plan de actualización',
@@ -112,7 +114,7 @@ const messages = {
     project: 'Proyecto', readme: 'AgentDevKit instalado. Lea AGENTS.md y siga las etapas de producto, diseño e implementación.', state: 'Estado de AgentDevKit y configuración compartida del proyecto.',
     readmePrerequisites: 'Requisitos previos',
     readmeTools: 'Para usar AgentDevKit, instale [Node.js 24 LTS o posterior con npm](https://nodejs.org/en/download). Documente aquí las herramientas obligatorias de la aplicación cuando se defina su stack.',
-    agentLanguage: 'Responde en español salvo que el usuario solicite otro idioma.', inspect: 'Compruebe la instalación', workflow: 'Consulte la siguiente etapa', install: 'Inicialice este proyecto', repair: 'Compruebe la sincronización', review: 'Revise los archivos en conflicto', tools: 'Resultado de la herramienta', plugins: 'Plugins de AgentDevKit', ready: 'Verificación completada.', installed: 'Instalado.', 'already-installed': 'Ya instalado.',
+    agentLanguage: agentLanguageInstruction.es, inspect: 'Compruebe la instalación', workflow: 'Consulte la siguiente etapa', install: 'Inicialice este proyecto', repair: 'Compruebe la sincronización', review: 'Revise los archivos en conflicto', tools: 'Resultado de la herramienta', plugins: 'Plugins de AgentDevKit', ready: 'Verificación completada.', installed: 'Instalado.', 'already-installed': 'Ya instalado.',
   },
 };
 export const text = (language, key) => messages[language || 'pt'][key] || key;
@@ -160,6 +162,16 @@ export function explainError(language, code, error, { possiblePartial = false } 
     pt: 'Confira agentdevkit update --dry-run para atualizar a configuração e os scripts instalados.',
     en: 'Review agentdevkit update --dry-run to update the configuration and installed scripts.',
     es: 'Revise agentdevkit update --dry-run para actualizar la configuración y los scripts instalados.',
+  }[language || 'pt'];
+  if (code === 'E_PROJECT_CONFIG') return {
+    pt: 'Revise a configuração em .pbai4devs/project.json e execute agentdevkit sync.',
+    en: 'Review the configuration in .pbai4devs/project.json and run agentdevkit sync.',
+    es: 'Revise la configuración en .pbai4devs/project.json y ejecute agentdevkit sync.',
+  }[language || 'pt'];
+  if (code === 'E_SOURCE_LOCK') return {
+    pt: 'Revise as origens e os hashes em .pbai4devs/source-lock.json.',
+    en: 'Review the source paths and hashes in .pbai4devs/source-lock.json.',
+    es: 'Revise las rutas y los hashes de origen en .pbai4devs/source-lock.json.',
   }[language || 'pt'];
   if (code === 'E_MIGRATION_REVIEW') return migrationReview;
   if (code === 'E_CLIENTS_RETIRED') return {

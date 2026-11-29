@@ -9,14 +9,16 @@ import { legacyClaudeGitSource } from '../../.pbai4devs/scripts/lib/claude-legac
 import { planLocalIgnore, checkLocalIgnore, planUntrack, mergeGitignore, ignoreBegin, ignoreEnd } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
 import { nativePathBoundary } from '../../.pbai4devs/scripts/lib/native-paths.mjs';
 import { inspectMacWriteProtection, nativeMetadataCopySupported } from '../../.pbai4devs/scripts/lib/native-metadata.mjs';
+import { parseProjectConfig, projectConfigPath, readProjectConfigBytes } from '../../.pbai4devs/scripts/lib/project-config.mjs';
+import { installationBackupPath } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { mayReferenceClaudeRule, resemblesClaudeReference, scanRetainedClaude } from '../../.pbai4devs/scripts/lib/claude-retained.mjs';
-import { canonicalEntrypoint, resolveEntrypoint, entrypointReference, renderEntrypointImports, extractManagedBlock, mergeManagedContent, stripManagedContent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
+import { canonicalEntrypoint, resolveEntrypoint, entrypointReference, renderEntrypointImports, renderProjectEntrypoint, extractManagedBlock, mergeManagedContent, stripManagedContent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { extractTomlManagedBlock, stripTomlContent } from '../../.pbai4devs/scripts/lib/managed-toml.mjs';
 import { adapterRoots, normalizeClients, resolveAdapters, changeClientSelection } from '../adapters/index.mjs';
-import { packageRoot, statePath, legacyStatePath, entryNames, begin, end } from '../config.mjs';
+import { packageRoot, packageInfo, statePath, legacyStatePath, entryNames, begin, end } from '../config.mjs';
 import { text } from '../i18n.mjs';
 import { hash, fail, stat, ignored, safePath, nativeOutputBoundary, walk, write, read, sameBytes, targetIdentity, assertTargetUnchanged } from './filesystem.mjs';
-import { stagedDivergences, stagedContains } from './git-index.mjs';
+import { stagedDivergences, stagedContains, trackedPath } from './git-index.mjs';
 import { nativeToml, nativeManagedText, allowsStagedBlock, extractBlock, blockDigest, replacedIgnoreBlocks, entryContent, diagnosePreservedDerivedToml } from './ownership.mjs';
 import { loadState, actualStatePath, readDerivedState } from './state.mjs';
 import { legacyStateMigration } from './legacy-state.mjs';
@@ -24,6 +26,7 @@ import { prepareInstallationStage } from './prepare-stage.mjs';
 import { planStateRecords } from './plan-state.mjs';
 import { cleanupInstallationStage } from './stage-cleanup.mjs';
 import { reconcileNativeOutputs } from './native-outputs.mjs';
+import { isHubSource, mergeSourceOwnership, parseSourceLock, sourceLockPath, updatedSourceLock } from './source-lock.mjs';
 
 const hubIgnore = '.pbai4devs/.gitignore';
 
@@ -53,16 +56,35 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   const initialDerivedPath = initialStatePath.replace(/agentdevkit\.json$/, 'derived.json');
   const initialStateBytes = read(target, initialStatePath), initialDerivedBytes = read(target, initialDerivedPath);
   const stageDependencies = new Map();
+  const projectBytes = readProjectConfigBytes(target);
+  const project = parseProjectConfig(projectBytes);
+  const versioned = project !== null;
+  const lockBytes = versioned ? read(target, sourceLockPath) : null;
+  const sourceLock = parseSourceLock(lockBytes);
+  if (versioned) {
+    if (mode === 'agents' || mode === 'lang' || local || clientChange
+      || clients !== undefined && JSON.stringify(normalizeClients(clients)) !== JSON.stringify(project.clients)) {
+      fail('E_PROJECT_CONFIG', `Edit ${projectConfigPath} and run sync.`);
+    }
+    if (mode === 'init') mode = 'sync';
+    language = project.language;
+    stageDependencies.set(projectConfigPath, hash(projectBytes));
+    stageDependencies.set(sourceLockPath, lockBytes ? hash(lockBytes) : null);
+  }
   // Reconcile the recorded IDs against the canonical selection for this plan.
   let previous = loadState(target, { rawClients: true });
   const installedState = previous;
-  const localHub = local === true || installedState?.local === true;
+  if (sourceLock) previous = {
+    schemaVersion: 1, version: sourceLock.version, language, blocks: {}, ...previous,
+    files: mergeSourceOwnership(target, previous?.files, sourceLock.files),
+  };
+  const localHub = !versioned && (local === true || installedState?.local === true);
   const migration = legacyStateMigration(target);
   // A migration must update the installed scripts and pointers in the same
   // transaction; a plain sync/agents/lang would leave old hard-coded paths.
   if (migration && !['init', 'update'].includes(mode)) fail('E_UPGRADE', 'Run AgentDevKit update before migrating the legacy state directory.');
-  if (mode !== 'init' && !previous) fail('E_MISSING', text(language, 'missing'));
-  const registered = previous ? normalizeClients(previous.clients, { stored: true }) : ['none'];
+  if (mode !== 'init' && !versioned && !previous) fail('E_MISSING', text(language, 'missing'));
+  const registered = project?.clients ?? (previous ? normalizeClients(previous.clients, { stored: true }) : ['none']);
   if (clientChange && !registered.length) fail('E_CLIENTS_RETIRED', 'Choose a selection explicitly with update --agents.');
   const requested = clients === undefined ? registered : normalizeClients(clients);
   const selected = clientChange ? changeClientSelection(registered, clientChange, requested) : requested;
@@ -74,7 +96,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   }
   if (!selected.length) fail('E_CLIENTS_RETIRED', 'Choose a supported client with update --agents after reviewing the plan.');
   const active = resolveAdapters(selected);
-  const changingClients = clients !== undefined || mode === 'agents';
+  const changingClients = clients !== undefined || mode === 'agents' || versioned && JSON.stringify(installedState?.clients) !== JSON.stringify(selected);
   const ownedEntrypoints = new Set(), mixedPaths = new Set(), satisfiedReferences = new Set(), nativeInputs = new Map();
   const observeNative = (path, content) => {
     if (nativeInputs.has(path)) {
@@ -134,7 +156,13 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       throw reported;
     }
   };
-  const stagedHuman = stagedDivergences(target);
+  const stagedHuman = stagedDivergences(target, { collectTracked: versioned });
+  const protectedTracked = path => versioned && !(mode === 'update' && (isHubSource(path) || path === sourceLockPath))
+    && trackedPath(target, stagedHuman, path);
+  const preserveTracked = path => protectedTracked(path) && recordPreserved(path, 'tracked-project-file');
+  if (versioned && [statePath, initialStatePath, initialDerivedPath].some(path => trackedPath(target, stagedHuman, path))) {
+    fail('E_PROJECT_CONFIG', 'AgentDevKit state and derived cache must be untracked. Review the Git index.');
+  }
   const native = path => canonicalEntrypoint(path) || path === 'README.md' || adapterRoots.some(root => path === root || path.startsWith(`${root}/`));
   const boundary = path => {
     if (!native(path)) return false;
@@ -146,6 +174,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     && (content.toString('utf8').split(/\r?\n/).includes('<!-- gerado: sincronizar-agentes -->') || content.toString('utf8').startsWith('# gerado: sincronizar-agentes\n')));
   const preserveNative = path => {
     if (!native(path)) return false;
+    if (preserveTracked(path)) return true;
     if (boundary(path)) return true;
     const item = stat(safePath(target, path));
     if (!item) { observeNative(path, null); return false; }
@@ -173,7 +202,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       } catch (error) { stageSyncError = error; stageSyncFailed = true; throw error; }
     };
     const { existing, bundled, supplied, internal, preservedHub, synchronized } = prepareInstallationStage({
-      target, stage, mode, active, selected, previous, previousBlocks, derived,
+      target, stage, mode, versioned, active, selected, previous, previousBlocks, derived,
       initialStatePath, initialDerivedPath, initialStateBytes, initialDerivedBytes, stageDependencies,
       stagedHuman, preserveNative, recordPreserved, observeNative, outputBlocked, synchronizeStage,
     });
@@ -181,12 +210,20 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     for (const canonical of active.entrypoints) {
       const name = entryPaths.get(canonical);
       if (preserveNative(name)) continue;
-      const current = read(target, name), template = readFileSync(join(packageRoot, '.pbai4devs/templates/entrypoints', canonical), 'utf8');
+      const current = read(target, name);
+      if (versioned && current && ![previous?.files[name], derivedEntries[name]].includes(hash(current))
+        && (!blockHash(name) || blockDigest(name, current) !== blockHash(name))) {
+        recordPreserved(name, 'existing-file');
+        continue;
+      }
+      const template = read(versioned ? stage : packageRoot, `.pbai4devs/templates/entrypoints/${canonical}`);
+      if (!template) fail('E_TEMPLATE', `Missing entrypoint template: ${canonical}`);
       observeNative(name, current);
-      const legacy = entryContent(null, template, language, canonical);
-      const content = renderEntrypointImports(target, legacy.replace(`${begin}\n`, '').replace(`\n${end}`, ''));
+      const legacy = entryContent(null, template.toString('utf8'), language, canonical);
+      const content = versioned ? renderProjectEntrypoint(target, canonical, template.toString('utf8'), language)
+        : renderEntrypointImports(target, legacy.replace(`${begin}\n`, '').replace(`\n${end}`, ''));
       const knownFile = current && (previous?.files[name] === hash(current) || derivedEntries[name] === hash(current));
-      const knownLegacy = current && previous?.blocks[name] && current.toString('utf8') === entryContent(null, template, previous.language, canonical);
+      const knownLegacy = current && previous?.blocks[name] && current.toString('utf8') === entryContent(null, template.toString('utf8'), previous.language, canonical);
       if (!current || knownFile || knownLegacy) { write(stage, name, content); ownedEntrypoints.add(name); }
       else {
         const body = entrypointReference(target, canonical);
@@ -194,7 +231,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
         write(stage, name, merged.text); mixedPaths.add(name); recordPreserved(name, 'existing-file-extended');
       }
     }
-    if (!preserveNative('README.md') && !read(target, 'README.md')) {
+    if (!versioned && !preserveNative('README.md') && !read(target, 'README.md')) {
       const description = text(language, 'readme');
       const readme = [
         '---', `description: ${JSON.stringify(description)}`, `language: ${language}`, '---', '',
@@ -203,10 +240,12 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       ].join('\n');
       write(stage, 'README.md', readme);
     }
-    if (!existsSync(join(stage, '.pbai4devs/state/README.md'))) write(stage, '.pbai4devs/state/README.md', `---\ndescription: AgentDevKit state.\n---\n\n# AgentDevKit\n\n${text(language, 'state')}\n`);
+    if (!versioned && !existsSync(join(stage, '.pbai4devs/state/README.md'))) write(stage, '.pbai4devs/state/README.md', `---\ndescription: AgentDevKit state.\n---\n\n# AgentDevKit\n\n${text(language, 'state')}\n`);
     const unknown = new Set(existing.filter(path => !supplied.has(path) && !previous?.files[`.pbai4devs/${path}`] && !internal.has(path)));
     const paths = walk(stage, '', path => !path.split('/').includes('.agent-tests')).filter(path => !path.startsWith('.pbai4devs/') || !unknown.has(path.slice(11)));
     const desired = new Map(paths.filter(path => {
+      if (versioned && path === hubIgnore) return false;
+      if (!isHubSource(path) && preserveTracked(path)) return false;
       if (preserveNative(path)) return false;
       if (path.endsWith('/.gitignore') && !(localHub && path === hubIgnore) && read(target, path) && !previous?.files[path] && !previous?.blocks[path] && !derivedBlocks[path]) {
         recordPreserved(path, 'existing-ignore'); return false;
@@ -236,16 +275,21 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       recordPreserved(stateReadme, 'existing-file');
     }
     const { projectionConflicts, legacyClaudeUnverified, canMigrateClaude, observeClaudeMigration, overlapsPreserved } = reconcileNativeOutputs({
-      target, stage, desired, previous, installedState, derived, unknownRemovedFiles,
+      target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
       synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
       stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
       blockHash, stagedHuman, satisfiedReferences, mixedPaths,
     });
     const { manifest, derivedPath, derivedBytes } = planStateRecords({
       target, desired, mode, language, bundled, previous, installedState, clients, local: localHub,
+      versioned, sourceVersion: sourceLock?.version ?? previous?.version ?? packageInfo.version,
       selected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
       migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative,
     });
+    if (versioned && mode === 'update') {
+      const nextLock = updatedSourceLock(sourceLock, desired, bundled, new Set([...preservedHub, ...migratedHuman]));
+      if (nextLock) desired.set(sourceLockPath, nextLock);
+    }
     const changes = [], conflicts = projectionConflicts;
     const aliasedEntrypoint = path => canonicalEntrypoint(path) && entryPaths.get(canonicalEntrypoint(path)) !== path;
     const generatedInternal = new Set(['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json', '.pbai4devs/espelhos.conf']);
@@ -261,7 +305,8 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
         if (!wholeFileOwned && (generatedInternal.has(path) || native(path) && !existingBlock && !mixedPaths.has(path) && !preserved.has(path))) conflicts.push(path);
         continue;
       }
-      const managed = path === derivedPath && derivedBytes && current?.equals(derivedBytes)
+      const managed = path === sourceLockPath && sameBytes(current, lockBytes)
+        || path === derivedPath && derivedBytes && current?.equals(derivedBytes)
         || [previous?.files[path], derivedOutputs[path], derivedEntries[path], derivedFiles[path], derivedCatalogs[path], derivedConfigFiles[path]].some(digest => digest && hash(current || '') === digest)
         || knownBlocks[path] && blockDigest(path, current || Buffer.alloc(0)) === knownBlocks[path];
       const appendBlock = mixedPaths.has(path) || canonicalEntrypoint(path) || path === '.gitignore' || path.endsWith('/.gitignore');
@@ -274,6 +319,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     const retiredClaude = new Set();
     const wholeRecords = [previous?.files || {}, derivedEntries, derivedFiles];
     for (const path of new Set(wholeRecords.flatMap(record => Object.keys(record)))) if (!desired.has(path)) {
+      if (preserveTracked(path) || versioned && mode === 'sync' && path.startsWith('.pbai4devs/')) continue;
       if (preserved.get(path)?.reason === 'zcode-agent-preserved') continue;
       if (path === '.gitignore' || path.endsWith('/.gitignore')) { if (read(target, path)) recordPreserved(path, 'existing-ignore'); continue; }
       if (migration && path.startsWith('.pbai4devs/estado/')) continue;
@@ -293,9 +339,14 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     for (const [recordedPath, digest] of Object.entries(knownBlocks)) {
       if (migration && recordedPath.startsWith('.pbai4devs/estado/')) continue;
       const path = canonicalEntrypoint(recordedPath) ? entryPaths.get(canonicalEntrypoint(recordedPath)) : recordedPath;
+      if (preserveTracked(path)) continue;
       if (desired.has(path)) continue;
       if (changes.some(change => change.path === path)) continue;
       if (preserved.get(path)?.reason === 'zcode-agent-preserved') continue;
+      if (/^\.github\/prompts\/.+\.prompt\.md$/.test(path)) {
+        if (!boundary(path) && read(target, path)) recordPreserved(path, 'existing-file');
+        continue;
+      }
       if (unknownRemovedFiles.has(path)) { recordPreserved(path, 'removed-file-unverified'); continue; }
       if (path === '.gitignore' || path.endsWith('/.gitignore')) { if (read(target, path)) recordPreserved(path, 'existing-ignore'); continue; }
       if (path.startsWith('.claude/rules/')) {
@@ -318,6 +369,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     const claudeScopeBoundaries = new Set();
     for (const omission of synchronized.claudeRetiredTargets || []) {
       const path = omission.target;
+      if (preserveTracked(path)) { claudeScopeBoundaries.add(path); continue; }
       if (boundary(path)) { claudeScopeBoundaries.add(path); continue; }
       const item = stat(safePath(target, path));
       if (item && !item.isFile()) {
@@ -380,6 +432,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     retainedClaudeRules.sort();
     if (active.roots.includes('.claude')) for (const item of scanRetainedClaude(target)) {
       const full = item.path;
+      if (preserveTracked(full)) continue;
       if (item.reason === 'claude-scan-incomplete') {
         conflicts.push(full); recordPreserved(full, item.reason); continue;
       }
@@ -412,6 +465,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       const path = full.slice(root.length + 1);
       if (!['skills', 'agents', 'commands', 'rules', 'instructions', 'prompts'].includes(path.split('/')[0])) continue;
       if (desired.has(full) || changes.some(change => change.path === full)) continue;
+      if (preserveTracked(full)) continue;
       const current = read(target, full);
       const known = [previous?.files[full], derivedFiles[full]].some(digest => digest && digest === hash(current));
       if (preserved.has(full)) continue;
@@ -424,11 +478,14 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     if (legacyRootInfo && !legacyRootInfo.isDirectory()) recordPreserved(legacyRoot, legacyRootInfo.isSymbolicLink() ? 'symbolic-link' : 'existing-file');
     if (legacyInfo && !legacyInfo.isFile()) recordPreserved(legacy, legacyInfo.isSymbolicLink() ? 'symbolic-link' : 'existing-directory');
     const legacyContent = legacyInfo?.isFile() ? read(target, legacy) : null;
-    if (legacyContent && !changes.some(change => change.path === legacy)) {
+    if (legacyContent && (!versioned || mode === 'update') && !preserveTracked(legacy) && !changes.some(change => change.path === legacy)) {
       if (!stagedContains(target, stagedHuman, legacy) && previous?.files?.[legacy] === hash(legacyContent)) changes.push({ path: legacy, action: 'remove', content: null, beforeHash: hash(legacyContent) });
       else recordPreserved(legacy, stagedContains(target, stagedHuman, legacy) ? 'staged-content-differs' : 'existing-file');
     }
-    for (const item of migration?.files || []) changes.push({ path: item.path, action: 'remove', content: null, beforeHash: hash(item.content) });
+    for (const item of migration?.files || []) {
+      if (protectedTracked(item.path) || protectedTracked(item.target)) fail('E_STAGED', 'Tracked legacy state files need manual migration.');
+      changes.push({ path: item.path, action: 'remove', content: null, beforeHash: hash(item.content) });
+    }
     // The generated catalogues must agree with the installed sources. A staged
     // deletion has no indexed bytes to overwrite; allow their regeneration only
     // when the current file exactly matches the previously owned digest.
@@ -454,12 +511,12 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       }
     }
     const protectedGitlinks = changes.filter(change => stagedContains(target, stagedHuman.gitlinks || new Set(), change.path));
-    if (backupNeeded && stagedContains(target, stagedHuman.gitlinks || new Set(), '.agent-tests/agentdevkit/backups')) fail('E_STAGED', 'Backup would be inside a Git submodule; contents are preserved.');
+    if (backupNeeded && stagedContains(target, stagedHuman.gitlinks || new Set(), installationBackupPath)) fail('E_STAGED', 'Backup would be inside a Git submodule; contents are preserved.');
     if (protectedGitlinks.length) fail('E_STAGED', 'A planned change is inside a Git submodule; its contents are preserved.');
     const stagedChanges = changes.filter(change => stagedContains(target, stagedHuman, change.path) && !change.stagedDeletionAllowed && !change.stagedBlockAllowed && !change.stagedMigrationTarget);
     if (stagedChanges.length) fail('E_STAGED', `Staged content differs from the working tree for planned changes: ${stagedChanges.map(change => `${change.action} ${change.path}`).join(', ')}. Preserve and review these paths before updating.`);
     assertNoNestedGit(target, [...changes.map(change => change.path), ...(migration?.directories || []).flatMap(item => [item.path, item.path.replace(/^\.pbai4devs\/estado/, '.pbai4devs/state')])]);
-    if (backupNeeded) assertNoNestedGit(target, ['.agent-tests/agentdevkit/backups']);
+    if (backupNeeded) assertNoNestedGit(target, [installationBackupPath]);
     const retiredRoots = adapterRoots.filter(root => !active.roots.includes(root) && changes.some(change => change.action === 'remove' && change.path.startsWith(`${root}/`) && (previous?.files[change.path] || previous?.blocks[change.path])));
     const ownedOutputs = [...new Set([...synchronized.ownedOutputs, ...ownedEntrypoints, statePath])].filter(path => !mixedPaths.has(path) && !legacyClaudeUnverified.has(path) && !overlapsPreserved(path));
     // Ignore rules affect only untracked files. Never remove existing index
@@ -503,7 +560,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     assertTargetUnchanged(target, targetSnapshot);
     // A conflict means ownership or the managed bytes could not be proven.
     // Backups do not authorize replacing user content, even with --force.
-    return { target, targetSnapshot, language, mode, clients: selected, changes, stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
+    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }
   finally {
     cleanupInstallationStage({

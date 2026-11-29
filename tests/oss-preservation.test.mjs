@@ -427,12 +427,12 @@ test("verification OSS identifies the conflicts returned by CLI no hide status",
 
 test("verification OSS accepts preserved human edition and rejects losses or alteration of Git", async t => {
   const managed = '.pbai4devs/rules/qualidade/RULE.md', statePath = '.pbai4devs/state/agentdevkit.json';
-  const edited = Buffer.from('Conteúdo humano preservado.\n'), backup = '.agent-tests/agentdevkit/backups/123-abc';
+  const edited = Buffer.from('Conteúdo humano preservado.\n'), backup = '.pbai4devs/.local/agentdevkit/backups/123-abc';
   const file = value => ({ kind: 'file', mode: 0o644, sha256: hash(value) });
-  const before = { [managed]: file(edited), [statePath]: file('old state'), '.gitignore': file('human ignore'), 'other.txt': file('user data') };
+  const before = { '.pbai4devs': { kind: 'directory', mode: 0o755 }, [managed]: file(edited), [statePath]: file('old state'), '.gitignore': file('human ignore'), 'other.txt': file('user data') };
   const backupState = `${backup}/${statePath}`;
-  const after = { ...before, [statePath]: file('new state'), '.agent-tests': { kind: 'directory', mode: 0o755 },
-    '.agent-tests/agentdevkit': { kind: 'directory', mode: 0o755 }, '.agent-tests/agentdevkit/backups': { kind: 'directory', mode: 0o755 }, [backup]: { kind: 'directory', mode: 0o755 },
+  const after = { ...before, [statePath]: file('new state'), '.pbai4devs/.local': { kind: 'directory', mode: 0o755 },
+    '.pbai4devs/.local/agentdevkit': { kind: 'directory', mode: 0o755 }, '.pbai4devs/.local/agentdevkit/backups': { kind: 'directory', mode: 0o755 }, [backup]: { kind: 'directory', mode: 0o755 },
     [`${backup}/.pbai4devs`]: { kind: 'directory', mode: 0o755 }, [`${backup}/.pbai4devs/state`]: { kind: 'directory', mode: 0o755 }, [backupState]: before[statePath] };
   const git = { head: 'commit', index: 'staged', indexSha256: hash('binary index'), stagedDiff: 'staged difference', remotes: 'remote', configSha256: hash('config'), exclude: hash('exclude') };
   const valid = { before, after, beforeGit: git, afterGit: { ...git }, managed, edited,

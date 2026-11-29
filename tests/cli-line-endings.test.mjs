@@ -73,7 +73,7 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   const backupEdit = Buffer.concat([sourceBytes, Buffer.from('\nEdição durante backup.\n')]);
   let injected = false, failure;
   t.mock.method(fs, 'writeFileSync', (filename, ...args) => {
-    if (!injected && typeof filename === 'string' && filename.includes(`${sep}.agent-tests${sep}agentdevkit${sep}backups${sep}`)) {
+    if (!injected && typeof filename === 'string' && filename.includes(`${sep}.pbai4devs${sep}.local${sep}agentdevkit${sep}backups${sep}`)) {
       injected = true;
       originalWrite(join(root, source), backupEdit);
     }
@@ -84,7 +84,7 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.equal(injected, true, 'a fixture deve alcançar o backup');
   assert.equal(failure?.code, 'E_CHANGED');
-  const preservedBackup = failure?.uncertainPaths?.find(path => path.includes('.agent-tests/agentdevkit/backups/'));
+  const preservedBackup = failure?.uncertainPaths?.find(path => path.includes('.pbai4devs/.local/agentdevkit/backups/'));
   assert.ok(preservedBackup && existsSync(join(root, preservedBackup)), 'backup deve permanecer disponível para revisão');
   assert.deepEqual(readFileSync(join(root, source)), backupEdit);
   assert.deepEqual(readFileSync(file), prior);

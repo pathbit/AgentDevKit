@@ -19,11 +19,15 @@ function files(root, directory, principal) {
 
 // These are the public client layouts, independently checked against the
 // installed package's manifest and generated references.
-function clientPath(source, kind, format) {
+function clientPath(source, kind, format, skills) {
   const withoutHub = source.slice('.pbai4devs/'.length);
   if (format === 'agrupado') return withoutHub;
   const slug = posix.basename(posix.dirname(source));
   if (format === 'plano') return kind === 'skills' ? `skills/${slug}/SKILL.md` : `${kind}/${slug}.md`;
+  if (format === 'command-skill') {
+    const collision = skills.some(path => posix.basename(posix.dirname(path)) === slug);
+    return `skills/${collision ? `command-${slug}` : slug}/SKILL.md`;
+  }
   const ext = { arquivo: '.md', mdc: '.mdc', instrucoes: '.instructions.md', prompt: '.prompt.md', agente: '.agent.md' }[format];
   assert.ok(ext, `Formato desconhecido: ${format}`);
   const category = { instrucoes: 'instructions', prompt: 'prompts' }[format] || kind;
@@ -99,7 +103,7 @@ test("each installed feature points to the origin in each selected client", asyn
     for (const [kind, paths] of Object.entries(sources)) for (const source of paths) {
       const format = rows.find(row => row[0] === 'formato' && row[1] === client && row[2] === kind)?.[3] || baseFormat;
       if (format === 'nenhum') continue;
-      let destination = `${client}/${clientPath(source, kind, format)}`;
+      let destination = `${client}/${clientPath(source, kind, format, sources.skills)}`;
       if (client === '.claude' && kind === 'rules') {
         const trigger = catalog.rules.find(rule => rule.path === source)?.trigger;
         assert.ok(trigger, `${source} sem trigger`);
@@ -120,6 +124,11 @@ test("each installed feature points to the origin in each selected client", asyn
       const full = join(root, destination);
       assert.ok(statSync(full).isFile(), `${destination} não é arquivo`);
       const text = readFileSync(full, 'utf8');
+      if (format === 'command-skill') {
+        const name = posix.basename(posix.dirname(destination));
+        assert.ok(text.split('\n').includes(`name: ${JSON.stringify(name)}`));
+        assert.match(text, /^disable-model-invocation: true$/m);
+      }
       const link = text.match(/\[origem\]\(([^)]+)\)/);
       assert.ok(link, `${destination} sem referência`);
       assert.equal(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${destination} aponta para outra origem`);

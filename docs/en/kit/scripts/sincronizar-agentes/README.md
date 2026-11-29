@@ -14,7 +14,7 @@ node --test .pbai4devs/scripts/sincronizar-agentes/tests/TEST.mjs
 ```
 
 `--check` only checks and shows up to ten paths in conflict; the normal
-execution updates the resources. `--force` can save backup on `.agent-tests/`
+execution updates the resources. `--force` can save a backup in `.pbai4devs/.local/`
 before repairing managed paths; protected conflicts remain blocked. CLI to
 register the operation and protect the temporary stage. If there is a to-do,
 stop the processes that write in the project and see `npx @pathbit/agentdevkit
@@ -89,7 +89,7 @@ Antigravity manifesto or the withdrawal of Kimi's legacy notes.
 Direct sync preserves the human rules of ignoring and Git index. The legacy
 block of the version 0.0.21 ed `.git/info/exclude` can be migrated when there is
 proof of authorship and a single worktree.
-`.agent-tests/agentdevkit/ignore-migrations/`. Notes and artifacts can be
+`.git/info/agentdevkit-ignore-migrations/`. Notes and artifacts can be
 visible; check the status before adding files. Diagnosis informs exposed private
 files and old blocks in the delete that may still affect other workstrees. New
 entries use templates; hashes in `state/derived.json` allow you to update

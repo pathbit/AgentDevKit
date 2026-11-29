@@ -36,7 +36,7 @@ registry. Informe o número para repetir a instalação com a mesma versão.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang pt --purpose agents
-npx --yes @pathbit/agentdevkit@0.0.42 init --lang pt --purpose agents
+npx --yes @pathbit/agentdevkit@0.0.43 init --lang pt --purpose agents
 ```
 
 No assistente, use as setas para navegar e **Espaço** para marcar cada
@@ -85,7 +85,7 @@ a origem indicada. No npm 11 ou anterior, omita `--allow-remote=root` ou
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.42/agentdevkit-0.0.42.tgz init --lang pt --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.43/agentdevkit-0.0.43.tgz init --lang pt --purpose agents
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -121,6 +121,8 @@ explica de onde partir em cada caso.
 
 - **Revisar e atualizar.** Consulte [como simular e aplicar um `update`][update].
   Use `sync` para regenerar apontamentos a partir dos recursos já instalados.
+- **Configurar um clone novo.** Veja [como recriar os agentes com a seleção
+  do Git][shared-setup].
 - **Mudar os clientes.** Consulte a seleção com `agents` e ajuste os IDs com
   `agents add <id>` ou `agents remove <id>`. Veja a [CLI][cli].
 - **Escolher ferramentas adicionais.** Rode `npx @pathbit/agentdevkit plugins list`
@@ -196,6 +198,7 @@ a licença e os arquivos próprios do seu projeto.
 [clients]: .pbai4devs/COMPATIBILIDADE.md
 [preview]: docs/guides/installation.md#simular-em-um-projeto-existente
 [update]: docs/guides/installation.md#atualizar-e-escolher-agentes
+[shared-setup]: docs/guides/installation.md#recriar-os-agentes-a-partir-do-git
 [workflow]: docs/guides/workflow.md
 [plugins]: docs/guides/plugins.md
 [comparison]: docs/guides/comparacao.md

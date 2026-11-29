@@ -6,6 +6,16 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.43
+
+- `init`, `sync` e `update` deixam de criar `.agent-tests/`. O kit guarda
+  novos diários e backups em `.pbai4devs/.local/` e continua lendo diários antigos.
+- `.pbai4devs/project.json` permite recriar a seleção de agentes em um clone
+  limpo. `sync` usa as fontes do repositório. `update` atualiza as fontes do kit
+  com propriedade comprovada e reaplica a seleção do projeto.
+- Comandos do Copilot passam a ser skills acionadas manualmente em
+  `.github/skills/`, dentro do projeto.
+
 ## 0.0.42
 
 - O `init` e o `update` no macOS aceitam a proveniência que o sistema adiciona

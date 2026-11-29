@@ -108,12 +108,12 @@ numbered copies in `blobs/`. Planned absences also appear in the manifest. The
 path reported by the journal may point to a folder still missing, so check the
 available material before comparing.
 
-In the operation folder, next to `snapshot/` e `stage/`, `root.json` identifies
-the existing ancestor and the missing root components at the beginning. When the
-project already exists in the first use, the kit keeps the diary in the first
-use. `.agent-tests/agentdevkit/recovery/`. For a project that is still missing,
-create the reserve in the nearest existing ancestor and continue to consult it
-there after the project is created. This external folder is called
+In the operation folder, next to `snapshot/` and `stage/`, `root.json` records
+the existing ancestor and the missing root components at the start. For an
+existing project, the kit stores new journals in `.pbai4devs/.local/agentdevkit/recovery/`.
+It still reads existing journals in `.agent-tests/agentdevkit/recovery/`.
+If the project directory is missing, the kit reserves a folder in the nearest
+existing ancestor and continues to use it after creating the project. This folder is named
 `.agentdevkit-recovery-<hash>`. If the ancestor belongs to another Git
 repository, check out the rules of ignore of that repository before preparing a
 commit. Your backup may contain the previous contents of the project files.
@@ -176,7 +176,7 @@ present in the successful response, the field `backup` informs the location of
 this copy of the project. For example,
 
 ```text
-.agent-tests/agentdevkit/backups/<identificador>/
+.pbai4devs/.local/agentdevkit/backups/<identificador>/
 ```
 
 The internal layout repeats the original paths. To recover:

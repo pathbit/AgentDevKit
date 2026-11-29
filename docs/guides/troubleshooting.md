@@ -114,7 +114,8 @@ pasta ainda ausente, por isso confira o material disponível antes de comparar.
 Na pasta da operação, ao lado de `snapshot/` e `stage/`, `root.json`
 identifica o ancestral existente e os componentes da raiz que faltavam no
 início. Quando o projeto já existe no primeiro uso, o kit guarda o diário em
-`.agent-tests/agentdevkit/recovery/`. Para um projeto ainda ausente, cria a
+`.pbai4devs/.local/agentdevkit/recovery/`. O kit continua a ler diários existentes
+em `.agent-tests/agentdevkit/recovery/`. Para um projeto ainda ausente, cria a
 reserva no ancestral existente mais próximo e continua a consultá-la ali
 depois da criação do projeto. Essa pasta externa se chama
 `.agentdevkit-recovery-<hash>`. Se o ancestral pertencer a outro repositório
@@ -180,7 +181,7 @@ caminhos originais. Quando presente na resposta de sucesso, o campo `backup`
 informa a localização dessa cópia relativa ao projeto. Por exemplo,
 
 ```text
-.agent-tests/agentdevkit/backups/<identificador>/
+.pbai4devs/.local/agentdevkit/backups/<identificador>/
 ```
 
 O layout interno repete os caminhos originais. Para recuperar:

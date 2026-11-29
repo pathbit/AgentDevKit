@@ -128,7 +128,7 @@ for (const variant of ['present', 'unknown', 'mode', 'ordinary']) test(`revalida
   const origWrite = fs.writeFileSync, origSpawn = childProcess.spawnSync;
   let injected = false, failedProbe = false;
   t.mock.method(fs, 'writeFileSync', (file, ...args) => {
-    if (!injected && String(file).includes('/.agent-tests/agentdevkit/backups/')) {
+    if (!injected && String(file).includes('/.pbai4devs/.local/agentdevkit/backups/')) {
       injected = true;
       if (variant === 'present') assert.equal(xattr('-w', xattrName, xattrValue, dir).status, 0);
       if (variant === 'mode') { fs.chmodSync(dir, 0o1700); assert.equal(fs.statSync(dir).mode & 0o7777, 0o1700); }
@@ -153,7 +153,7 @@ for (const variant of ['present', 'unknown', 'mode', 'ordinary']) test(`revalida
   assert.equal(existsSync(join(root, newRoot)), false); assert.deepEqual(tree(join(root, oldRoot)), prior);
   for (const [p, value] of snapshots) assert.deepEqual(read(root, p), value, p);
   if (variant === 'present') { const attr = xattr('-p', xattrName, dir); assert.equal(attr.status, 0); assert.equal(attr.stdout.toString().trim(), xattrValue); }
-  const backup = error.uncertainPaths?.find(p => p.startsWith('.agent-tests/agentdevkit/backups/'));
+  const backup = error.uncertainPaths?.find(p => p.startsWith('.pbai4devs/.local/agentdevkit/backups/'));
   assert.ok(backup, 'backup preservado é informado');
   assert.deepEqual(read(root, `${backup}/${relative}/ESTADO.md`), f.config);
   assert.equal(error instanceof AggregateError, false, 'rollback não deve registrar erros agrupados');

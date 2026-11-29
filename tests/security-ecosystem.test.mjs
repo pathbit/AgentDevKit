@@ -43,7 +43,7 @@ test("installation takes the safety ecosystem without downloading scanners or ov
     assert.ok(existsSync(join(root, `.claude/agents/${agent}.md`)), agent);
   }
   assert.ok(existsSync(join(root, '.claude/commands/auditar-seguranca.md')));
-  assert.ok(existsSync(join(root, '.github/prompts/auditar-seguranca.prompt.md')));
+  assert.ok(existsSync(join(root, '.github/skills/auditar-seguranca/SKILL.md')));
   assert.ok(existsSync(join(root, '.pbai4devs/rules/execucao-local/RULE.md')));
   for (const tool of ['gitleaks', 'osv-scanner', 'opengrep']) {
     assert.ok(existsSync(join(root, `.pbai4devs/tools/${tool}/TOOL.json`)));

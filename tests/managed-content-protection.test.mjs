@@ -36,7 +36,7 @@ for (const window of ['backup', 'temporary-write']) test(`edição humana durant
   fs.writeFileSync = (file, ...args) => {
     const result = originalWrite(file, ...args);
     const value = String(file).replaceAll('\\', '/');
-    const selected = window === 'backup' ? value.includes('/.agent-tests/agentdevkit/backups/') && value.endsWith('/AGENTS.md')
+    const selected = window === 'backup' ? value.includes('/.pbai4devs/.local/agentdevkit/backups/') && value.endsWith('/AGENTS.md')
       : value.includes('/stage/AGENTS.md.agentdevkit-');
     if (!injected && selected) { injected = true; originalWrite(path, newer); }
     return result;

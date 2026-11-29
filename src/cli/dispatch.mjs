@@ -13,6 +13,7 @@ import { assertUnredirectedGitEnvironment } from '../../.pbai4devs/scripts/lib/g
 import { collectErrorDiagnostics, primaryDiagnosticError } from '../../.pbai4devs/scripts/lib/error-reporting.mjs';
 import { classifyRecoveryEffects } from '../../.pbai4devs/scripts/lib/recovery-effects.mjs';
 import { inspectProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
+import { projectConfigPath, readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
 import { usage, selectedClients, purposes, parseArgs } from './arguments.mjs';
 import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
 import { print } from './output.mjs';
@@ -39,7 +40,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
   const promptOutput = errorOutput.isTTY ? errorOutput : output;
   const separator = argv.indexOf('--'), globalArgs = separator < 0 ? argv : argv.slice(0, separator);
   let options = { json: globalArgs.includes('--json'), markdown: globalArgs.includes('document') && globalArgs.includes('--markdown') };
-  let language = normalizeLanguage(globalArgs[globalArgs.indexOf('--lang') + 1]) || 'pt', target = resolve(context.cwd || process.cwd()), clients = ['none'], operationUncertain = false, removalBeforePlan = [];
+  let language = normalizeLanguage(globalArgs[globalArgs.indexOf('--lang') + 1]) || 'pt', target = resolve(context.cwd || process.cwd()), clients = ['none'], operationUncertain = false, removalBeforePlan = [], project = null;
   const preparePlan = input => {
     operationUncertain = true;
     const plan = planInstallation(input);
@@ -72,9 +73,20 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (options.command === 'recovery' || recovery.status !== 'ready' || configurationStatus === 'unreadable') {
         return recoveryReport(options, target, recovery, previous, configurationStatus, configurationError, options.markdown ? errorOutput : output);
       }
+      project = readProjectConfig(target);
     }
-    language = options.language || normalizeLanguage(previous?.language) || 'pt';
-    clients = options.clients ?? (previous ? previous.clients ?? ['all'] : ['none']);
+    language = project?.language || options.language || normalizeLanguage(previous?.language) || 'pt';
+    clients = project?.clients ?? options.clients ?? (previous ? previous.clients ?? ['all'] : ['none']);
+    if (project) {
+      const installation = ['init', 'sync', 'update'].includes(options.command);
+      const clientEdit = options.command === 'agents' && (options.select || options.clients !== undefined);
+      const languageEdit = options.command === 'lang' && (options.positionals.length || options.language || options.clients !== undefined);
+      const override = options.local || options.language && options.language !== project.language
+        || options.clients !== undefined && JSON.stringify(options.clients) !== JSON.stringify(project.clients);
+      if (clientEdit || languageEdit || installation && override) {
+        throw Object.assign(new Error(`Edit ${projectConfigPath} and run sync.`), { code: 'E_PROJECT_CONFIG' });
+      }
+    }
     const menu = () => selectClientsFromMenu({ input, output: promptOutput, language, initial: clients,
       choices: availableClients.filter(client => !['all', 'none'].includes(client.id)) });
     if (options.command === 'agents' && options.select) {
@@ -82,7 +94,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (!canShowClientMenu(input, promptOutput)) throw Object.assign(new Error('Agent selection requires an interactive terminal.'), { code: 'E_TTY', exitCode: 2 });
       clients = options.clients = await menu();
     }
-    if (options.command === 'init' && !previous && !options.yes && !options.json && !options.dryRun && input.isTTY && output.isTTY && (!options.language || options.clients === undefined)) {
+    if (options.command === 'init' && !previous && !project && !options.yes && !options.json && !options.dryRun && input.isTTY && output.isTTY && (!options.language || options.clients === undefined)) {
       const ask = context.ask || (question => askLine(input, promptOutput, question));
       if (!options.language) language = normalizeLanguage((await ask(text(language, 'select'))).trim() || 'pt') || 'pt';
       if (options.clients === undefined) {
@@ -101,7 +113,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }
     }
     const result = { ok: true, command: options.command, version: packageInfo.version, language, ...(['help', 'version'].includes(options.command) ? {} : { clients }), target, message: '', next: [] };
-    let installed = Boolean(previous), planCanApply;
+    if (project) result.projectConfigPath = projectConfigPath;
+    let installed = Boolean(previous || project), planCanApply;
     let exitCode = 0;
     if (options.command === 'help') result.message = text(language, 'help');
     else if (options.command === 'version') result.message = `AgentDevKit ${packageInfo.version}`;
@@ -112,11 +125,11 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       result.kitInstalled = installed;
       result.configuredClients = active.adapters.map(adapter => adapter.id);
       result.clientRoots = active.roots;
-      if (installed) result.statePath = existsSync(join(target, statePath)) ? statePath : legacyStatePath;
+      if (previous) result.statePath = existsSync(join(target, statePath)) ? statePath : legacyStatePath;
     }
     else if (options.command === 'lang' && !options.positionals.length && !options.language && options.clients === undefined) result.message = `${text(language, 'language')}: ${language}`;
     else if (options.command === 'doctor') {
-      const found = inspect(target);
+      const found = inspect(target, { project });
       if (found.installed && clients.length) {
         let plan;
         try { plan = preparePlan({ target, language, mode: 'sync' }); }
@@ -219,7 +232,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       Object.assign(result, await runPlugin({ action, id, target, installed }));
       result.message = text(language, 'plugins');
     } else if (options.command === 'tools') {
-      if (!previous) throw Object.assign(new Error(text(language, 'missing')), { code: 'E_MISSING' });
+      if (!installed) throw Object.assign(new Error(text(language, 'missing')), { code: 'E_MISSING' });
       const script = join(target, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs');
       operationUncertain = true;
       const child = spawnSync(process.execPath, [script, ...options.toolArgs], { cwd: target, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
@@ -236,6 +249,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       const clientChange = options.command === 'agents' && options.positionals.length === 2
         ? options.positionals[0] : undefined;
       const plan = preparePlan({ target, language, mode: options.command, force: options.force, clients: options.clients, clientChange, local: options.local });
+      result.language = language = plan.language;
       result.clients = plan.clients;
       planCanApply = plan.canApply;
       result.preserved = plan.preserved;
@@ -298,7 +312,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     }
     const diagnostics = collectErrorDiagnostics(error);
     const primary = primaryDiagnosticError(error), code = error.code || primary?.code || 'E_OPERATION';
-    const precondition = ['E_UPGRADE', 'E_CLIENTS_RETIRED'].includes(code);
+    const precondition = ['E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK'].includes(code);
     const possiblePartial = operationUncertain && !precondition || diagnostics.possiblePartial || diagnostics.preservedPaths.length > 0 || diagnostics.cleanupFailures.length > 0 || diagnostics.truncated;
     const result = { ok: false, command: options.command || 'help', version: packageInfo.version, language, clients, target, message: explainError(language, code, error, { possiblePartial }), error: { code, detail: error.message, ...(error.diagnosticsScope === 'staging' ? { scope: 'staging' } : {}), ...(['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED'].includes(code) && error.metadataTargetVerified === true && typeof error.path === 'string' ? { path: error.path } : {}), ...(['file-owner-different', 'file-owner-unverified', 'owner-read-unverified', 'acl-present', 'acl-unverified', 'hardlink-unverified', 'hardlink-shared', 'xattr-present', 'xattr-unverified', 'special-mode-directory', 'xattr-directory-present', 'xattr-directory-unverified'].includes(error.metadataReason) && error.metadataTargetVerified === true ? { metadataReason: error.metadataReason } : {}), ...(diagnostics.preservedPaths.length ? { preservedPaths: diagnostics.preservedPaths } : {}), ...(diagnostics.cleanupFailures.length ? { cleanupFailures: diagnostics.cleanupFailures.map(item => ({ path: item.path, message: 'cleanup failed' })) } : {}), ...(diagnostics.truncated ? { diagnosticsTruncated: true } : {}) }, next: getNextSteps({ command: 'error', language, target, possiblePartial, installed: existsSync(join(target, statePath)) || existsSync(join(target, legacyStatePath)) }) };
     const operation = publishedOperation(error.operation || error.cause?.operation || primary?.operation);
