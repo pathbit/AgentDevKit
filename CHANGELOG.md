@@ -6,6 +6,15 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.44
+
+- A sincronização direta converte o formato legado dos comandos do Copilot
+  em skills locais. O diagnóstico lista os prompts preservados que podem
+  manter visível o aviso de migração do VS Code.
+- No macOS, a limpeza dos prompts gerados aceita o atributo de
+  proveniência atribuído pelo sistema. Arquivos com outros atributos
+  continuam sujeitos à revisão.
+
 ## 0.0.43
 
 - `init`, `sync` e `update` deixam de criar `.agent-tests/`. O kit guarda

@@ -37,7 +37,7 @@ Specify a version number to repeat the installation with that version.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang en --purpose agents
-npx --yes @pathbit/agentdevkit@0.0.43 init --lang en --purpose agents
+npx --yes @pathbit/agentdevkit@0.0.44 init --lang en --purpose agents
 ```
 
 In the setup wizard, use the arrow keys to move and **Space** to mark each
@@ -85,7 +85,7 @@ or later. On npm 11 or earlier, omit `--allow-remote=root` or
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.43/agentdevkit-0.0.43.tgz init --lang en --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.44/agentdevkit-0.0.44.tgz init --lang en --purpose agents
 ```
 
 <!-- markdownlint-enable MD013 -->

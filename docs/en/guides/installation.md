@@ -39,7 +39,7 @@ the latest version, or specify a version to repeat the same test.
 
 ```console
 npx @pathbit/agentdevkit@latest init
-npx @pathbit/agentdevkit@0.0.43 init
+npx @pathbit/agentdevkit@0.0.44 init
 ```
 
 If npm requests confirmation to download the package, confirm to continue.
@@ -73,12 +73,12 @@ dependencies. Yarn Classic (1.x) does not provide this command.
 
 ```console
 pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@0.0.43 init
+pnpm dlx @pathbit/agentdevkit@0.0.44 init
 ```
 
 ```console
 yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@0.0.43 init
+yarn dlx @pathbit/agentdevkit@0.0.44 init
 ```
 
 Replace `init` with `--version` to confirm the version. A package manager
@@ -137,11 +137,11 @@ Run diagnostics with the same version you installed. This example uses
 the version from the quick start.
 
 ```console
-npx @pathbit/agentdevkit@0.0.43 --version
-npx @pathbit/agentdevkit@0.0.43 doctor
+npx @pathbit/agentdevkit@0.0.44 --version
+npx @pathbit/agentdevkit@0.0.44 doctor
 ```
 
-In a Git project, also run `npx @pathbit/agentdevkit@0.0.43 sync --check`.
+In a Git project, also run `npx @pathbit/agentdevkit@0.0.44 sync --check`.
 The check should report that the selected clients' references are in sync.
 In a folder without Git, `doctor` can report an outstanding Git ignore
 rule. [Diagnostics and synchronization][diagnostics]
@@ -151,7 +151,7 @@ For JSON with Yarn, pass `--json` to the CLI and add `-q` after `dlx` to
 hide the package manager's messages. With GitHub Packages, keep the
 `--registry` option before the package name.
 
-Run `npx @pathbit/agentdevkit@0.0.43 next` to resume work on the project's goal.
+Run `npx @pathbit/agentdevkit@0.0.44 next` to resume work on the project's goal.
 Set up [tools](prerequisites.md#after-installing-the-kit) when a task needs them.
 
 ### Simulate on an existing project

@@ -7,6 +7,15 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.44
+
+- Direct sync converts the legacy Copilot command layout to local skills.
+  Diagnostics list the preserved prompts that can keep the VS Code
+  migration notice visible.
+- On macOS, cleanup of generated prompts accepts the system-assigned
+  provenance attribute. Files with other extended attributes still
+  require review.
+
 ## 0.0.43
 
 - `init`, `sync` and `update` no longer create `.agent-tests/`. The kit stores

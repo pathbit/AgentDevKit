@@ -15,7 +15,7 @@ import { stateDirectory } from '../lib/state-path.mjs';
 import { parseProjectConfig, projectConfigPath, readProjectConfigBytes } from '../lib/project-config.mjs';
 import { inspectProjectRecovery } from '../lib/project-recovery.mjs';
 import { auxiliary, principals, compare, sorted, fail, parseJson, normalize, read, stat } from './shared.mjs';
-import { marker, header, copilotApplyTo, isReference, link } from './references.mjs';
+import { marker, header, copilotApplyTo, isReference, legacyCopilotPrompt, link } from './references.mjs';
 import { indexAttributeFilesMatch, indexFileMatches } from './git-safety.mjs';
 import { readDerivedOwnership, derivedContent, validResourcePath } from './derived-state.mjs';
 import { migrateClients, parseManifest, resolveNativeTargets } from './manifest.mjs';
@@ -558,7 +558,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       remember(target, 'removed-file-unverified'); continue;
     }
     if (managedBlocks[target]) continue;
-    if (/^\.github\/prompts\/.+\.prompt\.md$/.test(target) && !expected.has(target)) {
+    if (legacyCopilotPrompt(target) && !expected.has(target)) {
       if (!preserveBoundary(target) && stat(safe(target))) { managedBlocks[target] = digest; remember(target, 'existing-file'); }
       continue;
     }

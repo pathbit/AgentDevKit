@@ -24,6 +24,14 @@ export function claudeInspectionWarning(language) {
   }[language];
 }
 
+export function retainedCopilotPromptsWarning(language) {
+  return {
+    pt: 'Prompts antigos preservados em .github/prompts podem manter o aviso de migração do VS Code. Confira os caminhos listados e revise os arquivos no projeto.',
+    en: 'Legacy prompts preserved in .github/prompts can keep the VS Code migration notice visible. Review the listed files in the project.',
+    es: 'Los prompts anteriores conservados en .github/prompts pueden mantener visible el aviso de migración de VS Code. Revise los archivos indicados en el proyecto.',
+  }[language];
+}
+
 export function retainedClaudeWarning(language) {
   return {
     pt: 'Regras Claude preservadas podem continuar ativas globalmente; revise-as antes de considerar a desativação concluída.',

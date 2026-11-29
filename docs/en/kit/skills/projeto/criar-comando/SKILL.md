@@ -30,7 +30,7 @@ arguments. `--plan` does not execute the target. Document this distinction
 without prohibiting valid options; do not generalize the error channel beyond
 what has been verified. Preserve arguments and documents.
 
-When applicable, check out the native prompt generated in `.github/prompts/`: it
+In Copilot, check the command skill in `.github/skills/<name>/SKILL.md`. It
 contains only metadata, H1 and the link to the source. The manifest is
 generated; do not edit it by hand. Do not promise to import or run automatically
 by Markdown.
