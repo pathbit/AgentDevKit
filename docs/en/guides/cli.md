@@ -110,7 +110,13 @@ execution. In a monorepo, use the root if the installation is shared. Aim a
 module when it has its own installation.
 
 ```console
-npx @pathbit/agentdevkit@0.0.38 next --intent run --target "../Meu projeto"
+npx --yes @pathbit/agentdevkit@latest next --intent run --target "../Meu projeto"
+```
+
+To reproduce the command with a fixed version, specify the published version number.
+
+```console
+npx --yes @pathbit/agentdevkit@0.0.43 next --intent run --target "../Meu projeto"
 ```
 
 To test the developing version, run this command from the source of the
