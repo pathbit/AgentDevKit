@@ -118,8 +118,8 @@ En la carpeta de la operación, al lado de `snapshot/` e `stage/`, `root.json`
 identifica el ancestro existente y los componentes de la raíz que faltaban al
 principio. Cuando el proyecto ya existe en el primer uso, el kit guarda el
 diario en `.pbai4devs/.local/agentdevkit/recovery/`. El kit sigue leyendo los
-diarios existentes en `.agent-tests/agentdevkit/recovery/`. Para un proyecto aún ausente,
-crea la reserva en el ancestro existente más próximo y continúa consultandola
+diarios existentes en `.agent-tests/agentdevkit/recovery/`. Si el proyecto aún
+no existe, crea la reserva en el ancestro más próximo y sigue consultándola
 allí después de la creación del proyecto. Esta carpeta externa se llama
 `.agentdevkit-recovery-<hash>`. Si el ancestro pertenece a otro repositorio Git,
 compruebe las reglas de ignorar este repositorio antes de preparar un commit. Su
