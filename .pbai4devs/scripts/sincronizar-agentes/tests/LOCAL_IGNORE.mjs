@@ -715,6 +715,9 @@ test('Ignore diagnostics follow the selected worktree and still inspect ordinary
     .filter(item => item.code === 'ignore-ambiguous').map(item => item.path);
   assert.deepEqual(warnings(root), [`${unrelated}: ${rule}`]);
   assert.deepEqual(warnings(linked), [`.gitignore: ${rule}`]);
+
+  // Git for Windows creates a hidden marker that cannot be truncated.
+  renameSync(join(linked, '.git'), join(linked, 'original-git-marker'));
   put(linked, '.git', 'gitdir: nonexistent\n');
   assert.deepEqual(warnings(root).sort(), [`projects/linked/.gitignore: ${rule}`, `${unrelated}: ${rule}`]);
 });
