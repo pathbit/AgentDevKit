@@ -264,10 +264,15 @@ export function applyPlan(plan) {
   if (retired && !Array.isArray(retired) && !(retired instanceof Set)) fail('E_PLAN', 'Directory pruning roots must be an array or Set.');
   // Conditional candidates only: actual pruning still checks each directory
   // when reached. This does not describe all filesystem effects or backup.
-  const pruneCandidates = derivePruneCandidates(plan);
-  const pruneSnapshot = JSON.stringify(pruneCandidates);
+  const lexicalPruneCandidates = derivePruneCandidates(plan);
+  const pruneSnapshot = JSON.stringify(lexicalPruneCandidates);
+  const referenceSnapshot = JSON.stringify(plan.projectCatalogReferences);
+  const pruneCandidates = excludeReferencedDirectories(plan, lexicalPruneCandidates);
   const assertPrunePlanUnchanged = () => {
-    if (JSON.stringify(derivePruneCandidates(plan)) !== pruneSnapshot) fail('E_CHANGED', 'Directory pruning plan changed during application.');
+    if (JSON.stringify(derivePruneCandidates(plan)) !== pruneSnapshot
+      || JSON.stringify(plan.projectCatalogReferences) !== referenceSnapshot) {
+      fail('E_CHANGED', 'Directory pruning plan changed during application.');
+    }
   };
   const directories = [
     ...pruneCandidates.chains.flat().map(path => ({ path, action: 'remove' })),
@@ -445,7 +450,6 @@ export function applyPlan(plan) {
 export function derivePruneCandidates(plan) {
   const legacy = '.pbai4devs/adapters/README.md';
   const removed = plan.changes.filter(change => change.action === 'remove' && (allowedManaged(change.path) || change.path === legacy));
-  const referenced = path => hasCatalogReference(plan.target, plan.projectCatalogReferences || [], path);
   const parents = new Set(removed.map(change => portable(dirname(change.path))));
   if (removed.some(change => change.path === legacy)) {
     parents.add('.pbai4devs/adapters/antigravity');
@@ -455,14 +459,25 @@ export function derivePruneCandidates(plan) {
   for (let parent of [...parents].sort((left, right) => right.length - left.length)) {
     const boundary = parent.startsWith('.pbai4devs/') ? '.pbai4devs' : adapterRoots.find(root => parent.startsWith(`${root}/`));
     const chain = [];
-    while (boundary && parent.startsWith(`${boundary}/`) && !referenced(parent)) {
+    while (boundary && parent.startsWith(`${boundary}/`)) {
       chain.push(parent);
       parent = portable(dirname(parent));
     }
     if (chain.length) chains.push(chain);
   }
-  return { chains, retiredRoots: [...(plan.retiredRoots || [])].filter(root =>
-    root !== '.github' && adapterRoots.includes(root) && !referenced(root)) };
+  return { chains, retiredRoots: [...(plan.retiredRoots || [])].filter(root => root !== '.github' && adapterRoots.includes(root)) };
+}
+
+function excludeReferencedDirectories(plan, candidates) {
+  const references = plan.projectCatalogReferences || [];
+  const referenced = path => hasCatalogReference(plan.target, references, path);
+  // Alias resolution inspects the live tree. Freeze these decisions before
+  // removing anything so that missing paths cannot change Windows alias clues.
+  const chains = candidates.chains.map(chain => {
+    const firstReference = chain.findIndex(referenced);
+    return firstReference === -1 ? chain : chain.slice(0, firstReference);
+  }).filter(chain => chain.length);
+  return { chains, retiredRoots: candidates.retiredRoots.filter(root => !referenced(root)) };
 }
 
 function pruneRemovedDirectories(plan, candidates, validateCandidates, onRemove) {
