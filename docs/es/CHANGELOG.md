@@ -7,6 +7,14 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.45
+
+- El diagnóstico de reglas de exclusión se limita al árbol de trabajo seleccionado.
+- Los árboles de trabajo registrados dentro de un proyecto ya no generan
+  bloqueos en el directorio padre. En macOS y Linux, el diagnóstico reconoce
+  excepciones de compilación en subproyectos cuando puede verificar sus
+  nombres. Las reglas que pueden exponer artefactos locales siguen señalándose.
+
 ## 0.0.44
 
 - La actualización comprueba en el propio checkout los enlaces de comandos

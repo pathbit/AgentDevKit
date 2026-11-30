@@ -6,6 +6,14 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.45
+
+- O diagnóstico de regras de ignore fica restrito à worktree selecionada.
+- Worktrees registradas dentro do projeto deixam de gerar bloqueios no
+  diretório pai. No macOS e no Linux, o diagnóstico reconhece exceções de
+  compilação com nomes comprovados em subprojetos. Regras que podem reabrir
+  artefatos locais continuam sendo sinalizadas.
+
 ## 0.0.44
 
 - A atualização confere no próprio checkout os links de comandos para
