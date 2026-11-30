@@ -418,6 +418,12 @@ e `artifact-unprotected` son informativos: indican cobertura no comprobada o
 artefactos visibles, pero no bloquean el check aisladamente. Compruebelos antes
 de versionar archivos locales.
 
+El diagnóstico de excepciones de `.gitignore` se limita al árbol de trabajo
+consultado. Para revisar un árbol registrado dentro de otro, ejecute el comando
+desde el árbol interior. Use `git check-ignore -v --no-index` en el directorio
+del ejemplo si una excepción de caché local puede volver a exponer artefactos
+ignorados en la raíz del repositorio.
+
 Para investigar sin cambiar las reglas, consulte los caminos y, en cada
 worktree, un archivo elegido para verificar:
 

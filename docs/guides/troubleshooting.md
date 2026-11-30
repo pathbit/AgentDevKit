@@ -407,6 +407,11 @@ Avisos `artifact-coverage-unverified` e `artifact-unprotected` são informativos
 eles indicam cobertura não comprovada ou artefatos visíveis, mas não bloqueiam
 o check isoladamente. Verifique-os antes de versionar arquivos locais.
 
+O diagnóstico de exceções de `.gitignore` segue a worktree consultada. Uma
+worktree registrada dentro de outra é conferida ao executar o comando nela.
+Use `git check-ignore -v --no-index` no diretório do exemplo quando uma
+exceção de cache local puder reabrir artefatos ignorados na raiz.
+
 Para investigar sem alterar as regras, consulte os caminhos e, em cada
 worktree, um arquivo escolhido para verificar:
 
