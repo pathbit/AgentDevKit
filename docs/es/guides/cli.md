@@ -116,7 +116,7 @@ npx --yes @pathbit/agentdevkit@latest next --intent run --target "../Meu projeto
 Para reproducir el comando con una versión fija, indica el número de versión publicado.
 
 ```console
-npx --yes @pathbit/agentdevkit@0.0.43 next --intent run --target "../Meu projeto"
+npx --yes @pathbit/agentdevkit@0.0.45 next --intent run --target "../Meu projeto"
 ```
 
 Para probar la versión en desarrollo, ejecute esta orden desde la raíz del

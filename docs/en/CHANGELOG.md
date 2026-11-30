@@ -7,6 +7,14 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
+## 0.0.45
+
+- Ignore-rule diagnostics are scoped to the selected worktree.
+- Registered worktrees inside a project no longer report blockers in the
+  parent checkout. On macOS and Linux, diagnostics recognize build
+  exceptions in subprojects when their names can be verified. Rules that
+  can expose local artifacts are still reported.
+
 ## 0.0.44
 
 - Updates validate command links to project documentation and scripts

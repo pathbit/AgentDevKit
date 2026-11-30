@@ -39,7 +39,7 @@ la versión más reciente o indica el número para repetir la misma prueba.
 
 ```console
 npx @pathbit/agentdevkit@latest init
-npx @pathbit/agentdevkit@0.0.44 init
+npx @pathbit/agentdevkit@0.0.45 init
 ```
 
 Si npm pide permiso para descargar el paquete, confirma para continuar.
@@ -72,12 +72,12 @@ Classic (1.x) no ofrece este comando.
 
 ```console
 pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@0.0.44 init
+pnpm dlx @pathbit/agentdevkit@0.0.45 init
 ```
 
 ```console
 yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@0.0.44 init
+yarn dlx @pathbit/agentdevkit@0.0.45 init
 ```
 
 Sustituye `init` por `--version` para confirmar la versión. Si el gestor
@@ -138,12 +138,12 @@ raíz del proyecto. Ejecuta el diagnóstico con la misma versión que
 instalaste. El ejemplo usa la versión del inicio rápido.
 
 ```console
-npx @pathbit/agentdevkit@0.0.44 --version
-npx @pathbit/agentdevkit@0.0.44 doctor
+npx @pathbit/agentdevkit@0.0.45 --version
+npx @pathbit/agentdevkit@0.0.45 doctor
 ```
 
 En un proyecto Git, ejecuta también
-`npx @pathbit/agentdevkit@0.0.44 sync --check`. La comprobación debe indicar
+`npx @pathbit/agentdevkit@0.0.45 sync --check`. La comprobación debe indicar
 que las referencias de los clientes seleccionados están sincronizadas. Sin
 Git, `doctor` puede indicar una regla de exclusión de Git pendiente.
 [Diagnóstico y sincronización][diagnostics]
@@ -153,7 +153,7 @@ JSON con Yarn, pasa `--json` a la CLI y añade `-q` después de `dlx` para
 ocultar los mensajes del gestor. Con GitHub Packages, coloca la opción
 `--registry` antes del nombre del paquete.
 
-Ejecuta `npx @pathbit/agentdevkit@0.0.44 next` para retomar el objetivo del proyecto.
+Ejecuta `npx @pathbit/agentdevkit@0.0.45 next` para retomar el objetivo del proyecto.
 Prepara [las herramientas](prerequisites.md#despu%C3%A9s-de-instalar-el-kit)
 cuando la tarea lo requiera.
 
