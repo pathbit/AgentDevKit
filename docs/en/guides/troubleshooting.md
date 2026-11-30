@@ -393,6 +393,11 @@ adjustment. `artifact-coverage-unverified` e `artifact-unprotected` are
 informative: they indicate unproven coverage or visible artifacts, but do not
 block the check alone. Check them before versioning local files.
 
+The `.gitignore` exception check follows the selected worktree. To check a
+registered worktree nested inside another, run the command in the nested
+worktree. Use `git check-ignore -v --no-index` in an example directory if a
+local cache exception could expose artifacts ignored at the repository root.
+
 To investigate without changing the rules, see the paths and, in each worktree,
 a file chosen to check:
 
