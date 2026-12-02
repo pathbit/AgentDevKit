@@ -35,6 +35,8 @@ language: en
 - [Ignore the project](project-ignore/SPEC.md): preserve the root file.
 - [Ignore Customers](client-ignore/SPEC.md): local pattern and project
   exceptions.
+- [MCP synchronization by harness](mcp-harness-sync/SPEC.md): proposed shared
+  configuration and native client adapters.
 - [Tool and versions](tool-release/SPEC.md): Safe update and release tags.
 - [Automatic tags](automatic-release-tags/SPEC.md): post-approved IC
   publication.

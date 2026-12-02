@@ -135,6 +135,7 @@ explica de onde partir em cada caso.
 | Quero… | Ler |
 | --- | --- |
 | Entender os conceitos e navegar pelos guias | [Documentação](docs/README.md) |
+| Adicionar, editar e sincronizar servidores MCP no projeto | [MCP no projeto](.pbai4devs/mcp/README.md) |
 | Evoluir documentos existentes | [Inventário e complementos](docs/guides/documentation.md) |
 | Criar uma skill ou comando | [Recursos](docs/guides/resources.md) |
 | Entender agentes, skills e comandos | [Recursos na prática](docs/guides/recursos-na-pratica.md) |

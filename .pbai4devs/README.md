@@ -32,6 +32,7 @@ O hub fica completo; clientes podem compartilhar pastas necessárias.
 | [templates](templates/README.md) | Modelos para documentos futuros |
 | [scripts](scripts/README.md) | Automações e seleção de ferramentas |
 | [tools](tools/README.md) | Definições versionadas e instalações locais ignoradas |
+| [mcp](mcp/README.md) | Servidores do projeto e sincronização por cliente |
 | [external-skills][externas] | Catálogo curado e downloads locais |
 
 Somente `SKILL.md`, `AGENT.md`, `COMMAND.md` e `RULE.md` em suas pastas

@@ -164,7 +164,7 @@ export function applySynchronization({
       else if (action === 'write') mutate(path, () => atomic(path, content, parents), content);
       else fail(`Operacao logica desconhecida: ${action}`);
     }
-    assertFallbackChecks();
+    assertFallbackChecks(true);
     // Directory ownership is not recorded: keep even empty parent directories.
     const migratedIgnore = localPlan && applyLocalIgnore(localPlan, { migrateLegacy: true }).migration;
     if (migratedIgnore) output(`Exclusao legada migrada. Backup local: ${migratedIgnore.backup}`);

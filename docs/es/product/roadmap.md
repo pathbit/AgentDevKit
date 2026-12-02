@@ -53,6 +53,7 @@ de las specs](spec-audit.md) reúne el estado de la auditoría de cada una.
 | --- | --- |
 | Preservación y recuperación | Revalidar los criterios de las specs de recuperación con las pruebas de Git, metadados y competencia para cada plataforma. [Control de las specs](spec-audit.md) |
 | Clientes, órdenes y recursos | Conferir cambios de descubrimiento, metadados y compatibilidad en el cliente afectado y probar la preservación al actualizar instalaciones existentes. [Compatibilidad](../kit/COMPATIBILIDADE.md) |
+| Sincronización MCP | Aprobar la propuesta de configuración compartida y sincronización para los entornos seleccionados. [Spec MCP](../specs/mcp-harness-sync/SPEC.md) |
 | Documentación de sistemas existentes | Comprobar la conexión entre inventario, comportamiento del código y pruebas por flujo. [Guía](../guides/documentation.md) |
 | Pipeline y distribución | Ejecutar las pruebas del commit candidato y comparar el artefacto aprobado en los dos registries cuando haya una nueva versión. [Mantenimiento](../maintainers/maintenance.md) |
 

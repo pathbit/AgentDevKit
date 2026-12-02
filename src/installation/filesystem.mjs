@@ -109,10 +109,11 @@ export function nativeOutputBoundary(root, path, ownedPaths) {
 
 export function resourceAllowed(path, directory = false) {
   const parts = path.split('/');
-  const folders = new Set(['agents', 'commands', 'external-skills', 'rules', 'scripts', 'skills', 'templates', 'tools', 'state']);
+  const folders = new Set(['agents', 'commands', 'external-skills', 'mcp', 'rules', 'scripts', 'skills', 'templates', 'tools', 'state']);
   const files = new Set(['README.md', 'INSTRUCTIONS.md', 'COMPATIBILIDADE.md', 'LICENSE', '.gitignore']);
   if (!folders.has(parts[0]) && !(parts.length === 1 && files.has(parts[0]))) return false;
   if (parts[0] === 'state') return directory && parts.length === 1 || path === 'state/README.md';
+  if (parts[0] === 'mcp') return directory && parts.length === 1 || path === 'mcp/README.md';
   if (isGeneratedOutput(path, directory) || parts.some(part => ignored.has(part)) || parts[0] === 'adapters' || path === 'state/agentdevkit.json' || path === '.npmignore') return false;
   if (parts[0] === 'tools') return parts.length === 1 || (directory && parts.length === 2 && !['bin', 'npm-cache'].includes(parts[1])) || (parts.length === 2 && parts[1] === 'README.md') || (parts.length === 3 && ['TOOL.json', 'SCRIPT.mjs', 'README.md'].includes(parts[2]));
   if (parts[0] === 'external-skills') return parts.length === 1 || (parts.length === 2 && ['README.md', 'CATALOG.json'].includes(parts[1]));

@@ -15,6 +15,8 @@ import { installationBackupPath } from '../../.pbai4devs/scripts/lib/project-rec
 import { mayReferenceClaudeRule, resemblesClaudeReference, scanRetainedClaude } from '../../.pbai4devs/scripts/lib/claude-retained.mjs';
 import { canonicalEntrypoint, resolveEntrypoint, entrypointReference, renderEntrypointImports, renderProjectEntrypoint, extractManagedBlock, mergeManagedContent, stripManagedContent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { extractTomlManagedBlock, stripTomlContent } from '../../.pbai4devs/scripts/lib/managed-toml.mjs';
+import { mcpManifestPath } from '../../.pbai4devs/scripts/lib/mcp-manifest.mjs';
+import { planMcpSync } from '../../.pbai4devs/scripts/lib/mcp-sync.mjs';
 import { adapterRoots, normalizeClients, resolveAdapters, changeClientSelection } from '../adapters/index.mjs';
 import { packageRoot, packageInfo, statePath, legacyStatePath, entryNames, begin, end } from '../config.mjs';
 import { text } from '../i18n.mjs';
@@ -298,6 +300,25 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       if (nextLock) desired.set(sourceLockPath, nextLock);
     }
     const changes = [], conflicts = projectionConflicts;
+    const mcp = planMcpSync({
+      read: path => {
+        const boundary = outputBlocked(path);
+        if (boundary.blocked) fail('E_MCP_CONFIG', `MCP configuration path requires review: ${path}`);
+        return read(target, path);
+      },
+      clients: active.adapters.map(adapter => adapter.id),
+    });
+    for (const [path, bytes] of mcp.inputs) stageDependencies.set(path, bytes === null ? null : hash(bytes));
+    for (const path of mcp.conflicts) conflicts.push(path);
+    if (['init', 'update'].includes(mode) && mcp.inputs.get(mcpManifestPath) === null) {
+      const template = read(stage, '.pbai4devs/templates/mcp/servers.json');
+      if (template) mcp.writes.set(mcpManifestPath, template);
+    }
+    for (const [path, content] of mcp.writes) {
+      const current = mcp.inputs.get(path);
+      if (preserveTracked(path) || stagedContains(target, stagedHuman, path)) conflicts.push(path);
+      changes.push({ path, action: current ? 'update' : 'create', content, beforeHash: current ? hash(current) : null });
+    }
     const aliasedEntrypoint = path => canonicalEntrypoint(path) && entryPaths.get(canonicalEntrypoint(path)) !== path;
     const generatedInternal = new Set(['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json', '.pbai4devs/espelhos.conf']);
     for (const [path, content] of desired) {
@@ -575,9 +596,13 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     }
     const xattrUnverified = linuxXattrChecks.filter(item => item.status !== 'present').map(item => item.path);
     assertTargetUnchanged(target, targetSnapshot);
+    for (const [path, expected] of mcp.inputs) {
+      const current = read(target, path);
+      if (!sameBytes(expected, current)) fail('E_CHANGED', `MCP input changed after planning: ${path}`);
+    }
     // A conflict means ownership or the managed bytes could not be proven.
     // Backups do not authorize replacing user content, even with --force.
-    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes,
+    return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, mcpDiagnostics: mcp.issues, mcpInputPaths: [...mcp.inputs.keys()], mcpRegistrations: mcp.registrations,
       projectCatalogReferences: [...projectCatalogReferences],
       stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }

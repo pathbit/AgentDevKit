@@ -6,7 +6,9 @@ import { requireNode, projectRoot } from '../lib/runtime.mjs';
 import { buildCatalog } from '../lib/catalog.mjs';
 import { planClaudeRule, serializeClaudePaths } from '../lib/claude-rule-scope.mjs';
 import { canMigrateClaudeReference, isLegacyExact, legacyClaudeGitSource } from '../lib/claude-legacy-exact.mjs';
-import { adapterManifest, adapterRoots } from '../lib/adapters.mjs';
+import { adapterManifest, adapterRoots, adapters, resolveAdapters } from '../lib/adapters.mjs';
+import { planMcpSync } from '../lib/mcp-sync.mjs';
+import { stageMcpRegistrations } from '../lib/mcp-native.mjs';
 import { mayReferenceClaudeRule, resemblesClaudeReference, scanRetainedClaude } from '../lib/claude-retained.mjs';
 import { canonicalEntrypoint, extractManagedBlock, mergeManagedContent, nativeZcodeAgent, stripManagedContent } from '../lib/managed-content.mjs';
 import { stripTomlContent } from '../lib/managed-toml.mjs';
@@ -92,6 +94,19 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     absolute, safe, preserveBoundary, preserveNativeType, installed: selection, privateStage,
   });
   const { agents, discoveries, ignoreRoots, legacy } = manifest;
+  const readMcpFile = path => {
+    if (unavailable(path)) fail(`Caminho de configuracao MCP exige revisao: ${path}`);
+    const file = safe(path), info = stat(file);
+    if (!info) return null;
+    if (!info.isFile()) fail(`MCP exige arquivo regular: ${path}`);
+    return readFileSync(file);
+  };
+  const mcp = privateStage ? null : planMcpSync({
+    read: readMcpFile,
+    clients: () => selection?.clients
+      ? resolveAdapters(selection.clients).adapters.map(adapter => adapter.id)
+      : adapters.filter(adapter => agents.has(adapter.root)).map(adapter => adapter.id),
+  });
   const managed = value => [...agents.keys()].some(agent => value.startsWith(agent + '/'));
   const built = buildCatalog(root, {
     captureRuleInputs: agents.has('.claude'),
@@ -131,12 +146,22 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       claudeMigrationInputs.set(path, expected);
     }
   }
-  function assertSelectionUnchanged() {
+  function assertSelectionUnchanged(afterWrites = false) {
     if (useProjectConfig) {
       const current = readProjectConfigBytes(root);
       if (projectBytes === null ? current !== null : !current?.equals(projectBytes)) {
         fail(`Arquivo mudou apos planejar: ${projectConfigPath}`);
       }
+    }
+    for (const [path, original] of mcp?.inputs ?? []) {
+      const expected = afterWrites ? mcp.writes.get(path) ?? original : original;
+      const current = readMcpFile(path);
+      if (expected === null ? current !== null : !current?.equals(expected)) fail(`Arquivo mudou apos planejar: ${path}`);
+    }
+    if (mcp && !projectConfig) {
+      const selectionInputs = [[stateFile, installedBytes]];
+      if (!afterWrites || !manifestWrite) selectionInputs.push([config, configBytes]);
+      assertClaudeMigrationInputs(selectionInputs);
     }
     assertFallbackChecks();
   }
@@ -621,16 +646,21 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   ]).filter(path => !managedBlocks[path] && !retiredBlocks.has(path) && ![...preserved.keys()].some(value => path === value || path.startsWith(`${value}/`)));
   const localPlan = localIgnores ? planLocalIgnore(root, { outputs: ownedOutputs }) : null;
   const localStatus = localPlan ? checkLocalIgnore(localPlan) : { changed: 0, missing: [], trackedOutputs: [] };
+  if (mcp) {
+    for (const [path, bytes] of mcp.inputs) captureInput(path, bytes);
+    for (const path of mcp.conflicts) { conflicts.add(path); protectedConflicts.add(path); }
+    for (const { code, path, id } of mcp.issues) output(`${code}: ${path}${id ? ` (${id})` : ''}`);
+  }
   const {
     logicalOperations, removals, backups, backupCandidate, rootEntryChanges,
     affectedBefore, affectedHashes, affectedIndex, hadGit, snapshot,
   } = planSyncOperations({
     root, workspace, check, remove, backup, rootEntries,
-    writes: [...changed.map(path => [path, expected.get(path)]), ...registries, ...ignoreFiles],
+    writes: [...changed.map(path => [path, expected.get(path)]), ...registries, ...ignoreFiles, ...(mcp?.writes ?? [])],
     manifestWrite,
     conflicts, protectedConflicts, remember, preserveTracked: projectConfig !== null,
   });
-  const summary = { changed: changed.length + rootEntryChanges.length, stale: removals.length, conflicts: conflicts.size, missing: missing.length, legacy: legacy.length, registries: registries.size, gitignores: ignoreFiles.size, manifests: Number(Boolean(manifestWrite)), localIgnores: localStatus.changed + localStatus.missing.length + localStatus.trackedOutputs.length + (localStatus.pending?.filter(isBlockingLocalIgnore).length || 0) + (localStatus.status === 'no-git' ? 1 : 0) };
+  const summary = { changed: changed.length + rootEntryChanges.length + (mcp?.writes.size ?? 0), stale: removals.length, conflicts: conflicts.size, missing: missing.length, legacy: legacy.length, registries: registries.size, gitignores: ignoreFiles.size, manifests: Number(Boolean(manifestWrite)), localIgnores: localStatus.changed + localStatus.missing.length + localStatus.trackedOutputs.length + (localStatus.pending?.filter(isBlockingLocalIgnore).length || 0) + (localStatus.status === 'no-git' ? 1 : 0) };
   const retainedClaudeRules = agents.has('.claude') ? [] : scanRetainedClaude(root);
   // Any obstruction in rules can hide instructions, even without omissions.
   const activeClaudeBoundaries = agents.has('.claude') ? [...preserved].filter(([path, item]) =>
@@ -693,6 +723,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   if (conflicts.size) fail(`Use --force para reconstruir somente os caminhos gerenciados: ${sorted(conflicts).join(', ')}`);
   if (localStatus.missing.length) fail(`Regras humanas reabrem derivados locais: ${localStatus.missing.join(', ')}`);
   if (localPlan) assertLocalIgnoreUnchanged(localPlan);
+  const mcpRegistrations = stageMcpRegistrations(mcp?.registrations, root);
   const backupRoot = applySynchronization({
     root, absolute, safe, stageHandle, output, localPlan, logicalOperations, removals,
     backupCandidate, backups, firstFileStats, affectedHashes, affectedBefore, affectedIndex, hadGit,
@@ -701,5 +732,6 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     retiredClaude,
   });
   return { ...summary, ownedOutputs, commandSkillTargets, managedBlocks, preserved: preservedPaths, scopeOmissions, claudeRetiredTargets, retainedClaudeRules, exitCode: 0,
-    ...(backupRoot ? { backupRoot } : {}), ...(privateStage ? { claudeRuleInputs } : {}) };
+    ...(backupRoot ? { backupRoot } : {}), ...(privateStage ? { claudeRuleInputs } : {}),
+    ...(mcpRegistrations.length ? { mcpRegistrations } : {}) };
 }

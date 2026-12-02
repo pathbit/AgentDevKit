@@ -38,6 +38,8 @@ language: es
 - [Ignore del proyecto](project-ignore/SPEC.md): preservar el archivo raíz.
 - [Ignore de clientes](client-ignore/SPEC.md): patrón local y excepciones del
   proyecto.
+- [Sincronización MCP por entorno](mcp-harness-sync/SPEC.md): propuesta de
+  configuración compartida y adaptadores nativos por cliente.
 - [Herramienta y versiones](tool-release/SPEC.md): Actualización segura y
   etiquetas de release.
 - [Etiquetas automáticas](automatic-release-tags/SPEC.md): publicación tras CI

@@ -69,6 +69,21 @@ export function print(result, options, output) {
     }
     if (result.error?.code === 'E_PLUGIN') output.write(`${result.error.detail}\n`);
   }
+  for (const server of result.mcpServers ?? []) {
+    output.write(`  ${server.id} · ${server.type}${server.clients?.length ? ` · ${server.clients.join(', ')}` : ''}\n`);
+  }
+  for (const item of result.mcpDiagnostics ?? []) {
+    const details = ['MCP', item.id, item.client, text(result.language, item.code), item.path].filter(Boolean);
+    output.write(`  ${details.join(' · ')}\n`);
+  }
+  const registrationLabels = {
+    pt: { native: 'comando nativo de projeto', file: 'arquivo do projeto' },
+    en: { native: 'native project command', file: 'project file' },
+    es: { native: 'comando nativo de proyecto', file: 'archivo del proyecto' },
+  }[result.language];
+  for (const { client, id, method } of result.mcpRegistrations ?? []) {
+    output.write(`  MCP · ${id} · ${client} · ${registrationLabels[method]}\n`);
+  }
   if (result.toolOutput) output.write(`${result.toolOutput.trimEnd()}\n`);
   if (result.preserved?.length) output.write(`${text(result.language, 'preserved')}: ${result.preserved.length}. ${text(result.language, 'preservedDetails')}\n`);
   const pending = result.localIgnore?.pending || [];
@@ -118,6 +133,7 @@ export function print(result, options, output) {
     output.write(`${labels.conflicts}: ${result.conflicts.length}. ${paths.join(', ')}${result.conflicts.length > 5 ? ` (+${result.conflicts.length - 5} ${labels.more})` : ''}\n`);
   }
   if (result.issues?.length) for (const item of result.issues) {
+    if ((result.mcpDiagnostics || []).includes(item)) continue;
     const cause = typeof item.causeCode === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(item.causeCode) ? ` (${item.causeCode})` : '';
     const labels = {
       'file-owner-different': { pt: 'Arquivo pertence a outro usuário; preserve e revise', en: 'File belongs to another user; preserve and review', es: 'El archivo pertenece a otro usuario; conserve y revise' },

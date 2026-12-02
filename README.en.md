@@ -135,6 +135,7 @@ shows where to start in each case.
 | I want to… | Read |
 | --- | --- |
 | Learn the concepts and find a guide | [Documentation](docs/en/README.md) |
+| Add, edit, and synchronize project MCP servers | [Project MCP servers](docs/en/kit/mcp/README.md) |
 | Improve existing documentation | [Inventory and additions](docs/en/guides/documentation.md) |
 | Create a skill or command | [Resources](docs/en/guides/resources.md) |
 | Choose a workflow by outcome | [Resources in practice](docs/en/guides/recursos-na-pratica.md) |
