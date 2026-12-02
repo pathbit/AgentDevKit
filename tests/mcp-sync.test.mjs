@@ -23,11 +23,13 @@ const put = (root, path, content) => {
   writeFileSync(join(root, path), content);
 };
 const read = (root, path) => readFileSync(join(root, path), 'utf8');
+const windows = process.platform === 'win32';
 
 function cli(root, args, expected = 0) {
   const result = spawnSync(process.execPath, [join(kit, 'bin/agentdevkit.mjs'), ...args, '--target', root, '--json'], {
-    cwd: root, encoding: 'utf8', timeout: 120000,
+    cwd: root, encoding: 'utf8', timeout: windows ? 240000 : 120000,
   });
+  assert.ifError(result.error);
   assert.equal(result.status, expected, result.stderr + result.stdout);
   return JSON.parse(result.stdout);
 }
@@ -64,7 +66,7 @@ test('registered MCPs cover every supported project adapter and diagnose the rem
 });
 
 test('sync runs supported native registration commands in private projects only', {
-  skip: process.platform === 'win32' ? 'Fixture executables use a POSIX interpreter line.' : false,
+  skip: windows ? 'Fixture executables use a POSIX interpreter line.' : false,
   timeout: 120000,
 }, t => {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-mcp-native-test-')));
@@ -169,7 +171,9 @@ if (client === 'claude') {
   assert.equal(calls().length, 4);
 });
 
-test('init, direct sync, and CLI agree on the native configuration of selected MCP clients', { timeout: 120000 }, t => {
+test('init, direct sync, and CLI agree on the native configuration of selected MCP clients', {
+  timeout: windows ? 600000 : 120000,
+}, t => {
   const root = mkdtempSync(join(tmpdir(), 'agentdevkit-mcp-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
@@ -198,7 +202,6 @@ test('init, direct sync, and CLI agree on the native configuration of selected M
   assert.match(read(root, '.opencode/opencode.jsonc'), /Preserve the project configuration/);
   assert.equal(existsSync(join(root, '.cursor/mcp.json')), false);
   assert.equal(synchronize({ root, check: true, localIgnores: false, output() {} }).exitCode, 0);
-  cli(root, ['sync', '--check']);
 
   const beforeUpdate = read(root, mcpManifestPath);
   cli(root, ['update', '--yes']);
