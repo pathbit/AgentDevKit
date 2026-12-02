@@ -23,6 +23,8 @@
 !/external-skills/CATALOG.json
 /estado/**
 /state/**
+/mcp/**
+!/mcp/README.md
 !/state/README.md
 
 **/.[Ll][Oo][Cc][Aa][Ll]/**

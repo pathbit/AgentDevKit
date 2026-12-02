@@ -8,6 +8,7 @@ package-lock.json
 .pbai4devs/agents/
 .pbai4devs/commands/
 .pbai4devs/external-skills/
+.pbai4devs/mcp/README.md
 .pbai4devs/rules/
 .pbai4devs/scripts/
 .pbai4devs/skills/

@@ -52,7 +52,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     const effect = classifyRecoveryEffects(options);
     if (effect === 'unsupported') usage('The command effects could not be classified.');
     const informational = ['help', 'version'].includes(options.command);
-    if (['init', 'update', 'sync', 'doctor', 'agents', 'lang', 'plugins'].includes(options.command)) assertUnredirectedGitEnvironment();
+    if (['init', 'update', 'sync', 'doctor', 'agents', 'lang', 'plugins', 'mcp'].includes(options.command)) assertUnredirectedGitEnvironment();
     target = informational ? resolve(context.cwd || process.cwd(), options.target || '.')
       : resolveTarget(options.target || (options.command === 'init' ? options.positionals[0] : '.'), context.cwd || process.cwd());
     const recovery = informational ? null : inspectProjectRecovery(target);
@@ -156,8 +156,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
             }[language];
             result.next = [{ label, stage: 'revisao' }];
           }
-          found.issues.push({ code: 'claude-inspection-unverified', path: '.claude/rules', causeCode });
-          (result.warnings ||= []).push(claudeInspectionWarning(language));
+          if (!causeCode.startsWith('E_MCP_')) {
+            found.issues.push({ code: 'claude-inspection-unverified', path: '.claude/rules', causeCode });
+            (result.warnings ||= []).push(claudeInspectionWarning(language));
+          }
           const diagnostics = collectErrorDiagnostics(error);
           const stagingFailure = error?.diagnosticsScope === 'staging';
           if (stagingFailure || diagnostics.preservedPaths.length || diagnostics.cleanupFailures.length || diagnostics.truncated || diagnostics.possiblePartial) {
@@ -185,6 +187,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         }
         if (plan) {
         result.preserved = plan.preserved;
+        if (plan.mcpDiagnostics?.length) {
+          result.mcpDiagnostics = plan.mcpDiagnostics;
+          found.issues.push(...plan.mcpDiagnostics.filter(item => plan.conflicts.includes(item.path)));
+        }
         if (plan.scopeOmissions.length) { result.scopeOmissions = plan.scopeOmissions; (result.warnings ||= []).push(claudeScopeWarning(language, plan.scopeOmissions)); }
         if (plan.retainedClaudeRules.length) { result.retainedClaudeRules = plan.retainedClaudeRules; (result.warnings ||= []).push(retainedClaudeWarning(language)); found.issues.push(...plan.retainedClaudeRules.map(path => ({ code: 'claude-activation-unverified', path }))); }
         if (plan.retainedCopilotPrompts.length) {
@@ -235,6 +241,11 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       const { runPlugin } = await import('../plugins.mjs');
       Object.assign(result, await runPlugin({ action, id, target, installed }));
       result.message = text(language, 'plugins');
+    } else if (options.command === 'mcp') {
+      const { runMcpCommand } = await import('./mcp.mjs');
+      Object.assign(result, runMcpCommand(options, {
+        target, language, installed, versioned: Boolean(project), cwd: context.cwd || process.cwd(),
+      }));
     } else if (options.command === 'tools') {
       if (!installed) throw Object.assign(new Error(text(language, 'missing')), { code: 'E_MISSING' });
       const script = join(target, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs');
@@ -257,6 +268,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       result.clients = plan.clients;
       planCanApply = plan.canApply;
       result.preserved = plan.preserved;
+      if (plan.mcpDiagnostics?.length) result.mcpDiagnostics = plan.mcpDiagnostics;
       if (options.command === 'sync' && options.check && (plan.derivedFileDiagnostics.length || plan.removalDiagnostics.length)) result.issues = [...plan.derivedFileDiagnostics, ...plan.removalDiagnostics];
       if (plan.retainedCopilotPrompts.length) {
         (result.warnings ||= []).push(retainedCopilotPromptsWarning(language));
@@ -310,7 +322,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         installed = true;
       }
     }
-    if (!result.next.length && options.command !== 'plugins') result.next = operationalNext(result, options, { installed, planCanApply })
+    if (!result.next.length && !['plugins', 'mcp'].includes(options.command)) result.next = operationalNext(result, options, { installed, planCanApply })
       || getNextSteps({ command: options.command, language, target, installed, intent: options.intent });
     print(result, options, output); return exitCode;
   } catch (error) {
@@ -320,7 +332,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     }
     const diagnostics = collectErrorDiagnostics(error);
     const primary = primaryDiagnosticError(error), code = error.code || primary?.code || 'E_OPERATION';
-    const precondition = ['E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK'].includes(code);
+    const precondition = ['E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK', 'E_MCP_CONFIG', 'E_MCP_STATE'].includes(code);
     const possiblePartial = operationUncertain && !precondition || diagnostics.possiblePartial || diagnostics.preservedPaths.length > 0 || diagnostics.cleanupFailures.length > 0 || diagnostics.truncated;
     const result = { ok: false, command: options.command || 'help', version: packageInfo.version, language, clients, target, message: explainError(language, code, error, { possiblePartial }), error: { code, detail: error.message, ...(error.diagnosticsScope === 'staging' ? { scope: 'staging' } : {}), ...(['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED'].includes(code) && error.metadataTargetVerified === true && typeof error.path === 'string' ? { path: error.path } : {}), ...(['file-owner-different', 'file-owner-unverified', 'owner-read-unverified', 'acl-present', 'acl-unverified', 'hardlink-unverified', 'hardlink-shared', 'xattr-present', 'xattr-unverified', 'special-mode-directory', 'xattr-directory-present', 'xattr-directory-unverified'].includes(error.metadataReason) && error.metadataTargetVerified === true ? { metadataReason: error.metadataReason } : {}), ...(diagnostics.preservedPaths.length ? { preservedPaths: diagnostics.preservedPaths } : {}), ...(diagnostics.cleanupFailures.length ? { cleanupFailures: diagnostics.cleanupFailures.map(item => ({ path: item.path, message: 'cleanup failed' })) } : {}), ...(diagnostics.truncated ? { diagnosticsTruncated: true } : {}) }, next: getNextSteps({ command: 'error', language, target, possiblePartial, installed: existsSync(join(target, statePath)) || existsSync(join(target, legacyStatePath)) }) };
     const operation = publishedOperation(error.operation || error.cause?.operation || primary?.operation);
@@ -341,7 +353,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       result.next = ['init', 'update'].includes(options.command) && result.error.path
         ? [{ label: text(language, 'reviewSyncSource'), stage: 'revisao' }]
         : [{ label: text(language, 'reviewUpdate'), command: nextCommand('update --dry-run', target, language), stage: 'revisao' }];
-    } else if (options.command === 'doctor' || options.command === 'sync' && options.check) {
+    } else if (!code.startsWith('E_MCP_') && (options.command === 'doctor' || options.command === 'sync' && options.check)) {
       result.warnings = [claudeInspectionWarning(language)];
     }
     if (options.command === 'document' && !result.recovery && !possiblePartial) {

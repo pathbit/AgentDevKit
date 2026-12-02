@@ -15,6 +15,8 @@ import { text } from '../i18n.mjs';
 import { buildRecoveryEntries } from '../../.pbai4devs/scripts/lib/recovery-entries.mjs';
 import { createPrivateRecoveryDirectory } from '../../.pbai4devs/scripts/lib/recovery-privacy.mjs';
 import { assertRecoveryStageVolume, completeProjectRecovery, inspectProjectRecovery, installationBackupPath, protectLocalStorage, startProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
+import { mcpManifestPath, parseMcpManifest } from '../../.pbai4devs/scripts/lib/mcp-manifest.mjs';
+import { stageMcpRegistrations } from '../../.pbai4devs/scripts/lib/mcp-native.mjs';
 import { hash, portable, fail, stat, safePath, nativeOutputBoundary, read, assertTargetUnchanged } from './filesystem.mjs';
 import { stagedDivergences, stagedContains, trackedPath } from './git-index.mjs';
 import { isHubSource, sourceLockPath } from './source-lock.mjs';
@@ -73,6 +75,20 @@ export function applyPlan(plan) {
   }
   if (!plan.canApply) fail('E_CONFLICT', text(plan.language, 'conflict'));
   if (!Array.isArray(plan.changes)) fail('E_PLAN', 'The installation plan must contain a list of changes.');
+  const mcpSourceEdit = plan.mode === 'mcp';
+  const assertMcpSourceEdit = () => {
+    if (!mcpSourceEdit) return;
+    const [change] = plan.changes;
+    if (plan.localIgnore !== null || plan.changes.length !== 1 || change?.path !== mcpManifestPath
+      || !['create', 'update'].includes(change.action) || change.stagedDeletionAllowed || change.stagedBlockAllowed
+      || change.stagedMigrationTarget || plan.migration || plan.retiredRoots?.length || plan.retiredRoots?.size) {
+      fail('E_PLAN', 'An MCP source edit may only write the project MCP manifest.');
+    }
+    const content = Object.getOwnPropertyDescriptor(change, 'content');
+    if (!content || !Buffer.isBuffer(content.value)) fail('E_PLAN', 'An MCP source edit requires a JSON manifest.');
+    parseMcpManifest(content.value);
+  };
+  assertMcpSourceEdit();
   const assertActionContent = (action, content, code) => {
     if (action === 'remove' ? content !== null : !['create', 'update'].includes(action) || !Buffer.isBuffer(content)) {
       fail(code, 'The installation action and its content are inconsistent.');
@@ -105,18 +121,21 @@ export function applyPlan(plan) {
       || plannedActions.some(([path, action], index) => plan.changes[index]?.path !== path || plan.changes[index]?.action !== action)) {
       fail('E_CHANGED', 'The installation actions changed during application.');
     }
+    assertMcpSourceEdit();
   };
-  assertLocalIgnoreUnchanged(plan.localIgnore);
+  if (!mcpSourceEdit) assertLocalIgnoreUnchanged(plan.localIgnore);
   // These were real inputs to private-stage decisions, even if not outputs.
-  const assertStageDependencies = () => {
+  const assertStageDependencies = ({ mcpAfterWrites = false } = {}) => {
+    const remainingMcpInputs = mcpAfterWrites ? new Set(plan.mcpInputPaths ?? []) : null;
     if (plan.projectCatalogReferences !== undefined && !Array.isArray(plan.projectCatalogReferences)) fail('E_PLAN', 'Invalid project catalog references.');
-    for (const path of plan.projectCatalogReferences || []) {
+    for (const path of mcpAfterWrites ? [] : plan.projectCatalogReferences || []) {
       try { assertCatalogReference(target, path); }
       catch { fail('E_CHANGED', `Project catalog reference changed after planning: ${path}`); }
     }
     if (plan.stageDependencies !== undefined && !Array.isArray(plan.stageDependencies)) fail('E_PLAN', 'Invalid stage dependencies.');
     for (const item of plan.stageDependencies || []) {
       if (!item || typeof item.path !== 'string' || (item.expectedHash !== null && !/^[a-f0-9]{64}$/.test(item.expectedHash))) fail('E_PLAN', 'Invalid stage dependency.');
+      if (remainingMcpInputs && (!remainingMcpInputs.has(item.path) || plannedPaths.has(item.path))) continue;
       const current = read(target, item.path);
       if ((current ? hash(current) : null) !== item.expectedHash) fail('E_CHANGED', 'Stage input changed after planning: ' + item.path);
     }
@@ -131,8 +150,14 @@ export function applyPlan(plan) {
     }
   };
   assertFallbackChecks();
+  const mcpRegistrations = mcpSourceEdit ? [] : stageMcpRegistrations(plan.mcpRegistrations, target);
+  if (mcpRegistrations.length) {
+    assertTargetUnchanged(target, targetSnapshot);
+    assertFallbackChecks();
+    assertStageDependencies();
+  }
   const stagedHuman = stagedDivergences(target, { collectTracked: plan.versioned });
-  if (plan.versioned && plan.changes.some(change => trackedPath(target, stagedHuman, change.path)
+  if (plan.versioned && !mcpSourceEdit && plan.changes.some(change => trackedPath(target, stagedHuman, change.path)
     && (plan.mode !== 'update' || !isHubSource(change.path) && change.path !== sourceLockPath))) {
     fail('E_STAGED', 'A planned change overlaps tracked project content; review and create a new plan.');
   }
@@ -398,8 +423,17 @@ export function applyPlan(plan) {
         rmSync(file);
       }
       else {
+        const beforePublish = () => {
+          if (mcpSourceEdit) {
+            const index = stagedDivergences(target);
+            if (stagedContains(target, index, path) || stagedContains(target, index.gitlinks || new Set(), path)) {
+              fail('E_STAGED', 'The staged MCP manifest changed; review before retrying.');
+            }
+          }
+          assertOriginal(path);
+        };
         publishPlannedFile(target, transaction.stage, path, content, beforeModes.get(path) ?? change.mode,
-          () => assertOriginal(path), before.get(path));
+          beforePublish, before.get(path));
       }
     }
     if (plan.migration) {
@@ -429,9 +463,11 @@ export function applyPlan(plan) {
     const ignorePlan = changesFallback
       ? { ...planLocalIgnore(target, { outputs: plan.ownedOutputs }), legacyMigration: plan.localIgnore.legacyMigration }
       : plan.localIgnore;
-    const ignored = applyLocalIgnore(ignorePlan, { migrateLegacy: true });
+    const ignored = mcpSourceEdit ? { changed: 0 } : applyLocalIgnore(ignorePlan, { migrateLegacy: true });
+    assertStageDependencies({ mcpAfterWrites: true });
     completeProjectRecovery(transaction);
-    return { changed: Boolean(plan.changes.length || ignored.changed), backup, localIgnorePending: ignored.pending, localIgnoreMigration: ignored.migration };
+    return { changed: Boolean(plan.changes.length || ignored.changed), backup, localIgnorePending: ignored.pending, localIgnoreMigration: ignored.migration,
+      ...(mcpRegistrations.length ? { mcpRegistrations } : {}) };
   } catch (cause) {
     let error = withPotentialPartial(cause);
     if (backup) error = withUncertainPath(error, backup);

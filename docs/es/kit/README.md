@@ -33,6 +33,7 @@ El hub está completo; los clientes pueden compartir carpetas necesarias.
 | [templates](templates/README.md) | Plantillas para documentos futuros |
 | [scripts](scripts/README.md) | Automaciones y selección de herramientas |
 | [tools](tools/README.md) | Definiciones versionadas e instalaciones locales ignoradas |
+| [mcp](mcp/README.md) | Servidores del proyecto y sincronización por cliente |
 | [external-skills][externas] | Catálogo curado y descargas locales |
 
 Solamente `SKILL.md`, `AGENT.md`, `COMMAND.md` e `RULE.md` En sus carpetas se

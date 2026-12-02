@@ -1,6 +1,6 @@
 import { normalizeClients } from '../adapters/index.mjs';
 import { normalizeLanguage } from '../i18n.mjs';
-import { validRecoveryResolution, validPluginRequest } from '../../.pbai4devs/scripts/lib/recovery-effects.mjs';
+import { validRecoveryResolution, validPluginRequest, validMcpRequest } from '../../.pbai4devs/scripts/lib/recovery-effects.mjs';
 
 export function usage(message) { throw Object.assign(new Error(message), { code: 'E_ARGS', exitCode: 2 }); }
 
@@ -15,9 +15,14 @@ export function parseArgs(argv) {
   const options = { command: null, positionals: [], toolArgs: [], target: null, language: null, clients: undefined, yes: false, json: false, dryRun: false, force: false, check: false };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg === '--' && options.command === 'tools') {
+    if (arg === '--' && ['tools', 'mcp'].includes(options.command)) {
       options.toolArgs.push(...argv.slice(index));
       break;
+    } else if (['--url', '--from'].includes(arg) && options.command === 'mcp') {
+      const key = arg === '--url' ? 'mcpUrl' : 'mcpFrom';
+      const value = argv[++index];
+      if (!value || value.startsWith('-') || options[key] !== undefined) usage(`Use ${arg} once with a value.`);
+      options[key] = value;
     } else if (arg === '--integrations' && options.command !== 'tools') {
       if (options.integrations) usage('Use --integrations once.');
       options.integrations = true;
@@ -53,15 +58,19 @@ export function parseArgs(argv) {
     else if (options.command === 'tools') options.toolArgs.push(arg);
     else if (arg === '--help' || arg === '-h') options.help = true;
     else if (arg === '--version' || arg === '-v') options.version = true;
-    else if (arg.startsWith('-')) usage(`Unknown option: ${arg}`);
+    else if (arg.startsWith('-')) usage(options.command === 'mcp' ? 'Invalid MCP option; see --help.' : `Unknown option: ${arg}`);
     else if (!options.command) options.command = arg;
     else options.positionals.push(arg);
   }
   if (!options.command) options.command = options.version ? 'version' : options.help ? 'help' : 'init';
   if (options.command === 'language') options.command = 'lang';
   if (options.command === 'clients') options.command = 'agents';
-  if (!['init', 'update', 'doctor', 'sync', 'lang', 'agents', 'next', 'document', 'tools', 'plugins', 'help', 'version', 'recovery'].includes(options.command)) usage(`Unknown command: ${options.command}`);
+  if (!['init', 'update', 'doctor', 'sync', 'lang', 'agents', 'next', 'document', 'tools', 'plugins', 'mcp', 'help', 'version', 'recovery'].includes(options.command)) usage(`Unknown command: ${options.command}`);
   if (options.command === 'recovery' && (options.help || options.version)) options.positionals = [];
+  if (options.command === 'mcp' && (options.help || options.version)) {
+    options.positionals = []; options.toolArgs = [];
+    delete options.mcpUrl; delete options.mcpFrom;
+  }
   if (options.help) options.command = 'help';
   if (options.version) options.command = 'version';
   if (options.command === 'recovery') {
@@ -69,6 +78,10 @@ export function parseArgs(argv) {
     if (options.yes || options.force) usage('Recovery requires the explicit generation and operation ID.');
   } else if (options.command === 'plugins') {
     if (!validPluginRequest(options.positionals) || options.force || options.yes) usage('Use plugins list or plugins info|install|check <id>.');
+  } else if (options.command === 'mcp') {
+    if (!validMcpRequest(options.positionals, options.toolArgs, options.mcpUrl, options.mcpFrom) || options.force || options.yes) {
+      usage('Use mcp list, mcp add|set <id> --url <url>|--from <file>|-- <command> [args], or mcp remove <id>.');
+    }
   } else if (options.positionals.length > (options.command === 'agents' ? 2 : 1)
     || (options.positionals.length && !['init', 'lang', 'agents'].includes(options.command))) usage('Unexpected positional arguments.');
   if (options.command === 'init' && options.target && options.positionals.length) usage('Use a directory or --target, not both.');
@@ -92,6 +105,8 @@ export function parseArgs(argv) {
   if (options.markdown && (options.json || !['document', 'help', 'version'].includes(options.command))) usage('--markdown requires document without --json.');
   if (options.command === 'document' && (options.force || options.yes)) usage('document is a read-only command.');
   if (options.check && options.command !== 'sync') usage('--check requires sync.');
-  if (options.dryRun && (!['init', 'update', 'sync', 'lang', 'agents'].includes(options.command) || (options.command === 'agents' && options.clients === undefined))) usage('--dry-run requires an installation or configuration change.');
+  if (options.dryRun && (!['init', 'update', 'sync', 'lang', 'agents', 'mcp'].includes(options.command)
+    || options.command === 'agents' && options.clients === undefined
+    || options.command === 'mcp' && options.positionals[0] === 'list')) usage('--dry-run requires an installation or configuration change.');
   return options;
 }

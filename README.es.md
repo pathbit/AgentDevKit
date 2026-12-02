@@ -136,6 +136,7 @@ empezar en cada caso.
 | Quiero… | Leer |
 | --- | --- |
 | Conocer los conceptos y encontrar una guía | [Documentación](docs/es/README.md) |
+| Añadir, editar y sincronizar servidores MCP en el proyecto | [MCP en el proyecto](docs/es/kit/mcp/README.md) |
 | Mejorar documentación existente | [Inventario y complementos](docs/es/guides/documentation.md) |
 | Crear una skill o comando | [Recursos](docs/es/guides/resources.md) |
 | Elegir un flujo según el objetivo | [Recursos en la práctica](docs/es/guides/recursos-na-pratica.md) |

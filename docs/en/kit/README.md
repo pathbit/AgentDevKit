@@ -32,6 +32,7 @@ The hub is complete; customers can share necessary folders.
 | [templates](templates/README.md) | Templates for future documents |
 | [scripts](scripts/README.md) | Automations and tool selection |
 | [tools](tools/README.md) | Versioned definitions and ignored local installations |
+| [mcp](mcp/README.md) | Project servers and synchronization by client |
 | [external-skills][externas] | Curated catalog and local downloads |
 
 Only `SKILL.md`, `AGENT.md`, `COMMAND.md` e `RULE.md` in your folders have notes

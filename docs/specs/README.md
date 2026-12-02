@@ -30,6 +30,8 @@ description: Incrementos verificáveis do AgentDevKit.
 - [Compatibilidade com projetos reais][oss]: projetos públicos e exemplos reproduzíveis.
 - [Ignore do projeto](project-ignore/SPEC.md): preservar o arquivo da raiz.
 - [Ignore de clientes](client-ignore/SPEC.md): padrão local e exceções do projeto.
+- [Sincronização MCP por harness](mcp-harness-sync/SPEC.md): proposta de
+  configuração compartilhada e projeções nativas por cliente.
 - [Ferramenta e versões](tool-release/SPEC.md): atualização segura e tags de release.
 - [Tags automáticas](automatic-release-tags/SPEC.md): publicação após CI aprovada.
 - [Destinos temporários](target-paths/SPEC.md): caminhos corretos e links seguros.

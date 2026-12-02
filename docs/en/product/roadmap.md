@@ -53,6 +53,7 @@ control](spec-audit.md) brings together the audit status of each.
 | --- | --- |
 | Preservation and recovery | Revalidate the criteria of the recovery specs with Git evidence, metadata and competition for each platform. [Control of specs](spec-audit.md) |
 | Customers, commands and resources | Check for changes in discovery, metadata, and compatibility with the affected customer and test preservation when updating existing facilities. [Compatibility](../kit/COMPATIBILIDADE.md) |
+| MCP synchronization | Approve the proposed shared configuration and synchronization for selected harnesses. [MCP spec](../specs/mcp-harness-sync/SPEC.md) |
 | Documentation of existing systems | Check the link between inventory, code behavior and flow proof. [Guide](../guides/documentation.md) |
 | Pipeline and distribution | Run the candidate commit proofs and compare the approved artifact in both registers when there is a new version. [Maintainer](../maintainers/maintenance.md) |
 
