@@ -47,7 +47,7 @@ clientes][clients]
 | Sintoma o código | Siguiente acción |
 | --- | --- |
 | `node` o `npx` no encontrado | Siga [sin Node/npm][runtime]. |
-| `E401` o `E403` el registry | En npm, vea el destino; en GitHub, consulte [token e login][github-install]. |
+| `E401` o `E403` el registry | En npm, vea el destino; en GitHub, consulte [token e login][github-install] (en portugués). |
 | `E404` al descargar el paquete | Echa un vistazo a registry, versión y permiso. |
 | `E_ARGS` | Ver mando y comillas con `agentdevkit --help`. |
 | `E_MISSING` | Confirme `--target`; inicialice el proyecto correcto. |
@@ -298,9 +298,9 @@ alcance, elige el registry por ejecución, por ejemplo
 
 El npm público no requiere iniciar sesión para descargar el kit. En GitHub
 Packages, use un token clásico con `read:packages` e o [Inicio
-específico][github-install]. Publicar versiones requiere permisos adicionales;
-login en GitHub CLI (`gh`) no configura automáticamente la autenticación del
-npm.
+específico][github-install] (en portugués). Publicar versiones requiere
+permisos adicionales; login en GitHub CLI (`gh`) no configura automáticamente
+la autenticación del npm.
 
 Comprueba el acceso a GitHub, al registro npm y a `nodejs.org`, según la etapa.
 Mantén la verificación de certificados y hashes, resuelve proxy, red o

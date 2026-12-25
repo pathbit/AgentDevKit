@@ -295,7 +295,7 @@ antes de retomar. Los casos límite están en
 O [flujo de trabajo](workflow.md) orienta la próxima etapa del proyecto. Si hay
 error, consulte [solución de problemas](troubleshooting.md).
 
-[Wiki](../README.md) · [Spec de seguridad][spec]
+[Wiki](../README.md) · [Spec de seguridad][spec] (en portugués)
 
 [clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagn%C3%B3stico-y-sincronizaci%C3%B3n

@@ -66,8 +66,8 @@ checks that were not run.
 
 At the checkout, `npm test` checks the product; `npm run test:infra` checks
 shared automations; `npm run check` validates the fonts.
-[IC](../../maintainers/maintenance.md) avoid repeating the complete suite in each
-system.
+[IC](../../maintainers/maintenance.md) (in Portuguese) avoid repeating the
+complete suite in each system.
 
 The product tests are in `tests/`, at the root. Shared tests stay in
 `scripts/<nome>/tests/` inside the hub. In an application attended, the test
@@ -79,7 +79,7 @@ Simulated reviews of this matrix do not replace independent review. `npm run
 examples` to generate examples for inspection. `npm run test:examples` creates
 new temporary copies and executes the scenarios. [example guide][examples]
 explains each scenario; [development guide](../../maintainers/development.md)
-gathers repository checks.
+(in Portuguese) gathers repository checks.
 
 ## Save results
 

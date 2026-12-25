@@ -44,7 +44,7 @@ or resources used by another client. [Selection of customers][clients]
 | Symptoms or code | Next action |
 | --- | --- |
 | `node` or `npx` not found | Go on. [without Node/npm][runtime]. |
-| `E401` or `E403` no registry | At npm, check out the destination; at GitHub, check [token and login][github-install]. |
+| `E401` or `E403` no registry | At npm, check out the destination; at GitHub, check [token and login][github-install] (in Portuguese). |
 | `E404` while downloading package | Check register, version and permission. |
 | `E_ARGS` | Check command and quote with `agentdevkit --help`. |
 | `E_MISSING` | Confirm `--target`; initialize the correct project. |
@@ -282,9 +282,9 @@ scope mapping, choose the registry per run, for example
 `npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init`.
 
 Public npm does not require login to download the kit. In GitHub Packages, use a
-classic token with `read:packages` e o [specific login][github-install].
-Publishing versions requires additional permissions; login to GitHub CLI (`gh`)
-does not automatically configure npm authentication.
+classic token with `read:packages` e o [specific login][github-install] (in
+Portuguese). Publishing versions requires additional permissions; login to
+GitHub CLI (`gh`) does not automatically configure npm authentication.
 
 Check access to GitHub, the npm registry and `nodejs.org`, depending on the
 step. Keep certificate and hash verification on, fix proxy, network or OS

@@ -71,7 +71,7 @@ Open a pull request from your fork targeting `main`. See the
 submitting.
 
 Found a bug or have an idea? [Open an issue][issues] using the contribution
-forms. See [how to participate](docs/maintainers/community.md).
+forms. See [how to participate](docs/maintainers/community.md) (in Portuguese).
 
 ---
 

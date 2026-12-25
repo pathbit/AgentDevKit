@@ -68,8 +68,8 @@ verificaciones no ejecutadas.
 
 En el checkout, `npm test` comprobar el producto; `npm run test:infra` verifica
 las automaciones compartidas; `npm run check` valida las fuentes. Los perfiles
-de [CI](../../maintainers/maintenance.md) evitan repetir la suítis completa en cada
-sistema.
+de [CI](../../maintainers/maintenance.md) (en portugués) evitan repetir la
+suítis completa en cada sistema.
 
 Las pruebas del producto se encuentran en `tests/`, en la raíz. Las pruebas
 compartidas quedan en `scripts/<nome>/tests/` dentro del hub. En una aplicación
@@ -82,8 +82,8 @@ aplicaciones. Los dictámenes simulados de esta matriz no sustituyen revisión
 independiente. Use `npm run examples` Para generar ejemplos de inspección. `npm
 run test:examples` crea nuevas copias temporales y ejecuta los escenarios. O
 [guía de ejemplos][examples] explica cada escenario; el [guía de
-desarrollo](../../maintainers/development.md) reúne las verificaciones del
-repositorio.
+desarrollo](../../maintainers/development.md) (en portugués) reúne las
+verificaciones del repositorio.
 
 ## Guardar los resultados
 

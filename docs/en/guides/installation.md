@@ -287,7 +287,7 @@ resuming. Edge cases are in
 O [workflow](workflow.md) guides the next step of the project. If there is
 error, see [troubleshooting](troubleshooting.md).
 
-[Wiki](../README.md) · [Safety spec.][spec]
+[Wiki](../README.md) · [Safety spec.][spec] (in Portuguese)
 
 [clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagnosis-and-synchronisation

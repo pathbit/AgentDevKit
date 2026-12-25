@@ -72,7 +72,8 @@ Abre un pull request desde tu fork hacia `main`. Consulta la
 de enviarlo.
 
 ¿Encontraste un problema o tienes una idea? [Abre una issue][issues] con los
-formularios. Consulta [cómo participar](docs/maintainers/community.md).
+formularios. Consulta [cómo participar](docs/maintainers/community.md) (en
+portugués).
 
 ---
 
