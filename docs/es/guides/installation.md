@@ -8,13 +8,13 @@ language: es
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
 El paquete trae el generador y las fuentes compartidas. La instalación prepara
-`.pbai4devs` y crea solamente los referencias para los agentes seleccionados.
+`.pbai4devs` y crea solo las referencias de los agentes elegidos.
 
 ## Requisitos previos
 
 Requiere [Node.js 24+ con npm y npx](prerequisites.md) en Windows, macOS o
 Linux; Git es opcional. Node.js solo sirve a la CLI: la aplicación sigue usando
-su propio entorno y sus herramientas.
+su propio runtime y sus propias herramientas.
 
 ## Instalar
 
@@ -22,7 +22,7 @@ su propio entorno y sus herramientas.
 
 El
 [paquete público en npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit)
-es el camino principal y funciona sin cuenta. En la carpeta del proyecto, usa
+es la vía principal y funciona sin cuenta. En la carpeta del proyecto, usa
 `@latest` para la versión más reciente o cambia `<versión>` por el número
 publicado para repetir la misma instalación.
 
@@ -31,7 +31,7 @@ npx @pathbit/agentdevkit@latest init
 npx @pathbit/agentdevkit@<versión> init
 ```
 
-Si npm pide permiso para descargar el paquete, confirma para continuar.
+Si npm pide confirmación para descargar el paquete, confirma para continuar.
 
 En el menú, las flechas navegan, **Espacio** marca, **Enter** confirma y **Esc**
 cancela. Para cambiar la selección después, ejecuta
@@ -52,13 +52,13 @@ sin añadirlo a las dependencias del proyecto:
 | [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
 
 Yarn Classic (1.x) no tiene `dlx`. Para fijar la versión, cambia `@latest` por
-`@<versión>`; para confirmarla, cambia `init` por `--version`. Usa el mismo
+`@<versión>`; para comprobarla, cambia `init` por `--version`. Usa el mismo
 prefijo del gestor en los comandos de verificación. Para generar JSON con Yarn,
 usa `--json` en la CLI y `-q` después de `dlx`. Con una política de edad mínima
 en el gestor ([pnpm][pnpm-age], [Yarn][yarn-age]), una versión recién publicada
 puede no resolverse: espera o usa `npx`.
 
-### Archivo de la versión o código de `main`
+### Tarball de la release o código de `main`
 
 La primera línea usa el archivo `.tgz` de una
 [versión publicada](https://github.com/pathbit/AgentDevKit/releases/latest);
@@ -95,81 +95,80 @@ para indicar el objetivo. `--agents all` selecciona todos los clientes activos;
 consulta la [lista de clientes][clients] y las demás opciones en la
 [CLI](cli.md).
 
-Después de `init`, comprueba que `AGENTS.md` y `.pbai4devs` estén en la
-raíz del proyecto. Ejecuta el diagnóstico con la misma versión que
-instalaste. El ejemplo usa `@latest`, como el inicio rápido.
+Al terminar `init`, comprueba que `AGENTS.md` y la carpeta `.pbai4devs` existen
+en la raíz del proyecto. Ejecuta el diagnóstico con la misma versión que
+instalaste. Este ejemplo usa `@latest`, como el inicio rápido.
 
 ```console
 npx @pathbit/agentdevkit@latest --version
 npx @pathbit/agentdevkit@latest doctor
 ```
 
-En un proyecto Git, ejecuta también
-`npx @pathbit/agentdevkit@latest sync --check`. La comprobación debe indicar
-que las referencias de los clientes seleccionados están sincronizadas. Sin
-Git, `doctor` termina correctamente y avisa que la comprobación de los
-archivos visibles en Git queda para después de inicializarlo.
-[Diagnóstico y sincronización][diagnostics]
+En un proyecto con Git, ejecuta también
+`npx @pathbit/agentdevkit@latest sync --check`. La verificación debe indicar que
+las referencias de los clientes elegidos están sincronizadas. Sin Git, `doctor`
+termina y avisa de que la comprobación de los archivos visibles en Git queda
+para después de inicializarlo. [Diagnóstico y sincronización][diagnostics]
 
-Consulta `npx @pathbit/agentdevkit@latest next` para retomar por el objetivo del
-proyecto y la [guía de plugins](plugins.md) para preparar herramientas.
+Consulta `npx @pathbit/agentdevkit@latest next` para retomar el trabajo según el
+objetivo del proyecto y la [guía de plugins](plugins.md) para preparar
+herramientas.
 
 ### Simular en un proyecto existente
 
-En la raíz del proyecto, use el mismo idioma y cliente en la simulación y en la
-aplicación. En este ejemplo, el cliente es Codex:
+En la raíz del proyecto, usa el mismo idioma y el mismo cliente en la simulación
+y en la aplicación. En este ejemplo, el cliente es Codex:
 
 ```console
 npx @pathbit/agentdevkit init --lang es --agents codex --dry-run
 ```
 
-El plan lista cambios y conflictos. Añada `--json` Para consultar la lista
-completa y los motivos de preservación. Después de la revisión, ejecute lo mismo
-`init` sin `--dry-run`. Para instalar solo las instrucciones compartidas, use
-`--agents none` en las dos órdenes. Si el kit ya está instalado, simule
-[`update`](#actualizar-y-elegir-agentes). En un monorepo, elija la raíz donde
-el equipo mantiene las instrucciones y abra el agente en ese mismo directorio.
+El plan lista cambios y conflictos. Añade `--json` para consultar la lista
+completa y los motivos de preservación. Después de la revisión, ejecuta el mismo
+`init` sin `--dry-run`. Para instalar solo las instrucciones compartidas, usa
+`--agents none` en los dos comandos. Si el kit ya está instalado, simula
+[`update`](#actualizar-y-elegir-agentes). En un monorepo, elige la raíz donde el
+equipo mantiene las instrucciones y abre el agente en ese mismo directorio.
 
-### Usar hub solo en el checkout local
+### Usar el hub solo en el checkout local
 
-Usa `init --local` para mantener el hub `.pbai4devs` en tu copia local. El
-kit añade una regla en `.pbai4devs/.gitignore`. Esto ayuda cuando un validador
-usa Git para listar los archivos del proyecto. Desde la carpeta del proyecto,
-simula la instalación.
+Usa `init --local` cuando quieras mantener el hub `.pbai4devs` en tu checkout.
+El kit escribe la regla en `.pbai4devs/.gitignore`. Esto también ayuda cuando un
+validador del proyecto usa el listado de Git para seleccionar sus propios
+archivos. En la carpeta del proyecto, simula la instalación.
 
 ```console
 npx @pathbit/agentdevkit init --local --agents none --lang es --dry-run
 ```
 
 Revisa el plan y repite el comando sin `--dry-run`. El mismo `init --local`
-activa el modo en una instalación existente. Ejecuta `doctor` y `sync --check`
-desde la misma carpeta para comprobar el resultado. `update` y `sync`
-conservan la opción guardada.
+activa el modo en una instalación existente. Usa `doctor` y `sync --check` en la
+misma carpeta para comprobar el resultado. `update` y `sync` conservan la
+elección guardada.
 
 La regla vale para archivos aún no rastreados dentro de `.pbai4devs`; lo que ya
 está rastreado sigue rastreado. `AGENTS.md`, los archivos de los clientes y los
 artefactos de prueba dependen de las reglas del proyecto.
 
-## Lo que está en el proyecto
+## Lo que queda en el proyecto
 
 | Contenido | Tratamiento |
 | --- | --- |
 | `.pbai4devs` con recursos y plantillas | Fuente compartida del kit. |
-| Recursos en los clientes | Apuntamientos locales; pueden aparecer en Git. |
-| Entradas de raíz creadas por el kit | Archivos locales generados. |
-| Índices, manifiesto y selección | Derivados locales; ve el ignore del kit. |
-| Archivos humanos | Compruebe el plan y los límites a continuación. |
+| Recursos en los clientes | Referencias locales; pueden aparecer en Git. |
+| Entradas de la raíz creadas por el kit | Archivos locales generados. |
+| Índices, manifiesto y selección | Derivados locales; comprueba el ignore del kit. |
+| Archivos humanos | Comprueba el plan y los límites indicados abajo. |
 | Descargas y resultados de pruebas | Locales; comprueba las reglas del proyecto. |
 | `.pbai4devs/LICENSE` | Licencia MIT del kit, copiada del paquete. |
 
-Las actualizaciones conservan las ACLs y los atributos extendidos compatibles
-con la copia nativa de la plataforma; los casos en que se bloquea el cambio
-están en
+Las actualizaciones conservan las ACL y los atributos extendidos que admite la
+copia nativa de la plataforma; los casos en que se bloquea el cambio están en
 [garantías y límites](../../maintainers/limits.md#acls-e-atributos-estendidos)
 (en portugués).
 
-El generador completo permanece en el paquete npm. Él no copia `bin/`, `src/`,
-`scripts/release/` o las pruebas del producto para el proyecto atendido.
+El generador completo permanece en el paquete npm. No copia `bin/`, `src/`,
+`scripts/release/` ni las pruebas del producto al proyecto que recibe el kit.
 Instalar el kit no inicia una aplicación ni instala todas las herramientas.
 `init`, `sync` y `update` guardan los datos de recuperación en
 `.pbai4devs/.local/` y no crean la carpeta `.agent-tests/`. La
@@ -179,32 +178,32 @@ proyecto.
 
 ## Git
 
-El ignore de `.pbai4devs` controla solo su propio árbol. El kit preserva la
-configuración Git, el índice y las reglas de ignore del proyecto. Apuntamientos,
-resultados y archivos privados pueden aparecer en Git. Antes de añadirlos,
-compruebe el estado y ajuste las reglas del proyecto.
+El ignore de `.pbai4devs` controla solo su propio árbol. El kit conserva la
+configuración de Git, el índice y las reglas de ignore del proyecto. Las
+referencias, los resultados y los archivos privados pueden aparecer en Git.
+Antes de añadirlos, comprueba el estado y ajusta las reglas del proyecto.
 
 Ignorar no quita archivos ya rastreados; el equipo decide cómo ajustar el
-rastreo. `--dry-run` y `sync --check` no cambian el índice. `doctor` y
+rastreo. `--dry-run` y `sync --check` no modifican el índice. `doctor` y
 `sync --check` también señalan credenciales visibles y artefactos ya rastreados.
 
-## Recrear la configuración de agentes desde Git
+## Recrear los agentes a partir de Git
 
-Después de instalar el kit, crea `.pbai4devs/project.json` para registrar el
-idioma y los clientes del equipo. Este ejemplo selecciona Codex y Claude.
+Después de instalar el kit, crea `.pbai4devs/project.json` para registrar los
+clientes y el idioma del equipo. Este ejemplo usa Codex y Claude.
 
 ```json
 {"schemaVersion": 1, "language": "pt", "clients": ["codex", "claude"]}
 ```
 
-Versiona el hub y este archivo. Usa las reglas de exclusión del proyecto
-para mantener locales las carpetas de clientes generadas. Si el equipo ya
-mantiene `AGENTS.md` o `CLAUDE.md`, conserva el archivo y añade un enlace a
+Versiona el hub y este archivo. Usa las reglas de ignore del proyecto para
+mantener locales las carpetas generadas para los clientes. Si ya hay un
+`AGENTS.md` o `CLAUDE.md` del equipo, conserva el archivo y añade un enlace a
 `.pbai4devs/INSTRUCTIONS.md`.
 
-Después de clonar, ejecuta estos comandos en la raíz con [Node.js
-24+](prerequisites.md). Los comandos usan las fuentes del repositorio y
-funcionan sin acceso a npm.
+Después de clonar, ejecuta en la raíz, con [Node.js 24+](prerequisites.md), el
+comando siguiente. Usa las fuentes del propio repositorio y no necesita acceso a
+npm.
 
 ```console
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
@@ -218,8 +217,9 @@ Con `project.json` en el repositorio, cambia clientes e idioma editando ese
 archivo y ejecutando `sync`: `agents add`, `agents remove`, `agents --select` y
 `lang <idioma>` responden `E_PROJECT_CONFIG`.
 
-Para renovar las fuentes del kit y volver a aplicar la selección, revisa el
-plan y ejecuta la actualización con una versión compatible con `project.json`.
+Para actualizar las fuentes distribuidas por el kit y volver a aplicar la
+selección, comprueba el plan y ejecuta la actualización con una versión que
+reconozca `project.json`.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest update --dry-run
@@ -232,27 +232,27 @@ de revisar el diff.
 
 ## Actualizar y elegir agentes
 
-Utilice la versión deseada del paquete para planificar y aplicar la
-actualización. Por ejemplo, para usar la versión marcada como `latest` npm:
+Usa la versión deseada del paquete para planificar y aplicar la actualización.
+Por ejemplo, para usar la versión marcada como `latest` en npm:
 
 ```console
 npx @pathbit/agentdevkit@latest update --dry-run --json
 ```
 
-Revise `plan`, `conflicts` e `preserved`. Después de la revisión, aplique el
-plan usando la versión indicada en el campo `version` la respuesta JSON. Al
-mando siguiente, reemplace `VERSÃO` el número mostrado:
+Revisa `plan`, `conflicts` y `preserved`. Después de la revisión, aplica el plan
+con la versión indicada en el campo `version` de la respuesta JSON. En el
+comando siguiente, sustituye `VERSIÓN` por el número mostrado:
 
 ```text
-npx @pathbit/agentdevkit@VERSÃO update
+npx @pathbit/agentdevkit@VERSIÓN update
 ```
 
-Use `doctor` y con Git, `sync --check` Después de la actualización.
+Usa `doctor` y, con Git, `sync --check` después de la actualización.
 
-La selección guardada sigue siendo válida. Para ajustarla, consulte `agents`,
-entonces use `agents add cursor` para añadir o `agents remove cursor` Para
-retirar solo ese cliente. `agents codex,claude` sustituye la lista completa y
-`agents none` Solo mantiene los recursos compartidos. Los cambios de selección
+La selección guardada sigue siendo válida. Para ajustarla, consulta `agents` y
+luego usa `agents add cursor` para añadir o `agents remove cursor` para retirar
+solo ese cliente. `agents codex,claude` sustituye la lista completa y
+`agents none` mantiene solo los recursos compartidos. Los cambios de selección
 aceptan `--dry-run`.
 
 `sync` usa las fuentes ya instaladas y no descarga otra versión. Consulta todos
@@ -260,16 +260,16 @@ los comandos en la [referencia de la CLI](cli.md) y el código `E_UPGRADE` en la
 [solución de problemas](troubleshooting.md).
 
 Para actualizar instalaciones con carpetas antiguas de Antigravity, Kimi o
-Gemini CLI, consulte a [migración de clientes][migracao].
+Gemini CLI, consulta la [migración de clientes][migracao].
 
 ## Preservación de archivos
 
-Skills y otros recursos propios pueden coexistir con los del kit. Un nombre
-igual no comprueba propiedad: contenido humano y archivos adicionales no deben
-ser descartados para reconstruir apuntamientos. Remociones automáticas se
-restringen a archivos obsoletos cuya propiedad puede ser comprobada. `--force`
-no autoriza sustituir contenido propio; las copias de seguridad se quedan en
-`.pbai4devs/.local/` y deben ser revisados cuando haya reparación administrada.
+Las skills y otros recursos propios pueden coexistir con los del kit. Un nombre
+igual no demuestra propiedad: el contenido humano y los archivos adicionales no
+deben descartarse para reconstruir referencias. Las eliminaciones automáticas se
+limitan a archivos obsoletos cuya propiedad pueda comprobarse. `--force` no
+autoriza a sustituir contenido propio; los respaldos quedan en
+`.pbai4devs/.local/` y deben revisarse cuando haya una reparación administrada.
 
 En entradas como `AGENTS.md` o `CLAUDE.md` y en recursos nativos compatibles, el
 kit puede añadir una referencia delimitada:
@@ -293,8 +293,8 @@ antes de retomar. Los casos límite están en
 [garantías y límites](../../maintainers/limits.md#arquivos-humanos-blocos-e-links)
 (en portugués).
 
-O [flujo de trabajo](workflow.md) orienta la próxima etapa del proyecto. Si hay
-error, consulte [solución de problemas](troubleshooting.md).
+El [flujo de trabajo](workflow.md) orienta la siguiente etapa del proyecto. Si
+hay un error, consulta la [solución de problemas](troubleshooting.md).
 
 [Wiki](../README.md) · [Spec de seguridad][spec] (en portugués)
 
