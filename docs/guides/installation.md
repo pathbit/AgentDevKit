@@ -17,11 +17,9 @@ O pacote traz o gerador e as fontes compartilhadas. A instalação prepara
 
 ## Pré-requisitos
 
-Prepare [Node.js 24+ com npm e npx](prerequisites.md) no Windows, macOS ou Linux.
-O guia inclui instalação manual e como pedir ao agente para preparar a máquina.
-Git é opcional para instalar o kit. O launcher aceita Node 18 para preparar
-um runtime local usando `tar`. Veja o [bootstrap][bootstrap] para as regras
-de seleção e cache no Windows.
+Prepare [Node.js 24+ com npm e npx](prerequisites.md) no Windows, macOS ou
+Linux. O guia traz a regra exata de versão, a instalação manual e como pedir ao
+agente para preparar a máquina. Git é opcional para instalar o kit.
 
 Node.js é um pré-requisito da CLI. Uma API .NET continua usando seu SDK, um
 projeto Python continua usando seu ambiente e uma pasta de documentação
@@ -254,13 +252,20 @@ locais as pastas geradas para os clientes. Se já houver um `AGENTS.md` ou
 `CLAUDE.md` da equipe, mantenha o arquivo e acrescente um link para
 `.pbai4devs/INSTRUCTIONS.md`.
 
-Após clonar, execute na raiz com Node.js 24 ou superior. O comando usa as
-fontes do próprio repositório e dispensa acesso ao npm.
+Após clonar, execute na raiz com [Node.js 24+](prerequisites.md). O comando usa
+as fontes do próprio repositório e dispensa acesso ao npm.
 
 ```console
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
 ```
+
+Esses comandos recriam os apontamentos, mas não gravam o estado local. Até
+executar `npx @pathbit/agentdevkit sync` uma vez, `doctor` e `sync --check`
+terminam com código 1 e indicam `missing: .pbai4devs/state/agentdevkit.json`.
+Com `project.json` no repositório, mude clientes e idioma editando esse arquivo
+e executando `sync`: `agents add`, `agents remove`, `agents --select` e `lang
+<idioma>` respondem `E_PROJECT_CONFIG`.
 
 Para atualizar as fontes distribuídas pelo kit e reaplicar a seleção, confira
 o plano e execute a atualização com uma versão que reconheça `project.json`.
@@ -358,7 +363,6 @@ Se houver erro, consulte [solução de problemas](troubleshooting.md).
 
 [Wiki](../README.md) · [Spec de segurança][spec]
 
-[bootstrap]: ../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
 [clients]: ../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagnóstico-e-sincronização
 [migracao]: ../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas

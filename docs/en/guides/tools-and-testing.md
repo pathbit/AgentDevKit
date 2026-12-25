@@ -12,10 +12,8 @@ tools or choose the application stack. [catalog][tools].
 
 ## Runtime and prep
 
-The core uses Node.js 24+ with npm. Launcher accepts Node 18+ and prepares the
-current runtime when needed. Without Node, the agent needs to install it by
-operating system mechanism before starting `npx`; follow the [system
-prerequisites](prerequisites.md).
+The core uses Node.js 24+ with npm; the full rule and the installation per
+system are in the [prerequisites](prerequisites.md).
 
 To prepare only runtime from the hub:
 

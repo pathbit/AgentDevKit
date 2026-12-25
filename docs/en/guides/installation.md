@@ -18,9 +18,9 @@ for the coding agents you select.
 
 ## Prerequisites
 
-Install [Node.js 24+ with npm and npx](prerequisites.md) on Windows, macOS
-or Linux. Git is optional for installing the kit. If you already have Node
-18 through 23, see how the [bootstrap][bootstrap] prepares a local runtime.
+Install [Node.js 24+ with npm and npx](prerequisites.md) on Windows, macOS or
+Linux. That guide has the exact version rule, the manual installation and how to
+ask the agent to prepare the machine. Git is optional for installing the kit.
 
 Your application keeps its toolchain. A .NET API uses its SDK, a Python
 project uses its own environment, and a documentation folder can use the
@@ -247,13 +247,21 @@ Commit the hub and this file. Use the project's ignore rules to keep generated
 client folders local. If your team already maintains `AGENTS.md` or
 `CLAUDE.md`, keep the file and add a link to `.pbai4devs/INSTRUCTIONS.md`.
 
-After cloning, run these commands in the project root with Node.js 24 or later.
-The commands use the sources in the checkout and work without npm access.
+After cloning, run these commands in the project root with [Node.js
+24+](prerequisites.md). The commands use the sources in the checkout and work
+without npm access.
 
 ```console
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
 ```
+
+These commands recreate the pointers but do not write the local state. Until you
+run `npx @pathbit/agentdevkit sync` once, `doctor` and `sync --check` exit with
+code 1 and report `missing: .pbai4devs/state/agentdevkit.json`. With
+`project.json` in the repository, change clients and language by editing that
+file and running `sync`: `agents add`, `agents remove`, `agents --select` and
+`lang <language>` answer `E_PROJECT_CONFIG`.
 
 To refresh the kit sources and reapply the selection, preview the plan and
 run the update with a version that supports `project.json`.
@@ -348,7 +356,6 @@ error, see [troubleshooting](troubleshooting.md).
 
 [Wiki](../README.md) · [Safety spec.][spec]
 
-[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
 [clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagnosis-and-synchronisation
 [migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas

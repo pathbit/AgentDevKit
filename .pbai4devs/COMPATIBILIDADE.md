@@ -158,13 +158,13 @@ comandos quando o fornecedor só documenta arquivos diretos.
 Nos pacotes npm publicados `0.0.21` e `0.0.30`, regras Copilot geradas sem
 YAML nativo explícito usam `applyTo: '**'` independentemente do `trigger` da
 origem. Uma regra manual ou com glob pode alcançar escopo maior que o pretendido.
-O comportamento do código local em desenvolvimento é descrito abaixo. Confira
-os metadados gerados; o carregamento varia entre clientes.
+Atualize o kit e confira os metadados gerados; o carregamento varia entre
+clientes.
 
 Na versão publicada `0.0.21`, a regra Git do Cursor usa `alwaysApply: true`,
 embora a origem indique decisão por relevância. Pelas [regras do Cursor](https://cursor.com/docs/rules),
-isso configura aplicação em todas as sessões. A candidata local alinha o
-metadado; confira a versão instalada antes de confiar no escopo pretendido.
+isso configura aplicação em todas as sessões. As versões seguintes alinham
+o metadado; confira a versão instalada antes de confiar no escopo pretendido.
 
 Antigravity busca um nível por padrão. Os arquivos `.agents/skills.json`,
 `rules.json` e `agents.json` registram explicitamente cada referência;
@@ -195,9 +195,9 @@ específicos, não para todos os arquivos de agente. Veja as
 
 No [Claude Code](https://code.claude.com/docs/en/memory), apenas `paths` delimita
 uma regra em `.claude/rules`; referências sem esse campo entram no contexto
-inicial. A versão `0.0.21` e uma candidata local anterior geraram apontamentos
-condicionais sem `paths`; nessa candidata, uma sessão carregou regras `manual`,
-`model_decision` e `glob` na inicialização. O sync local agora gera regras
+inicial. A versão `0.0.21` gerou apontamentos condicionais sem `paths`;
+com eles, uma sessão carregou regras `manual`, `model_decision` e `glob` na
+inicialização. O sync agora gera regras
 globais apenas para `always_on`; para `glob`, exige `paths` Claude explícito e
 válido. Regras `manual`, `model_decision` e `glob` sem esse mapeamento ficam
 disponíveis para leitura explícita. Referências legadas não comprovadas são

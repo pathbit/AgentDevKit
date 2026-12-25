@@ -64,6 +64,26 @@ clientes][clients]
 | `plan-inspection-failed` | Revise el fallo de la planificación. |
 | `E_MIGRATION_REVIEW` | Preserve el estado legado y revise la reactivación. |
 | `E_PLUGIN` | Revise el ID y el origen con `plugins info <id>`. |
+| `E_TTY` | Abre una terminal interactiva o indica los IDs en `agents <ids>`. |
+| `E_CANCELLED` (salida 130) | Selección cancelada; no se cambió nada. |
+| `E_PROJECT_CONFIG` | Cambia clientes e idioma en `.pbai4devs/project.json` y ejecuta `sync`. |
+| `E_SOURCE_LOCK` | Revisa orígenes y hashes en `.pbai4devs/source-lock.json`. |
+| `E_PATH` | Revisa la ruta indicada en el error: no es válida o está obstruida. |
+| `E_GIT` | No se pudo verificar el índice Git y no se cambió nada; revisa el repositorio. |
+| `E_GIT_ENV` | Quita `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` y `GIT_INDEX_FILE` de la sesión. |
+| `E_NESTED_GIT` | Una ruta o la copia de seguridad atraviesa otro repositorio Git; revisa los submódulos. |
+| `E_STAGED` | Hay cambios preparados distintos de los archivos locales; revisa el índice. |
+| `E_BACKUP` | La carpeta de copias quedó con permisos amplios; corrígelos y repite. |
+| `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | Consulta `error.path` y `metadataReason`; en macOS, lista con `xattr "<ruta>"`. |
+| `E_RECOVERY_UNCERTAIN` | Consulta `agentdevkit recovery --json` antes de repetir. |
+| `E_RECOVERY_BUSY` | Otra operación escribió en el diario; espera y consulta `recovery --json`. |
+| `E_RECOVERY_LIMIT` | El diario está lleno; conserva historial y copias y [abre una issue][issues]. |
+| `E_MCP_CONFIG` | Revisa el JSON y los campos del manifiesto MCP o del archivo de `--from`. |
+| `E_MCP_EXISTS` | El ID ya existe; usa `mcp set <id>` para sustituirlo. |
+| `E_MCP_MISSING` | Comprueba el ID con `mcp list`. |
+| `E_MCP_STATE` | Revisa `.pbai4devs/mcp/managed.local.json`; el registro local no es válido. |
+| `E_CONFIG_PARSE`, `E_LEGACY_PATH` | Corrige la configuración heredada indicada antes de `update`. |
+| `E_OPERATION` | Fallo sin código propio; consulta `recovery --json` y `doctor`. |
 
 En macOS, si `--dry-run --json` apuntar `xattr-present` o `xattr-unverified`,
 vea la ruta indicada y léste los atributos con `xattr "<caminho>"`.
@@ -378,9 +398,9 @@ npm.
 
 Echa un vistazo al acceso a GitHub, al registro npm y a `nodejs.org`, según la
 etapa. Mantenga la verificación de certificados y hashes; resuelva proxy, red o
-dependencias del SO y repita. No troque por un binario de otra arquitectura. El
-launcher acepta Node.js 18+ y prepara Node 24+ para el núcleo. Sin Node/npm, el
-agente necesita instalar runtime por el mecanismo del SO antes de usar npx.
+dependencias del SO y repita. No troque por un binario de otra arquitectura. La
+regla de Node.js y lo que ocurre con Node.js 18 a 23 están en los [requisitos
+previos](prerequisites.md).
 
 `tools setup` reutiliza instalaciones saludables y verifica las compatibles. No
 aplicable en una selección general no significa “instalado”. Esta preparación
@@ -449,7 +469,7 @@ Si sync no puede consultar a un Git ancestral, vea la raíz que Git descubre con
 archivos puede interrumpir este descubrimiento; confirme que el repositorio y el
 índice pertenecen al proyecto antes de cambiar el entorno Git.
 
-En la versión en desarrollo, `E_NESTED_GIT` indica que un camino a cambiar o el
+`E_NESTED_GIT` indica que un camino a cambiar o el
 área de copia de seguridad atraviesa otro repositorio Git. Un submódulo todavía
 no inicializado también puede bloquear la operación por el índice externo.
 Consulte el proyecto, el submódulo y sus índices antes de elegir otro destino;

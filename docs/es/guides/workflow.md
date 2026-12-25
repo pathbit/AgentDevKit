@@ -106,7 +106,9 @@ ciclos futuros.
 
 Use [verificar trabajo][verificar] para ejecutar las pruebas pertinentes. Código
 y fixtures de prueba se versionan; informes y capturas se encuentran en
-`.agent-tests/<referencia>/<execucao>/`, ignorados por Git.
+`.agent-tests/<referencia>/<execucao>/`. El kit no cambia el `.gitignore` del
+proyecto: añade `/.agent-tests/` a las reglas de ignore antes del primer
+commit. Mientras falte, `doctor` lista `artifact-unprotected`.
 
 [actualizar-documentacao][documentacao] mantiene los documentos afectados
 coherentes. [orden revisar entrega][revisao] reúne criterios, evidencias y
@@ -123,8 +125,8 @@ npx @pathbit/agentdevkit next --intent run
 
 En un monorepo con instalación compartida, comience por la raíz e informe al
 módulo al agente. Si el módulo tiene su propio kit, introduzca su carpeta con
-`--target`. La versión en desarrollo muestra caminos para conferir antes de la
-ejecución. [Cómo probar la versión local](cli.md#preparaci%C3%B3n-de-un-proyecto-existente)
+`--target`. La consulta muestra caminos para conferir antes de la ejecución.
+[Cómo probar la versión local](cli.md#preparaci%C3%B3n-de-un-proyecto-existente)
 
 Lea el README y los archivos indicados, como Compose o Makefile. Si el proyecto
 usa un convenio propio, confirme la orden de inicio con el equipo. Pase el

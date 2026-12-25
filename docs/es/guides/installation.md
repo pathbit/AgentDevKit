@@ -18,9 +18,9 @@ El paquete trae el generador y las fuentes compartidas. La instalación prepara
 
 ## Requisitos previos
 
-Instala [Node.js 24+ con npm y npx](prerequisites.md) en Windows, macOS
-o Linux. Git es opcional para instalar el kit. Si ya tienes Node 18 a 23,
-consulta cómo el [arranque][bootstrap] prepara un entorno local.
+Instala [Node.js 24+ con npm y npx](prerequisites.md) en Windows, macOS o Linux.
+Esa guía trae la regla exacta de versión, la instalación manual y cómo pedir al
+agente que prepare la máquina. Git es opcional para instalar el kit.
 
 Cada aplicación conserva sus herramientas. Una API .NET usa su SDK, un
 proyecto Python usa su entorno y una carpeta de documentación puede
@@ -255,13 +255,21 @@ para mantener locales las carpetas de clientes generadas. Si el equipo ya
 mantiene `AGENTS.md` o `CLAUDE.md`, conserva el archivo y añade un enlace a
 `.pbai4devs/INSTRUCTIONS.md`.
 
-Después de clonar, ejecuta estos comandos en la raíz con Node.js 24 o superior.
-Los comandos usan las fuentes del repositorio y funcionan sin acceso a npm.
+Después de clonar, ejecuta estos comandos en la raíz con [Node.js
+24+](prerequisites.md). Los comandos usan las fuentes del repositorio y
+funcionan sin acceso a npm.
 
 ```console
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
 ```
+
+Estos comandos recrean las referencias, pero no guardan el estado local. Hasta
+ejecutar `npx @pathbit/agentdevkit sync` una vez, `doctor` y `sync --check`
+terminan con código 1 e indican `missing: .pbai4devs/state/agentdevkit.json`.
+Con `project.json` en el repositorio, cambia clientes e idioma editando ese
+archivo y ejecutando `sync`: `agents add`, `agents remove`, `agents --select` y
+`lang <idioma>` responden `E_PROJECT_CONFIG`.
 
 Para renovar las fuentes del kit y volver a aplicar la selección, revisa el
 plan y ejecuta la actualización con una versión compatible con `project.json`.
@@ -359,7 +367,6 @@ error, consulte [solución de problemas](troubleshooting.md).
 
 [Wiki](../README.md) · [Spec de seguridad][spec]
 
-[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
 [clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagn%C3%B3stico-y-sincronizaci%C3%B3n
 [migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas

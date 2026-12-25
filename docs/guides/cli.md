@@ -46,7 +46,11 @@ o código local. No projeto atendido, use `npx` para executar o pacote.
 | `plugins list`, `plugins info <id>` | Consulta plugins e suas origens. |
 | `plugins install <id>`, `plugins check <id>` | Prepara ou verifica plugins. |
 | `tools <ação>` | Consulta, instala, atualiza ou executa ferramentas. |
-| `--help`, `--version` | Ajuda ou versão do pacote. |
+| `mcp list` | Lista os servidores MCP declarados no projeto. |
+| `mcp add <id>` | Declara um servidor com `--url`, `--from` ou `-- <comando> [args]`. |
+| `mcp set <id>` | Cria ou substitui a declaração, com as mesmas opções. |
+| `mcp remove <id>` | Retira a declaração do servidor. |
+| `--help`/`-h`, `--version`/`-v` | Ajuda ou versão do pacote. |
 
 Sem comando, a CLI executa `init`, que pode criar arquivos. `language` é alias
 de `lang`; `clients`, de `agents`. O idioma não traduz documentos existentes.
@@ -54,6 +58,10 @@ de `lang`; `clients`, de `agents`. O idioma não traduz documentos existentes.
 Se o diário indicar uma operação pendente, consulte o
 [procedimento de recuperação](troubleshooting.md#retomar-após-uma-interrupção)
 antes de executar `recovery resolve`.
+
+`mcp` grava as declarações em `.pbai4devs/mcp/servers.json`. Execute `sync` para
+aplicá-las aos clientes e `sync --check` para conferir. Veja [MCP no
+projeto](../../.pbai4devs/mcp/README.md).
 
 ## Opções
 
@@ -69,10 +77,12 @@ antes de executar `recovery resolve`.
 | `--check` | Em `sync`, confere o projeto sem aplicar a sincronização. |
 | `--force` | Solicita reparos gerenciados permitidos, com backup. |
 | `--json` | Produz uma resposta JSON para automação. |
-| `--intent` | Objetivo da consulta `next`. |
+| `--intent <objetivo>` | Em `next`: `product`, `run` ou `document`. |
 | `--purpose` | Objetivo que orienta o próximo passo em `init`. |
 | `--markdown` | Em `document`, emite o inventário em Markdown. |
 | `--integrations` | Em `next`: consulta de referências externas no projeto. |
+| `--url <url>` | Em `mcp add` e `mcp set`: endereço de um servidor MCP HTTP. |
+| `--from <arquivo>` | Em `mcp add` e `mcp set`: arquivo JSON com a definição do servidor. |
 
 No primeiro uso em terminal, use as setas e Espaço no menu de agentes.
 Enter confirma e Esc cancela. Em projetos instalados, `agents --select`
@@ -82,7 +92,8 @@ explícitas, a
 seleção salva e, por último, `none`. Confira os [IDs e dependências](../../.pbai4devs/COMPATIBILIDADE.md).
 
 `agents --json` informa `kitInstalled`, `configuredClients`, `clientRoots`
-e, quando houver uma instalação, `statePath`. A seleção indica quais
+e, quando o estado local existe, `statePath`. Quando a seleção vem de
+`.pbai4devs/project.json`, informa `projectConfigPath`. A seleção indica quais
 clientes recebem recursos do kit. Use `doctor` e `sync --check` para
 conferir os arquivos gerados.
 
@@ -124,7 +135,7 @@ raiz do checkout do AgentDevKit.
 node bin/agentdevkit.mjs next --intent run --target "../Meu projeto"
 ```
 
-Na versão em desenvolvimento, a consulta pode mostrar até seis caminhos para
+A consulta pode mostrar até seis caminhos para
 conferir, como READMEs, manifestos, Compose, Dockerfiles e Makefiles. Um projeto
 com apenas Compose ou tarefas declaradas já pode receber a skill `preparar-dev`.
 Se faltarem indícios, confira o README e confirme o módulo ou o comando da
@@ -219,33 +230,32 @@ do separador. `--help` e `--version` do kit não exigem um projeto instalado.
 ## JSON e retorno
 
 As respostas JSON incluem `ok`, `command`, `version`, `language`, `target` e
-`next`. Conforme a operação, há seleção, plano, conflitos, backup e erros.
-Leia os campos estruturados, não dependa da tradução da mensagem.
-Em `next --intent product`, após uma inspeção concluída, `stage` identifica a
-etapa sugerida e `maturity` indica a maturidade detectada. Sem kit instalado ou
-com inventário incompleto, `maturity` não é informado. Não são aprovações.
-Na versão em desenvolvimento, `next --intent run --json` inclui
-`next[0].references` quando encontra arquivos para orientar a execução. Os
-caminhos são relativos ao projeto-alvo.
-`next --integrations` acrescenta `integrations` à resposta normal, com
-`id`, `name`, `url`, `paths` relativos à raiz e `instruction` por método.
-Quando há um plugin correspondente, `plugin` indica o ID para `plugins info`.
-A consulta funciona antes da instalação. Ela indica apenas caminhos padrão
-reconhecidos e não abre documentos externos, baixa pacotes ou executa ferramentas.
-`preserved` lista caminhos mantidos pelo projeto e o motivo.
-Um complemento pode ser gerenciado por bloco sem tornar o arquivo propriedade
-do kit. Conteúdo humano não é substituído por `--force`.
-Se o planejamento, a aplicação ou `tools` falhar após uma possível alteração,
-`next` nessa resposta orienta preservar arquivos e revisar o estado antes de
-retomar. Esse aviso não cria uma pendência persistente nem impede outra chamada.
-Se a própria saída falhar, ela pode estar incompleta; não suponha que uma
-resposta JSON parcial possa ser recuperada automaticamente.
+`next`. Conforme a operação, há seleção, plano, conflitos, backup e erros. Leia
+os campos estruturados, não dependa da tradução da mensagem. Em `next --intent
+product`, após uma inspeção concluída, `stage` identifica a etapa sugerida e
+`maturity` indica a maturidade detectada. Sem kit instalado ou com inventário
+incompleto, `maturity` não é informado. Não são aprovações. `next --intent run
+--json` inclui `next[0].references` quando encontra arquivos para orientar a
+execução. Os caminhos são relativos ao projeto-alvo. `next --integrations`
+acrescenta `integrations` à resposta normal, com `id`, `name`, `url`, `paths`
+relativos à raiz e `instruction` por método. Quando há um plugin correspondente,
+`plugin` indica o ID para `plugins info`. A consulta funciona antes da
+instalação. Ela indica apenas caminhos padrão reconhecidos e não abre documentos
+externos, baixa pacotes ou executa ferramentas. `preserved` lista caminhos
+mantidos pelo projeto e o motivo. Um complemento pode ser gerenciado por bloco
+sem tornar o arquivo propriedade do kit. Conteúdo humano não é substituído por
+`--force`. Se o planejamento, a aplicação ou `tools` falhar após uma possível
+alteração, `next` nessa resposta orienta preservar arquivos e revisar o estado
+antes de retomar. Esse aviso não cria uma pendência persistente nem impede outra
+chamada. Se a própria saída falhar, ela pode estar incompleta; não suponha que
+uma resposta JSON parcial possa ser recuperada automaticamente.
 
 | Código | Significado |
 | --- | --- |
 | `0` | Operação concluída; examine também o tipo da resposta. |
 | `1` | Falha, conflito ou diagnóstico com pendências. |
 | `2` | Argumentos inválidos; ferramentas podem propagar outros códigos. |
+| `130` | Seleção interativa cancelada (`E_CANCELLED`); nada foi alterado. |
 
 `doctor` verifica o kit, não o produto inteiro. `next` pode terminar com
 sucesso enquanto orienta uma etapa ainda pendente.

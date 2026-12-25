@@ -12,10 +12,8 @@ tools ni elige el stack de la aplicación. Consulte [catálogo][tools].
 
 ## Runtime y preparación
 
-El núcleo usa Node.js 24+ con npm. El launcher acepta Node 18+ y prepara el
-runtime actual cuando sea necesario. Sin Node, el agente necesita instalarlo por
-el mecanismo del sistema operativo antes de iniciar `npx`; siga los
-[Prerrequisitos por sistema](prerequisites.md).
+El núcleo usa Node.js 24+ con npm; la regla completa y la instalación por
+sistema están en los [requisitos previos](prerequisites.md).
 
 Para preparar solamente el runtime a partir del hub:
 

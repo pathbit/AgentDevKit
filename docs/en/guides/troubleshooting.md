@@ -61,6 +61,26 @@ or resources used by another client. [Selection of customers][clients]
 | `plan-inspection-failed` | Review the planning failure. |
 | `E_MIGRATION_REVIEW` | Preserve the legacy state and review the reactivation. |
 | `E_PLUGIN` | Check ID and source with `plugins info <id>`. |
+| `E_TTY` | Open an interactive terminal or pass the IDs to `agents <ids>`. |
+| `E_CANCELLED` (exit 130) | Selection cancelled; nothing was changed. |
+| `E_PROJECT_CONFIG` | Change clients and language in `.pbai4devs/project.json` and run `sync`. |
+| `E_SOURCE_LOCK` | Review sources and hashes in `.pbai4devs/source-lock.json`. |
+| `E_PATH` | Check the path named in the error: it is invalid or obstructed. |
+| `E_GIT` | The Git index could not be verified and nothing was changed; check the repository. |
+| `E_GIT_ENV` | Unset `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE` in the session. |
+| `E_NESTED_GIT` | A path or the backup crosses another Git repository; check submodules. |
+| `E_STAGED` | Staged changes differ from the local files; review the index. |
+| `E_BACKUP` | The backup folder got broad permissions; fix them and retry. |
+| `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | See `error.path` and `metadataReason`; on macOS, list with `xattr "<path>"`. |
+| `E_RECOVERY_UNCERTAIN` | Run `agentdevkit recovery --json` before retrying. |
+| `E_RECOVERY_BUSY` | Another operation wrote to the journal; wait and run `recovery --json`. |
+| `E_RECOVERY_LIMIT` | The journal is full; keep history and backups and [open an issue][issues]. |
+| `E_MCP_CONFIG` | Review the JSON and the fields of the MCP manifest or of the `--from` file. |
+| `E_MCP_EXISTS` | The ID already exists; use `mcp set <id>` to replace it. |
+| `E_MCP_MISSING` | Check the ID with `mcp list`. |
+| `E_MCP_STATE` | Review `.pbai4devs/mcp/managed.local.json`; the local record is invalid. |
+| `E_CONFIG_PARSE`, `E_LEGACY_PATH` | Fix the legacy configuration named in the error before `update`. |
+| `E_OPERATION` | Failure without its own code; run `recovery --json` and `doctor`. |
 
 On macOS, if `--dry-run --json` point `xattr-present` or `xattr-unverified`,
 check the route indicated and list the attributes with `xattr "<caminho>"`.
@@ -354,9 +374,8 @@ does not automatically configure npm authentication.
 
 Check access to GitHub, npm registry and `nodejs.org`, according to step. Keep
 checking certificates and hashes; resolve proxy, network or OS dependencies and
-repeat. Do not change for another binary architecture. Launcher accepts Node.js
-18+ and prepare Node 24+ for the core. Node/npm, the agent needs to install
-runtime by the OS mechanism before using npx.
+repeat. Do not change for another binary architecture. The Node.js rule and what
+happens with Node.js 18 to 23 are in the [prerequisites](prerequisites.md).
 
 `tools setup` reuses healthy installations and checks compatible ones. Not
 applicable in a general selection does not mean “installed”. This preparation
@@ -422,7 +441,7 @@ with `git -C "<projeto>" rev-parse --show-toplevel`. An assembly on another file
 system can interrupt this discovery; confirm which repository and index belong
 to the project before changing the Git environment.
 
-In the developing version, `E_NESTED_GIT` indicates that a path to change or the
+`E_NESTED_GIT` indicates that a path to change or the
 backup area crosses another Git repository. An unbooted submodule can also block
 the operation by the external index. Check the project, submodule and its
 indexes before choosing another destination; an independent submodule outside

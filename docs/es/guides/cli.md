@@ -48,7 +48,11 @@ atendido, use `npx` para ejecutar el paquete.
 | `plugins list`, `plugins info <id>` | Consulta complementos y sus orígenes. |
 | `plugins install <id>`, `plugins check <id>` | Prepara o verifica plugins. |
 | `tools <ação>` | Consulta, instala, actualiza o ejecuta herramientas. |
-| `--help`, `--version` | Ayuda o versión del paquete. |
+| `mcp list` | Lista los servidores MCP declarados en el proyecto. |
+| `mcp add <id>` | Declara un servidor con `--url`, `--from` o `-- <comando> [args]`. |
+| `mcp set <id>` | Crea o sustituye la declaración, con las mismas opciones. |
+| `mcp remove <id>` | Retira la declaración del servidor. |
+| `--help`/`-h`, `--version`/`-v` | Ayuda o versión del paquete. |
 
 Sin mando, a CLI ejecuta `init`, que puede crear archivos. `language` es alias
 de `lang`; `clients`, de `agents`. El idioma no traduce documentos existentes.
@@ -57,6 +61,10 @@ Si el diario indica una operación pendiente, consulte [procedimiento de
 recuperación](troubleshooting.md#retomar-despu%C3%A9s-de-una-interrupci%C3%B3n)
 antes de ejecutar
 `recovery resolve`.
+
+`mcp` guarda las declaraciones en `.pbai4devs/mcp/servers.json`. Ejecuta `sync`
+para aplicarlas a los clientes y `sync --check` para comprobar. Consulta [MCP en
+el proyecto](../../../.pbai4devs/mcp/README.md) (en portugués).
 
 ## Opciones
 
@@ -72,10 +80,12 @@ antes de ejecutar
 | `--check` | Em `sync`, confiere el proyecto sin aplicar la sincronización. |
 | `--force` | Solicita reparaciones administrativas permitidas, con copia de seguridad. |
 | `--json` | Produce una respuesta JSON para automatización. |
-| `--intent` | Objetivo de la consulta `next`. |
+| `--intent <objetivo>` | En `next`: `product`, `run` o `document`. |
 | `--purpose` | Objetivo que orienta el siguiente paso en `init`. |
 | `--markdown` | Em `document`, emite el inventario en Markdown. |
 | `--integrations` | Em `next`: consulta de referencias externas en el proyecto. |
+| `--url <url>` | En `mcp add` y `mcp set`: dirección de un servidor MCP HTTP. |
+| `--from <archivo>` | En `mcp add` y `mcp set`: archivo JSON con la definición del servidor. |
 
 En el primer uso en terminal, use las flechas y espacio en el menú de agentes.
 Enter confirma y Esc cancela. En proyectos instalados, `agents --select` abre la
@@ -84,10 +94,11 @@ lista con la selección existente. Con idioma y clientes explícitos, use
 explícitas, la selección salva y, por último, `none`. Revise los [IDs y
 dependencias](../../../.pbai4devs/COMPATIBILIDADE.md).
 
-`agents --json` informa `kitInstalled`, `configuredClients`, `clientRoots` y
-cuando haya una instalación, `statePath`. La selección indica qué clientes
-reciben recursos del kit. Use `doctor` e `sync --check` para conferir archivos
-generados.
+`agents --json` informa `kitInstalled`, `configuredClients`, `clientRoots` y,
+cuando existe el estado local, `statePath`. Cuando la selección viene de
+`.pbai4devs/project.json`, informa `projectConfigPath`. La selección indica qué
+clientes reciben recursos del kit. Use `doctor` e `sync --check` para conferir
+archivos generados.
 
 Com `none`, `clients` contiene `["none"]` e `configuredClients` Está vacío.
 `clientRoots` Incluye caminos compartidos que el cliente seleccionado usa. Para
@@ -127,7 +138,7 @@ checkout de AgentDevKit.
 node bin/agentdevkit.mjs next --intent run --target "../Meu projeto"
 ```
 
-En la versión en desarrollo, la consulta puede mostrar hasta seis caminos para
+La consulta puede mostrar hasta seis caminos para
 conferir, como READMEs, manifiestos, Compose, Dockerfiles y Makefiles. Un
 proyecto con sólo Compose o tareas declaradas ya puede recibir skill
 `preparar-dev`. Si faltan indicios, consulte README y confirme el módulo o la
@@ -233,7 +244,7 @@ seguridad y errores. Lea los campos estructurados, no dependa de la traducción
 del mensaje. En `next --intent product`, tras una inspección completa, `stage`
 identifica la etapa sugerida y `maturity` indica la madurez detectada. Sin kit
 instalado o con inventario incompleto, `maturity` No se informa. No se
-aprobarán. En la versión en desarrollo, `next --intent run --json` Incluye
+aprobarán. `next --intent run --json` incluye
 `next[0].references` Cuando encuentra archivos para orientar la ejecución. Los
 caminos son relativos al proyecto objetivo. `next --integrations` añade
 `integrations` à resposta normal, com `id`, `name`, `url`, `paths` relativos a
@@ -255,6 +266,7 @@ puede recuperar automáticamente.
 | `0` | Operación terminada; examine también el tipo de respuesta. |
 | `1` | Fallo, conflicto o diagnóstico con pendencias. |
 | `2` | Argumentos no válidos; herramientas pueden propagar otros códigos. |
+| `130` | Selección interactiva cancelada (`E_CANCELLED`); no se cambió nada. |
 
 `doctor` verifica el kit, no el producto entero. `next` Puede terminar con éxito
 mientras orienta una etapa aún pendiente. En un repositorio Git saludable, siga

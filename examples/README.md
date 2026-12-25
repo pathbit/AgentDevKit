@@ -7,9 +7,8 @@ description: Exemplos locais dos agentes e dos estágios de um projeto.
 ## Instalação em projetos sintéticos
 
 Estas receitas usam Git, Node.js 24+ e um tarball local criado da cópia atual do
-AgentDevKit. O pacote aceita Node.js 18+; com Node 18–23, o launcher pode precisar
-preparar Node 24 antes da execução. Para este exemplo offline, use Node 24+; veja
-os [pré-requisitos](../docs/guides/prerequisites.md).
+AgentDevKit. São offline: com Node.js 18 a 23 a CLI tentaria baixar o Node.js 24;
+veja os [pré-requisitos](../docs/guides/prerequisites.md).
 
 Use diretórios temporários fora de qualquer repositório Git. As receitas mostram
 a instalação e a consulta ao próximo passo, sem simular aprovação de produto; não

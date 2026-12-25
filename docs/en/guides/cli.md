@@ -48,7 +48,11 @@ use `npx` to execute the package.
 | `plugins list`, `plugins info <id>` | Consult plugins and their origins. |
 | `plugins install <id>`, `plugins check <id>` | Prepare or check plugins. |
 | `tools <ação>` | Query, install, update or execute tools. |
-| `--help`, `--version` | Help or package version. |
+| `mcp list` | Lists the MCP servers declared in the project. |
+| `mcp add <id>` | Declares a server with `--url`, `--from` or `-- <command> [args]`. |
+| `mcp set <id>` | Creates or replaces the declaration, with the same options. |
+| `mcp remove <id>` | Removes the server declaration. |
+| `--help`/`-h`, `--version`/`-v` | Help or package version. |
 
 Uncommanded, a CLI executes `init`, which can create files. `language` It's by
 the way. `lang`; `clients`, of `agents`. The language does not translate
@@ -57,6 +61,10 @@ existing documents.
 If the journal indicates a pending operation, see [recovery
 procedure](troubleshooting.md#resume-after-interruption) before running
 `recovery resolve`.
+
+`mcp` writes the declarations to `.pbai4devs/mcp/servers.json`. Run `sync` to
+apply them to the clients and `sync --check` to verify. See [MCP in the
+project](../../../.pbai4devs/mcp/README.md) (in Portuguese).
 
 ## Options
 
@@ -72,10 +80,12 @@ procedure](troubleshooting.md#resume-after-interruption) before running
 | `--check` | In `sync`, checks the project without applying synchronization. |
 | `--force` | Requests enabled managed repairs, with backup. |
 | `--json` | Produces an answer JSON for automation. |
-| `--intent` | Purpose of the consultation `next`. |
+| `--intent <goal>` | In `next`: `product`, `run` or `document`. |
 | `--purpose` | Objective guiding the next step in `init`. |
 | `--markdown` | In `document`, issues the inventory at Markdown. |
 | `--integrations` | In `next`: consultation of external references in the project. |
+| `--url <url>` | In `mcp add` and `mcp set`: address of an HTTP MCP server. |
+| `--from <file>` | In `mcp add` and `mcp set`: JSON file with the server definition. |
 
 In the first terminal use, use the arrow keys and Space in the agent menu. Enter
 confirms and Esc cancels. In installed projects, `agents --select` open the list
@@ -85,9 +95,10 @@ the selection saved and, lastly, `none`. Check out the [IDs and
 dependencies](../../../.pbai4devs/COMPATIBILIDADE.md).
 
 `agents --json` informs `kitInstalled`, `configuredClients`, `clientRoots` and,
-when there is an installation, `statePath`. Selection indicates which customers
-receive kit features. Use `doctor` e `sync --check` to check the generated
-files.
+when the local state exists, `statePath`. When the selection comes from
+`.pbai4devs/project.json`, it reports `projectConfigPath`. Selection indicates
+which customers receive kit features. Use `doctor` e `sync --check` to check the
+generated files.
 
 With `none`, `clients` contains `["none"]` e `configuredClients` It's empty.
 `clientRoots` includes shared paths that the selected client uses. To change
@@ -127,7 +138,7 @@ AgentDevKit checkout.
 node bin/agentdevkit.mjs next --intent run --target "../Meu projeto"
 ```
 
-In the developing version, the query can show up to six paths to check, such as
+The query can show up to six paths to check, such as
 READMEs, manifestos, Compose, Dockerfiles and Makefiles. A project with only
 Compose or declared tasks can already receive the skill `preparar-dev`. If there
 is no evidence, check the README and confirm the module or team command. The
@@ -225,28 +236,28 @@ The Answers JSON include `ok`, `command`, `version`, `language`, `target` e
 and errors. Read structured fields, do not depend on message translation. `next
 --intent product`, after a completed inspection, `stage` identifies the
 suggested step and `maturity` indicates the detected maturity. No kit installed
-or with incomplete inventory, `maturity` They're not approvals, in the
-developing version, `next --intent run --json` includes `next[0].references`
-when you find files to guide the execution. The paths are relative to the target
-project. `next --integrations` adds `integrations` the normal response, with
-`id`, `name`, `url`, `paths` related to root and `instruction` by method. When
-there is a corresponding plugin, `plugin` indicates the ID for `plugins info`.
-The query works before installation. It only indicates recognized default paths
-and does not open external documents, download packages or execute tools.
+or with incomplete inventory, `maturity` is not reported. They are not
+approvals. `next --intent run --json` includes `next[0].references` when you
+find files to guide the execution. The paths are relative to the target project.
+`next --integrations` adds `integrations` the normal response, with `id`,
+`name`, `url`, `paths` related to root and `instruction` by method. When there
+is a corresponding plugin, `plugin` indicates the ID for `plugins info`. The
+query works before installation. It only indicates recognized default paths and
+does not open external documents, download packages or execute tools.
 `preserved` lists paths maintained by the project and the reason. A complement
-can be managed by block without making the file property
-Kit. Human content is not replaced by `--force`. If planning, application or
-`tools` failure after a possible change, `next` in this response guides to
-preserve files and review the state before resuming. This warning does not
-create a persistent pending or prevents another call. If the output itself
-fails, it may be incomplete; do not suppose that an answer JSON Partial can be
-recovered automatically.
+can be managed by block without making the file property Kit. Human content is
+not replaced by `--force`. If planning, application or `tools` failure after a
+possible change, `next` in this response guides to preserve files and review the
+state before resuming. This warning does not create a persistent pending or
+prevents another call. If the output itself fails, it may be incomplete; do not
+suppose that an answer JSON Partial can be recovered automatically.
 
 | Code | Meaning |
 | --- | --- |
 | `0` | Operation completed; also examine the type of response. |
 | `1` | Failure, conflict or diagnosis with pending. |
 | `2` | Invalid arguments; tools can propagate other codes. |
+| `130` | Interactive selection cancelled (`E_CANCELLED`); nothing was changed. |
 
 `doctor` Check the kit, not the whole product. `next` can end successfully while
 orienting a still pending step. In a healthy Git repository, follow the copied

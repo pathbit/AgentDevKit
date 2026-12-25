@@ -7,10 +7,16 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-Instala **Node.js 24+ con npm**. El comando `npx` que incluye npm ejecuta
-AgentDevKit sin instalación global. Usa el entorno de ejecución y el gestor
-de paquetes de tu proyecto para compilar y probar la aplicación. Git es
-opcional para instalar el kit.
+La CLI exige **Node.js 24 o superior con npm**. En Windows, el mínimo es 24.13.1
+en la serie 24 y 25.4.0 en la serie 25. Con Node.js 18 a 23, la CLI usa un
+Node.js 24 de la caché del kit o descarga el oficial de `nodejs.org` (requiere
+red y `tar`). Se detiene y pide instalar Node.js 24 cuando esa preparación
+falla, como en Alpine/musl, con Node.js 17 o anterior y, en Windows, cuando la
+versión en uso es 23, 24.0 a 24.13.0 o 25.0 a 25.3 y la caché está vacía.
+
+El comando `npx` que incluye npm ejecuta AgentDevKit sin instalación global. Usa
+el entorno de ejecución y el gestor de paquetes de tu proyecto para compilar y
+probar la aplicación. Git es opcional para instalar el kit.
 
 ## Consulte antes de instalar
 
@@ -103,12 +109,8 @@ Puedes pedir ayuda en la aplicación o la terminal de tu agente con este texto.
 > Luego ayúdame a elegir npm o GitHub Packages y los agentes para el proyecto.
 
 El agente necesita acceso a la terminal y a la red, además de permiso para
-instalar software en el sistema. Instala Node.js y npm antes de ejecutar el
-kit con `npx`. El lanzador acepta Node.js 18 para preparar un entorno de
-ejecución local. En Windows, las versiones afectadas pueden reutilizar un
-entorno compatible de la caché. Si partes de una de esas versiones y
-necesitas instalar un entorno de ejecución, usa el gestor de paquetes del
-sistema.
+instalar software en el sistema. Sin Node/npm, `npx` todavía no puede ejecutar
+el kit.
 
 Cuando el [bootstrap del kit][bootstrap] descarga un entorno de ejecución,
 usa `tar` nativo, comprueba la suma de verificación y usa un PATH temporal.

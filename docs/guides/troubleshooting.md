@@ -63,6 +63,26 @@ por outro cliente. [Seleção de clientes][clients]
 | `plan-inspection-failed` | Revise a falha do planejamento. |
 | `E_MIGRATION_REVIEW` | Preserve o estado legado e revise a reativação. |
 | `E_PLUGIN` | Confira o ID e a origem com `plugins info <id>`. |
+| `E_TTY` | Abra um terminal interativo ou informe os IDs em `agents <ids>`. |
+| `E_CANCELLED` (saída 130) | Seleção cancelada; nada foi alterado. |
+| `E_PROJECT_CONFIG` | Mude clientes e idioma em `.pbai4devs/project.json` e execute `sync`. |
+| `E_SOURCE_LOCK` | Revise origens e hashes em `.pbai4devs/source-lock.json`. |
+| `E_PATH` | Confira o caminho indicado no erro: é inválido ou está obstruído. |
+| `E_GIT` | O índice Git não pôde ser verificado e nada foi alterado; confira o repositório. |
+| `E_GIT_ENV` | Remova `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` e `GIT_INDEX_FILE` da sessão. |
+| `E_NESTED_GIT` | Um caminho ou o backup atravessa outro repositório Git; confira submódulos. |
+| `E_STAGED` | Há alterações preparadas diferentes dos arquivos locais; revise o índice. |
+| `E_BACKUP` | A pasta de backup ficou com permissões amplas; corrija-as e repita. |
+| `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | Veja `error.path` e `metadataReason`; no macOS, liste com `xattr "<caminho>"`. |
+| `E_RECOVERY_UNCERTAIN` | Consulte `agentdevkit recovery --json` antes de repetir. |
+| `E_RECOVERY_BUSY` | Outra operação gravou no diário; aguarde e consulte `recovery --json`. |
+| `E_RECOVERY_LIMIT` | O diário está cheio; preserve histórico e backups e [abra uma issue][issues]. |
+| `E_MCP_CONFIG` | Revise o JSON e os campos do manifesto MCP ou do arquivo de `--from`. |
+| `E_MCP_EXISTS` | O ID já existe; use `mcp set <id>` para substituir. |
+| `E_MCP_MISSING` | Confira o ID com `mcp list`. |
+| `E_MCP_STATE` | Revise `.pbai4devs/mcp/managed.local.json`; o registro local está inválido. |
+| `E_CONFIG_PARSE`, `E_LEGACY_PATH` | Corrija a configuração legada indicada antes de `update`. |
+| `E_OPERATION` | Falha sem código próprio; consulte `recovery --json` e `doctor`. |
 
 No macOS, se `--dry-run --json` apontar `xattr-present` ou
 `xattr-unverified`, confira a rota indicada e liste os atributos com
@@ -368,8 +388,8 @@ não configura automaticamente a autenticação do npm.
 Confira acesso ao GitHub, ao registro npm e a `nodejs.org`, conforme a etapa.
 Mantenha a verificação de certificados e hashes; resolva proxy, rede ou
 dependências do SO e repita. Não troque por um binário de outra arquitetura.
-O launcher aceita Node.js 18+ e prepara Node 24+ para o núcleo. Sem Node/npm,
-o agente precisa instalar o runtime pelo mecanismo do SO antes de usar npx.
+A regra do Node.js e o que acontece com Node.js 18 a 23 estão nos
+[pré-requisitos](prerequisites.md).
 
 `tools setup` reutiliza instalações saudáveis e verifica as compatíveis.
 Não aplicável em uma seleção geral não significa “instalado”. Esse preparo
@@ -437,26 +457,26 @@ descobre com `git -C "<projeto>" rev-parse --show-toplevel`. Uma montagem em
 outro sistema de arquivos pode interromper essa descoberta; confirme qual
 repositório e índice pertencem ao projeto antes de alterar o ambiente Git.
 
-Na versão em desenvolvimento, `E_NESTED_GIT` indica que um caminho a alterar
-ou a área de backup atravessa outro repositório Git. Um submódulo ainda não
-inicializado também pode bloquear a operação pelo índice externo. Confira o
-projeto, o submódulo e seus índices antes de escolher outro destino; um
-submódulo independente fora dos caminhos afetados não precisa ser removido.
-O sync escolhe o nome completo do backup antes de verificar o índice, de modo
-que um submódulo irmão não relacionado pode coexistir com ele. O instalador
-ainda pode recusar submódulos dentro da pasta de backups por precaução.
-A verificação `--check` não reserva o nome que será usado em outra execução.
-Se a fronteira surgir durante a operação, ela pode parar parcialmente aplicada
-e preservar os caminhos informados sem reverter as alterações já feitas.
-Essas verificações não são atômicas com alterações concorrentes. Um índice com
-nomes que não podem ser decodificados como UTF-8 também pode impedir a operação
-por precaução, mesmo quando o caminho problemático não está relacionado.
-Em uma fixture, um processo com acesso à pasta de backup trocou um diretório
-ancestral por um link durante o sync e causou criação de arquivo fora do projeto.
-Evite escritores concorrentes na pasta de backup; `0700` não impede outro
-processo do mesmo usuário. A correção completa ainda está pendente.
-Uma edição concorrente depois da verificação do conteúdo também pode fazer o
-sync informar como válido um backup alterado; confira-o antes da recuperação.
+`E_NESTED_GIT` indica que um caminho a alterar ou a área de backup atravessa
+outro repositório Git. Um submódulo ainda não inicializado também pode bloquear
+a operação pelo índice externo. Confira o projeto, o submódulo e seus índices
+antes de escolher outro destino; um submódulo independente fora dos caminhos
+afetados não precisa ser removido. O sync escolhe o nome completo do backup
+antes de verificar o índice, de modo que um submódulo irmão não relacionado pode
+coexistir com ele. O instalador ainda pode recusar submódulos dentro da pasta de
+backups por precaução. A verificação `--check` não reserva o nome que será usado
+em outra execução. Se a fronteira surgir durante a operação, ela pode parar
+parcialmente aplicada e preservar os caminhos informados sem reverter as
+alterações já feitas. Essas verificações não são atômicas com alterações
+concorrentes. Um índice com nomes que não podem ser decodificados como UTF-8
+também pode impedir a operação por precaução, mesmo quando o caminho
+problemático não está relacionado. Em uma fixture, um processo com acesso à
+pasta de backup trocou um diretório ancestral por um link durante o sync e
+causou criação de arquivo fora do projeto. Evite escritores concorrentes na
+pasta de backup; `0700` não impede outro processo do mesmo usuário. A correção
+completa ainda está pendente. Uma edição concorrente depois da verificação do
+conteúdo também pode fazer o sync informar como válido um backup alterado;
+confira-o antes da recuperação.
 
 No Windows, nomes curtos NTFS podem apontar para nomes diferentes. Quando a
 identidade de caminhos preparados não pode ser verificada, o kit pode indicar

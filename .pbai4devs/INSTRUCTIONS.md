@@ -97,7 +97,9 @@ O [fluxo de segurança](commands/auditar-seguranca/COMMAND.md) combina scanners
 locais e análise de contexto; as skills já acompanham a instalação do kit.
 Após qualquer implementação, conclua o [comando de revisão][revisao]:
 documentação afetada, provas por critério e revisor independente. O relatório
-fica ignorado em `.agent-tests/`; achados e provas pendentes impedem concluir.
+fica em `.agent-tests/`; antes de gravar, confirme com
+`git check-ignore .agent-tests/x` que a pasta está ignorada. Achados e provas
+pendentes impedem concluir.
 Consulte [skills externas](external-skills/README.md) antes de reinventar um
 procedimento; ative referências pela tarefa, respeitando a stack decidida.
 `preparar-ferramentas` baixa/atualiza ferramentas locais para o SO/arquitetura;

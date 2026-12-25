@@ -103,8 +103,10 @@ Implement the spec scope; do not anticipate future cycle resources.
 ## 7. Prove and review delivery
 
 Use [check-work][verificar] to execute the relevant evidence. Code and test
-fixtures are versioned; reports and catches remain in
-`.agent-tests/<referencia>/<execucao>/`, ignored by Git.
+fixtures are versioned; reports and captures go to
+`.agent-tests/<referencia>/<execucao>/`. The kit does not change the project
+`.gitignore`: add `/.agent-tests/` to the ignore rules before the first commit.
+Until then, `doctor` lists `artifact-unprotected`.
 
 [update-document][documentacao] keeps the affected documents consistent.
 [command review-delivery][revisao] it brings together criteria, evidence and
@@ -121,7 +123,7 @@ npx @pathbit/agentdevkit next --intent run
 
 In a monorepo with shared installation, start at the root and inform the module
 to the agent. If the module has its own kit, enter your folder with `--target`.
-The developing version shows ways to check before execution. [How to test the
+The query shows paths to check before execution. [How to test the
 local version](cli.md#prepare-an-existing-project)
 
 Read the README and the specified files such as Compose or Makefile. If the
