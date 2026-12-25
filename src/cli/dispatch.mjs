@@ -252,7 +252,11 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       const child = spawnSync(process.execPath, [script, ...options.toolArgs], { cwd: target, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
       result.ok = !child.error && child.status === 0; result.message = text(language, 'tools');
       result.toolOutput = [child.stdout, child.stderr, child.error?.message].filter(Boolean).join('\n'); exitCode = result.ok ? 0 : child.status || 1;
-      if (!result.ok) result.next = getNextSteps({ command: 'error', language, target, installed: true, possiblePartial: true });
+      // The script answers 64 to a call it could not read. Nothing ran: an argument error, not a failed operation.
+      if (child.status === 64) {
+        result.error = { code: 'E_ARGS', detail: child.stderr.trim() };
+        result.message = `${explainError(language, 'E_ARGS')}${options.json ? '' : ' (E_ARGS)'}`; exitCode = 2;
+      } else if (!result.ok) result.next = getNextSteps({ command: 'error', language, target, installed: true, possiblePartial: true });
     } else {
       if (!clients.length) throw Object.assign(new Error('The stored client selection was retired.'), { code: 'E_CLIENTS_RETIRED' });
       if (options.command === 'lang') {
@@ -327,7 +331,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     }
     const diagnostics = collectErrorDiagnostics(error);
     const primary = primaryDiagnosticError(error), code = error.code || primary?.code || 'E_OPERATION';
-    const precondition = ['E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK', 'E_MCP_CONFIG', 'E_MCP_STATE'].includes(code);
+    const precondition = ['E_MISSING', 'E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK', 'E_MCP_CONFIG', 'E_MCP_STATE'].includes(code);
     const possiblePartial = operationUncertain && !precondition || diagnostics.possiblePartial || diagnostics.preservedPaths.length > 0 || diagnostics.cleanupFailures.length > 0 || diagnostics.truncated;
     const result = { ok: false, command: options.command || 'help', version: packageInfo.version, language, clients, target, message: explainError(language, code, error, { possiblePartial }), error: { code, detail: error.message, ...(error.diagnosticsScope === 'staging' ? { scope: 'staging' } : {}), ...(['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED'].includes(code) && error.metadataTargetVerified === true && typeof error.path === 'string' ? { path: error.path } : {}), ...(['file-owner-different', 'file-owner-unverified', 'owner-read-unverified', 'acl-present', 'acl-unverified', 'hardlink-unverified', 'hardlink-shared', 'xattr-present', 'xattr-unverified', 'special-mode-directory', 'xattr-directory-present', 'xattr-directory-unverified'].includes(error.metadataReason) && error.metadataTargetVerified === true ? { metadataReason: error.metadataReason } : {}), ...(diagnostics.preservedPaths.length ? { preservedPaths: diagnostics.preservedPaths } : {}), ...(diagnostics.cleanupFailures.length ? { cleanupFailures: diagnostics.cleanupFailures.map(item => ({ path: item.path, message: 'cleanup failed' })) } : {}), ...(diagnostics.truncated ? { diagnosticsTruncated: true } : {}) }, next: getNextSteps({ command: 'error', language, target, possiblePartial, installed: existsSync(join(target, statePath)) || existsSync(join(target, legacyStatePath)) }) };
     const operation = publishedOperation(error.operation || error.cause?.operation || primary?.operation);
@@ -348,7 +352,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       result.next = ['init', 'update'].includes(options.command) && result.error.path
         ? [{ label: text(language, 'reviewSyncSource'), stage: 'revisao' }]
         : [{ label: text(language, 'reviewUpdate'), command: nextCommand('update --dry-run', target, language), stage: 'revisao' }];
-    } else if (!code.startsWith('E_MCP_') && (options.command === 'doctor' || options.command === 'sync' && options.check)) {
+    } else if (!code.startsWith('E_MCP_') && code !== 'E_MISSING' && (options.command === 'doctor' || options.command === 'sync' && options.check)) {
       result.warnings = [claudeInspectionWarning(language)];
     }
     if (options.command === 'document' && !result.recovery && !possiblePartial) {

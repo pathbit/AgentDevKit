@@ -9,6 +9,8 @@ export function print(result, options, output) {
     output.write(`${renderLegacyDocumentation(result.documentation, result.language, { frontmatter: Boolean(options.markdown) })}\n`);
     if (options.markdown) return;
   } else output.write(`${result.message}\n`);
+  // The version is the whole answer; the next step stays in --json and in --help.
+  if (result.command === 'version' && result.ok) return;
   for (const method of result.integrations || []) {
     output.write(`\n${method.name}\n  ${method.paths.join(', ')}\n  ${method.instruction}\n  ${method.url}\n`);
     if (method.plugin) output.write(`  ${nextCommand(`plugins info ${method.plugin}`, result.target, result.language)}\n`);

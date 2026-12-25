@@ -55,4 +55,8 @@ function isEntrypoint() {
   try { return Boolean(process.argv[1]) && realpathSync(resolve(process.argv[1])) === realpathSync(file); }
   catch { return false; }
 }
-if (isEntrypoint()) process.exitCode = await run();
+if (isEntrypoint()) {
+  // A reader that stops early (`| head -1`) closes the pipe; that is not a failure of the command.
+  process.stdout.on('error', error => { if (error.code !== 'EPIPE') throw error; });
+  process.exitCode = await run();
+}

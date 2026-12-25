@@ -461,6 +461,12 @@ test('interface simples, aliases e --tool roteiam sem executar atualizacao impli
   assert.equal(await main(['--run','base','exit'],manager),37);
   await assert.rejects(main(['--tool','base','update','extra'],manager),/excedentes/);
   await assert.rejects(main(['unknown'],manager),/Uso/);
+  // A call the script cannot read ends with 64; a failure of the operation itself ends with 1.
+  const script = join(project, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs');
+  const unread = spawnSync(process.execPath, [script, 'unknown'], { encoding: 'utf8' });
+  assert.equal(unread.status, 64); assert.match(unread.stderr, /^Uso: setup /);
+  assert.equal(spawnSync(process.execPath, [script, 'list', 'extra'], { encoding: 'utf8' }).status, 64);
+  assert.equal(spawnSync(process.execPath, [script, 'info', 'ferramenta-inexistente'], { encoding: 'utf8' }).status, 1);
 });
 
 test("literal env accepts only strings and variable not protected", () => {

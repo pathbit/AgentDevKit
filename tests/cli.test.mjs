@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, realpa
 import { tmpdir } from 'node:os';
 import { basename, resolve, join, dirname, parse } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { run } from '../bin/agentdevkit.mjs';
 import { resolveTarget } from '../src/install.mjs';
 import { packageInfo } from '../src/config.mjs';
@@ -522,6 +522,61 @@ test('sem Git, doctor e sync --check avisam e terminam com 0; a frase de ajustes
     assert.match(result.stdout, /A estrutura precisa de ajustes\./);
     assert.match(result.stdout, item);
   }
+});
+
+test('--version imprime uma linha; saída fechada cedo não gera stack trace', { timeout: 120000 }, async t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-saida-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const version = spawnSync(process.execPath, [bin, '--version'], { cwd: root, encoding: 'utf8', timeout: 60000 });
+  assert.equal(version.status, 0, version.stderr);
+  assert.equal(version.stdout, `AgentDevKit ${packageInfo.version}\n`);
+  // The reader closes the pipe before the first write, as `| head -1` does after its line.
+  const closedEarly = args => new Promise((done, failed) => {
+    const child = spawn(process.execPath, [bin, ...args], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stderr = ''; child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+    child.stdout.destroy();
+    child.on('error', failed); child.on('close', status => done({ status, stderr }));
+  });
+  for (const [args, status] of [[['--help'], 0], [['--version'], 0], [['doctor'], 1]]) {
+    assert.deepEqual(await closedEarly(args), { status, stderr: '' }, args.join(' '));
+  }
+});
+
+test('sem o kit instalado, sync e update pedem init e não anunciam alterações', { timeout: 120000 }, t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-vazio-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const args of [['sync', '--check'], ['sync'], ['update']]) {
+    const human = spawnSync(process.execPath, [bin, ...args, '--target', root], { encoding: 'utf8', timeout: 60000 });
+    assert.equal(human.status, 1, human.stdout + human.stderr);
+    assert.match(human.stdout, /^AgentDevKit ainda não foi inicializado neste diretório\. \(E_MISSING\)$/m);
+    assert.match(human.stdout, /^  > .* init --target /m);
+    assert.doesNotMatch(human.stdout, /pode ter deixado|regras Claude/);
+    const value = cli(root, args, 1);
+    assert.equal(value.error.code, 'E_MISSING'); assert.match(value.next[0].command, / init --target /);
+  }
+  assert.equal(existsSync(join(root, '.pbai4devs')), false);
+});
+
+test('tools com chamada inválida é erro de argumento, sem aviso de alterações', { timeout: 240000 }, t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-tools-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cli(root, ['init', '--agents', 'none', '--yes']);
+  const call = (...args) => spawnSync(process.execPath, [bin, '--target', root, ...args], { encoding: 'utf8', timeout: 60000 });
+  for (const args of [['tools', 'bogus'], ['tools', 'list', 'extra']]) {
+    const human = call(...args);
+    assert.equal(human.status, 2, human.stdout + human.stderr);
+    assert.match(human.stdout, /^Argumentos inválidos; consulte --help\. \(E_ARGS\)$/m);
+    assert.doesNotMatch(human.stdout, /pode ter deixado/);
+  }
+  assert.match(call('tools', 'bogus').stdout, /^Uso: setup /m);
+  const json = call('--json', 'tools', 'bogus');
+  assert.equal(json.status, 2, json.stdout + json.stderr);
+  const value = JSON.parse(json.stdout);
+  assert.equal(value.ok, false); assert.equal(value.error.code, 'E_ARGS');
+  assert.match(value.error.detail, /^Uso: setup /); assert.match(value.toolOutput, /^Uso: setup /);
+  assert.ok(value.next.every(step => !/pode ter deixado/.test(step.label)));
+  const usage = call('tools');
+  assert.equal(usage.status, 0, usage.stdout + usage.stderr); assert.match(usage.stdout, /^Uso: setup /m);
 });
 
 test("automatic bootstrap preserves arguments and status without installing tools", async () => {

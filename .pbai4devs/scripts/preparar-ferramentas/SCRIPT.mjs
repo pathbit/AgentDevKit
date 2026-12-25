@@ -16,6 +16,8 @@ const json = (file, label = 'arquivo local') => {
 };
 const fail = (message, exitCode) => { const error = new Error(message); if (Number.isInteger(exitCode)) error.exitCode = exitCode; throw error; };
 const failureCode = error => Number.isInteger(error?.exitCode) && error.exitCode > 0 ? error.exitCode : 1;
+// A call this script cannot read. Nothing runs, and the process ends with 64 so that the CLI reports E_ARGS.
+const usage = message => { throw Object.assign(new Error(message), { usage: true }); };
 
 function selectTools(catalog, selected) {
   const grouped = Object.keys(catalog).filter(name => catalog[name].group === selected);
@@ -526,19 +528,19 @@ const focusedHelp = name => `${name}: setup | install | update | check | info | 
 export async function main(input = process.argv.slice(2), manager) {
   requireNode();
   const args = [...input]; let focused;
-  if (args[0] === '--tool') { args.shift(); focused = args.shift(); if (!focused) fail('Falta o nome de --tool.'); }
+  if (args[0] === '--tool') { args.shift(); focused = args.shift(); if (!focused) usage('Falta o nome de --tool.'); }
   const aliases = { '--setup': 'setup', '--update': 'update', '--check': 'check', '--run': 'run', '--info': 'info', '--install': 'install' };
   const supplied = args.shift(); const mode = aliases[supplied] || supplied || 'help';
   if (['help', '--help', '-h'].includes(mode)) { console.log(focused ? focusedHelp(focused) : help); return 0; }
   manager ??= new ToolManager();
   if (focused) manager.entry(focused);
   if (mode === 'unlock') {
-    const name = focused || args.shift(); if (!name || args.length) fail('Use unlock <nome> para uma unica ferramenta.');
+    const name = focused || args.shift(); if (!name || args.length) usage('Use unlock <nome> para uma unica ferramenta.');
     console.log(JSON.stringify(manager.unlock(name))); return 0;
   }
-  if (mode === 'run') { const name = focused || args.shift(); if (!name) fail('Uso: run <ferramenta> [argumentos]'); return manager.run(name, args); }
+  if (mode === 'run') { const name = focused || args.shift(); if (!name) usage('Uso: run <ferramenta> [argumentos]'); return manager.run(name, args); }
   if (mode === 'list') {
-    if (focused || args.length) fail('list nao aceita argumentos.');
+    if (focused || args.length) usage('list nao aceita argumentos.');
     for (const name of Object.keys(manager.catalog)) {
       const info = manager.info(name);
       console.log(JSON.stringify({ name, group: info.group, platform: info.platform, supported: info.supported, installed: info.installed?.version || null, ...(info.issue ? { issue: info.issue } : {}) }));
@@ -546,14 +548,14 @@ export async function main(input = process.argv.slice(2), manager) {
     return 0;
   }
   if (mode === 'setup') {
-    const selected = focused || args.shift() || 'all'; if (args.length) fail('Argumentos excedentes.');
+    const selected = focused || args.shift() || 'all'; if (args.length) usage('Argumentos excedentes.');
     const { results, ...summary } = await manager.setup(selected);
     for (const result of results) console.log(JSON.stringify({ event: 'tool', ...result }));
     console.log(JSON.stringify({ event: 'summary', ...summary }));
     return summary.exitCode;
   }
-  if (!['install', 'update', 'check', 'info'].includes(mode)) fail(help);
-  const selected = focused || args.shift() || 'base'; if (args.length) fail('Argumentos excedentes.');
+  if (!['install', 'update', 'check', 'info'].includes(mode)) usage(help);
+  const selected = focused || args.shift() || 'base'; if (args.length) usage('Argumentos excedentes.');
   const names = selectTools(manager.catalog, selected);
   if (mode === 'install' || mode === 'update') manager.preflight?.(names);
   for (const name of names) {
@@ -565,5 +567,5 @@ export async function main(input = process.argv.slice(2), manager) {
 }
 if (isMain(import.meta.url)) {
   try { process.exitCode = await main(); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+  catch (error) { console.error(error.message); process.exitCode = error.usage ? 64 : 1; }
 }
