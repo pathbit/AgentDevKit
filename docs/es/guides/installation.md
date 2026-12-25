@@ -193,7 +193,7 @@ Después de instalar el kit, crea `.pbai4devs/project.json` para registrar los
 clientes y el idioma del equipo. Este ejemplo usa Codex y Claude.
 
 ```json
-{"schemaVersion": 1, "language": "pt", "clients": ["codex", "claude"]}
+{"schemaVersion": 1, "language": "es", "clients": ["codex", "claude"]}
 ```
 
 Versiona el hub y este archivo. Usa las reglas de ignore del proyecto para
