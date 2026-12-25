@@ -472,7 +472,7 @@ export function inspectProject(root = repository, { check = false, documentation
   const excluded = new Set(defaultExcluded);
   const planningRoots = new Set(['_bmad', '_bmad-output', '.specify', '.specs', '.context']);
   const configuredAgents = agentRoots(root); configuredAgents.forEach(name => excluded.add(name));
-  const report = { mode: 'agentes-sem-aplicacao', languages: [], manifests: [], lockfiles: [], commands: [], compose: [], dockerfiles: [], sources: [], structure: { present: [], missing: [] }, scan: { maxDepth: 6, truncated: false }, warnings: [] };
+  const report = { mode: 'agentes-sem-aplicacao', languages: [], manifests: [], lockfiles: [], commands: [], compose: [], dockerfiles: [], sources: [], structure: { present: [], missing: [] }, scan: { maxDepth: 6, truncated: false, depthLimited: 0 }, warnings: [] };
   if (survey) report.testSources = [];
   const languages = new Set(); let entries = 0;
   const warning = (file, reason) => report.warnings.push({ file, reason });
@@ -533,7 +533,9 @@ export function inspectProject(root = repository, { check = false, documentation
           || (survey && surveyFixtures.has(item.name.toLowerCase()))
           || (!directory && planningRoots.has(item.name.toLowerCase())) || /^\.?playwright/i.test(item.name)) continue;
         if (!listing.verify()) { report.scan.truncated = true; warning(directory || '.', 'changed-during-read'); return; }
-        if (depth < report.scan.maxDepth) walk(file, depth + 1); else report.scan.truncated = true;
+        if (depth < report.scan.maxDepth) walk(file, depth + 1);
+        // Folders below the limit are not read: count them and name the first ones. The rest of the inventory stays valid.
+        else if (++report.scan.depthLimited <= 5) warning(file, 'depth-limit');
         continue;
       }
       if (!item.isFile()) continue;

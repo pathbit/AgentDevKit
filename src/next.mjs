@@ -15,6 +15,7 @@ const messages = {
     inspect: 'Confira o estado do projeto antes de avançar.',
     incomplete: 'O inventário do projeto está incompleto.',
     incompleteInstruction: 'Inspecione manualmente a estrutura e os documentos antes de escolher uma etapa; não presuma que o projeto está vazio.',
+    depthNote: 'A inspeção não entrou em pastas além do limite de profundidade; confira o conteúdo antes de decidir:',
     productPreparation: 'Inventarie e mapeie documentos e decisões existentes antes de registrar a preparação; não presuma que estejam ausentes.',
     productReview: 'Confira o estado, os caminhos e as evidências dos documentos existentes antes de escolher uma etapa; não presuma ausência ou aprovação.',
     productEvidence: 'Confira os documentos e as evidências de aprovação; status registrado, por si só, não comprova aprovação.',
@@ -43,6 +44,7 @@ const messages = {
     inspect: 'Inspect the project before proceeding.',
     incomplete: 'The project inventory is incomplete.',
     incompleteInstruction: 'Inspect the structure and documents manually before choosing a step; do not assume the project is empty.',
+    depthNote: 'The inspection did not enter folders beyond the depth limit; check their content before deciding:',
     productPreparation: 'Inventory and map existing documents and decisions before recording preparation; do not assume they are absent.',
     productReview: 'Check the state, paths and evidence of existing documents before choosing a step; do not assume absence or approval.',
     productEvidence: 'Check the documents and evidence of approval; a recorded status alone does not establish approval.',
@@ -71,6 +73,7 @@ const messages = {
     inspect: 'Inspeccione el proyecto antes de continuar.',
     incomplete: 'El inventario del proyecto está incompleto.',
     incompleteInstruction: 'Inspeccione manualmente la estructura y los documentos antes de elegir una etapa; no suponga que el proyecto está vacío.',
+    depthNote: 'La inspección no entró en carpetas más allá del límite de profundidad; revise su contenido antes de decidir:',
     productPreparation: 'Inventaríe y relacione los documentos y decisiones existentes antes de registrar la preparación; no suponga que faltan.',
     productReview: 'Revise el estado, las rutas y las evidencias de los documentos existentes antes de elegir una etapa; no suponga ausencia ni aprobación.',
     productEvidence: 'Revise los documentos y las evidencias de aprobación; un estado registrado no demuestra por sí solo la aprobación.',
@@ -205,6 +208,9 @@ export function getNextSteps({ command, target, language = 'pt', installed, poss
       : references.length ? `${text.runReferences} ${text.ask} ${text.existing}`
       : `${text.ask}${key === 'prepare' ? ` ${text.existing}` : ''}${requiresEvidence ? ` ${text.productEvidence}` : ''}`,
   };
+  // Folders the inspector did not enter are named in the step; they no longer invalidate the inventory.
+  const unread = report.warnings.find(item => item.reason === 'depth-limit');
+  if (unread) step.instruction += ` ${text.depthNote} ${JSON.stringify(unread.file)}${report.scan.depthLimited > 1 ? ` (+${report.scan.depthLimited - 1})` : ''}.`;
   return ['init', 'update', 'sync', 'lang', 'agents', 'tools'].includes(command) ? [verification, step] : [step];
 }
 

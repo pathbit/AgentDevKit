@@ -1094,6 +1094,35 @@ test("product intention identifies the first pending step before unmapped phases
   assert.deepEqual(intentTree(target), before);
 });
 
+test('pastas além do limite de profundidade viram nota com o caminho, sem invalidar o inventário', t => {
+  const { target, write, json } = guidanceFixture(t);
+  write('package.json', '{"scripts":{"start":"node src/index.js"}}\n');
+  write('src/index.js', 'export {};\n');
+  write('src/main/java/com/example/app/Application.java', 'class Application {}\n');
+  const cut = ['service', 'web', 'a', 'b', 'c', 'd'].sort().map(name => `src/main/java/com/example/app/${name}`);
+  for (const directory of cut) write(`${directory}/Foo.java`, 'class Foo {}\n');
+  const report = inspectProject(target);
+  assert.equal(report.scan.truncated, false);
+  assert.equal(report.scan.depthLimited, cut.length);
+  assert.deepEqual(report.warnings, cut.slice(0, 5).map(file => ({ file, reason: 'depth-limit' })));
+  assert.ok(report.sources.includes('src/main/java/com/example/app/Application.java'));
+  for (const [language, wording] of [['pt', /não entrou em/], ['en', /did not enter/], ['es', /no entró en/]]) {
+    const [step] = getNextSteps({ command: 'next', target, installed: true, language });
+    assert.equal(step.skill, 'preparar-dev', language);
+    assert.match(step.instruction, wording);
+    assert.ok(step.instruction.endsWith(`: ${JSON.stringify(cut[0])} (+${cut.length - 1}).`), step.instruction);
+  }
+  write('raso/Foo.java', 'class Foo {}\n');
+  for (const directory of cut) rmSync(join(target, directory), { recursive: true });
+  const shallow = inspectProject(target);
+  assert.equal(shallow.scan.depthLimited, 0); assert.deepEqual(shallow.warnings, []);
+  assert.doesNotMatch(getNextSteps({ command: 'next', target, installed: true })[0].instruction, /não entrou em/);
+  write(`${cut[0]}/Foo.java`, 'class Foo {}\n');
+  const documentation = json(['document']).documentation;
+  assert.equal(documentation.coverage.inventoryComplete, false);
+  assert.ok(documentation.gaps.includes('inventory-incomplete'));
+});
+
 test("Product intent maintains conservative inspection when inventory is truncated", t => {
   const { target, write } = fixture(t), large = join(target, 'huge');
   mkdirSync(large); write('src/app.mjs', 'export const app = true;\n');
