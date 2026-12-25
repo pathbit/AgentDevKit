@@ -4,6 +4,44 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 # Changelog
 
+## Não publicado
+
+Mudanças que estão na `main` e ainda não fazem parte de um pacote publicado.
+
+- `doctor` e `sync --check` concluem com código 0 e um aviso em uma pasta sem
+  Git. Antes terminavam com código 1 e o item `git-pending`. `doctor --json`
+  informa a situação em `localIgnore.status`.
+- `--version` imprime uma linha. O próximo passo continua em
+  `--version --json`.
+- `sync`, `update`, `lang` e `agents` em uma pasta sem o kit informam que o
+  projeto ainda não foi inicializado e indicam `init`.
+- `tools` com chamada inválida termina com código 2 e `E_ARGS`. O script
+  `preparar-ferramentas`, chamado diretamente, termina com 64 nesse caso. O
+  código da própria ferramenta em `tools run` é mantido.
+- Uma saída fechada cedo, como em `agentdevkit doctor | head -1`, deixa de
+  imprimir o stack trace de `EPIPE`.
+- Um projeto movido ou copiado sem recuperação pendente volta a aceitar os
+  comandos, com um aviso. `recovery --json` informa a pasta anterior em
+  `recovery.movedFrom`.
+- O inspetor registra pastas além de seis níveis em `scan.depthLimited` e em
+  avisos `depth-limit`, sem marcar o inventário como truncado. `next` escolhe
+  a etapa e cita a primeira pasta que ficou sem ler.
+- A remoção do bloco gerenciado de um arquivo de instruções remove também as
+  quebras de linha que o kit escreveu em volta dele.
+- `npm run build` e os testes de pacote funcionam com npm 12.
+- `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` ajusta o limite de 60 s da conferência
+  de sincronização do script `verificar-recursos`.
+- Inglês e espanhol ficam no README, no índice e nos guias. O restante da
+  documentação existe só em português. `npm run check` confere as âncoras dos
+  links e a estrutura das traduções.
+- README e guias usam `@latest` ou `<versão>` no lugar do número da versão.
+- Os guias ficaram mais curtos. A instalação por GitHub Packages está em
+  `docs/maintainers/packages.md`, as garantias e os limites em
+  `docs/maintainers/limits.md` e o uso no checkout em
+  `docs/maintainers/development.md`.
+- `INSTRUCTIONS.md` do kit usa tabelas, e a entrada gerada no `AGENTS.md` tem
+  três linhas.
+
 ## 0.0.45
 
 - O diagnóstico de regras de ignore fica restrito à worktree selecionada.
