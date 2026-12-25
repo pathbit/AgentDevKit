@@ -20,7 +20,7 @@ públicas são etapas explícitas; a análise usa os arquivos locais.
 
 O catálogo fixa versões e hashes revisados. `install` verifica o download;
 `check` confere o binário local; `update` aplica o pin revisado no catálogo.
-Nenhum dos três exige Python instalado. O upstream do Gitleaks está focado
+Nenhuma das três ferramentas exige Python. O upstream do Gitleaks está focado
 em manutenção e correções; isso deve ser considerado nas próximas revisões.
 
 OSV deve usar `--offline`, não somente `--offline-vulnerabilities`.

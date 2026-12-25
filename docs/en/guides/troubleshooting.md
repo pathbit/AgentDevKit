@@ -45,7 +45,7 @@ by another client. [Client selection][clients]
 
 | Symptom or code | Next action |
 | --- | --- |
-| `node` or `npx` not found | Follow [without Node/npm][runtime]. |
+| `node` or `npx` not found | Follow the [prerequisites][runtime]. |
 | `E401` or `E403` from the registry | On npm, check the destination; on GitHub, check [token and login][github-install] (in Portuguese). |
 | `E404` when downloading the package | Check the registry, version and permission. |
 | `E_ARGS` | Check the command and the quotes with `agentdevkit --help`. |
@@ -358,8 +358,8 @@ With `E_GIT_ENV`, there is an environment variable that redirects the Git
 repository or index. Review `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and
 `GIT_INDEX_FILE` in the session and run again without the redirections. If
 sync cannot query an ancestor Git repository, check the root that Git discovers
-with `git -C "<project>" rev-parse --show-toplevel`; a mount on another
-file system can interrupt that discovery; confirm which repository
+with `git -C "<project>" rev-parse --show-toplevel`: a mount on another
+file system can interrupt that discovery. Confirm which repository
 and index belong to the project before changing the Git environment.
 
 `E_NESTED_GIT` indicates that a path to be changed or the backup area crosses

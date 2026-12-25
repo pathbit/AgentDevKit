@@ -40,7 +40,7 @@ cancels. To change the selection later, run
 The kit does not install the application's tools or the coding clients during
 `init`.
 
-### pnpm and Yarn
+### pnpm, Yarn and Bun
 
 If you already use another package manager, the equivalent command runs the same
 npmjs package without adding it to the project's dependencies:
@@ -49,7 +49,7 @@ npmjs package without adding it to the project's dependencies:
 | --- | --- |
 | [pnpm][pnpm-install] | `pnpm dlx @pathbit/agentdevkit@latest init` |
 | [Modern Yarn][yarn-install] | `yarn dlx @pathbit/agentdevkit@latest init` |
-| [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
+| [Bun][bun-install] | `bun x @pathbit/agentdevkit@latest init` |
 
 Yarn Classic (1.x) has no `dlx`. To pin the version, replace `@latest` with
 `@<version>`; to check it, replace `init` with `--version`. In the verification

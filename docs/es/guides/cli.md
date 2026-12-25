@@ -14,13 +14,13 @@ npx @pathbit/agentdevkit --help
 ```
 
 En las tablas, `agentdevkit` representa `npx @pathbit/agentdevkit`. Ejecuta los
-ejemplos en la carpeta del proyecto o indica `--target <carpeta>`.
+ejemplos en la carpeta del proyecto o indica `--target <directorio>`.
 
 ## Comandos
 
 | Comando | Resultado |
 | --- | --- |
-| `init [carpeta]` | Instala el kit en el proyecto o vuelve a aplicar la instalación. |
+| `init [directorio]` | Instala el kit en el proyecto o vuelve a aplicar la instalación. |
 | `update` | Actualiza la fuente con la versión del paquete ejecutado. |
 | `sync` | Actualiza catálogos y referencias a partir de la fuente local. |
 | `sync --check` | Comprueba la sincronización sin modificar el proyecto. |
@@ -63,7 +63,7 @@ para aplicarlas a los clientes y `sync --check` para comprobarlas. Consulta
 
 | Opción | Uso |
 | --- | --- |
-| `--target <carpeta>` | Proyecto de destino; no la combines con la carpeta de `init`. |
+| `--target <directorio>` | Proyecto de destino; no la combines con el `[directorio]` de `init`. |
 | `--lang <idioma>` | Idioma de esta ejecución. |
 | `--agents <lista>` | IDs separados por comas, `all` o `none`. |
 | `--clients <lista>` | Alias de `--agents`. |
@@ -74,7 +74,7 @@ para aplicarlas a los clientes y `sync --check` para comprobarlas. Consulta
 | `--force` | Solicita las reparaciones administradas permitidas, con respaldo. |
 | `--json` | Produce una respuesta JSON para automatización. |
 | `--intent <objetivo>` | En `next`: `product`, `run` o `document`. |
-| `--purpose` | Objetivo que orienta el próximo paso en `init`. |
+| `--purpose <objetivo>` | En `init`: `agents`, `product`, `run` o `document`. |
 | `--markdown` | En `document`, emite el inventario en Markdown. |
 | `--integrations` | En `next`: consulta de referencias externas en el proyecto. |
 | `--url <url>` | En `mcp add` y `mcp set`: dirección de un servidor MCP HTTP. |
@@ -144,10 +144,10 @@ y `plugins install <id>`. `list` e `info` funcionan antes de `init`; `install` y
 `check` usan el kit instalado en el proyecto. Consulta orígenes, licencias y
 requisitos en la [guía de plugins](plugins.md).
 
-Las acciones son `list`, `setup`, `install`, `update`, `check`, `info`, `run` y
-`unlock`. Consultar o ejecutar no instala nada en silencio. `setup` prepara las
-herramientas compatibles; los demás comandos pueden recibir un nombre o un
-grupo. Consulta [herramientas y pruebas](tools-and-testing.md).
+Las acciones de `tools` son `list`, `setup`, `install`, `update`, `check`,
+`info`, `run` y `unlock`. Consultar o ejecutar no instala nada en silencio.
+`setup` prepara las herramientas compatibles; los demás comandos pueden recibir
+un nombre o un grupo. Consulta [herramientas y pruebas](tools-and-testing.md).
 
 En `tools`, usa `--` antes de los argumentos que pertenecen a la herramienta:
 

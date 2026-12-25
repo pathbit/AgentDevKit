@@ -44,7 +44,7 @@ por outro cliente. [Seleção de clientes][clients]
 
 | Sintoma ou código | Próxima ação |
 | --- | --- |
-| `node` ou `npx` não encontrado | Siga [sem Node/npm][runtime]. |
+| `node` ou `npx` não encontrado | Siga os [pré-requisitos][runtime]. |
 | `E401` ou `E403` no registry | No npm, confira o destino; no GitHub, confira [token e login][github-install]. |
 | `E404` ao baixar o pacote | Confira registry, versão e permissão. |
 | `E_ARGS` | Confira comando e aspas com `agentdevkit --help`. |
@@ -313,10 +313,10 @@ Apagar apenas os logs não interrompe um processo que continua gravando.
 ## Arquivos do kit aparecendo no Git
 
 Pastas de clientes e saídas como `.opencode/opencode-loop`, `.playwright*`,
-caches e relatórios
-não devem ser versionados. Verifique com `git status` e `git check-ignore -v
-<caminho>`. Se um arquivo já estava rastreado, acrescentar um ignore não o
-retira automaticamente do Git; revise a remoção do índice sem apagar dados.
+caches e relatórios não devem ser versionados. Verifique com `git status` e
+`git check-ignore -v <caminho>`. Se um arquivo já estava rastreado, acrescentar
+um ignore não o retira automaticamente do Git; revise a remoção do índice sem
+apagar dados.
 
 O `.gitignore` do hub não controla pastas irmãs: confira a visibilidade com
 `git check-ignore -v` e ajuste as regras do projeto. `shared-ignore-legacy`
@@ -348,8 +348,8 @@ Com `E_GIT_ENV`, há uma variável de ambiente que redireciona o repositório ou
 índice Git. Revise `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` e
 `GIT_INDEX_FILE` na sessão e execute novamente sem os redirecionamentos. Se o
 sync não conseguir consultar um Git ancestral, confira a raiz que o Git descobre
-com `git -C "<projeto>" rev-parse --show-toplevel`; uma montagem em outro
-sistema de arquivos pode interromper essa descoberta; confirme qual repositório
+com `git -C "<projeto>" rev-parse --show-toplevel`: uma montagem em outro
+sistema de arquivos pode interromper essa descoberta. Confirme qual repositório
 e índice pertencem ao projeto antes de alterar o ambiente Git.
 
 `E_NESTED_GIT` indica que um caminho a alterar ou a área de backup atravessa

@@ -46,7 +46,7 @@ cliente. [Selección de clientes][clients]
 
 | Síntoma o código | Siguiente acción |
 | --- | --- |
-| `node` o `npx` no encontrado | Sigue [sin Node/npm][runtime]. |
+| `node` o `npx` no encontrado | Sigue los [requisitos previos][runtime]. |
 | `E401` o `E403` en el registry | En npm, comprueba el destino; en GitHub, comprueba [token y login][github-install] (en portugués). |
 | `E404` al descargar el paquete | Comprueba registry, versión y permiso. |
 | `E_ARGS` | Comprueba el comando y las comillas con `agentdevkit --help`. |
@@ -366,8 +366,8 @@ Con `E_GIT_ENV`, hay una variable de entorno que redirige el repositorio o el
 índice Git. Revisa `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` y
 `GIT_INDEX_FILE` en la sesión y ejecuta de nuevo sin las redirecciones. Si sync
 no logra consultar un Git ancestro, comprueba la raíz que Git descubre con
-`git -C "<proyecto>" rev-parse --show-toplevel`; un montaje en otro sistema de
-archivos puede interrumpir ese descubrimiento; confirma qué repositorio e índice
+`git -C "<proyecto>" rev-parse --show-toplevel`: un montaje en otro sistema de
+archivos puede interrumpir ese descubrimiento. Confirma qué repositorio e índice
 pertenecen al proyecto antes de cambiar el entorno Git.
 
 `E_NESTED_GIT` indica que una ruta que se va a cambiar o el área de respaldo

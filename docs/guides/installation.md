@@ -38,7 +38,7 @@ cancela. Para trocar a seleção depois, execute
 O kit não instala as ferramentas da aplicação nem os clientes de código durante
 `init`.
 
-### pnpm e Yarn
+### pnpm, Yarn e Bun
 
 Se já usa outro gerenciador, o comando equivalente executa o mesmo pacote do
 npmjs sem adicioná-lo às dependências do projeto:
@@ -47,7 +47,7 @@ npmjs sem adicioná-lo às dependências do projeto:
 | --- | --- |
 | [pnpm][pnpm-install] | `pnpm dlx @pathbit/agentdevkit@latest init` |
 | [Yarn moderno][yarn-install] | `yarn dlx @pathbit/agentdevkit@latest init` |
-| [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
+| [Bun][bun-install] | `bun x @pathbit/agentdevkit@latest init` |
 
 Yarn Classic (1.x) não tem `dlx`. Para fixar a versão, troque `@latest` por
 `@<versão>`; para conferi-la, troque `init` por `--version`. Nos comandos de
@@ -195,8 +195,9 @@ locais as pastas geradas para os clientes. Se já houver um `AGENTS.md` ou
 `CLAUDE.md` da equipe, mantenha o arquivo e acrescente um link para
 `.pbai4devs/INSTRUCTIONS.md`.
 
-Após clonar, execute na raiz com [Node.js 24+](prerequisites.md). O comando usa
-as fontes do próprio repositório e dispensa acesso ao npm.
+Após clonar, execute o comando abaixo na raiz, com
+[Node.js 24+](prerequisites.md). Ele usa as fontes do próprio repositório e
+dispensa acesso ao npm.
 
 ```console
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
@@ -207,8 +208,8 @@ Esses comandos recriam os apontamentos, mas não gravam o estado local. Até
 executar `npx @pathbit/agentdevkit sync` uma vez, `doctor` e `sync --check`
 terminam com código 1 e indicam `missing: .pbai4devs/state/agentdevkit.json`.
 Com `project.json` no repositório, mude clientes e idioma editando esse arquivo
-e executando `sync`: `agents add`, `agents remove`, `agents --select` e `lang
-<idioma>` respondem `E_PROJECT_CONFIG`.
+e executando `sync`: `agents add`, `agents remove`, `agents --select` e
+`lang <idioma>` respondem `E_PROJECT_CONFIG`.
 
 Para atualizar as fontes distribuídas pelo kit e reaplicar a seleção, confira
 o plano e execute a atualização com uma versão que reconheça `project.json`.

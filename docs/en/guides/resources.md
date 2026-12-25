@@ -125,8 +125,8 @@ and the preserved files in
 Claude rules with `manual` and `model_decision` stay in the source to be read
 explicitly. For `glob`, configure `claude.yaml` with explicit `paths`; a glob
 from another client is not treated as equivalent. When Claude is deselected,
-old rules are preserved, and `doctor` and both checks warn that they may still
-be active.
+old rules are preserved, and `doctor`, `sync --check` and the
+`sincronizar-agentes` script with `--check` warn that they may still be active.
 
 Do not edit or commit `catalog.json`, `skills.json`, `rules.json` or
 `agents.json`: they are local derived files. Native settings and project

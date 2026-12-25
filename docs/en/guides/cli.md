@@ -74,7 +74,7 @@ project](../../../.pbai4devs/mcp/README.md) (in Portuguese).
 | `--force` | Requests the managed repairs that are allowed, with a backup. |
 | `--json` | Produces a JSON response for automation. |
 | `--intent <goal>` | In `next`: `product`, `run` or `document`. |
-| `--purpose` | Goal that guides the next step in `init`. |
+| `--purpose <goal>` | In `init`: `agents`, `product`, `run` or `document`. |
 | `--markdown` | In `document`, outputs the inventory as Markdown. |
 | `--integrations` | In `next`: looks up external references in the project. |
 | `--url <url>` | In `mcp add` and `mcp set`: address of an HTTP MCP server. |
@@ -141,10 +141,10 @@ To prepare a catalog item, use `plugins list`, `plugins info <id>` and
 `check` use the kit installed in the project. See sources, licenses and
 requirements in the [plugins guide](plugins.md).
 
-The actions are `list`, `setup`, `install`, `update`, `check`, `info`, `run`
-and `unlock`. Looking up or running a tool does not install anything silently.
-`setup` prepares the compatible tools; other commands can take a name or a
-group. See [tools and tests](tools-and-testing.md).
+The actions of `tools` are `list`, `setup`, `install`, `update`, `check`,
+`info`, `run` and `unlock`. Looking up or running a tool does not install
+anything silently. `setup` prepares the compatible tools; other commands can
+take a name or a group. See [tools and tests](tools-and-testing.md).
 
 In `tools`, use `--` before the arguments that belong to the tool:
 

@@ -130,8 +130,8 @@ archivos conservados en
 Las reglas Claude `manual` y `model_decision` quedan en el origen para lectura
 explícita. Para `glob`, configura `claude.yaml` con `paths` explícitos; un glob
 de otro cliente no se trata como equivalente. Al desmarcar Claude, las reglas
-antiguas se conservan, y `doctor` y los dos checks avisan de que aún pueden
-estar activas.
+antiguas se conservan, y `doctor`, `sync --check` y el script
+`sincronizar-agentes` con `--check` avisan de que aún pueden estar activas.
 
 No edites ni versiones `catalog.json`, `skills.json`, `rules.json` o
 `agents.json`: son derivados locales. Las configuraciones nativas y los

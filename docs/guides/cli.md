@@ -13,13 +13,13 @@ npx @pathbit/agentdevkit --help
 ```
 
 Nas tabelas, `agentdevkit` representa `npx @pathbit/agentdevkit`. Execute os
-exemplos na pasta do projeto ou indique `--target <pasta>`.
+exemplos na pasta do projeto ou indique `--target <diretório>`.
 
 ## Comandos
 
 | Comando | Resultado |
 | --- | --- |
-| `init [pasta]` | Instala o kit no projeto ou reaplica a instalação. |
+| `init [diretório]` | Instala o kit no projeto ou reaplica a instalação. |
 | `update` | Atualiza a fonte usando a versão do pacote executado. |
 | `sync` | Atualiza catálogos e apontamentos a partir da fonte local. |
 | `sync --check` | Confere sincronização sem alterar o projeto. |
@@ -61,7 +61,7 @@ projeto](../../.pbai4devs/mcp/README.md).
 
 | Opção | Uso |
 | --- | --- |
-| `--target <pasta>` | Projeto-alvo; não combine com a pasta de `init`. |
+| `--target <diretório>` | Projeto-alvo; não combine com o `[diretório]` de `init`. |
 | `--lang <idioma>` | Idioma desta execução. |
 | `--agents <lista>` | IDs separados por vírgula, `all` ou `none`. |
 | `--clients <lista>` | Alias de `--agents`. |
@@ -72,7 +72,7 @@ projeto](../../.pbai4devs/mcp/README.md).
 | `--force` | Solicita reparos gerenciados permitidos, com backup. |
 | `--json` | Produz uma resposta JSON para automação. |
 | `--intent <objetivo>` | Em `next`: `product`, `run` ou `document`. |
-| `--purpose` | Objetivo que orienta o próximo passo em `init`. |
+| `--purpose <objetivo>` | Em `init`: `agents`, `product`, `run` ou `document`. |
 | `--markdown` | Em `document`, emite o inventário em Markdown. |
 | `--integrations` | Em `next`: consulta de referências externas no projeto. |
 | `--url <url>` | Em `mcp add` e `mcp set`: endereço de um servidor MCP HTTP. |
@@ -140,10 +140,10 @@ Para preparar um item do catálogo, use `plugins list`, `plugins info <id>` e
 `check` usam o kit instalado no projeto. Veja origens, licenças e requisitos no
 [guia de plugins](plugins.md).
 
-As ações são `list`, `setup`, `install`, `update`, `check`, `info`, `run`
-e `unlock`. Consultar ou executar não instala silenciosamente.
-`setup` prepara as ferramentas compatíveis; outros comandos podem receber
-um nome ou grupo. Consulte [ferramentas e testes](tools-and-testing.md).
+As ações de `tools` são `list`, `setup`, `install`, `update`, `check`, `info`,
+`run` e `unlock`. Consultar ou executar não instala silenciosamente. `setup`
+prepara as ferramentas compatíveis; outros comandos podem receber um nome ou
+grupo. Consulte [ferramentas e testes](tools-and-testing.md).
 
 Em `tools`, use `--` antes dos argumentos que pertencem à ferramenta:
 

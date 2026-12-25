@@ -22,7 +22,7 @@ archivos locales.
 
 El catálogo fija versiones y hashes revisados. `install` verifica la descarga;
 `check` comprueba el binario local; `update` aplica el pin revisado en el
-catálogo. Ninguno de los tres exige tener Python instalado. El upstream de
+catálogo. Ninguna de las tres herramientas exige Python. El upstream de
 Gitleaks está centrado en mantenimiento y correcciones; esto debe tenerse en
 cuenta en las próximas revisiones.
 

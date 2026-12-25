@@ -21,7 +21,7 @@ databases are explicit steps; the analysis uses the local files.
 
 The catalog pins reviewed versions and hashes. `install` verifies the download;
 `check` checks the local binary; `update` applies the pin reviewed in the
-catalog. None of the three requires Python to be installed. The Gitleaks
+catalog. None of the three tools requires Python. The Gitleaks
 upstream is focused on maintenance and fixes; this must be taken into account
 in the next reviews.
 
