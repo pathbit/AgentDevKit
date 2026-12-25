@@ -1,5 +1,5 @@
 ---
-description: "Optional plugins, source and licenses of components used by AgentDevKit."
+description: "Optional plugins, sources and licenses of the components used by AgentDevKit."
 language: en
 ---
 
@@ -7,14 +7,14 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-Choose an external tool or skill for the task you need to perform. AgentDevKit
-installs the catalog and managers. Preparing each plugin is a separate action in
-the project that will use it.
+Choose an external tool or skill by the task you need to carry out.
+AgentDevKit installs the catalog and the managers. Preparing each plugin is a
+separate action in the project that will use it.
 
-## Consult and install
+## Look up and install
 
-In the project folder, list the IDs and refer to the origin, license and
-platform requirements when available. This query works before or after
+In the project folder, list the IDs and look up the source, the license and
+the platform requirements, when available. This lookup works before or after
 installing the kit.
 
 ```console
@@ -22,19 +22,19 @@ npx @pathbit/agentdevkit plugins list
 npx @pathbit/agentdevkit plugins info agent-browser
 ```
 
-With the kit installed, prepare and check the item chosen by the ID.
+With the kit installed, prepare and check the chosen item by its ID.
 
 ```console
 npx @pathbit/agentdevkit plugins install agent-browser
 npx @pathbit/agentdevkit plugins check agent-browser
 ```
 
-`install` may download resources from the declared source. `check` check the
-local copy. To run an already installed tool, refer to the arguments in your
-guide and use `tools run <id> -- <argumentos>`. To verify the task, perform the
-appropriate verification of the result. [Tools and tests](tools-and-testing.md)
+`install` may download resources from the declared source. `check` verifies the
+local copy. To run a tool that is already installed, look up the arguments in
+its guide and use `tools run <id> -- <arguments>`. To prove the task, run the
+verification that suits the result. [Tools and tests](tools-and-testing.md)
 
-To install a revised external skill, prepare first the CLI `skills`.
+To install a reviewed external skill, first prepare the `skills` CLI.
 
 ```console
 npx @pathbit/agentdevkit plugins install skills
@@ -42,49 +42,50 @@ npx @pathbit/agentdevkit plugins install vercel-writing-guidelines
 npx @pathbit/agentdevkit plugins check vercel-writing-guidelines
 ```
 
-The tools stay in `.pbai4devs/tools/<id>/.local/`. The copies of skills stay in
-`.pbai4devs/external-skills/.local/`. Consult the [tool manager][ferramentas]
-for requirements per platform and the [catalogue of external skills][catalogo]
-for the commit, the path and the license of each entry.
+The tools are kept in `.pbai4devs/tools/<id>/.local/`. The copies of skills
+are kept in `.pbai4devs/external-skills/.local/`. See the
+[tool manager][ferramentas] for the requirements per platform and the
+[catalog of external skills][catalogo] for the commit, the path and the license
+of each entry.
 
-For installation errors, platform or dependencies, see [tool
-diagnosis](troubleshooting.md#download-platform-or-failing-tool).
+For installation, platform or dependency errors, see the
+[tool diagnosis](troubleshooting.md#download-platform-or-tool-failing).
 
 ## Tools available on demand
 
-The manifestos [`TOOL.json`][manifests] define tools integrated into the
-selective installer. Vercel Labs entries are optional technical integrations
-with their open source projects.
+The [`TOOL.json`][manifests] manifests define the tools integrated into the
+selective installer. The Vercel Labs entries are optional technical
+integrations with their open source projects.
 
-| ID | Origin and authorship | License | Use in the kit |
+| ID | Source and authorship | License | Use in the kit |
 | --- | --- | --- | --- |
 | `agent-browser` | [Vercel Labs][browser] | [Apache-2.0][browser-license] | Web automation. |
 | `agent-desktop` | [Vercel Labs][desktop] | [Apache-2.0][desktop-license] | Desktop automation. |
 | `skills` | [Vercel Labs][skills] | [MIT][skills-license] | Discovery and download of skills. |
-| `just-bash` | Malte and Claude, [Vercel Labs][bash] | [Apache-2.0][bash-license] | Shell with virtual file system. |
-| `opensrc` | [Vercel Labs][opensrc] | [Apache-2.0][opensrc-license] | Consult sources of dependencies. |
-| `webreel` | [Vercel Labs][webreel] | [Apache-2.0][webreel-license] | Screenplays and browser recording. |
-| `portless` | [Vercel Labs][portless] | [Apache-2.0][portless-license] | Local proxy and URLs. |
-| `markdownlint-cli2` | [David Anson][markdownlint] | [MIT][markdownlint-license] | Markdown's lint. |
-| `gitleaks` | [Zachary Rice and collaborators][gitleaks] | [MIT][gitleaks-license] | Secret detection. |
-| `osv-scanner` | [Google and collaborators][osv] | [Apache-2.0][osv-license] | Dependency analysis. |
-| `opengrep` | [Opengrep Project][opengrep] | [LGPL-2.1][opengrep-license] | Static analysis with local rules. |
-| `openspec` | [Fission AI][openspec] | [MIT][openspec-license] | Validation and filing of deltas. |
-| `dotcontext-mcp` | [Vinicius Lana and collaborators][dotcontext] | [MIT][dotcontext-license] | Server MCP local via studio. |
+| `just-bash` | Malte and Claude, [Vercel Labs][bash] | [Apache-2.0][bash-license] | Shell with a virtual file system. |
+| `opensrc` | [Vercel Labs][opensrc] | [Apache-2.0][opensrc-license] | Lookup of dependency sources. |
+| `webreel` | [Vercel Labs][webreel] | [Apache-2.0][webreel-license] | Browser scripts and recording. |
+| `portless` | [Vercel Labs][portless] | [Apache-2.0][portless-license] | Proxy and local URLs. |
+| `markdownlint-cli2` | [David Anson][markdownlint] | [MIT][markdownlint-license] | Markdown lint. |
+| `gitleaks` | [Zachary Rice and contributors][gitleaks] | [MIT][gitleaks-license] | Secret detection. |
+| `osv-scanner` | [Google and contributors][osv] | [Apache-2.0][osv-license] | Dependency analysis. |
+| `opengrep` | [Opengrep project][opengrep] | [LGPL-2.1][opengrep-license] | Static analysis with local rules. |
+| `openspec` | [Fission AI][openspec] | [MIT][openspec-license] | Validation and archiving of deltas. |
+| `dotcontext-mcp` | [Vinicius Lana and contributors][dotcontext] | [MIT][dotcontext-license] | Local MCP server over stdio. |
 
-`openspec` e `dotcontext-mcp` require explicit selection by ID or group
-`workflow` tool manager. The general selection `all` To apply deltas, follow the
-[OpenSpec tab][openspec-guide]. To execute the MCP via studio and register the
-server in the desired client, follow the [Dotcontext guide
-MCP][dotcontext-guide].
+`openspec` and `dotcontext-mcp` require explicit selection by ID or by the
+`workflow` group of the tool manager. The general `all` selection skips these
+entries. To apply deltas, follow the [OpenSpec guide][openspec-guide]. To
+run the MCP over stdio and register the server in the client you want, follow
+the [Dotcontext MCP guide][dotcontext-guide].
 
-## External Skills Reviewed
+## Reviewed external skills
 
-O [catalog][catalogo] brand these entries as `reviewed` for the use described in
-each. They can be installed on demand. The license and the origin commit
-accompany the assignment.
+The [catalog][catalogo] marks these entries as `reviewed` for the use
+described in each one. They can be installed on demand. The license and the
+source commit accompany the attribution.
 
-| ID | Origin and authorship | Skill license |
+| ID | Source and authorship | Skill license |
 | --- | --- | --- |
 | `vercel-writing-guidelines` | [Vercel Labs][vercel-agents] | [MIT][vercel-agents-license] |
 | `cloudflare-web-perf` | [Cloudflare][cloudflare] | [Apache-2.0][cloudflare-license] |
@@ -92,15 +93,14 @@ accompany the assignment.
 | `openai-security-best-practices` | [OpenAI][openai] | [Apache-2.0][openai-practices-license] |
 | `microsoft-frontend-review` | [Microsoft][microsoft] | [MIT][microsoft-license] |
 | `openai-security-threat-model` | [OpenAI][openai] | [Apache-2.0][openai-threat-license] |
-| `github-security-review` | [GitHub and collaborators][awesome] | [MIT][awesome-license] |
+| `github-security-review` | [GitHub and contributors][awesome] | [MIT][awesome-license] |
 
 ## Candidates and references
 
-The entries `candidate` can be consulted in the catalog. The installation
-requires that the entry has passed through the revision of origin, license and
-scope.
+The `candidate` entries can be looked up in the catalog. Installation requires
+the entry to have passed the review of source, license and scope.
 
-| ID | Origin and authorship | Skill license |
+| ID | Source and authorship | Skill license |
 | --- | --- | --- |
 | `vercel-react-best-practices` | [Vercel Labs][vercel-agents] | [MIT][vercel-agents-license] |
 | `cloudflare-workers-best-practices` | [Cloudflare][cloudflare] | [Apache-2.0][cloudflare-license] |
@@ -108,24 +108,24 @@ scope.
 | `community-spec-driven-eval` | [Tech Leads Club][tlc] | [CC-BY-4.0][tlc-license] |
 | `trailofbits-differential-review` | [Trail of Bits][trail] | [CC-BY-SA-4.0][trail-license] |
 
-O [comparison guide][comparacao] brings together references from other methods.
-`next --integrations` indicates where to consult the local artifacts of these
-streams. The installation of these projects follows the documentation of each
-origin.
+The [comparison guide][comparacao] gathers references from other methods.
+`next --integrations` shows where to look up the local artifacts of those
+workflows. Installing those projects follows the documentation of each source.
 
-## Execution components and credits
+## Runtime components and credits
 
-AgentDevKit is maintained by [PathBit][pathbit] under the [license MIT][mit].
-The authorship and licenses of third party components follow their origins.
+AgentDevKit is maintained by [PathBit][pathbit] under the [MIT license][mit].
+The authorship and the licenses of the third-party components follow their
+respective sources.
 
-| Component | Origin and authorship | License | Use in the kit |
+| Component | Source and authorship | License | Use in the kit |
 | --- | --- | --- | --- |
-| smol-toml 1.9.1 | [Squirrel Chat & collaborators][smol] | [BSD-3-Clause][smol-license] | Library included to validate TOML legacy. |
-| Node.js | [Collaborators Node.js][node] | [MIT and warnings from third parties][node-license] | Runtime da CLI And the scripts. |
-| npm CLI | [npm, Inc. and collaborators][npm] | [Artistic-2.0][npm-license] | Implementation of `npx` and installation of npm tools. |
-| Git | [Linus Torvalds and collaborators][git] | [GPL v2][git-license] | Repository queries and verifications. |
+| smol-toml 1.9.1 | [Squirrel Chat and contributors][smol] | [BSD-3-Clause][smol-license] | Bundled library for validating legacy TOML. |
+| Node.js | [Node.js contributors][node] | [MIT and third-party notices][node-license] | Runtime of the CLI and of the scripts. |
+| npm CLI | [npm, Inc. and contributors][npm] | [Artistic-2.0][npm-license] | Running `npx` and installing npm tools. |
+| Git | [Linus Torvalds and contributors][git] | [GPL v2][git-license] | Queries and checks in repositories. |
 
-[Back to documentation](../README.md)
+[Back to the documentation](../README.md)
 
 [ferramentas]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [manifests]: ../../../.pbai4devs/tools/README.md
