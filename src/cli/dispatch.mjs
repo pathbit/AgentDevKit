@@ -253,7 +253,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       result.ok = !child.error && child.status === 0; result.message = text(language, 'tools');
       result.toolOutput = [child.stdout, child.stderr, child.error?.message].filter(Boolean).join('\n'); exitCode = result.ok ? 0 : child.status || 1;
       // The script answers 64 to a call it could not read. Nothing ran: an argument error, not a failed operation.
-      if (child.status === 64) {
+      // A named `run` returns the tool's own status, so there 64 comes from something that did run.
+      const [first, name] = options.toolArgs, call = first === '--tool' ? options.toolArgs.slice(2) : options.toolArgs;
+      const toolStatus = ['run', '--run'].includes(call[0]) && Boolean(first === '--tool' ? name : call[1]);
+      if (child.status === 64 && !toolStatus) {
         result.error = { code: 'E_ARGS', detail: child.stderr.trim() };
         result.message = `${explainError(language, 'E_ARGS')}${options.json ? '' : ' (E_ARGS)'}`; exitCode = 2;
       } else if (!result.ok) result.next = getNextSteps({ command: 'error', language, target, installed: true, possiblePartial: true });

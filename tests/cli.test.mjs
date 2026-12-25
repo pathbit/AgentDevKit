@@ -579,6 +579,29 @@ test('tools com chamada inválida é erro de argumento, sem aviso de alteraçõe
   assert.equal(usage.status, 0, usage.stdout + usage.stderr); assert.match(usage.stdout, /^Uso: setup /m);
 });
 
+test('tools run devolve o código 64 da própria ferramenta e mantém o aviso de alterações', t => {
+  const root = fixture(t);
+  put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'pt', clients: ['codex'], files: {}, blocks: {} }));
+  put(root, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("a ferramenta terminou com 64");\nprocess.exit(64);\n');
+  const call = (...args) => spawnSync(process.execPath, [bin, '--target', root, ...args], { encoding: 'utf8', timeout: 60000 });
+  for (const args of [['tools', 'run', 'demo'], ['tools', '--run', 'demo', 'extra'], ['tools', '--tool', 'demo', 'run']]) {
+    const human = call(...args);
+    assert.equal(human.status, 64, human.stdout + human.stderr);
+    assert.match(human.stdout, /a ferramenta terminou com 64/); assert.match(human.stdout, /pode ter deixado/);
+    assert.doesNotMatch(human.stdout, /E_ARGS/);
+  }
+  const json = call('--json', 'tools', 'run', 'demo');
+  assert.equal(json.status, 64, json.stdout + json.stderr);
+  const value = JSON.parse(json.stdout);
+  assert.equal(value.ok, false); assert.equal(value.error, undefined);
+  assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'revisao');
+  // Sem ferramenta nomeada, ou fora de run, 64 continua sendo a chamada que o script não leu.
+  for (const args of [['tools', 'run'], ['tools', '--tool', 'demo', 'check']]) {
+    const unread = call(...args);
+    assert.equal(unread.status, 2, unread.stdout + unread.stderr); assert.match(unread.stdout, /\(E_ARGS\)/);
+  }
+});
+
 test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente é recusada com causa e saída', { timeout: 300000 }, t => {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-movida-')));
   t.after(() => rmSync(base, { recursive: true, force: true }));
