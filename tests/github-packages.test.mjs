@@ -55,7 +55,10 @@ function mock(fixture, options = {}) {
     const action = args[1];
     calls.push({ command, args, config });
     if (action === '--version') return success(options.npmVersion || '11.6.2');
-    if (action === 'pack') return success([{ name: packageName, version, integrity: fixture.integrity, ...options.metadata }]);
+    if (action === 'pack') {
+      const entry = { name: packageName, version, integrity: fixture.integrity, ...options.metadata };
+      return success(options.packObject ? { [entry.name]: entry } : [entry]);
+    }
     if (action === 'view' && args[3] === 'versions') {
       if (options.availableVersions === null) return failure('E404');
       return success(options.availableVersions || [tags[0], metadataAvailable && (options.metadata?.version || version)].filter(Boolean));
@@ -144,6 +147,22 @@ test('npm 12 single-version dist metadata verifies an already published tarball'
   assert.equal(result.sha256, sha256(f.archive));
   assert.ok(m.calls.some(call => call.args[1] === 'cache'));
   assert.ok(!m.calls.some(call => call.args[1] === 'publish'));
+});
+
+test('npm pack output is read as the npm 11 array and as the npm 12 object keyed by package name', async t => {
+  const entry = { name: packageName, version, files: [] };
+  assert.deepEqual(npmPackEntries(JSON.stringify([entry])), [entry]);
+  assert.deepEqual(npmPackEntries(JSON.stringify({ [packageName]: entry })), [entry]);
+  for (const text of ['null', '"text"', '7']) assert.deepEqual(npmPackEntries(text), []);
+  assert.throws(() => npmPackEntries('npm notice'), SyntaxError);
+  const f = fixture(t), m = mock(f, { packObject: true });
+  const result = await publishRegistryPackage(m.options);
+  assert.equal(result.status, 'published'); assert.equal(result.integrity, f.integrity);
+  for (const metadata of [{ name: '@other/agentdevkit' }, { version: '9.0.0' }, { integrity: 'sha512-other' }]) {
+    const invalid = mock(fixture(t), { packObject: true, metadata });
+    await assert.rejects(publishRegistryPackage(invalid.options), /interna do tarball/);
+    assert.equal(invalid.calls.length, 1);
+  }
 });
 
 test('npm 12 dist metadata rejects ambiguous or mismatched integrity', async t => {
