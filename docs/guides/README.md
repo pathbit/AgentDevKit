@@ -18,7 +18,7 @@ description: Guias de instalação, uso e verificação do AgentDevKit.
 
 - [Planejar, preparar a execução e revisar entregas](workflow.md).
 - [Documentar um sistema existente](documentation.md).
-- [Recursos na prática](recursos-na-pratica.md) · [Criar e manter recursos](resources.md).
+- [Criar e manter recursos](resources.md).
 
 ## Escolher ferramentas e verificações
 

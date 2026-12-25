@@ -59,6 +59,9 @@ Use [check-work][verify] to link accepted to the proofs. Web can use
 [agent-desktop][desktop]. Check console, network, permissions and real effects.
 An isolated capture does not demonstrate complete operation.
 
+Record environment, commands and results per criterion, including failures and
+checks that were not run.
+
 ## Check AgentDevKit
 
 At the checkout, `npm test` checks the product; `npm run test:infra` checks

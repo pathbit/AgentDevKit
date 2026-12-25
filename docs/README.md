@@ -34,7 +34,7 @@ gera apontamentos para os clientes escolhidos.
 | Já uso outro fluxo de planejamento ou contexto | [Comparar funcionalidades](guides/comparacao.md) |
 | Evoluir documentação existente | [Inventariar e complementar](guides/documentation.md) |
 | Personalizar agentes | [Recursos][resources] → [compatibilidade][clients] |
-| Entender cada peça com um exemplo | [Recursos na prática](guides/recursos-na-pratica.md) |
+| Entender cada peça com um exemplo | [Tipos de recurso](guides/resources.md#escolher-o-tipo-certo) |
 | Escolher especialistas e distribuir trabalho | [Perfis e colaboração](guides/resources.md#especialistas-e-colaboração) |
 | Revisar segurança | [Scanners locais e controles](guides/security.md) |
 | Consultar comandos e respostas JSON | [Referência da CLI](guides/cli.md) |

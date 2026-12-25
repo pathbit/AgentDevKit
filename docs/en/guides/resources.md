@@ -7,9 +7,6 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-[Documentation](../README.md) · [Flow](workflow.md) · [Tools and
-tests](tools-and-testing.md)
-
 Edit source at `.pbai4devs`. Client folders contain discovery references and
 metadata; editing a generated copy creates divergence. The catalog
 `.pbai4devs/catalog.json` allows you to find features by type. The hub remains
@@ -17,22 +14,23 @@ complete even with few selected clients. Only necessary notes are generated; see
 or change the selection with `agents` ed [CLI](cli.md)Shared folders can serve
 more than one client.
 
-For an example of each type applied to software development, see [resources in
-practice](recursos-na-pratica.md).
-
 ## Choose the right type
 
 The paths below are related to `.pbai4devs/`.
 
-| Type | Liability | Source |
-| --- | --- | --- |
-| Skill | Procedure and decisions. | `skills/<grupo>/<nome>/SKILL.md` |
-| Rule | Convention applied to a context. | `rules/<nome>/RULE.md` |
-| Command | Entry of a use case. | `commands/<nome>/COMMAND.md` |
-| Officer | Responsible for a task. | `agents/<nome>/AGENT.md` |
-| Template | Base to fill. | `templates/<nome>/TEMPLATE.md` |
-| Tool | Configuration and input of a CLI. | `tools/<nome>/TOOL.json` |
-| Script | Reusable executable automation. | `scripts/<nome>/SCRIPT.mjs` |
+| Type | Responsibility | Source | Example |
+| --- | --- | --- | --- |
+| Skill | Procedure and decisions. | `skills/<grupo>/<nome>/SKILL.md` | [criar-spec][ex-spec] gathers questions and criteria. |
+| Rule | Convention applied to a context. | `rules/<nome>/RULE.md` | [qualidade][ex-quality] guides delivery care. |
+| Command | Entry point of a use case. | `commands/<nome>/COMMAND.md` | [validar-entrega][ex-validar] gathers the evidence. |
+| Agent | Responsible for a task. | `agents/<nome>/AGENT.md` | [revisor][reviewer] examines the change read-only. |
+| Template | Base to fill in. | `templates/<nome>/TEMPLATE.md` | [spec][ex-spec-template] of an increment. |
+| Tool | Configuration and entry point of a CLI. | `tools/<nome>/TOOL.json` | [agent-browser][ex-browser] exercises a web interface. |
+| Script | Reusable executable automation. | `scripts/<nome>/SCRIPT.mjs` | [sincronizar-agentes][ex-sync] recreates the references. |
+
+The [installed guide][start] helps you choose by intent. If the client does not
+show a command or profile, ask the agent to read the source in `.pbai4devs` and
+follow the instructions relevant to the request.
 
 A skill explains how to decide; a script executes the operation. A command
 forwards to these sources without repeating its instructions. A rule maintains a
@@ -44,33 +42,15 @@ these calls are the AI client, within the available tools and permissions. A
 workflow is the sequence of steps and deliveries described in the command; it
 does not need to be another type of file or a background schedule.
 
-```mermaid
-flowchart LR
-  pedido["Pedido"] --> comando["Comando"]
-  comando --> agente["Agente responsável"]
-  regras["Regras"] -.-> agente
-  agente --> skill["Skill"]
-  skill --> script["Script quando necessário"]
-  script --> tool["Ferramenta local"]
-  tool --> prova["Evidências"]
-  prova --> revisao["Revisão independente"]
-```
-
 The main agent gathers results and maintains the context. When a client does not
 allow nested delegation, the expert returns the next step to the main one.
 Markdown and links do not create processes or execute code alone.
 
 ## Experts and collaboration
 
-| Profile | When it contributes |
-| --- | --- |
-| [Architect][architect] | Borders, alternatives, risks and technical decisions. |
-| [Backend][backend] | Contracts, data, integrations and server failures. |
-| [Frontend][frontend] | Interaction, accessibility, states and real experience. |
-| [QA][qa] e [validator][validator] | Cases, criteria and evidence executed. |
-| [Safety auditor][auditor] | Threats and controls in the context of change. |
-| [Performance][performance] | Load, metrics and comparison with defined goals. |
-| [Reviewer][reviewer] | Independent review of change and evidence. |
+The [available profiles](../../../.pbai4devs/agents/README.md) (in Portuguese)
+cover architecture, backend, frontend, QA, validation, security, performance and
+review; the table there says what each one delivers.
 
 Use only the profiles relevant to the task and project phase. When the client
 allows, distribute independent tasks among subagents with unique writing files,
@@ -128,29 +108,21 @@ npx @pathbit/agentdevkit sync --check
 node .pbai4devs/scripts/verificar-recursos/SCRIPT.mjs
 ```
 
-Use the same package, version, and installation log. Review the plan before
-applying. CLI recalculates the manifesto, including if a YAML native has been
-created or changed. [direct
-script](../../../.pbai4devs/scripts/sincronizar-agentes/README.md) reuses the
-existing manifesto. Claude rules `manual` e `model_decision` they are at the
-origin for explicit reading. `glob`, configure `claude.yaml` with `paths`
-explicit; it is not assumed that another client's globe is equivalent. When
-disselecting Claude, old rules are preserved: `doctor` and the two checks warn
-that they may still be active. The revision of unknown files remains necessary,
-including with `--force`. An example with possible link to source can generate
-conservative warning: detection does not interpret all Markdown constructions or
-assigns property to the file. The installed manifest respects the chosen
-clients. Do not replace it with a list of all to repair resources; change
-selection by CLI if necessary. If there is conflict, check the property, scope
-and preserved files. `--force` asks for repair only for eligible managed paths.
-See
-[conflicts and backups](troubleshooting.md#conflicts-and-backups) before applying.
+Use the same package, version and registry as the installation and review the
+plan before applying. The CLI recalculates the manifest, including when a native
+YAML was created or changed; the
+[direct script](../../../.pbai4devs/scripts/sincronizar-agentes/README.md)
+reuses the existing manifest. The installed manifest respects the chosen
+clients: to repair resources, change the selection through the CLI instead of
+replacing it with a list of all clients. `--force` asks for repair only on
+eligible managed paths; with a conflict, check ownership, scope and the
+preserved files in
+[conflicts and backups](troubleshooting.md#conflicts-and-backups).
 
-Human native resources are preserved, including with `--force` and names like
-the ones in the kit. Human links are treated as opaque paths; the generator does
-not cross them. JSON, `preserved` lists human paths found in planning or
-collisions; would not invent unexamined routes, such as an unused fallback. The
-absence of a path does not prove that it was verified or preserved.
+Claude rules with `manual` and `model_decision` stay in the source for explicit
+reading. For `glob`, configure `claude.yaml` with explicit `paths`; a glob from
+another client is not treated as equivalent. When Claude is deselected, old
+rules are kept, and `doctor` and both checks warn that they may still be active.
 
 Do not edit or edit `catalog.json`, `skills.json`, `rules.json` or
 `agents.json`: are local derivatives. Native settings and project documents
@@ -160,14 +132,13 @@ frontmatter in the human documents of the project.
 
 ## What remains outside the mirrors
 
-Only the four agentic types have notes: skills, rules, commands and agents.
-Models, scripts, tools, tests, state and guides stay at the source. [external
-skills][externas] remain local and ignored.
-
-The test code and the necessary fixtures are versionable fonts. Results are not
-sources. [ignore templates][ignore] and check with Git that the change did not
-hide necessary files or included artifacts. README concise when creating a
-first-level folder in the hub.
+Only the four agentic types have references: skills, rules, commands and agents.
+Templates, scripts, tools, tests, state and guides stay in the source. Tool
+downloads and [external skills][externas] stay local and ignored. Test code and
+the fixtures it needs are versionable sources; results are not. See the
+[ignore templates][ignore] and check with Git that the change did not hide
+needed files or include artifacts. Keep a concise README when you create a
+top-level folder in the hub.
 
 **[ Next step ]** Choose the creator, edit the font and use sync/check. For real
 proofs, see [tools and tests](tools-and-testing.md).
@@ -180,14 +151,15 @@ proofs, see [tools and tests](tools-and-testing.md).
 [compatibilidade]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [externas]: ../../../.pbai4devs/external-skills/README.md
 [ignore]: ../../../.pbai4devs/templates/gitignore/TEMPLATE.md
-[architect]: ../../../.pbai4devs/agents/arquiteto/AGENT.md
-[backend]: ../../../.pbai4devs/agents/especialista-backend/AGENT.md
-[frontend]: ../../../.pbai4devs/agents/especialista-frontend/AGENT.md
-[qa]: ../../../.pbai4devs/agents/engenheiro-qa/AGENT.md
-[validator]: ../../../.pbai4devs/agents/validador/AGENT.md
-[auditor]: ../../../.pbai4devs/agents/auditor-seguranca/AGENT.md
-[performance]: ../../../.pbai4devs/agents/analista-performance/AGENT.md
 [reviewer]: ../../../.pbai4devs/agents/revisor/AGENT.md
+
+[ex-spec]: ../../../.pbai4devs/skills/specs/criar-spec/SKILL.md
+[ex-quality]: ../../../.pbai4devs/rules/qualidade/RULE.md
+[ex-validar]: ../../../.pbai4devs/commands/validar-entrega/COMMAND.md
+[ex-spec-template]: ../../../.pbai4devs/templates/spec/TEMPLATE.md
+[ex-browser]: ../../../.pbai4devs/tools/agent-browser/README.md
+[ex-sync]: ../../../.pbai4devs/scripts/sincronizar-agentes/README.md
+[start]: ../../../.pbai4devs/INSTRUCTIONS.md
 
 [reading-pt]: ../../guides/resources.md
 [reading-en]: resources.md

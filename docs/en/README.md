@@ -33,7 +33,7 @@ references for the coding agents you select.
 | Update the kit or change agents | [Update and choose agents][update] |
 | Use an existing planning workflow | [Compare integrations](guides/comparacao.md) |
 | Customize agent resources | [Resources][resources] · [Supported clients][clients] |
-| See how resources work together | [Resources in practice](guides/recursos-na-pratica.md) |
+| See each resource type with an example | [Resource types](guides/resources.md#choose-the-right-type) |
 | Delegate and review work | [Profiles and collaboration](guides/resources.md#experts-and-collaboration) |
 | Review local controls | [Local scanners and controls](guides/security.md) |
 | Look up command options or JSON output | [CLI reference](guides/cli.md) |

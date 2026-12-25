@@ -19,8 +19,7 @@ language: en
 
 - [Plan, prepare execution and review deliveries](workflow.md).
 - [Documenting an existing system](documentation.md).
-- [Resources in practice](recursos-na-pratica.md) · [Creating and Maintaining
-  Resources](resources.md).
+- [Creating and maintaining resources](resources.md).
 
 ## Choose tools and verifications
 

@@ -158,11 +158,17 @@ garante, o que não garante e o que ainda está pendente.
 - Nomes de entradas com caixa diferente são reaproveitados quando há uma única
   opção. Configurações que não são instruções não recebem mesclagem
   arbitrária.
+- Recursos nativos humanos são preservados, inclusive com `--force` e nomes
+  iguais aos do kit. A revisão de arquivos desconhecidos continua necessária,
+  inclusive com `--force`.
+- Um exemplo com possível link à origem pode gerar aviso conservador: a
+  detecção não interpreta todas as construções Markdown nem atribui
+  propriedade ao arquivo.
 - Arquivos mistos não passam a pertencer ao kit. A visibilidade deles para o
   Git depende da regra aplicada à pasta do cliente.
 - `preserved` lista caminhos próprios encontrados no planejamento ou em
-  colisões, sem inventariar rotas não examinadas. Um formato não suportado ou
-  um bloco alterado é informado.
+  colisões, sem inventariar rotas não examinadas, como um fallback não
+  utilizado. Um formato não suportado ou um bloco alterado é informado.
 - A preservação de links não autoriza trocar arquivos gerenciados por links.
   Links em caminhos já pertencentes ao kit, no hub, no estado ou em
   ferramentas continuam sujeitos à recusa de segurança.

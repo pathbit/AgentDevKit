@@ -46,6 +46,10 @@ assuming the project is empty.
 | Existing application that needs to run | `next --intent run` · [prepare-dev][preparar]. |
 | System in use that needs to be documented | `next --intent document` · [document-legate][legado]. |
 | Evolve a project | `next --intent product` with the documents already adopted. |
+| Inventory environment and project before running | The [diagnosticar][diagnose] command. |
+| Deliver an increment through commands | [planejar-entrega][plan] → [implementar-entrega][implement] → [validar-entrega][validar] → [revisar-entrega][revisao]. |
+| Audit security | [auditar-seguranca][audit] collects the local report; the auditor interprets it with [revisar-seguranca][security]. |
+| Evolve the kit itself | [Resources guide](resources.md), then [sincronizar][sync-command] and [verificar-agentes][verify-agents]. |
 
 Table commands use prefix `npx @pathbit/agentdevkit`. To inventory before
 installing, use `npx @pathbit/agentdevkit document`. O [documentation
@@ -165,6 +169,15 @@ decisions. [resources](resources.md) If there's a flow missing.
 [inventario]: documentation.md#documenting-a-system-in-use
 [legado]: ../../../.pbai4devs/commands/documentar-legado/COMMAND.md
 [revisao]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+
+[diagnose]: ../../../.pbai4devs/commands/diagnosticar/COMMAND.md
+[plan]: ../../../.pbai4devs/commands/planejar-entrega/COMMAND.md
+[implement]: ../../../.pbai4devs/commands/implementar-entrega/COMMAND.md
+[validar]: ../../../.pbai4devs/commands/validar-entrega/COMMAND.md
+[audit]: ../../../.pbai4devs/commands/auditar-seguranca/COMMAND.md
+[security]: ../../../.pbai4devs/skills/seguranca/revisar-seguranca/SKILL.md
+[sync-command]: ../../../.pbai4devs/commands/sincronizar/COMMAND.md
+[verify-agents]: ../../../.pbai4devs/commands/verificar-agentes/COMMAND.md
 
 [reading-pt]: ../../guides/workflow.md
 [reading-en]: workflow.md

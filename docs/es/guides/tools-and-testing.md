@@ -61,6 +61,9 @@ usar [agent-browser][browser] o el conector Playwright; desktop puede usar
 [agent-desktop][desktop]. Revise consola, red, permisos y efectos reales. Una
 captura aislada no muestra el funcionamiento completo.
 
+Registra entorno, comandos y resultados por criterio, incluidos los fallos y las
+verificaciones no ejecutadas.
+
 ## Comprobar AgentDevKit
 
 En el checkout, `npm test` comprobar el producto; `npm run test:infra` verifica

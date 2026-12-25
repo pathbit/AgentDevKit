@@ -33,7 +33,7 @@ genera referencias para los agentes de código que selecciones.
 | Actualizar el kit o cambiar agentes | [Actualizar y elegir agentes][update] |
 | Usar un flujo de planificación existente | [Comparar integraciones](guides/comparacao.md) |
 | Personalizar recursos de agentes | [Recursos][resources] · [Clientes compatibles][clients] |
-| Ver cómo se usan los recursos | [Recursos en práctica](guides/recursos-na-pratica.md) |
+| Ver cada tipo de recurso con un ejemplo | [Tipos de recurso](guides/resources.md#elegir-el-tipo-correcto) |
 | Delegar y revisar el trabajo | [Perfiles y colaboración](guides/resources.md#expertos-y-colaboraci%C3%B3n) |
 | Revisar los controles locales | [Escáneres y controles](guides/security.md) |
 | Consultar opciones o la salida JSON | [Referencia de la CLI](guides/cli.md) |

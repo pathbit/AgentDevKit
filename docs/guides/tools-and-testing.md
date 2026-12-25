@@ -57,6 +57,9 @@ Use [verificar-trabalho][verify] para vincular aceites às provas. Web pode usar
 [agent-desktop][desktop]. Confira console, rede, permissões e efeitos reais.
 Uma captura isolada não demonstra o funcionamento completo.
 
+Registre ambiente, comandos e resultados por critério, inclusive falhas e
+verificações não executadas.
+
 ## Verificar o AgentDevKit
 
 No checkout, `npm test` verifica o produto; `npm run test:infra` verifica as

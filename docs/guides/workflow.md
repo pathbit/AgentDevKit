@@ -45,6 +45,10 @@ presumir que o projeto está vazio.
 | Aplicação existente que precisa rodar | `next --intent run` · [preparar-dev][preparar]. |
 | Sistema em uso que precisa ser documentado | `next --intent document` · [documentar-legado][legado]. |
 | Evoluir um projeto | `next --intent product` com os documentos já adotados. |
+| Inventariar ambiente e projeto antes de rodar | Comando [diagnosticar][diagnose]. |
+| Entregar um incremento por comandos | [planejar-entrega][plan] → [implementar-entrega][implement] → [validar-entrega][validar] → [revisar-entrega][revisao]. |
+| Auditar segurança | [auditar-seguranca][audit] coleta o relatório local; o auditor o interpreta com [revisar-seguranca][security]. |
+| Evoluir o próprio kit | [Guia de recursos](resources.md), depois [sincronizar][sync-command] e [verificar-agentes][verify-agents]. |
 
 Os comandos da tabela usam o prefixo `npx @pathbit/agentdevkit`. Para
 inventariar antes de instalar, use `npx @pathbit/agentdevkit document`.
@@ -164,6 +168,15 @@ decisões existentes. Consulte [recursos](resources.md) se faltar um fluxo.
 [inventario]: documentation.md#documentar-um-sistema-em-uso
 [legado]: ../../.pbai4devs/commands/documentar-legado/COMMAND.md
 [revisao]: ../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+
+[diagnose]: ../../.pbai4devs/commands/diagnosticar/COMMAND.md
+[plan]: ../../.pbai4devs/commands/planejar-entrega/COMMAND.md
+[implement]: ../../.pbai4devs/commands/implementar-entrega/COMMAND.md
+[validar]: ../../.pbai4devs/commands/validar-entrega/COMMAND.md
+[audit]: ../../.pbai4devs/commands/auditar-seguranca/COMMAND.md
+[security]: ../../.pbai4devs/skills/seguranca/revisar-seguranca/SKILL.md
+[sync-command]: ../../.pbai4devs/commands/sincronizar/COMMAND.md
+[verify-agents]: ../../.pbai4devs/commands/verificar-agentes/COMMAND.md
 
 [reading-pt]: workflow.md
 [reading-en]: ../en/guides/workflow.md
