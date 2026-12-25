@@ -134,23 +134,4 @@ devem permanecer.
 O estado derivado registra remoções comprovadas para reconciliá-las no próximo
 `update`; campos adicionais existentes no estado são preservados.
 
-## Manutenção do sincronizador
-
-- [SCRIPT.mjs](SCRIPT.mjs) fornece a CLI, as exportações públicas e a entrada
-  para o estágio privado. [private-stage.mjs](private-stage.mjs) confere a
-  identidade do estágio antes de permitir operações nesse modo.
-  [synchronize.mjs](synchronize.mjs) monta o plano, verifica as pré-condições
-  e produz o relatório de `--check`.
-- [manifest.mjs](manifest.mjs) resolve a seleção de clientes e os destinos.
-  [references.mjs](references.mjs) trata os formatos das referências.
-  [projections.mjs](projections.mjs) deriva os catálogos e entradas raiz,
-  incluindo a retirada de arquivos de propriedade comprovada.
-- [workspace.mjs](workspace.mjs) confere limites e identidade dos caminhos.
-  [operations.mjs](operations.mjs) ordena as escritas e remoções, captura
-  os bytes esperados e usa [git-safety.mjs](git-safety.mjs) nas consultas Git.
-  [derived-state.mjs](derived-state.mjs) preserva os registros de propriedade.
-- [metadata.mjs](metadata.mjs) concentra as verificações de metadados.
-  [apply.mjs](apply.mjs) aplica o plano e registra a recuperação.
-  [backup.mjs](backup.mjs) verifica as cópias adicionais pedidas por `--force`.
-
 [migration]: ../../COMPATIBILIDADE.md#migrar-pastas-legadas

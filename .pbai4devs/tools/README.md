@@ -68,23 +68,6 @@ sem baixar recursos em `~/.webreel`; seu guia lista os overrides. Use caminhos
 de estado suportados por `envPaths`, sem alterar `HOME`. Versione testes e
 roteiros; resultados, vídeos e capturas ficam em `.agent-tests/`.
 
-Outras candidatas ficam condicionadas à necessidade, com adoção após definir
-produto e arquitetura; esta configuração não adiciona dependências à aplicação.
-
-| Candidata | Quando considerar |
-| --- | --- |
-| [emulate][emulate] | Emular serviços usados pelas integrações e pelo CI. |
-| [agent-eval][eval] | Comparar agentes com credenciais e infraestrutura. |
-| [issue-graph][issues] | Consultar issues via `gh` ou Linear autenticado. |
-| [konsistent][consistency] | Aplicar padrões estruturais num projeto TS. |
-| [phase][performance] | Analisar performance de um frontend existente. |
-| [dev3000][debug] | Depurar servidor/browser com runtime e proxy preparados. |
-| [bash-tool][sdk], [AI SDK][ai] | Implementar agentes na stack aprovada. |
-
-`next-browser` está arquivado. `before-and-after` é uma skill no código atual;
-o antigo CLI npm não representa esse formato. As coleções `agent-skills` são
-fontes de skills, não CLIs adicionais. Importe recursos pelo fluxo do projeto.
-
 [browser]: agent-browser/README.md
 [lint]: markdownlint-cli2/README.md
 [desktop]: agent-desktop/README.md
@@ -94,11 +77,3 @@ fontes de skills, não CLIs adicionais. Importe recursos pelo fluxo do projeto.
 [video]: webreel/README.md
 [proxy]: portless/README.md
 [manager]: ../scripts/preparar-ferramentas/README.md
-[emulate]: https://github.com/vercel-labs/emulate
-[eval]: https://github.com/vercel-labs/agent-eval
-[issues]: https://github.com/vercel-labs/issue-graph
-[consistency]: https://github.com/vercel-labs/konsistent
-[performance]: https://github.com/vercel-labs/phase
-[debug]: https://github.com/vercel-labs/dev3000
-[sdk]: https://github.com/vercel-labs/bash-tool
-[ai]: https://github.com/vercel/ai
