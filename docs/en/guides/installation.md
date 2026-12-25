@@ -156,11 +156,10 @@ the project rules.
 | Downloads and test results | Locations; check out the rules of the project. |
 | `.pbai4devs/LICENSE` | License MIT from the kit, copied from the package. |
 
-Updates preserve ACLs and extended attributes supported by the native copy of
-the platform. In macOS, ACLs that deny writing, protection flags and metadata
-whose reading fails keep blocking the change. The directory check, simultaneous
-changes and ACLs in Windows has limits; check [conflicts and
-backups](troubleshooting.md#conflicts-and-backups) before you restore it.
+Updates preserve the ACLs and extended attributes supported by the platform's
+native copy; the cases in which a change is blocked are in
+[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos)
+(in Portuguese).
 
 The full generator remains in the npm package. It does not copy `bin/`, `src/`,
 `scripts/release/` or product tests for the project served. Installing the kit
@@ -272,31 +271,17 @@ Leia e siga [origem](caminho/para/.pbai4devs/recurso.md).
 <!-- END AGENTDEVKIT -->
 ```
 
-Human text and frontmatter remain; the reference uses the actual path of the
-resource. A file that cannot receive the block is preserved and informed without
-promising the addition of the pointer. Repeat operation does not duplicate the
-block. Edit your instructions outside the generated block. Input names with
-different box are reused when there is a single option. Settings that are not
-instructions do not receive an arbitrary merge. Mixed files do not belong to the
-kit. Their visibility to Git also depends on the rule applied to the client
-folder.
-
-Preexisting symbolic links are preserved without crossing them. `preserved`
-lists own paths found in planning or collisions, without inventorying unexamined
-routes. The absence of a path does not prove that it has been verified or
-preserved. An unsupported format or a changed block is informed; `--force` does
-not allow erasing human instructions to reconstruct a note.
-
-This preservation does not authorize to exchange files managed by links. Links
-on paths already belonging to the kit, hub, state or tools remain subject to
-security refusal. No human link is adopted as property of the kit, and `--force`
-It doesn't replace him.
-
-Human files continue to belong to the team, including when they contain a link.
-If an update fails, the kit preserves the partial state and shows how to consult
-the journal and compare the project with the previous copy. Follow [recovery
-procedure](troubleshooting.md#resume-after-interruption) before you resume
-the operation.
+Human text and frontmatter stay, and repeating the operation does not duplicate
+the block: edit your instructions outside it. A file that cannot receive the
+block is kept and reported. Pre-existing symbolic links are kept without
+following them and never become kit property; `--force` does not replace them or
+delete human instructions to rebuild a reference. The `preserved` field lists
+what planning found; a missing path does not prove that it was checked or kept.
+If an update fails, follow the
+[recovery procedure](troubleshooting.md#resume-after-interruption) before
+resuming. Edge cases are in
+[guarantees and limits](../../maintainers/limits.md#arquivos-humanos-blocos-e-links)
+(in Portuguese).
 
 O [workflow](workflow.md) guides the next step of the project. If there is
 error, see [troubleshooting](troubleshooting.md).

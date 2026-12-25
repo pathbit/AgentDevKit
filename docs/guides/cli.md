@@ -118,25 +118,12 @@ npx @pathbit/agentdevkit update --dry-run --json
 ```
 
 Use `init --dry-run --json`, `sync --dry-run --json` ou
-`agents codex,claude --dry-run --json` para as outras operações. Examine
-`plan`, `conflicts`, `preserved`, `untrackedPaths` e `localIgnore` antes de
-aplicar. Conflitos sem solução interrompem a operação; não presuma que uma
-colisão de nomes torna um arquivo propriedade do kit.
-Ao atualizar uma instalação antiga com regras Claude, a CLI pode preservar
-as regras e recusar a operação por escopo ou metadados não verificados,
-inclusive com `--force`. Revise os arquivos indicados e suas fontes e
-dependências; não apague as regras para contornar a recusa. Um hash registrado
-não comprova os metadados atuais nem a ativação efetiva no cliente.
-A saída humana mostra até cinco caminhos em conflito; use `--json` para a
-lista completa e os motivos disponíveis em `preserved`.
-Na migração da 0.0.21, o kit atualiza referências Claude globais com origem
-comprovada. A referência Git antiga só é retirada quando o conteúdo exato
-é comprovado e o caminho está fora do índice.
-Uma referência Markdown existente, integralmente idêntica à gerada e sem
-registro anterior, é preservada e pode satisfazer a descoberta sem ser adotada.
-Registros históricos de remoção seguem a política anterior e exigem revisão.
-As verificações não são atômicas com outras alterações no sistema de arquivos:
-evite editar os arquivos envolvidos enquanto a operação estiver em andamento.
+`agents codex,claude --dry-run --json` para as outras operações. Examine `plan`,
+`conflicts`, `preserved`, `untrackedPaths` e `localIgnore` antes de aplicar;
+conflitos sem solução interrompem a operação. A saída humana mostra até cinco
+caminhos em conflito; use `--json` para a lista completa e os motivos
+disponíveis em `preserved`. Evite editar os arquivos envolvidos enquanto a
+operação estiver em andamento.
 
 ## Diagnóstico e sincronização
 

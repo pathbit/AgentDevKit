@@ -8,6 +8,7 @@ description: Desenvolvimento, contribuição e publicação do AgentDevKit.
 - [Manutenção e releases](maintenance.md)
 - [Pacote no npm e GitHub Packages](packages.md)
 - [Participação na comunidade](community.md)
+- [Garantias e limites conhecidos](limits.md)
 
 [Voltar à documentação](../README.md)
 

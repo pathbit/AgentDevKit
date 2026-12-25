@@ -30,12 +30,11 @@ Si `doctor` Indicar `client-selection-retired`, siga a [migración de
 clientes][retired-clients] Para elegir un destino y revisar el plan de
 actualización.
 
-En OpenCode 2, una consulta inmediata aislada de `skill.list` Puede volver una
-lista vacía incluso con los archivos presentes. Consulte de nuevo en el servidor
-ya inicializado y compare las ubicaciones de las skills con `.opencode/skills/`.
-Una lista vacía aislada no comprueba que los archivos estén ausentes. El modo
-`--standalone` usa un servidor privado para la ejecución; vea [documentación del
-cliente][opencode-cli].
+En OpenCode 2, una consulta aislada de `skill.list` justo después de iniciar
+puede venir vacía aunque los archivos estén presentes; eso no prueba que falten.
+Repítela en el servidor ya inicializado y compara con `.opencode/skills/`. El
+modo `--standalone` usa un servidor privado para la ejecución; consulta la
+[documentación del cliente][opencode-cli].
 
 Si faltan recursos, consulte la selección con `agentdevkit agents`. Para incluir
 un cliente, simule `agentdevkit agents add cursor --dry-run` con el ID deseado.
@@ -63,6 +62,7 @@ clientes][clients]
 | `E_RECOVERY_STORE` | Preserve el diario y vea el lugar y los permisos. |
 | `E_RECOVERY_STATE` | Revise la generación y el ID de la espera actual. |
 | `plan-inspection-failed` | Revise el fallo de la planificación. |
+| `xattr-present`, `xattr-unverified` (macOS, en `--dry-run --json`) | Revisa la ruta indicada y lista los atributos con `xattr "<ruta>"`. |
 | `E_MIGRATION_REVIEW` | Preserve el estado legado y revise la reactivación. |
 | `E_PLUGIN` | Revise el ID y el origen con `plugins info <id>`. |
 | `E_TTY` | Abre una terminal interactiva o indica los IDs en `agents <ids>`. |
@@ -86,13 +86,6 @@ clientes][clients]
 | `E_CONFIG_PARSE`, `E_LEGACY_PATH` | Corrige la configuración heredada indicada antes de `update`. |
 | `E_OPERATION` | Fallo sin código propio; consulta `recovery --json` y `doctor`. |
 
-En macOS, si `--dry-run --json` apuntar `xattr-present` o `xattr-unverified`,
-vea la ruta indicada y léste los atributos con `xattr "<caminho>"`.
-
-En macOS, `/tmp` e `/var/folders` se aceptan cuando sean los aliases de sistema
-esperados. Los destinos que atraviesan enlaces humanos siguen rechazados,
-incluso cuando son apuntados por `TMPDIR`, `TEMP` o `TMP`.
-
 ## Aviso de migración de Copilot en VS Code
 
 Las versiones anteriores de AgentDevKit generaban comandos como archivos
@@ -107,14 +100,13 @@ npx @pathbit/agentdevkit@latest update
 npx @pathbit/agentdevkit@latest sync --check
 ```
 
-La actualización elimina los prompts anteriores de propiedad verificada
-y conserva los archivos propios o editados. Si el diagnóstico indica
+La actualización quita los prompts heredados con propiedad verificada y conserva
+los propios o editados. Si el diagnóstico lista
 `legacy-copilot-prompt-preserved`, revisa las rutas indicadas antes de mover
-esos archivos. Vuelve a abrir la sesión de Copilot y prueba `/diagnosticar`
-u otro comando instalado. Las fuentes están en `.pbai4devs/`. Para
-mantener los espejos fuera de Git, aplica las [reglas de exclusión de
-Copilot][copilot-ignore] al `.gitignore` del proyecto. Conserva la copia
-de seguridad de cualquier intento anterior de migración de VS Code.
+esos archivos. Reabre la sesión de Copilot y prueba `/diagnosticar` u otro
+comando instalado. Para mantener los espejos fuera de Git, usa las
+[reglas de exclusión de Copilot][copilot-ignore] en el `.gitignore` del
+proyecto. Guarda la copia de cualquier intento anterior de VS Code.
 [Guía de migración de VS Code](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
 
 ## Retomar después de una interrupción
@@ -152,38 +144,12 @@ inconclusivo retorna código de salida 1 y `planStatus: "inconclusive"`.
    y copias de seguridad. Un diario no válido requiere revisión de sus
    evidencias y bloquea esta resolución.
 
-El campo `recovery.backup` indica la carpeta de snapshot de la operación
-pendiente. El archivo `manifest.json` relaciona caminos, acciones planificadas,
-tipos y modos observados a las copias numeradas en `blobs/`. Ausencias
-planificadas también constan del manifiesto. El camino informado por el diario
-puede apuntar a una carpeta aún ausente, por lo que le confiere el material
-disponible antes de comparar.
-
-En la carpeta de la operación, al lado de `snapshot/` e `stage/`, `root.json`
-identifica el ancestro existente y los componentes de la raíz que faltaban al
-principio. Cuando el proyecto ya existe en el primer uso, el kit guarda el
-diario en `.pbai4devs/.local/agentdevkit/recovery/`. El kit sigue leyendo los
-diarios existentes en `.agent-tests/agentdevkit/recovery/`. Si el proyecto aún
-no existe, crea la reserva en el ancestro más próximo y sigue consultándola
-allí después de la creación del proyecto. Esta carpeta externa se llama
-`.agentdevkit-recovery-<hash>`. Si el ancestro pertenece a otro repositorio Git,
-compruebe las reglas de ignorar este repositorio antes de preparar un commit. Su
-copia de seguridad puede contener el contenido anterior de archivos del
-proyecto.
-
-Si la grabación del recibo final vuelve `E_RECOVERY_UNCERTAIN`, consulte
-`recovery --json`. Un recibo `done` íntegro puede ser visible cuando la
-sincronización posterior del directorio falló. En este caso, la siguiente
-reserva confiere los bytes del recibo y solicita de nuevo la sincronización
-disponible en la plataforma. En Windows, la confirmación abarca el archivo. La
-permanencia de la entrada del directorio después de la pérdida de energía sigue
-sin comprobación.
-
-El diario admite hasta 4.000 registros y 1 MiB de contenido de registros.
-`E_RECOVERY_LIMIT` indica que el espacio restante no comporta una operación
-completa. Preserve el historial y las copias de seguridad para la revisión. El
-kit todavía requiere un procedimiento de mantenimiento para reanudar grabaciones
-en ese límite.
+El campo `recovery.backup` indica la carpeta del snapshot de la operación
+pendiente: `manifest.json` relaciona rutas y acciones planificadas con las
+copias numeradas en `blobs/`. La carpeta puede no existir aún; revisa el
+material disponible antes de comparar. El diseño del diario, sus límites y lo
+que cada plataforma confirma están en
+[garantías y límites](../../maintainers/limits.md) (en portugués).
 
 ## Conflictos y copias de seguridad
 
@@ -198,20 +164,16 @@ Compara cada `conflicts` con lo que desea mantener. Edite el origen en
 Use `sync` para actualizar sus derivaciones. `update` reaplica los recursos del
 paquete invocado y puede resolver con esta personalización.
 
-El campo `preserved` Puede detallar el motivo observado. Por ejemplo,
-`claude-metadata-unverified` pide revisión de la referencia y sus metadatos; no
-comprueba propiedad ni que la regla esté activa. Una referencia idéntica
-indicada por `existing-reference-satisfied` Sigue sin adopción por el kit.
-
-Al desmarcar Claude, algunas reglas son preservadas. La reactivación puede
-indicar `claude-metadata-unverified` Para estos archivos. Consultelos en el plan
-con `agents add claude --dry-run --json` y compare con las fuentes en el hub.
-[Escopo de reglas Claude](resources.md#sincronizar-y-conferir)
-
-Para reglas legadas en `.claude/rules/`, compare el contenido y el alcance de
-activación de la referencia preservada con el origen especificado. Compruebe
-también si el archivo tiene contenido preparado en el índice antes de decidir
-cualquier cambio:
+El campo `preserved` detalla el motivo observado. `claude-metadata-unverified`
+pide revisar la referencia y sus metadatos; no prueba la propiedad ni que la
+regla esté activa. Puede aparecer al reactivar Claude, porque algunas reglas se
+conservan cuando se desmarca el cliente: compruébalo con
+`agents add claude --dry-run --json` y compara con las fuentes del hub.
+`existing-reference-satisfied` indica una referencia idéntica que el kit sigue
+sin adoptar. Para reglas heredadas en `.claude/rules/`, compara el contenido y
+el alcance de activación con el origen indicado y mira si el archivo tiene
+contenido preparado en el índice antes de decidir.
+[Alcance de reglas Claude](resources.md#sincronizar-y-conferir)
 
 ```console
 git ls-files --stage -- ".claude/rules/caminho/RULE.md"
@@ -219,12 +181,9 @@ git --no-optional-locks diff --cached -- ".claude/rules/caminho/RULE.md"
 git --no-optional-locks diff -- ".claude/rules/caminho/RULE.md"
 ```
 
-Reemplaza el camino por el conflicto informado. Las consultas desactivan la
-actualización opcional del índice por Git; una regla preservada puede continuar
-activa globalmente. No elimine ni edite la referencia basándose únicamente en el
-hash: revise su contenido, metadatos e impacto con los responsables del
-proyecto. Después de la decisión, ejecute de nuevo el `update --dry-run --json`
-y vea el plan y el índice.
+Sustituye la ruta por el conflicto informado; las consultas no cambian el
+índice. No quites ni edites la referencia basándote solo en el hash: decide con
+los responsables del proyecto y repite `update --dry-run --json`.
 
 `--force` no sustituye archivos propios ni bloques modificados. Resolva el
 conflicto preservando el contenido que desea mantener y revise el plan. El
@@ -245,38 +204,22 @@ El diseño interno repite los caminos originales. Para recuperar:
 4. Ejecute `doctor` y revise el nuevo plan antes de aplicar cualquier
    corrección.
 
-No hay orden `undo`. Copiar la copia completa de seguridad no elimina archivos
-que la operación creó; un rollback completo requiere conferir el plan y el diff
-de Git. Después de fallo, los caminos informados para la revisión pueden incluir
-una copia parcial, un camino ausente o datos de otro origen. Su presencia no
-comprueba que la copia está completa o íntegra; compare antes de restaurar. Los
-backups son locales y pueden contener datos privados. Pueden aparecer en Git,
-conforme los ignores existentes; o compruebe su visibilidad antes de usar `git
-add`. No POSIX, el instalador crea cada raíz de copia de seguridad con acceso
-restringido y preserva el modo de los archivos copiados. ACLs, acceso
-privilegiado, intercambio de carpetas y Windows requieren verificación propia;
-no asuma secreto sólo por los bits POSIX. Si un sistema de archivos POSIX
-informar a los permisos amplios para la nueva carpeta, la operación falla con
-`E_BACKUP` antes de la copia. Backups no sustituyen el control de versión.
+No existe un comando `undo`. Copiar la copia de seguridad entera no quita los
+archivos que la operación creó; una reversión completa exige revisar el plan y
+el diff de Git. Tras un fallo, compara antes de restaurar: las rutas informadas
+pueden traer una copia parcial. Las copias son locales, pueden contener datos
+privados y pueden aparecer en Git; revisa los ignores antes de usar `git add`.
+No sustituyen el control de versiones.
 
-Las actualizaciones usan la copia nativa de la plataforma para conservar los
-metadatos compatibles. Si la copia falla, se interrumpe la publicación. En
-macOS, el kit conserva las ACL legibles y los atributos extendidos. Las ACL
-que deniegan la escritura, las marcas de protección o las comprobaciones no
-concluyentes bloquean el cambio. Se comprueban las ACL de archivos en sistemas
-de archivos compatibles.
+No dejes que otro proceso escriba en la carpeta de copias durante `init`,
+`update` o `sync`: hay un
+[fallo conocido, aún sin corrección completa](../../maintainers/limits.md#falha-pendente-escritor-concorrente-na-pasta-de-backup)
+(en portugués).
 
-En macOS, eliminar un archivo con atributos extendidos puede devolver
-`E_PROTECTED_METADATA` con `metadataReason: xattr-present`. En ARM se
-reprodujo al actualizar de 0.0.36 a 0.0.37 y al ejecutar `agents remove`
-tras instalar 0.0.37 desde cero. Los archivos generados tenían el atributo
-`com.apple.provenance`. Ejecuta `xattr "<ruta>"` sobre el archivo del error
-para listar sus atributos. Conserva los archivos y los atributos al revisar.
-
-En Linux, el kit pide a `cp` que conserve los atributos extendidos y los
-compara cuando `getfattr` está disponible. Sin esa herramienta, la copia puede
-continuar con un aviso de que la conservación no se pudo comprobar. Mantén
-una copia verificada de los datos importantes antes de recuperar archivos.
+Lo que cada sistema conserva de ACLs y atributos extendidos, y cuándo se bloquea
+un cambio, está en
+[garantías y límites](../../maintainers/limits.md#acls-e-atributos-estendidos)
+(en portugués).
 
 Si planificación, aplicación o herramienta falla después de un posible cambio,
 interrumpa otras operaciones y preserve archivos y copias de seguridad hasta que
@@ -284,34 +227,11 @@ revise el estado. Consulte `recovery` Para saber si una operación reservó el
 diario. La espera persiste entre llamadas de la CLI. Falsos de planificación o
 de herramientas también pueden exigir revisión cuando no hubo reserva.
 
-Si la planificación encuentra un camino incierto en la etapa temporal, el kit
-puede mantener e informar la carpeta entera en el directorio temporal del
-sistema. Puede contener copias de archivos del proyecto. Consulte el camino y su
-contenido antes de eliminarla; un camino informado como incierto puede ya no
-existir. El secreto depende de los permisos y ACLs del ambiente. Una falla en la
-aplicación o en el sync, antes o después del intento de publicar, puede dejar un
-temporal en la etapa privada de la operación. Consulte el camino informado y su
-contenido antes de eliminarlo. La sustitución exige que la etapa y el destino
-permitan la misma operación de publicación. Si el sistema rechaza la sustitución
-entre montajes con `EXDEV`, preserve la copia de seguridad y consulte el diario
-antes de volver a intentarlo.
-
-Em NTFS, la actualización abre el archivo original con acceso exclusivo,
-confiere las identidades y los hashes del original y de la propuesta y graba en
-el flujo principal. El archivo mantiene su identidad, DACL y flujos
-alternativos. Una interrupción durante la grabación puede dejar contenido
-parcial. Consulte el diario y compare el destino con la copia de seguridad antes
-de reanudar el trabajo.
-
-Después de un fallo, la recuperación intenta preservar e informar caminos cuya
-identidad no pudo ser comprobada. El número de identidades acompañadas es
-limitado; bajo presión de descriptores, otras alteraciones también pueden ser
-preservadas. Con un límite muy bajo de descriptores, como 32, la operación puede
-fallar: revisar los caminos informados y aumentar el límite antes de intentar
-nuevo. La verificación y la remoción o restauración de un archivo son
-operaciones separadas: una edición concurrente exactamente en ese intervalo
-todavía puede perderse. Evite editar los mismos caminos durante la instalación o
-sincronización y revise el resultado antes de retomar el trabajo.
+Un fallo puede dejar un temporal en la etapa de la operación o una carpeta en el
+directorio temporal del sistema, con copias de archivos del proyecto. Revisa la
+ruta informada y su contenido antes de quitarla. Evita editar las mismas rutas
+durante la instalación o la sincronización y revisa el resultado antes de
+retomar el trabajo.
 
 ## Estado o apuntamientos inconsistentes
 
@@ -328,24 +248,14 @@ contenido alterado o una derivación pendiente. Use `sync --check` para
 inspeccionar; si los cambios de origen son intencionales, ejecute `sync` y deje
 de nuevo.
 
-`removed-file-unverified` el `doctor` o `sync --check` indica que un registro de
-eliminación en `derived.json` no tiene entrada en el estado instalado. Si la
-entrada existe con hash diferente, el estado no es válido y la CLI retornado
-`E_STATE`. El sincronizador directo también avisa. Si la planificación falla
-después de la lectura, el `sync --check` indica que la observación fue anterior
-a la falla; errores antes de la lectura todavía pueden ocultarla. Esto puede ser
-histórico legítimo. Preserve el estado y el archivo especificado y revise su
-origen antes de actualizar: el kit conserva registros desconocidos y bloquea
-alteraciones en el blanco identificado por la misma grafía, incluso con
-`--force`. La comparación de aliases y la reconciliación automática de la
-migración todavía no están completas. No ajustes hashes para ocultar el aviso.
-
-`E_MIGRATION_REVIEW` Puede interrumpir la planificación cuando un registro de
-remoción corresponde al estado instalado, el objetivo está ausente y su
-recreación está planificado durante la migración. Preserve el estado y el
-objetivo, si existe, y revise ambos antes de continuar; no apague el registro
-para eludir el error. La migración automática de ese caso todavía no está
-disponible.
+`removed-file-unverified` en `doctor` o `sync --check` indica un registro de
+eliminación en `derived.json` sin entrada en el estado instalado; puede ser
+historial legítimo. Conserva el estado y el archivo indicado y revisa el origen
+antes de actualizar; no ajustes hashes para ocultar el aviso.
+`E_MIGRATION_REVIEW` interrumpe la planificación cuando un registro de
+eliminación coincide con el estado instalado, el destino falta y se recrearía en
+la migración: conserva el estado y el destino, si existe, y revisa ambos; no
+borres el registro para esquivar el error.
 
 Si `.pbai4devs/state/agentdevkit.json` no está válido, recupere una copia de
 seguridad local coherente con los archivos correspondientes. El estado personal
@@ -353,20 +263,15 @@ no se vesionado. No invente hashes ni apague el estado para ocultar conflictos;
 pida al agente que compara las fuentes y plantee la reparación con
 `init`/`sync`.
 
-Las entradas humanas reciben un bloque delimitado del kit. Edite fuera de los
-marcadores `BEGIN AGENTDEVKIT` e `END AGENTDEVKIT`; no cambie hashes del estado.
-Un bloque modificado necesita revisión, incluso con `--force`. Si se retira el
-recurso, sólo se elimina su bloque comprobado, preservando el texto humano.
-Links humanos preexistentes en las entradas y en los clientes se mantienen sin
-cruzarlos. Consulte `preserved` el JSON Para ver las rutas mantenidas bajo
-control del proyecto, incluso cuando complementadas. No transforme el hub o
-caminos ya gestionados en enlaces. Destinos dentro de `.git`, `node_modules` o
-`.pbai4devs` Se niegan, incluso con variaciones de maiúsculas/minúsculas.
-
-No script `sincronizar-agentes`, `--force` reparación conflictos administrados
-con copia de seguridad. A CLI bloquea conflictos de propiedad incluso con
-`--force`. Recursos nativos humanos y enlaces preservados continúan intactos.
-Para mantener la instalación y su selección de clientes, prefiera la CLI.
+Las entradas humanas reciben un bloque delimitado del kit. Edita fuera de los
+marcadores `BEGIN AGENTDEVKIT` y `END AGENTDEVKIT` y no cambies hashes del
+estado; un bloque modificado necesita revisión, incluso con `--force`. Los
+enlaces humanos preexistentes se mantienen sin atravesarlos, y `preserved` en el
+JSON lista las rutas mantenidas bajo control del proyecto. No conviertas el hub
+ni rutas ya administradas en enlaces. En el script `sincronizar-agentes`,
+`--force` repara conflictos administrados con copia de seguridad; la CLI bloquea
+conflictos de propiedad incluso con `--force`. Para mantener la instalación y su
+selección de clientes, prefiere la CLI.
 
 ## Descargar, plataforma o herramienta fallando
 
@@ -397,23 +302,21 @@ específico][github-install]. Publicar versiones requiere permisos adicionales;
 login en GitHub CLI (`gh`) no configura automáticamente la autenticación del
 npm.
 
-Echa un vistazo al acceso a GitHub, al registro npm y a `nodejs.org`, según la
-etapa. Mantenga la verificación de certificados y hashes; resuelva proxy, red o
-dependencias del SO y repita. No troque por un binario de otra arquitectura. La
-regla de Node.js y lo que ocurre con Node.js 18 a 23 están en los [requisitos
-previos](prerequisites.md).
-
-`tools setup` reutiliza instalaciones saludables y verifica las compatibles. No
-aplicable en una selección general no significa “instalado”. Esta preparación
-tampoco baja navegadores, otorga permisos de escritorio o inicia aplicaciones.
-Consulte [herramientas][tools] para requisitos adicionales de la tarea.
+Comprueba el acceso a GitHub, al registro npm y a `nodejs.org`, según la etapa.
+Mantén la verificación de certificados y hashes, resuelve proxy, red o
+dependencias del SO y repite; no cambies por un binario de otra arquitectura. La
+regla de Node.js está en los [requisitos previos](prerequisites.md).
+`tools setup` reutiliza instalaciones sanas; "no aplicable" en una selección
+general no significa "instalado", y la preparación no descarga navegadores, no
+concede permisos de escritorio ni inicia aplicaciones. Consulta
+[herramientas][tools].
 
 Un lock indica instalación en marcha o interrumpida. Espere la operación activa.
 Si el proceso ha terminado, intente `agentdevkit tools unlock <nome>`; solo un
 lock local con PID Está demostradomente muerto. No apague locks activos o
 indeterminados para forzar dos instalaciones al mismo tiempo.
 
-## Sesiones, loops o calculadora abriendo
+## Proceso externo en ejecución
 
 AgentDevKit no agenda sesiones, abre la calculadora ni inicia loops por cuenta
 propia. Una ejecución explícita de herramienta puede abrir la aplicación
@@ -421,29 +324,24 @@ solicitada. Si algo continúa ejecutando, identifique la sesión, tarea del
 editor, extensión o proceso que lo inició y detenga por la interfaz responsable.
 Borrar sólo los logs no interrumpe un proceso que continúa grabando.
 
+## Archivos del kit que aparecen en Git
+
 Carpetas de clientes y salidas como `.opencode/opencode-loop`, `.playwright*`,
 cachés e informes no deben verse. Compruebe con `git status` y `git check-ignore
 -v
 <caminho>`. Si un archivo ya estaba rastreado, añadir un ignore no el
 retira automáticamente Git; revise la eliminación del índice sin borrar datos.
 
-O `.gitignore` del hub no controla carpetas hermanas. Revise la visibilidad con
-`git check-ignore -v` y ajuste las reglas del proyecto cuando sea necesario.
-`shared-ignore-legacy` indica que todavía hay una marca antigua en
-`info/exclude`. Se `update --dry-run --json` planificar su migración, ejecutar
-`update` para retirar la marca y las duplicatas comprobadas preservando las
-reglas efectivas. El resultado informa donde está la copia original. Si el
-bloque es compartido o su contenido está incierto, compruebe las reglas en cada
-trabajo antes de decidir cualquier ajuste. Avisos `artifact-coverage-unverified`
-e `artifact-unprotected` son informativos: indican cobertura no comprobada o
-artefactos visibles, pero no bloquean el check aisladamente. Compruebelos antes
-de versionar archivos locales.
-
-El diagnóstico de excepciones de `.gitignore` se limita al árbol de trabajo
-consultado. Para revisar un árbol registrado dentro de otro, ejecute el comando
-desde el árbol interior. Use `git check-ignore -v --no-index` en el directorio
-del ejemplo si una excepción de caché local puede volver a exponer artefactos
-ignorados en la raíz del repositorio.
+El `.gitignore` del hub no controla carpetas hermanas: comprueba la visibilidad
+con `git check-ignore -v` y ajusta las reglas del proyecto.
+`shared-ignore-legacy` indica una marca antigua en `info/exclude`; si
+`update --dry-run --json` planifica la migración, ejecuta `update`, y el
+resultado informa dónde quedó la copia original. Si el bloque es compartido o
+incierto, revisa las reglas en cada worktree antes de ajustar.
+`artifact-coverage-unverified` y `artifact-unprotected` son avisos: indican
+cobertura no comprobada o artefactos visibles y no bloquean el check por sí
+solos. El diagnóstico de excepciones sigue la worktree consultada; una worktree
+registrada dentro de otra se revisa al ejecutar el comando en ella.
 
 Para investigar sin cambiar las reglas, consulte los caminos y, en cada
 worktree, un archivo elegido para verificar:
@@ -460,47 +358,22 @@ retorna 1; errores operativos deben ser investigados por separado. La opción
 archivo está en el índice. Revise el contenido y los efectos antes de decidir
 cualquier cambio manual.
 
-Si aparece `E_GIT_ENV`, hay una variable de entorno que redirecciona el
-repositorio o el índice Git. Revise `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`
-e `GIT_INDEX_FILE` En la sesión y ejecute de nuevo sin redirección. El kit
-interrumpe la operación para proteger los archivos y el índice seleccionado.
+Con `E_GIT_ENV`, hay una variable de entorno que redirige el repositorio o el
+índice Git. Revisa `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` y
+`GIT_INDEX_FILE` en la sesión y ejecuta de nuevo sin las redirecciones. Si sync
+no logra consultar un Git ancestro, comprueba la raíz que Git descubre con
+`git -C "<proyecto>" rev-parse --show-toplevel`; un montaje en otro sistema de
+archivos puede interrumpir ese descubrimiento.
 
-Si sync no puede consultar a un Git ancestral, vea la raíz que Git descubre con
-`git -C "<projeto>" rev-parse --show-toplevel`. Un montaje en otro sistema de
-archivos puede interrumpir este descubrimiento; confirme que el repositorio y el
-índice pertenecen al proyecto antes de cambiar el entorno Git.
-
-`E_NESTED_GIT` indica que un camino a cambiar o el
-área de copia de seguridad atraviesa otro repositorio Git. Un submódulo todavía
-no inicializado también puede bloquear la operación por el índice externo.
-Consulte el proyecto, el submódulo y sus índices antes de elegir otro destino;
-un submódulo independiente fuera de los caminos afectados no necesita ser
-eliminado. sync elige el nombre completo de la copia de seguridad antes de
-verificar el índice, de modo que un submódulo hermano no relacionado puede
-coexistir con él. El instalador todavía puede rechazar submódulos dentro de la
-carpeta de copia de seguridad por precaución. `--check` no reserva el nombre que
-se usará en otra ejecución. Si la frontera surge durante la operación, puede
-parar parcialmente aplicada y preservar los caminos informados sin revertir las
-alteraciones ya hechas. Esas verificaciones no son atómicas con alteraciones
-competidores. Un índice con nombres que no pueden ser decodificados como UTF-8
-también puede impedir la operación por precaución, incluso cuando el camino
-problemático no está relacionado. En una fixture, un proceso con acceso a la
-carpeta de copia de seguridad cambió un directorio
-Ancestro por un enlace durante sync y causó la creación de un archivo fuera del
-proyecto. Evite escritores competidores en la carpeta de copia de seguridad;
-`0700` no impide otro proceso del mismo usuario. La corrección completa todavía
-está pendiente. Una edición concurrente después de la verificación del contenido
-también puede hacer que sync informe como válido una copia de seguridad
-alterada; lo prevee antes de la recuperación.
-
-En Windows, nombres cortos NTFS pueden apuntar a nombres diferentes. Cuando la
-identidad de caminos preparados no se puede verificar, el kit puede indicar
-`E_STAGED` Incluso para archivos aparentemente independientes. Revise el índice
-antes de intentar nuevamente. La publicación de los registros del diario usa
-hardlinks en el mismo volumen. Si el volumen no los soporta, la operación falla
-y los archivos existentes se conservan. Sistemas de archivos remotos pueden
-tener aliases propios que esa verificación no puede identificar en todos los
-casos.
+`E_NESTED_GIT` indica que una ruta a cambiar o el área de copias atraviesa otro
+repositorio Git; un submódulo aún no inicializado también puede bloquear la
+operación por el índice externo. Revisa el proyecto, el submódulo y sus índices
+antes de elegir otro destino; un submódulo independiente fuera de las rutas
+afectadas no necesita quitarse. En Windows, `E_STAGED` puede aparecer para
+archivos aparentemente independientes: revisa el índice antes de intentarlo de
+nuevo. Los límites de estas verificaciones están en
+[garantías y límites](../../maintainers/limits.md#fronteiras-git) (en
+portugués).
 
 Para pedir ayuda, incluya SO/arquitetura, versiones de Node/npm/AgentDevKit,
 orden ejecutado, código de salida y tramo relevante del JSON, sin secretos.

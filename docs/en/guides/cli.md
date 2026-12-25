@@ -119,25 +119,12 @@ use. [update guide][update] Shows the full sequence.
 npx @pathbit/agentdevkit update --dry-run --json
 ```
 
-Use `init --dry-run --json`, `sync --dry-run --json` or `agents codex,claude
---dry-run --json` for other operations. `plan`, `conflicts`, `preserved`,
-`untrackedPaths` e `localIgnore` before applying. Unsolved conflicts interrupt
-the operation; do not assume that a name collision makes a file the property of
-the kit. When updating an old installation with Claude rules, the CLI can
-preserve the rules and refuse the operation by scope or unverified metadata,
-including with `--force`. Review the specified files and their sources and
-dependencies; do not delete the rules to circumvent the refusal. A registered
-hash does not prove the current metadata or the effective activation in the
-client. The human output shows up to five conflicting paths; use `--json` for
-the full list and the reasons available on `preserved`. In the migration of
-0.0.21, the kit updates global Claude references with proven origin. The old Git
-reference is only removed when the exact content is proven and the path is out
-of the index. An existing Markdown reference, fully identical to that generated
-and without previous record, is preserved and can satisfy the discovery without
-being adopted.
-Historical removal logs follow previous policy and require revision.
-Verifications are not atomic with other file system changes: avoid editing the
-files involved while the operation is ongoing.
+Use `init --dry-run --json`, `sync --dry-run --json` or
+`agents codex,claude --dry-run --json` for the other operations. Examine `plan`,
+`conflicts`, `preserved`, `untrackedPaths` and `localIgnore` before applying;
+unresolved conflicts stop the operation. The human output shows up to five
+conflicting paths; use `--json` for the full list and the reasons available in
+`preserved`. Avoid editing the files involved while the operation is running.
 
 ## Diagnosis and Synchronisation
 

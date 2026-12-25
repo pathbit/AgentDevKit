@@ -120,27 +120,13 @@ pretende usar. O [guía de actualización][update] muestra la secuencia completa
 npx @pathbit/agentdevkit update --dry-run --json
 ```
 
-Use `init --dry-run --json`, `sync --dry-run --json` o `agents codex,claude
---dry-run --json` Para otras operaciones. Examine `plan`, `conflicts`,
-`preserved`, `untrackedPaths` e `localIgnore` antes de aplicar. Conflictos sin
-solución interrumpen la operación; no presuma que una colisión de nombres hace
-que un archivo propiedad del kit. Al actualizar una instalación antigua con
-reglas Claude, la CLI puede preservar las reglas y rechazar la operación por
-alcance o metadados no verificados, incluso con `--force`. Revise los archivos
-indicados y sus fuentes y dependencias; no apague las reglas para eludir la
-negativa. Un hash registrado no comprueba los metadatos actuales ni la
-activación efectiva en el cliente. La salida humana muestra hasta cinco caminos
-en conflicto; use `--json` para la lista completa y los motivos disponibles en
-`preserved`. En la migración de 0.0.21, el kit actualiza referencias Claude
-globales con origen comprobado. La referencia Git antigua sólo se retira cuando
-el contenido exacto es comprobado y el camino está fuera del índice. Una
-referencia Markdown existente, integralmente idéntica a la generada y sin
-registro anterior, es preservada y puede satisfacer el descubrimiento sin ser
-adoptada.
-Los registros históricos de eliminación siguen la política anterior y requieren
-revisión. Las verificaciones no son atómicas con otros cambios en el sistema de
-archivos: evite editar los archivos involucrados mientras la operación esté en
-marcha.
+Usa `init --dry-run --json`, `sync --dry-run --json` o
+`agents codex,claude --dry-run --json` para las demás operaciones. Examina
+`plan`, `conflicts`, `preserved`, `untrackedPaths` y `localIgnore` antes de
+aplicar; los conflictos sin solución interrumpen la operación. La salida humana
+muestra hasta cinco rutas en conflicto; usa `--json` para la lista completa y
+los motivos disponibles en `preserved`. Evita editar los archivos implicados
+mientras la operación esté en curso.
 
 ## Diagnóstico y sincronización
 

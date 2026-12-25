@@ -160,12 +160,11 @@ artefactos de prueba dependen de las reglas del proyecto.
 | Descargas y resultados de pruebas | Locales; comprueba las reglas del proyecto. |
 | `.pbai4devs/LICENSE` | Licencia MIT del kit, copiada del paquete. |
 
-Las actualizaciones preservan ACLs y atributos extendidos soportados por la
-copia nativa de la plataforma. En macOS, ACLs que niegan escritura, flags de
-protección y metadados cuya lectura falla continúan bloqueando la alteración. La
-verificación de directorios, cambios simultáneos y ACLs en Windows tiene
-límites; compruebe [conflictos y copias de
-seguridad](troubleshooting.md#conflictos-y-copias-de-seguridad) Antes de restaurar.
+Las actualizaciones conservan las ACLs y los atributos extendidos compatibles
+con la copia nativa de la plataforma; los casos en que se bloquea el cambio
+están en
+[garantías y límites](../../maintainers/limits.md#acls-e-atributos-estendidos)
+(en portugués).
 
 El generador completo permanece en el paquete npm. Él no copia `bin/`, `src/`,
 `scripts/release/` o las pruebas del producto para el proyecto atendido.
@@ -279,32 +278,18 @@ Leia e siga [origem](caminho/para/.pbai4devs/recurso.md).
 <!-- END AGENTDEVKIT -->
 ```
 
-El texto y el frontmatter humanos permanecen; la referencia usa el camino real
-del recurso. Un archivo que no puede recibir el bloque se conserva e informado,
-sin prometer la adición del apuntamento. Repetir la operación no duplica el
-bloque. Edite sus instrucciones fuera del bloque generado. Nombres de entradas
-con caja diferente son reaprovechados cuando hay una sola opción. Configuración
-que no son instrucciones no reciben una mezcla arbitraria. Archivos mixtos no
-pasan a pertenecer al kit. Su visibilidad para Git también depende de la regla
-aplicada a la carpeta del cliente.
-
-Los enlaces simbólicos preexistentes se conservan sin cruzarlos. El campo
-`preserved` lista caminos propios encontrados en la planificación o en
-colisiones, sin inventariar rutas no examinadas. La ausencia de un camino no
-prueba que fue verificado o preservado. Un formato no soportado o un bloque
-alterado es informado; `--force` No permite borrar instrucciones humanas para
-reconstruir un apuntamiento.
-
-Esta preservación no permite intercambiar archivos administrados por enlaces.
-Links en caminos ya pertenecientes al kit, no hub, en el estado o en
-herramientas siguen sujetos a la negativa de seguridad. Ningún enlace humano es
-adoptado como propiedad del kit, y `--force` No lo sustituye.
-
-Los archivos humanos siguen perteneciendo al equipo, incluso cuando contienen un
-enlace. Si una actualización falla, el kit preserva el estado parcial y muestra
-cómo consultar el diario y comparar el proyecto con la copia anterior. Siga el
-[procedimiento de recuperación](troubleshooting.md#retomar-despu%C3%A9s-de-una-interrupci%C3%B3n)
-antes de reanudar la operación.
+El texto y el frontmatter humanos permanecen, y repetir la operación no duplica
+el bloque: edita tus instrucciones fuera de él. Un archivo que no pueda recibir
+el bloque se conserva y se informa. Los enlaces simbólicos preexistentes se
+conservan sin atravesarlos y nunca pasan a pertenecer al kit; `--force` no los
+sustituye ni borra instrucciones humanas para reconstruir una referencia. El
+campo `preserved` lista lo que encontró la planificación; la ausencia de una
+ruta no prueba que se haya verificado o conservado. Si una actualización falla,
+sigue el
+[procedimiento de recuperación](troubleshooting.md#retomar-después-de-una-interrupción)
+antes de retomar. Los casos límite están en
+[garantías y límites](../../maintainers/limits.md#arquivos-humanos-blocos-e-links)
+(en portugués).
 
 O [flujo de trabajo](workflow.md) orienta la próxima etapa del proyecto. Si hay
 error, consulte [solución de problemas](troubleshooting.md).
