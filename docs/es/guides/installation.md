@@ -28,9 +28,9 @@ utilizar el kit solo con Node.js.
 
 ## Instalar
 
-Usa el [paquete público en npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit)
-en la carpeta del proyecto. Para usar un archivo de una versión publicada o
-el código de `main`, consulta [otras formas de ejecutar](../../../README.es.md#otras-formas-de-ejecutar).
+Usa el
+[paquete público en npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit)
+en la carpeta del proyecto.
 
 ### npm público
 
@@ -90,6 +90,26 @@ versión esté disponible o usa `npx` para obtenerla desde npmjs.
 
 Si ya usas Bun, ejecuta `bun x @pathbit/agentdevkit init`. Consulta cómo
 [instalar Bun][bun-install].
+
+### Archivo de la versión o código de `main`
+
+La primera línea usa el archivo `.tgz` de una
+[versión publicada](https://github.com/pathbit/AgentDevKit/releases/latest);
+cambia `<versión>` por su número. La segunda ejecuta la versión en desarrollo de
+la rama `main` y requiere [Git instalado](https://git-scm.com/install/).
+
+<!-- markdownlint-disable MD013 -->
+
+```console
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versión>/agentdevkit-<versión>.tgz init --lang es --purpose agents
+npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang es --purpose agents
+```
+
+<!-- markdownlint-enable MD013 -->
+
+npm 12 o posterior exige `--allow-remote=root` y `--allow-git=root` para estos
+orígenes. Con npm 11 o anterior, omite las dos opciones.
+[Opciones oficiales de npm](https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-remote)
 
 ### GitHub Packages
 

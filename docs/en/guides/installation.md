@@ -28,9 +28,9 @@ kit with Node.js alone.
 
 ## Install
 
-Use the [public package on npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit)
-in your project folder. To use a release tarball or run from `main`, see
-[other ways to run](../../../README.en.md#other-ways-to-run).
+Use the
+[public package on npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit) in
+your project folder.
 
 ### Public npm
 
@@ -91,6 +91,26 @@ published version from npmjs.
 
 If you already use Bun, run `bun x @pathbit/agentdevkit init`. See how to
 [install Bun][bun-install].
+
+### Release tarball or code from `main`
+
+The first line uses the `.tgz` file of a
+[published release](https://github.com/pathbit/AgentDevKit/releases/latest);
+replace `<version>` with its number. The second runs the development version
+from the `main` branch and needs [Git installed](https://git-scm.com/install/).
+
+<!-- markdownlint-disable MD013 -->
+
+```console
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<version>/agentdevkit-<version>.tgz init --lang en --purpose agents
+npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang en --purpose agents
+```
+
+<!-- markdownlint-enable MD013 -->
+
+npm 12 or later requires `--allow-remote=root` and `--allow-git=root` for these
+sources. With npm 11 or earlier, omit both options.
+[Official npm options](https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-remote)
 
 ### GitHub Packages
 

@@ -27,9 +27,9 @@ pode receber o kit sem instalar ferramentas da aplicação.
 
 ## Instalar
 
-Use o [pacote público no npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit)
-na pasta do projeto. Para executar o tarball de uma release ou o código da
-`main`, veja [as outras formas de executar](../../README.md#outras-formas-de-executar).
+Use o
+[pacote público no npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit) na
+pasta do projeto.
 
 ### npm público
 
@@ -90,6 +90,27 @@ com `npx` para obter a versão recém-publicada do npmjs.
 
 Se você já usa Bun, a alternativa é `bun x @pathbit/agentdevkit init`.
 Aprenda a [instalar Bun][bun-install].
+
+### Tarball da release ou código da `main`
+
+A primeira linha usa o arquivo `.tgz` de uma
+[versão publicada](https://github.com/pathbit/AgentDevKit/releases/latest);
+troque `<versão>` pelo número dela. A segunda executa a versão em
+desenvolvimento da branch `main` e exige
+[Git instalado](https://git-scm.com/install/).
+
+<!-- markdownlint-disable MD013 -->
+
+```console
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versão>/agentdevkit-<versão>.tgz init --lang pt --purpose agents
+npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang pt --purpose agents
+```
+
+<!-- markdownlint-enable MD013 -->
+
+O npm 12 ou posterior exige `--allow-remote=root` e `--allow-git=root` para
+essas origens. No npm 11 ou anterior, omita as duas opções.
+[Opções oficiais do npm](https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-remote)
 
 ### GitHub Packages
 
