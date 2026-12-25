@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { npmExecutable } from '../scripts/release/assets.mjs';
+import { anchorsOf } from '../scripts/release/docs.mjs';
 import { markVerified, runPipeline, portableProfiles, fullOnlyTests } from '../scripts/release/pipeline.mjs';
 import { testGitConfig } from '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 
@@ -111,6 +112,11 @@ test("release produces four files and checksum of the actual bytes of the packag
     assert.match(notes, /Com Node 18–23 existente/);
     assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/blob/main/docs/guides/installation.md'));
     assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/blob/main/docs/guides/prerequisites.md'));
+    // The notes may only promise what the linked guide still has: every anchor must exist in its page.
+    for (const [, path, anchor] of notes.matchAll(/https:\/\/github\.com\/pathbit\/AgentDevKit\/blob\/main\/([^)#\s]+)#([^)\s]+)/g)) {
+      assert.ok(anchorsOf(readFileSync(join(project, path), 'utf8')).has(decodeURIComponent(anchor)), `${path}#${anchor}`);
+    }
+    assert.ok(notes.includes('docs/guides/troubleshooting.md#download-plataforma-ou-ferramenta-falhando'));
   });
 });
 
