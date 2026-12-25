@@ -59,6 +59,9 @@ garante, o que não garante e o que ainda está pendente.
   preserva o modo dos arquivos copiados. Se o sistema de arquivos informar
   permissões amplas para a nova pasta, a operação falha com `E_BACKUP` antes da
   cópia.
+- No macOS, antes de copiar dados para um backup novo, a aplicação recusa a
+  pasta se ela tiver ACL listada ou se a consulta falhar. Essa verificação não
+  comprova privacidade contra alterações concorrentes ou em outros sistemas.
 - ACLs, acesso privilegiado, troca concorrente de pastas e Windows exigem
   verificação própria: não assuma sigilo apenas pelos bits POSIX.
 - Após uma falha, os caminhos informados para revisão podem incluir uma cópia
@@ -78,6 +81,10 @@ garante, o que não garante e o que ainda está pendente.
   bloqueio foi reproduzido na atualização de 0.0.36 para 0.0.37 e em
   `agents remove` após uma instalação nova da 0.0.37; os arquivos gerados
   tinham o atributo `com.apple.provenance`.
+- macOS: fora da atualização com cópia nativa, a aplicação recusa arquivos com
+  ACL listada (`acl-present`) ou com consulta inconclusiva (`acl-unverified`); o
+  plano informa esses bloqueios nos arquivos afetados. A proteção não cobre
+  alterações concorrentes após a consulta.
 - Linux: a cópia pede ao `cp` que preserve xattrs e o verificador compara os
   atributos quando `getfattr` está disponível. Sem essa ferramenta, a cópia
   pode prosseguir com aviso, mas a preservação não foi verificada de forma
@@ -99,6 +106,13 @@ garante, o que não garante e o que ainda está pendente.
   ambiente.
 - Uma falha na aplicação ou no `sync`, antes ou depois da tentativa de
   publicar, pode deixar um temporário no estágio privado da operação.
+- Quando o planejamento do estágio falha e a tentativa de removê-lo também
+  falha, `planInstallation` preserva a cadeia da falha principal em `cause` e
+  disponibiliza a falha de limpeza em `cleanupError`, propriedade não
+  enumerável. Esse valor pode conter mensagens e caminhos sensíveis:
+  inspecione-o apenas localmente. A saída JSON da CLI informa a falha de limpeza
+  com mensagem fixa. Quando a remoção final é a única falha, seu valor fica em
+  `cause`.
 - A substituição exige que o estágio e o destino permitam a mesma operação de
   publicação. Se o sistema recusar a substituição entre montagens com `EXDEV`,
   preserve o backup e consulte o diário antes de tentar de novo.
@@ -131,6 +145,11 @@ garante, o que não garante e o que ainda está pendente.
   arquivos. A verificação e a remoção ou restauração de um arquivo são
   operações separadas: uma edição concorrente exatamente nesse intervalo
   ainda pode ser perdida.
+- Antes de aplicar alterações, o instalador recusa arquivos com múltiplos
+  hardlinks detectados ou cuja contagem não possa ser verificada. A contagem é
+  conferida de novo antes da escrita, o que não elimina alterações concorrentes
+  entre a conferência e a operação. O plano informa esses bloqueios; uma mudança
+  posterior exige nova verificação.
 - Após uma falha, a recuperação tenta preservar e informar caminhos cuja
   identidade não pôde ser comprovada. O número de identidades acompanhadas é
   limitado; sob pressão de descritores, outras alterações também podem ser

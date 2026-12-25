@@ -24,8 +24,9 @@ O perfil `npm run verify` prepara a ferramenta antes da checagem.
 ## Ambiente Compose
 
 A aplicação é uma CLI: cada execução termina e não abre porta nem mantém
-serviço, banco ou volume. Para executar a CLI local em Linux isolado, instale
-Docker com Compose e GNU Make e disponibilize a imagem uma vez:
+serviço, banco ou volume. Para executá-la em Linux isolado, instale Docker com
+Compose e GNU Make (os alvos exigem um shell POSIX) e disponibilize a imagem
+uma vez:
 
 ```console
 docker pull node:24-bookworm
@@ -33,39 +34,35 @@ make doctor
 make up
 ```
 
-Sem Make, consulte a ajuda da CLI com:
+`make up` imprime a versão usando a imagem local, sem rede no container e com
+o checkout montado somente para leitura; não testa o pacote publicado.
+`make down` e `make logs` explicam o ciclo sem remover recursos Docker. Sem
+Make, consulte a ajuda da CLI com:
 
 ```console
 cd infra/compose
 docker compose -p adk-cli -f compose.local.yml run --rm --pull never cli
 ```
 
+| Alvo | O que faz |
+| --- | --- |
+| `make setup` | Verifica os pré-requisitos e usa `npm ci --ignore-scripts`; recusa executar se `node_modules` já existir. |
+| `make lint`, `make test` | Encaminham aos comandos npm acima. |
+| `make build` | Grava em `.agent-tests/release/<versão>/`; recusa uma pasta da mesma versão já existente. |
+
+Antes de outro build, revise e preserve o artefato anterior em outro local e
+evite builds simultâneos: a verificação do Makefile não é atômica. `npm run
+build` e `npm run verify` não usam essa proteção do Make: reutilizam uma saída
+equivalente ou recusam uma divergência, preservando a pasta anterior. Após
+verificar o pacote, `verify` cria uma cópia marcada em diretório exclusivo em
+`.agent-tests/release/` ou em `RUNNER_TEMP`, quando definido; revise cópias e
+resíduos antes de removê-los.
+
 No Windows, use Docker Desktop configurado para containers Linux; essa
-configuração ainda precisa ser verificada nesse sistema.
-
-`make up` imprime a versão usando a imagem local, sem baixar durante a
-execução. O checkout é montado somente para leitura, sem rede no container;
-o conteúdo do checkout fica legível ao processo dentro dele. A montagem permite
-consultas, mas não alterações no checkout. O comando não testa o pacote
-publicado. Não há serviço persistente ou healthcheck a aguardar:
-`make down` e `make logs` explicam esse ciclo sem remover recursos Docker.
-
-`make setup` verifica os pré-requisitos e usa `npm ci --ignore-scripts`. Ele
-recusa executar se `node_modules` já existir, para evitar sua remoção.
-Os alvos Make exigem um shell POSIX.
-`make lint`, `make test` e `make build`
-encaminham aos comandos npm acima. O build grava em
-`.agent-tests/release/<versão>/`; o alvo recusa uma pasta da mesma versão já
-existente. Revise e preserve o artefato anterior em outro local antes de
-executar outro build. A verificação do Makefile não é atômica: evite outros
-processos de build simultâneos. `npm run build` e `npm run verify` não usam
-essa proteção do Make: eles reutilizam uma saída equivalente ou recusam uma
-divergência, preservando a pasta anterior. Após verificar o pacote, `verify`
-cria uma cópia marcada em diretório exclusivo em `.agent-tests/release/` ou
-em `RUNNER_TEMP`, quando definido. Revise cópias e resíduos antes de removê-los.
-O arquivo `.dockerignore` limita futuros contextos de build; ele não filtra
-o conteúdo de uma montagem bind do Compose. Padrões amplos como `tmp`, `temp`
-e diretórios `playwright*` também excluem código com esses nomes no contexto.
+configuração ainda precisa ser verificada nesse sistema. O `.dockerignore`
+limita futuros contextos de build e não filtra o conteúdo de uma montagem bind
+do Compose; padrões amplos como `tmp`, `temp` e diretórios `playwright*` também
+excluem código com esses nomes no contexto.
 
 ## Onde trabalhar
 

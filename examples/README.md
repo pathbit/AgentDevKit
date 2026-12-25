@@ -10,16 +10,23 @@ Estas receitas usam Git, Node.js 24+ e um tarball local criado da cópia atual d
 AgentDevKit. São offline: com Node.js 18 a 23 a CLI tentaria baixar o Node.js 24;
 veja os [pré-requisitos](../docs/guides/prerequisites.md).
 
-Use diretórios temporários fora de qualquer repositório Git. As receitas mostram
-a instalação e a consulta ao próximo passo, sem simular aprovação de produto; não
-as execute em um projeto real. Use um shell POSIX. As receitas foram verificadas
+Use diretórios temporários fora de qualquer repositório Git e um shell POSIX;
+não execute as receitas em um projeto real. Elas mostram a instalação e a
+consulta ao próximo passo, sem simular aprovação de produto. Foram verificadas
 no macOS; a execução no Windows com Git Bash ainda não foi validada.
 
-Na raiz do AgentDevKit, crie uma pasta temporária para o pacote e use o caminho
-impresso no comando seguinte:
+Sempre que uma receita pedir uma pasta temporária, rode o comando abaixo e use
+o caminho impresso. Cada execução cria uma pasta nova no diretório temporário
+do sistema:
 
 ```sh
-node -e "const f=require('node:fs'),o=require('node:os'),p=require('node:path');console.log(f.mkdtempSync(p.join(o.tmpdir(),'adk-pacote-')))"
+node -e "const f=require('node:fs'),o=require('node:os'),p=require('node:path');console.log(f.mkdtempSync(p.join(o.tmpdir(),'adk-')))"
+```
+
+Na raiz do AgentDevKit, crie uma pasta temporária para o pacote e gere o
+tarball nela:
+
+```sh
 npm pack --offline --ignore-scripts --pack-destination "<pasta-do-pacote>"
 ```
 
@@ -31,11 +38,10 @@ consulte o [guia de instalação](../docs/guides/installation.md).
 
 ### Projeto novo
 
-Crie outra pasta temporária com o primeiro comando e entre no caminho impresso.
-Confirme que ela está fora de qualquer repositório Git antes de inicializá-la:
+Crie outra pasta temporária e confirme que ela está fora de qualquer
+repositório Git antes de inicializá-la:
 
 ```sh
-node -e "const f=require('node:fs'),o=require('node:os'),p=require('node:path');console.log(f.mkdtempSync(p.join(o.tmpdir(),'adk-novo-')))"
 cd "<pasta-do-projeto-novo>"
 git init
 npm exec --offline --yes --package "<pacote-local.tgz>" -- \
@@ -53,7 +59,6 @@ Crie outra pasta temporária, confirme que está fora de qualquer repositório G
 entre nela e gere apenas os arquivos fictícios:
 
 ```sh
-node -e "const f=require('node:fs'),o=require('node:os'),p=require('node:path');console.log(f.mkdtempSync(p.join(o.tmpdir(),'adk-existente-')))"
 cd "<pasta-do-projeto-existente>"
 git init
 node -e "const f=require('node:fs');\
@@ -99,12 +104,11 @@ node tests/example-workflows.mjs
 ```
 
 O comando instala a versão pública do `@pathbit/agentdevkit` indicada no
-`package.json` deste repositório, com os
-clientes Codex, Claude e Copilot em dois projetos Git novos. Cria uma pasta
-exclusiva no diretório temporário do sistema, fora de Git, e informa o caminho
-do relatório.
-Nenhuma pasta anterior é apagada. Para testar outra versão publicada, passe o
-número da versão como argumento.
+`package.json` deste repositório, com os clientes Codex, Claude e Copilot, em
+dois projetos Git novos. Cria uma pasta exclusiva no diretório temporário do
+sistema, fora de Git, informa o caminho do relatório e não apaga pastas
+anteriores. Para testar outra versão publicada, passe o número da versão como
+argumento.
 
 Para validar um tarball local sem consultar o registry npm, use
 `node tests/example-workflows.mjs 0.0.30 --tarball /caminho/pacote.tgz`.
@@ -130,14 +134,8 @@ por padrão, projetos, caches e relatórios ficam fora do checkout do AgentDevKi
 
 ### Reproduzir manualmente com um agente
 
-Crie uma pasta temporária fora de qualquer repositório Git e entre nela. O comando
-abaixo imprime um caminho novo; use `cd` com o caminho retornado:
-
-```sh
-node -e "const fs=require('node:fs'),os=require('node:os'),p=require('node:path');console.log(fs.mkdtempSync(p.join(os.tmpdir(),'agentdevkit-manual-')))"
-```
-
-Confirme que a pasta escolhida não pertence a um repositório Git e execute:
+Crie uma pasta temporária, confirme que ela não pertence a um repositório Git,
+entre nela e execute:
 
 ```sh
 git init
@@ -159,22 +157,6 @@ No agente escolhido, execute as etapas e responda às perguntas antes de avança
 
 As decisões do projeto manual são suas; o gerador automático usa dados sintéticos.
 
-## Projetos reais existentes
-
-Para verificar a instalação em clones públicos fixados, na raiz do repositório:
-
-```sh
-npm run test:oss
-```
-
-A [matriz de projetos](../tests/fixtures/oss-projects.json) registra os commits
-de Hibernate ORM, EF6, Rust, Go, Tailcat, Express e Requests, além de Zod e Chi.
-Para um projeto só, use por exemplo `npm run test:oss -- --project express`.
-Os clones e relatórios ficam em uma pasta nova dentro de `tmp/oss-compatibility/`.
-O teste valida o kit, incluindo preservação de arquivos e índice Git; ele não
-compila nem executa as aplicações clonadas. Requer rede e pode baixar projetos
-grandes. Para outras opções e limites, consulte [testes](../tests/README.md).
-
 ## Cenários de maturidade
 
 Na raiz do AgentDevKit, com Node.js 24+ e Git:
@@ -192,25 +174,14 @@ Para executar apenas um cenário:
 npm run test:examples -- --case somente-agentes
 ```
 
-As cópias mostram os clientes selecionados na origem e seus apontamentos:
-
-```text
-<pasta temporária>/agentdevkit-maturity-<id>/
-├── README.md                    índice dos cenários
-├── REPORT.json                  prepared, passed ou failed
-└── somente-agentes/
-    ├── .pbai4devs/              recursos compartilhados
-    ├── .claude/                 apontamentos do Claude
-    ├── .codex/                  apontamentos do Codex
-    ├── .cursor/                 apontamentos do Cursor
-    ├── .github/                 apontamentos do Copilot
-    └── .opencode/               apontamentos do OpenCode
-```
-
-Com todos os clientes selecionados, o kit também gera `.agents`, `.zcode`,
-`.kimi-code`, `.minimax`, `.mimocode` e `.dsh`. Os exemplos podem copiar
-configurações existentes do projeto, como `.vscode`. Os templates e assets do
-gerador são a fonte versionada.
+A pasta da execução, `<pasta temporária>/agentdevkit-maturity-<id>/`, traz
+`README.md` (índice dos cenários), `REPORT.json` (`prepared`, `passed` ou
+`failed`) e uma pasta por cenário. Cada cenário tem `.pbai4devs/` e os
+apontamentos dos clientes selecionados na origem: `.claude`, `.codex`,
+`.cursor`, `.github` (Copilot) e `.opencode`; com todos os clientes, também
+`.agents`, `.zcode`, `.kimi-code`, `.minimax`, `.mimocode` e `.dsh`. Os
+exemplos podem copiar configurações existentes do projeto, como `.vscode`. Os
+templates e assets do gerador são a fonte versionada.
 
 | Cenário | Conteúdo |
 | --- | --- |
@@ -232,3 +203,5 @@ do gate são dados sintéticos; não comprovam revisão humana, Docker, interfac
 visual, implantação ou outros sistemas operacionais.
 
 Detalhes: [testar maturidade](../.pbai4devs/scripts/testar-maturidade/README.md).
+Para verificar a instalação em clones públicos fixados (`npm run test:oss`),
+consulte [testes](../tests/README.md).

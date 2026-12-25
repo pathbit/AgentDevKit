@@ -14,48 +14,39 @@ autenticação por host e links para instalação e pré-requisitos.
 a estrutura das traduções, conforme os
 [idiomas da documentação](../../docs/maintainers/languages.md).
 
-`pipeline.mjs full` verifica produto, infraestrutura, Markdown e o tarball
-exato uma vez. O perfil prepara o CLI `skills` para testar a integração real
-com uma fixture local. O relatório de infraestrutura registra os testes
-exclusivos de outra plataforma como parciais. O pipeline aceita somente
-as omissões previstas. O perfil `full` verifica os casos Linux.
-`portable-resources` exerce a infraestrutura delegada a macOS e Windows,
-e `native-macos-metadata` verifica a preservação nativa em um gate separado.
-Falhas ou ferramentas ausentes bloqueiam a verificação.
-`portable` executa todos os grupos de portabilidade localmente;
-no CI, `portable-cli`, `portable-source-integration`, `portable-selection`,
-`portable-selection-lifecycle`,
-`portable-selection-codex`, `portable-selection-all-root`, `portable-selection-all-leaf`,
-`portable-projects`, `portable-projects-git`, `portable-projects-callbacks`,
-`portable-projects-matrix`,
-`portable-recovery`, `portable-recovery-metadata`, `portable-migration`,
-`portable-cli-line-endings`,
-`portable-resources`, `portable-resources-clients`, `portable-claude-rule-cli`,
-`portable-resources-managed`, `portable-managed-content`,
-`portable-managed-lifecycle`, `portable-managed-protection`,
-`portable-legacy-toml`, `portable-retired-client-migration`,
-`portable-sync-core`, `portable-sync-core-updates`, `portable-sync-ownership`,
-`portable-sync-preservation` e `portable-layout` rodam em jobs separados no
-Windows e no macOS. Os quatro perfis de sync executam os sete módulos do
-ponto de entrada `tests/TEST.mjs` do sincronizador. Os dois perfis de núcleo
-encaminham a `BASE.mjs` e `UPDATES.mjs`, respectivamente. No Windows,
-`portable-cli` confere se a instalação e o sync direto preservam a DACL de
-arquivos atualizados em NTFS, usando uma regra explícita de leitura na fixture.
-`portable-source-integration` isola o teste de convergência entre a CLI e a
-sincronização direta, incluindo a preservação do ignore e do índice Git.
-Os testes de conteúdo gerenciado, ciclo de vida e proteção de alterações
-humanas compartilham a fixture e executam em jobs dedicados.
-Callbacks isolados e testes de matriz ficam separados para limitar a duração
-de cada job. Os testes Git de maior duração e a preservação de CRLF têm jobs
-próprios. O pipeline limita cada processo a 50 minutos no Windows e 40 nos
-demais sistemas. O job de verificação tem até 60 minutos para
-executar todos os seus passos. Os perfis portáteis usam a saída TAP no Actions
-para registrar falhas conforme os testes terminam.
-Os cinco casos de obstrução são preservados; os três casos de raiz e grupo e os
-dois de folha da seleção all ficam em perfis separados. `full` ainda executa
-todas as suítes.
-`smoke` verifica Node 26.
-`check` confere os recursos.
+`pipeline.mjs <perfil>` executa um perfil por vez:
+
+| Perfil | O que verifica |
+| --- | --- |
+| `full` | Produto, infraestrutura, Markdown e o tarball exato, uma vez. Executa todas as suítes e os casos Linux, e prepara o CLI `skills` para testar a integração real com uma fixture local. |
+| `check` | Recursos. |
+| `smoke` | Node 26. |
+| `portable` | Todos os grupos de portabilidade, localmente. |
+| `portable-<grupo>` | Um grupo por job no CI, no Windows e no macOS. Os nomes estão em `portableProfiles` e `portableSyncProfiles`, em `pipeline.mjs`. |
+| `native-macos-metadata` | Preservação nativa de metadados, em gate separado. |
+
+O relatório de infraestrutura registra como parciais os testes exclusivos de
+outra plataforma, e o pipeline aceita somente as omissões previstas. Falhas ou
+ferramentas ausentes bloqueiam a verificação. O pipeline limita cada processo a
+50 minutos no Windows e 40 nos demais sistemas; o job de verificação tem até 60
+minutos para executar todos os seus passos. No Actions, os perfis portáteis usam
+a saída TAP para registrar falhas conforme os testes terminam.
+
+- `portable-resources` exerce a infraestrutura delegada a macOS e Windows.
+- Os quatro perfis de sync executam os sete módulos do ponto de entrada
+  `tests/TEST.mjs` do sincronizador; os dois de núcleo encaminham a `BASE.mjs` e
+  `UPDATES.mjs`, respectivamente.
+- No Windows, `portable-cli` confere se a instalação e o sync direto preservam a
+  DACL de arquivos atualizados em NTFS, usando uma regra explícita de leitura na
+  fixture.
+- `portable-source-integration` isola o teste de convergência entre a CLI e a
+  sincronização direta, incluindo a preservação do ignore e do índice Git.
+- Conteúdo gerenciado, ciclo de vida e proteção de alterações humanas
+  compartilham a fixture e executam em jobs dedicados.
+- Callbacks isolados, testes de matriz, os testes Git de maior duração e a
+  preservação de CRLF têm jobs próprios, para limitar a duração de cada job.
+- Na seleção `all`, os cinco casos de obstrução são preservados; os três casos
+  de raiz e grupo e os dois de folha ficam em perfis separados.
 
 `auto-tag.mjs` aguarda com releituras limitadas se a API ainda não mostrar a
 tag que acabou de criar. A release só é disparada após confirmar que a tag
