@@ -100,6 +100,79 @@ O registro de validações de candidatas anteriores saiu deste arquivo; consulte
   cópia separada. As suítes de release passaram no macOS e Linux; `full` foi
   simulado. Windows, Actions real e publicação do estado atual estão pendentes.
 
+### Itens em aberto do registro anterior
+
+Enunciados dos itens que estavam pendentes ou em andamento no registro de
+candidatas anteriores, na ordem original. Limites e evidências de cada um
+estão no histórico Git indicado acima; use as frentes de prioridades e as
+evidências da versão correspondente para decidir o que ainda precisa ser
+verificado.
+
+Preservação e confiabilidade:
+
+- [-] Validar e entregar a correção local da divergência entre o sync da CLI e o
+  sincronizador direto.
+- [-] Verificar a integração dos
+  [registros de recuperação](../specs/registro-recuperacao/SPEC.md), do
+  [diário em disco](../specs/diario-disco/SPEC.md) e do
+  [backup e manifesto](../specs/manifesto-recuperacao/SPEC.md) no instalador e
+  no sync.
+- [-] Corrigir a criação de temporários para não ampliar o modo de arquivos
+  existentes; a [spec](../specs/sync-permissoes/SPEC.md) registra provas e
+  limites.
+- [-] Concluir e revisar as alterações locais de `init`, `update`, `sync`,
+  diagnóstico e auditoria.
+- [-] Validar a
+  [recuperação conservadora](../specs/recuperacao-conservadora/SPEC.md)
+  implementada no instalador e na sincronização.
+- [-] Garantir proteção e diagnóstico dos backups que podem conter dados
+  privados.
+- [-] Verificar a preservação de metadados nativos de arquivos existentes nas
+  plataformas suportadas.
+- [-] Diagnosticar registros derivados divergentes sem substituir TOML humano.
+- [-] Aplicar a decisão atual: novas operações não devem alterar a configuração
+  Git, editar `.git/info/exclude` nem criar ou alterar ignores na raiz ou nos
+  clientes.
+- [-] Validar os ajustes de regras do Copilot e a preservação de regras e
+  metadados humanos.
+- [-] Corrigir o
+  [escopo de regras Claude](../specs/escopo-regras-claude/SPEC.md) e migrar
+  apontamentos sem ampliar ativação nem apagar conteúdo humano.
+- [-] Validar a skill de implementação em clientes reais.
+- [-] Comprovar criação e uso de skills em sessões distintas.
+- [-] Verificar compartilhamento entre clientes.
+- [-] Ao criar agente com YAMLs nativos, usar o `sync` da CLI para recompor o
+  manifesto e verificar o frontmatter gerado.
+- [ ] Revisar conflitos e apontamentos desatualizados na sincronização do
+  checkout de desenvolvimento, sem apagar conteúdo ou exclusões Git existentes.
+  A situação depende dos arquivos e configurações locais de cada ambiente.
+- [ ] Executar a suíte completa do estado final, incluindo o pacote instalado, e
+  acompanhar a matriz real em Linux, Windows e macOS. Os casos NTFS, skips,
+  volumes sem hardlinks e limites de concorrência devem ter resultado explícito.
+- [-] Verificar backups, operação pendente e revisão do estado parcial na
+  candidata de recuperação conservadora.
+- [ ] Atualizar a documentação e registrar evidências e revisão independente do
+  diff final antes de criar commit, tag ou publicar uma nova versão.
+
+Provas em projetos e clientes:
+
+- [-] Ampliar os testes em projetos vazios e existentes, inclusive arquivos de
+  agentes próprios, staged, colisões, seleção de clientes e operações repetidas.
+- [ ] Repetir as provas em projetos públicos reais, com revisões fixas e o
+  pacote candidato. O comando `test:oss` é separado de `npm test`; registrar
+  projetos, versões, resultados e bloqueios sem incluir clones ou relatórios no
+  Git.
+- [ ] Conferir o inventário dos catálogos contra as fontes reais antes de medir
+  cobertura; reconstruir índices em cópias de teste, preservando o checkout.
+- [ ] Manter uma matriz por projeto, cliente e skill ou perfil aplicável, com
+  versão, recurso carregado, resultado e evidência. Distinguir estrutura,
+  descoberta e execução real; registrar bloqueios e casos não aplicáveis.
+  Combinações de seleção não substituem provas de execução em cada cliente.
+- [ ] Manter as evidências da instalação `0.0.21` em projeto consumidor
+  separadas das alterações futuras do kit; antes de nova aplicação, conferir
+  novamente arquivos existentes, índice e `.gitignore` do projeto. Localizar e
+  tornar consultável o relatório dessa instalação sem expor dados privados.
+
 [Wiki](../README.md) · [Produto](README.md) · [Specs][specs] ·
 [Processo de release](../maintainers/maintenance.md)
 
