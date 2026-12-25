@@ -1,3 +1,7 @@
+// Known gaps, still without a fixture: concurrent replacement of the temporary
+// file after a successful link that reports no error, full rollback, and two
+// actions in the same group. On POSIX, a rename between hardlinks of the same
+// inode can leave the original name in place without a warning.
 import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

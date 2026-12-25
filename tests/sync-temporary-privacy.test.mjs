@@ -1,3 +1,8 @@
+// Why this file exists: an earlier sync created its temporary file with mode
+// 666 for a 600 destination under umask 000. The cases cover five modes of
+// existing files and new files under umasks 000, 002, 022 and 077, plus removal
+// and mode restriction before the temporary file is created.
+// Not covered: Windows ACLs and concurrent changes.
 import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
