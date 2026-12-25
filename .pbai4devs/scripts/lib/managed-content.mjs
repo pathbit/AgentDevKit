@@ -96,5 +96,12 @@ export function stripManagedContent(value, expectedHash) {
   const current = locate(value);
   if (current.block === null) return current.text;
   if (!expectedHash || digest(current.block) !== expectedHash) fail('Bloco AgentDevKit alterado; conteudo preservado.');
-  return current.text.slice(0, current.start) + current.text.slice(current.finish);
+  // Remove the lines of the block, not only its text. When the block ends the file, the blank line
+  // that mergeManagedContent wrote before it leaves too; text written after the block keeps it.
+  const lineEnd = /(?:\r\n|\r|\n)$/;
+  let before = current.text.slice(0, current.start);
+  const after = current.text.slice(current.finish).replace(/^(?:\r\n|\r|\n)/, '');
+  const separator = after ? null : lineEnd.exec(before);
+  if (separator && lineEnd.test(before.slice(0, separator.index))) before = before.slice(0, separator.index);
+  return before + after;
 }

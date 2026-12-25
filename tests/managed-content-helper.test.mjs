@@ -58,3 +58,20 @@ test('resolucao reaproveita caixa existente e recusa nomes ambiguos', t => {
   assert.equal(resolveEntrypoint(root, 'GEMINI.md'), 'gemini.md');
   assert.throws(() => resolveEntrypoint(root, 'OTHER.md'), { code: 'E_MANAGED_BLOCK' });
 });
+
+test('remocao devolve os bytes que existiam antes do bloco', () => {
+  for (const human of ['# Projeto\n', '# Projeto\r\n\r\nRegra da equipe.\r\n', 'linha CRLF\r\nlinha LF\n', '']) {
+    const merged = mergeManagedContent(Buffer.from(human), reference);
+    assert.equal(stripManagedContent(merged.text, merged.sha256), human, JSON.stringify(human));
+  }
+  // Text written after the block keeps the blank line; only the lines of the block leave.
+  const merged = mergeManagedContent('# Projeto\n', reference);
+  assert.equal(stripManagedContent(`${merged.text}Nota humana.\n`, merged.sha256), '# Projeto\n\nNota humana.\n');
+  assert.equal(stripManagedContent(`# Projeto\n${merged.block}`, merged.sha256), '# Projeto\n');
+  // These two endings produce the same merged text as '# Projeto\n', so removal returns that form.
+  for (const human of ['# Projeto', '# Projeto\n\n']) {
+    const result = mergeManagedContent(human, reference);
+    assert.equal(result.text, merged.text);
+    assert.equal(stripManagedContent(result.text, result.sha256), '# Projeto\n');
+  }
+});

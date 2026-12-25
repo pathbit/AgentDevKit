@@ -294,6 +294,31 @@ test("Codex fails without changing the project if the two routes are blocked", t
   assert.equal(existsSync(join(root, '.pbai4devs')), false);
 });
 
+test('init seguido de agents none devolve CLAUDE.md byte a byte', t => {
+  for (const original of ['# Orientações\n\nRegra da equipe.\n', '# Orientações\r\n\r\nRegra da equipe.\r\n']) {
+    const root = fixture(t);
+    put(root, 'AGENTS.md', '# Equipe\n');
+    put(root, 'CLAUDE.md', original);
+    cli(root, ['init', '--agents', 'claude']);
+    assert.match(read(root, 'CLAUDE.md'), /<!-- BEGIN AGENTDEVKIT -->/);
+    cli(root, ['agents', 'none']);
+    assert.deepEqual(readFileSync(join(root, 'CLAUDE.md')), Buffer.from(original));
+  }
+});
+
+test('arquivo staged que termina em linha em branco recebe e perde o bloco', t => {
+  const root = fixture(t), original = '# Orientações\n\nRegra da equipe.\n\n';
+  put(root, 'AGENTS.md', '# Equipe\n'); put(root, 'CLAUDE.md', '# Versão staged\n');
+  assert.equal(spawnSync('git', ['-C', root, 'add', 'AGENTS.md', 'CLAUDE.md']).status, 0);
+  put(root, 'CLAUDE.md', original);
+  cli(root, ['init', '--agents', 'claude']);
+  assert.ok(read(root, 'CLAUDE.md').startsWith(original));
+  assert.match(read(root, 'CLAUDE.md'), /<!-- BEGIN AGENTDEVKIT -->/);
+  cli(root, ['agents', 'none']);
+  // The installed text is the same for one and for two final line breaks, so removal leaves one.
+  assert.equal(read(root, 'CLAUDE.md'), original.slice(0, -1));
+});
+
 test("Codex preserves human skill on the native route and alternates selection with fallback", t => {
   const root = fixture(t), primary = '.agents/skills/qualidade/planejar-qa/SKILL.md';
   const human = '---\nname: planejar-qa\ndescription: Plano humano.\n---\n\n# QA humano\n\nPreserve meu trabalho.\n';
@@ -307,8 +332,7 @@ test("Codex preserves human skill on the native route and alternates selection w
   assert.equal(existsSync(join(root, '.codex/skills/qualidade/planejar-qa/SKILL.md')), false);
   assert.equal(cli(root, ['doctor']).ok, true);
   cli(root, ['agents', 'claude']);
-  assert.ok(read(root, primary).startsWith(human));
-  assert.match(read(root, primary).slice(human.length), /^\s*$/);
+  assert.equal(read(root, primary), human);
   cli(root, ['agents', 'codex']);
   assert.ok(read(root, primary).startsWith(human));
   assert.equal(existsSync(join(root, '.codex/skills/qualidade/planejar-qa/SKILL.md')), false);

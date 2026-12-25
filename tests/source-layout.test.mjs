@@ -290,7 +290,7 @@ test("migration updates only legacy block of a tracked human input", t => {
   write(root, statePath, JSON.stringify(state, null, 2) + '\n'); git(root, 'add', '-f', 'AGENTS.md');
   cli(root, ['update']);
   const updated = JSON.parse(read(root, statePath));
-  assert.equal(stripManagedContent(read(root, 'AGENTS.md'), updated.blocks['AGENTS.md']), mixed.replace(block, ''));
+  assert.equal(stripManagedContent(read(root, 'AGENTS.md'), updated.blocks['AGENTS.md']), mixed.replace(`${block}\n`, ''));
   assert.ok(git(root, 'ls-files', 'AGENTS.md').includes('AGENTS.md'));
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', 'AGENTS.md']).status, 1);
 });

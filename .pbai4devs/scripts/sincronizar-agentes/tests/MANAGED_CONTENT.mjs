@@ -112,12 +112,11 @@ test("Remove feature or client only removes own block from mixed Markdown", t =>
   for (const change of ['resource', 'client']) {
     const root = fixture(t), path = '.claude/skills/demo/SKILL.md', human = '# Humano\n\nMinha skill.\n';
     put(root, path, human); run(root);
-    const mixed = read(root, path), outside = mixed.replace(extractManagedBlock(mixed), '');
+    assert.ok(extractManagedBlock(read(root, path)));
     if (change === 'resource') fs.rmSync(join(root, '.pbai4devs/skills/old/demo'), { recursive: true });
     else put(root, '.pbai4devs/espelhos.conf', 'agente|.cursor|plano\n');
     run(root);
-    assert.equal(read(root, path), outside);
-    assert.ok(read(root, path).startsWith(human));
+    assert.equal(read(root, path), human);
     assert.equal(JSON.parse(read(root, '.pbai4devs/state/derived.json')).blocks?.[path], undefined);
     assert.equal(run(root, { check: true }).exitCode, 0);
   }

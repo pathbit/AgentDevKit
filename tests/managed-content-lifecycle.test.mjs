@@ -113,8 +113,7 @@ test("direct sync adds and removes human file block after the CLI reconciling th
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);
   assert.equal(extractManagedBlock(read(path)), null);
   const restored = read(path);
-  assert.ok(restored.startsWith(human));
-  assert.match(restored.slice(human.length), /^\n*$/);
+  assert.equal(restored, human);
   assert.ok(!inspect(root).issues.some(issue => issue.path === path));
   await cli(root, ['sync']);
   assert.equal(read(path), restored);

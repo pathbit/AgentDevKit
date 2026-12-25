@@ -38,9 +38,9 @@ export function allowsStagedBlock(path, current, content, knownBlock) {
   try {
     if (!nativeToml(path) && content.subarray(0, current.length).equals(current)) {
       const digest = managedBlockDigest(content);
-      const stripped = digest && stripManagedContent(content, digest);
-      const extra = stripped?.slice(current.toString('utf8').length);
-      return Boolean(stripped?.startsWith(current.toString('utf8')) && extra !== undefined && /^[\r\n]*$/.test(extra));
+      // Besides the block, the staged content may differ from the current file only in final line breaks.
+      const body = value => value.replace(/[\r\n]+$/, '');
+      return Boolean(digest) && body(stripManagedContent(content, digest)) === body(current.toString('utf8'));
     }
     if (knownBlock) {
       const strip = nativeToml(path) ? stripTomlContent : stripManagedContent;
