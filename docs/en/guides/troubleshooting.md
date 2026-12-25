@@ -345,7 +345,8 @@ Review `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE` in the
 session and run again without the redirections. If sync cannot query an ancestor
 Git, check the root Git discovers with
 `git -C "<project>" rev-parse --show-toplevel`; a mount on another file system
-can interrupt that discovery.
+can interrupt that discovery; confirm which repository and index belong to the
+project before changing the Git environment.
 
 `E_NESTED_GIT` means a path to change or the backup area crosses another Git
 repository; a submodule that is not initialized yet can also block the operation

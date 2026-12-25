@@ -363,7 +363,8 @@ Con `E_GIT_ENV`, hay una variable de entorno que redirige el repositorio o el
 `GIT_INDEX_FILE` en la sesión y ejecuta de nuevo sin las redirecciones. Si sync
 no logra consultar un Git ancestro, comprueba la raíz que Git descubre con
 `git -C "<proyecto>" rev-parse --show-toplevel`; un montaje en otro sistema de
-archivos puede interrumpir ese descubrimiento.
+archivos puede interrumpir ese descubrimiento; confirma qué repositorio e índice
+pertenecen al proyecto antes de cambiar el entorno Git.
 
 `E_NESTED_GIT` indica que una ruta a cambiar o el área de copias atraviesa otro
 repositorio Git; un submódulo aún no inicializado también puede bloquear la

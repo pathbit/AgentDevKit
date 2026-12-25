@@ -80,7 +80,8 @@ garante, o que não garante e o que ainda está pendente.
   `E_PROTECTED_METADATA` com `metadataReason: xattr-present`. No macOS ARM, o
   bloqueio foi reproduzido na atualização de 0.0.36 para 0.0.37 e em
   `agents remove` após uma instalação nova da 0.0.37; os arquivos gerados
-  tinham o atributo `com.apple.provenance`.
+  tinham o atributo `com.apple.provenance`. Preserve os arquivos e os
+  atributos durante a revisão.
 - macOS: fora da atualização com cópia nativa, a aplicação recusa arquivos com
   ACL listada (`acl-present`) ou com consulta inconclusiva (`acl-unverified`); o
   plano informa esses bloqueios nos arquivos afetados. A proteção não cobre
@@ -92,7 +93,8 @@ garante, o que não garante e o que ainda está pendente.
 - NTFS: a atualização abre o arquivo original com acesso exclusivo, confere as
   identidades e os hashes do original e da proposta e grava no fluxo
   principal. O arquivo mantém identidade, DACL e fluxos alternativos. Uma
-  interrupção durante a gravação pode deixar conteúdo parcial.
+  interrupção durante a gravação pode deixar conteúdo parcial: consulte o
+  diário e compare o destino com o backup antes de retomar o trabalho.
 - Remoções, diretórios, mudanças simultâneas e ACLs no Windows têm limites
   próprios: mantenha uma cópia verificada dos dados importantes antes de
   recuperar arquivos.
