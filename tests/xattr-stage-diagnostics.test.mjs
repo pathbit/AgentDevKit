@@ -6,6 +6,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { devNull, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const unsupported = !['darwin', 'linux'].includes(process.platform);
@@ -36,7 +37,7 @@ function preparePackages(t) {
   const env = environment(work);
   const packed = execute('npm', ['pack', '--offline', '--ignore-scripts', '--json', '--cache', cache, '--userconfig', user, '--globalconfig', global, '--pack-destination', output], { cwd: source, env });
   assert.equal(packed.status, 0, packed.stderr);
-  const records = JSON.parse(packed.stdout); assert.equal(records.length, 1);
+  const records = npmPackEntries(packed.stdout); assert.equal(records.length, 1);
   const archive = join(output, records[0].filename), sizes = statSync(archive).size;
   t.diagnostic(`pacote sintético: ${sizes} bytes; npm offline; sem scripts`);
   const prepared = {};

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { projectRoot, requireNode } from '../../lib/runtime.mjs';
 import { adapterManifest } from '../../lib/adapters.mjs';
-import { findNpmCli } from '../../lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../../lib/npm.mjs';
 import { synchronize } from '../../sincronizar-agentes/SCRIPT.mjs';
 import { copyAgentStructure, createExampleOutput, mayAliasPath, prepareExamples as prepare, registeredRoots, resourceTargets, runner, SCENARIOS, verifySyncRepair } from '../SCRIPT.mjs';
 
@@ -1444,7 +1444,7 @@ test("two project generator uses local package offline and keeps out of Git", { 
   const userConfig = join(space, 'npmrc-user'), globalConfig = join(space, 'npmrc-global'); writeFileSync(userConfig, ''); writeFileSync(globalConfig, '');
   Object.assign(env, { npm_config_cache: join(space, 'npm-cache'), npm_config_userconfig: userConfig, npm_config_globalconfig: globalConfig, npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false' });
   const packed = spawnSync(process.execPath, [npm, 'pack', '--ignore-scripts', '--json', '--pack-destination', tarDir], { cwd: projectRoot, env, encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024 });
-  assert.ifError(packed.error); assert.equal(packed.status, 0, packed.stderr); const tar = join(tarDir, JSON.parse(packed.stdout)[0].filename);
+  assert.ifError(packed.error); assert.equal(packed.status, 0, packed.stderr); const tar = join(tarDir, npmPackEntries(packed.stdout)[0].filename);
   const version = JSON.parse(readFileSync(packageFile, 'utf8')).version;
   const external = join(space, 'workflow-external');
   let externalGit = spawnSync('git', ['init', '--quiet', '--template=', external], { env, encoding: 'utf8' }); assert.equal(externalGit.status, 0, externalGit.stderr);

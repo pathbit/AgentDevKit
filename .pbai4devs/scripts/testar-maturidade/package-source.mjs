@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { findNpmCli } from '../lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../lib/npm.mjs';
 
 const packageName = '@pathbit/agentdevkit';
 const hubPrefix = '.pbai4devs/';
@@ -22,8 +22,8 @@ export function listPackageHubFiles(root) {
   if (result.error || result.status !== 0) {
     throw new Error('Não foi possível inventariar as fontes publicáveis.', { cause: result.error });
   }
-  const entries = JSON.parse(result.stdout);
-  if (!Array.isArray(entries) || entries.length !== 1 || entries[0]?.name !== packageName || !Array.isArray(entries[0].files)) {
+  const entries = npmPackEntries(result.stdout);
+  if (entries.length !== 1 || entries[0]?.name !== packageName || !Array.isArray(entries[0].files)) {
     throw new Error('Inventário do pacote inválido.');
   }
   const files = new Set();

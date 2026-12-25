@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { npmExecutable, sha256 } from '../scripts/release/assets.mjs';
+import { npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { parseRegistryArgs, publishRegistryPackage } from '../scripts/release/packages.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -488,7 +489,7 @@ test("Real inspection preserves TGZ old and current without assuming the executa
       cwd: source, env: { ...env, npm_config_cache: join(f.directory, 'pack-cache'), npm_config_offline: 'true' }, encoding: 'utf8', shell: false,
     });
     assert.equal(packed.status, 0, packed.stderr);
-    const archive = readFileSync(join(f.directory, JSON.parse(packed.stdout)[0].filename));
+    const archive = readFileSync(join(f.directory, npmPackEntries(packed.stdout)[0].filename));
     const real = fixture(subtest, archive, release.version), m = mock(real, {
       views: [{ integrity: real.integrity }], metadata: { version: release.version },
     });
@@ -651,7 +652,7 @@ test('CLI registry GitHub prevalece sobre publishConfig npm sem reempacotar', as
     cwd: source, env: { ...env, npm_config_cache: join(f.directory, 'pack-cache'), npm_config_offline: 'true' }, encoding: 'utf8', shell: false,
   });
   assert.equal(packed.status, 0, packed.stderr);
-  const path = join(f.directory, JSON.parse(packed.stdout)[0].filename), before = readFileSync(path);
+  const path = join(f.directory, npmPackEntries(packed.stdout)[0].filename), before = readFileSync(path);
   const result = spawnSync(process.execPath, [npm, 'publish', path, '--registry=https://npm.pkg.github.com', '--access=public', '--ignore-scripts', '--dry-run', '--json'], {
     cwd: source, env: { ...env, npm_config_cache: join(f.directory, 'publish-cache'), npm_config_offline: 'true' }, encoding: 'utf8', shell: false,
   });

@@ -7,6 +7,7 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { npmExecutable, releaseRoot, sha256 } from './assets.mjs';
+import { npmPackEntries } from '../../.pbai4devs/scripts/lib/npm.mjs';
 import { assertApprovedSource, githubRequest, verifyDistribution } from './publish.mjs';
 import { stableVersion, versionLessThan } from './versions.mjs';
 
@@ -20,6 +21,10 @@ const invalid = message => { throw new Error(message); };
 
 function json(text) {
   try { return JSON.parse(text); } catch { return null; }
+}
+
+function packEntries(text) {
+  try { return npmPackEntries(text); } catch { return []; }
 }
 
 // Only fixed diagnostic values are emitted; npm output and exceptions may
@@ -167,10 +172,10 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
       if (sha256(readFileSync(archivePath)) !== verified.manifest.sha256) invalid('O tarball mudou durante a publicação.');
     };
     // --dry-run inspects the approved tgz; it does not create another package.
-    const inspected = json(await invoke(['pack', archivePath, '--dry-run', '--ignore-scripts', '--json'], {
+    const inspected = packEntries(await invoke(['pack', archivePath, '--dry-run', '--ignore-scripts', '--json'], {
       environment: { ...isolated, npm_config_offline: 'true' },
     }));
-    if (!Array.isArray(inspected) || inspected.length !== 1 || inspected[0].name !== packageName
+    if (inspected.length !== 1 || inspected[0]?.name !== packageName
       || inspected[0].version !== resolution.version || !sameIntegrity(inspected[0].integrity, integrity)) invalid('Nome, versão ou integridade interna do tarball inválidos.');
     assertArchive();
     const spec = `${packageName}@${resolution.version}`;

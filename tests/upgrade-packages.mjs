@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { appendFileSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { stripManagedContent } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 import {
   checkSyncIssues, environment, fileSnapshot, gitSnapshot, hash, json, outputDirectory, parseCliResult,
@@ -77,8 +77,8 @@ function artifactDigest(path) {
 }
 
 function packedFile(stdout, directory) {
-  const result = JSON.parse(stdout);
-  assert.ok(Array.isArray(result) && result.length === 1, 'npm pack deve criar um único tarball.');
+  const result = npmPackEntries(stdout);
+  assert.ok(result.length === 1, 'npm pack deve criar um único tarball.');
   const packed = result[0];
   assert.equal(packed.name, packageName, 'Nome inesperado no npm pack.');
   assert.match(packed.version, versionPattern);

@@ -6,7 +6,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, re
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { localLinkTargets } from '../.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,7 +59,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
     assert.ifError(result.error); assert.equal(result.status, 0, result.stderr || result.stdout);
     return result.stdout;
   };
-  const packed = JSON.parse(runNpm(['pack', '--json', '--ignore-scripts', '--pack-destination', work]))[0];
+  const packed = npmPackEntries(runNpm(['pack', '--json', '--ignore-scripts', '--pack-destination', work]))[0];
   const selected = process.env.AGENTDEVKIT_TARBALL;
   if (selected) assert.ok(isAbsolute(selected) && selected.endsWith('.tgz'), 'AGENTDEVKIT_TARBALL exige caminho absoluto .tgz.');
   const tarball = selected || join(work, packed.filename);
@@ -242,7 +242,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
     write(join(stage, '.pbai4devs/README.md'), nextSource);
     const nextLicense = Buffer.concat([canonicalLicense, Buffer.from('\nAdditional notice in the new release fixture.\n')]);
     write(join(stage, 'LICENSE'), nextLicense);
-    const upgrade = JSON.parse(runNpm(['pack', '--json', '--ignore-scripts', '--pack-destination', work]))[0];
+    const upgrade = npmPackEntries(runNpm(['pack', '--json', '--ignore-scripts', '--pack-destination', work]))[0];
     const upgradeRoot = join(work, 'upgrade-installed');
     runNpm(['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', upgradeRoot, join(work, upgrade.filename)], work);
     const upgradeBin = join(upgradeRoot, 'node_modules', ...packageJson.name.split('/'), 'bin/agentdevkit.mjs');

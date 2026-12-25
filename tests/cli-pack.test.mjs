@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
-import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const put = (root, path, content) => { const file = join(root, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, content); };
@@ -52,7 +52,7 @@ test("npm real pack deletes state and payloads in any box and preserves fonts an
     env: { ...process.env, npm_config_cache: join(work, 'npm-cache'), npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false' },
   });
   assert.ifError(result.error); assert.equal(result.status, 0, result.stdout + result.stderr);
-  const packed = JSON.parse(result.stdout)[0], paths = packed.files.map(file => file.path);
+  const packed = npmPackEntries(result.stdout)[0], paths = packed.files.map(file => file.path);
   for (const path of excluded) assert.equal(paths.includes(`.pbai4devs/${path}`), false, path);
   for (const path of kept) assert.ok(paths.includes(`.pbai4devs/${path}`), path);
   for (const path of ['bin/agentdevkit.mjs', 'src/cli.mjs']) assert.ok(paths.includes(path), path);

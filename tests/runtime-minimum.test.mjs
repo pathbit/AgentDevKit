@@ -7,7 +7,7 @@ import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 test("input runtime preserves Git and own skill in init, sync and update", { timeout: 900000 }, async t => {
@@ -35,7 +35,7 @@ test("input runtime preserves Git and own skill in init, sync and update", { tim
   };
   const npm = findNpmCli({ node: process.execPath, environment: env });
   assert.ok(npm, 'npm é necessário para empacotar a fixture offline');
-  const packed = JSON.parse(run(process.execPath, [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', base], repository));
+  const packed = npmPackEntries(run(process.execPath, [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', base], repository));
   assert.equal(packed.length, 1);
   const archive = join(base, packed[0].filename), prefix = join(base, 'installed');
   run(process.execPath, [npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', prefix, archive], base);

@@ -6,7 +6,7 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { assertUnredirectedGitEnvironment, gitOutputLines, safeGitEnvironment } from '../.pbai4devs/scripts/lib/git-environment.mjs';
 import { outputParent } from './project-matrix.mjs';
 
@@ -66,7 +66,7 @@ export function main(args = process.argv.slice(2)) {
     return value;
   };
   console.log(JSON.stringify({ status: 'running', output: out }));
-  const packed = JSON.parse(run('pack', process.execPath, [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', out]))[0];
+  const packed = npmPackEntries(run('pack', process.execPath, [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', out]))[0];
   const packageInfo = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
   if (packed.name !== '@pathbit/agentdevkit' || packed.version !== packageInfo.version || !Array.isArray(packed.files)
     || typeof packed.filename !== 'string' || basename(packed.filename) !== packed.filename || !/^[a-z0-9._-]+\.tgz$/i.test(packed.filename)) throw Error('Pacote inesperado.');

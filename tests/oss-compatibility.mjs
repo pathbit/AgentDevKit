@@ -7,7 +7,7 @@ import { gitPathsOverlap } from '../.pbai4devs/scripts/lib/git-environment.mjs';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { createExampleOutput } from '../.pbai4devs/scripts/testar-maturidade/SCRIPT.mjs';
 import { inspectProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { verifyRecoveryBackup } from '../.pbai4devs/scripts/lib/recovery-backup.mjs';
@@ -174,7 +174,7 @@ function packCheckout(output, env, npm, version) {
   const destination = join(output, 'local-package');
   mkdirSync(destination);
   const { run } = recorder(destination, env);
-  const [archive] = JSON.parse(run('npm-pack', process.execPath,
+  const [archive] = npmPackEntries(run('npm-pack', process.execPath,
     [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', destination], repositoryRoot));
   const name = 'pathbit-agentdevkit-' + version + '.tgz';
   assert.equal(archive?.name, '@pathbit/agentdevkit', 'O npm empacotou um projeto diferente.');
@@ -189,7 +189,7 @@ function validateLocalPackage(path, version, output, env, npm) {
   const bytes = readFileSync(path);
   const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
   const { run } = recorder(join(output, 'package-validation'), env);
-  const [archive] = JSON.parse(run('npm-pack-dry-run', process.execPath,
+  const [archive] = npmPackEntries(run('npm-pack-dry-run', process.execPath,
     [npm, 'pack', path, '--dry-run', '--offline', '--ignore-scripts', '--json'], join(output, 'npm-work')));
   assert.equal(archive?.name, '@pathbit/agentdevkit', 'O tarball precisa pertencer ao AgentDevKit.');
   assert.equal(archive.version, version, 'Versão do tarball diferente da versão esperada.');

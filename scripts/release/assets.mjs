@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { findNpmCli } from '../../.pbai4devs/scripts/lib/npm.mjs';
+import { findNpmCli, npmPackEntries } from '../../.pbai4devs/scripts/lib/npm.mjs';
 
 export const releaseRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -176,8 +176,8 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
   const pack = (directory, args) => {
     const result = spawnSync(process.execPath, [npm, 'pack', '--ignore-scripts', '--json', ...args], { cwd: directory, env, encoding: 'utf8', timeout: 120000, shell: false });
     if (result.error || result.status !== 0) throw new Error(result.error?.message || result.stderr || 'npm pack falhou.');
-    const data = JSON.parse(result.stdout);
-    if (!Array.isArray(data) || data.length !== 1 || !Array.isArray(data[0].files)) throw new Error('Resultado inválido de npm pack.');
+    const data = npmPackEntries(result.stdout);
+    if (data.length !== 1 || !Array.isArray(data[0]?.files)) throw new Error('Resultado inválido de npm pack.');
     return data[0];
   };
   const listed = pack(root, ['--dry-run']);
