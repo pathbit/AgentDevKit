@@ -1,12 +1,13 @@
-# AgentDevKit
+# Pathbit AI - AgentDevKit
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 · [Package on npmjs][npm-package] · [GitHub releases][github-releases]
 
 [![npm][npm-badge]][npm-package] [![MIT][license-badge]](LICENSE)
 
-AgentDevKit installs one set of instructions, skills and commands for coding
-agents in `.pbai4devs` and generates the references for the clients you use:
+AgentDevKit installs a single set of instructions, skills and commands for
+coding agents in `.pbai4devs` and generates the pointers for the clients you
+use:
 [Codex, Claude, Cursor, Copilot, OpenCode and others][clients].
 
 ## Quick start
@@ -18,8 +19,8 @@ npx --yes @pathbit/agentdevkit@latest init --lang en --purpose agents
 ```
 
 Mark the agents with **Space** and confirm with **Enter**. The kit creates
-`.pbai4devs/` and `AGENTS.md` in the root, plus the folders of the chosen
-clients. Without a menu (automation or a plain terminal), pass the IDs:
+`.pbai4devs/` and `AGENTS.md` at the root, plus the folders of the chosen
+clients. Without the menu (automation or a plain terminal), pass the IDs:
 
 ```console
 npx @pathbit/agentdevkit init --lang en --agents codex,claude --dry-run
@@ -31,7 +32,7 @@ Open the project in your coding agent and ask:
 > Read AGENTS.md and the README. Show the project commands and propose a
 > first step. For now, only read the files.
 
-[Other ways to install][install]: pnpm, Yarn, a fixed version and GitHub.
+[Other ways to install][install]: pnpm, Yarn, a pinned version and GitHub.
 
 ## After installing
 
@@ -39,10 +40,10 @@ Open the project in your coding agent and ask:
 | --- | --- |
 | Check the installation | `npx @pathbit/agentdevkit doctor` |
 | Change the agents | `npx @pathbit/agentdevkit agents --select` |
-| See the next step | `npx @pathbit/agentdevkit next` |
+| Find out the next step | `npx @pathbit/agentdevkit next` |
 | Run an existing application | `npx @pathbit/agentdevkit next --intent run` |
 | Document the system | `npx @pathbit/agentdevkit document` |
-| Preview a kit update | `npx @pathbit/agentdevkit@latest update --dry-run` |
+| Simulate the kit update | `npx @pathbit/agentdevkit@latest update --dry-run` |
 
 ## Documentation
 
@@ -60,26 +61,25 @@ npm test
 ```
 
 See [Contributing](CONTRIBUTING.md) and the
-[development guide](docs/maintainers/development.md), both in Portuguese.
+[development guide](docs/maintainers/development.md).
 
 ---
 
 ## Contributing and Branch Protection
 
-Open a pull request from your fork targeting `main`. See the
-[contributing guide](CONTRIBUTING.md) for the checks to run before
-submitting.
+Send the pull request from your fork to `main`. See the
+[contributing guide](CONTRIBUTING.md) to run the checks before sending it.
 
-Found a bug or have an idea? [Open an issue][issues] using the contribution
-forms. See [how to participate](docs/maintainers/community.md) (in Portuguese).
+Found a problem or have an idea? [Open an issue][issues] using the
+[contribution forms](docs/maintainers/community.md).
 
 ---
 
 ## 📄 License
 
 Distributed under the [MIT license](LICENSE).
-Installation includes the kit license in `.pbai4devs/LICENSE` and preserves
-your project's license and files.
+Installation includes the kit's license in `.pbai4devs/LICENSE` and preserves
+your project's own license and files.
 
 [cli]: docs/en/guides/cli.md
 [help]: docs/en/guides/troubleshooting.md

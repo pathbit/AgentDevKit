@@ -7,14 +7,14 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-The package installs shared resources in `.pbai4devs` and creates references
-for the coding agents you select.
+The package contains the generator and the shared sources. Installation
+prepares `.pbai4devs` and creates only the pointers for the agents you choose.
 
 ## Prerequisites
 
 Requires [Node.js 24+ with npm and npx](prerequisites.md) on Windows, macOS or
-Linux; Git is optional. Node.js is only for the CLI: your application keeps
-using its own runtime and tools.
+Linux; Git is optional. Node.js is only for the CLI: the application keeps
+using its own runtime and its own tools.
 
 ## Install
 
@@ -22,27 +22,28 @@ using its own runtime and tools.
 
 The
 [public package on npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit) is
-the main path and works without an account. In the project folder, use `@latest`
-for the most recent version or replace `<version>` with the published number to
-repeat the same installation.
+the main route and works without an account. In the project folder, use
+`@latest` for the most recent version or replace `<version>` with the published
+number to repeat the same installation.
 
 ```console
 npx @pathbit/agentdevkit@latest init
 npx @pathbit/agentdevkit@<version> init
 ```
 
-If npm requests confirmation to download the package, confirm to continue.
+If npm asks for confirmation to download the package, confirm to continue.
 
-In the menu, the arrow keys move, **Space** marks, **Enter** confirms and
-**Esc** cancels. To change the selection later, run
+In the menu, the arrows move, **Space** toggles, **Enter** confirms and **Esc**
+cancels. To change the selection later, run
 `npx @pathbit/agentdevkit agents --select`.
 
-The kit does not install application tools or coding clients during `init`.
+The kit does not install the application's tools or the coding clients during
+`init`.
 
 ### pnpm and Yarn
 
 If you already use another package manager, the equivalent command runs the same
-npmjs package without adding it to the project dependencies:
+npmjs package without adding it to the project's dependencies:
 
 | Package manager | Command |
 | --- | --- |
@@ -51,18 +52,19 @@ npmjs package without adding it to the project dependencies:
 | [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
 
 Yarn Classic (1.x) has no `dlx`. To pin the version, replace `@latest` with
-`@<version>`; to confirm it, replace `init` with `--version`. Use the same
-package manager prefix for the verification commands. For JSON output with
-Yarn, use `--json` in the CLI and `-q` after `dlx`. With a minimum release age
-policy in the package manager ([pnpm][pnpm-age], [Yarn][yarn-age]), a freshly
-published version may not resolve: wait or use `npx`.
+`@<version>`; to check it, replace `init` with `--version`. In the verification
+commands, use the same package manager prefix. To produce JSON with Yarn, use
+`--json` in the CLI and `-q` after `dlx`. With a minimum release age policy in
+the package manager ([pnpm][pnpm-age], [Yarn][yarn-age]), a newly published
+version may not resolve: wait or use `npx`.
 
 ### Release tarball or code from `main`
 
 The first line uses the `.tgz` file of a
 [published release](https://github.com/pathbit/AgentDevKit/releases/latest);
 replace `<version>` with its number. The second runs the development version
-from the `main` branch and needs [Git installed](https://git-scm.com/install/).
+from the `main` branch and requires
+[Git to be installed](https://git-scm.com/install/).
 
 <!-- markdownlint-disable MD013 -->
 
@@ -74,131 +76,132 @@ npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main"
 <!-- markdownlint-enable MD013 -->
 
 npm 12 or later requires `--allow-remote=root` and `--allow-git=root` for these
-sources. With npm 11 or earlier, omit both options.
+sources. On npm 11 or earlier, omit both options.
 [Official npm options](https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-remote)
 
-The same package is also on GitHub Packages, which needs a token to download;
-see
-[how to install from there](../../maintainers/packages.md#instalar-pelo-github-packages)
-(in Portuguese).
+The same package is also on GitHub Packages, which requires a token to
+download; see
+[how to install from there](../../maintainers/packages.md#instalar-pelo-github-packages).
 
 ### Options and verification
 
-On the first interactive use, `init` asks for the language, the agents and the
-goal that are missing; in terminals without menu support, type the IDs separated
-by commas. `--json`, `--yes`, `--dry-run` or the absence of an interactive
-terminal skip the questions: explicit options apply first, then the saved
-selection and, last, `none`, which prepares only the shared instructions and
-`AGENTS.md`. With explicit language and clients, use `--purpose` to state the
-goal. `--agents all` selects every active client; see the [client list][clients]
-and the other options in the [CLI](cli.md).
+On the first interactive use, `init` asks for whichever of the language, the
+agents and the goal are missing; in terminals that do not support the menu, type
+the IDs separated by commas. `--json`, `--yes`, `--dry-run` or the lack of an
+interactive terminal skip the questions: the explicit options apply first, then
+the saved selection and, last, `none`, which prepares only the shared
+instructions and `AGENTS.md`. With an explicit language and explicit clients,
+use `--purpose` to state the goal. `--agents all` selects all active clients;
+see the [client list][clients] and the other options in the [CLI](cli.md).
 
-After `init`, check for `AGENTS.md` and `.pbai4devs` at your project root.
-Run diagnostics with the same version you installed. This example uses
-`@latest`, as in the quick start.
+When `init` finishes, check that `AGENTS.md` and the `.pbai4devs` folder exist
+at the project root. Run the diagnosis with the same version you installed.
+This example uses `@latest`, like the quick start.
 
 ```console
 npx @pathbit/agentdevkit@latest --version
 npx @pathbit/agentdevkit@latest doctor
 ```
 
-In a Git project, also run `npx @pathbit/agentdevkit@latest sync --check`.
-The check should report that the selected clients' references are in sync.
-In a folder without Git, `doctor` succeeds and warns that the check of
-files visible to Git waits until Git is initialized.
-[Diagnostics and synchronization][diagnostics]
+In a project with Git, also run
+`npx @pathbit/agentdevkit@latest sync --check`. The check should report that
+the pointers of the chosen clients are synchronized. Without Git, `doctor`
+finishes and warns that the check of the files visible to Git is left until
+after Git is initialized.
+[Diagnosis and synchronization][diagnostics]
 
-Run `npx @pathbit/agentdevkit@latest next` to resume from the project goal and
-see the [plugins guide](plugins.md) to prepare tools.
+Run `npx @pathbit/agentdevkit@latest next` to pick up from the project's goal
+and see the [plugins guide](plugins.md) to prepare tools.
 
 ### Simulate on an existing project
 
-At the project root, use the same language and client in the simulation and
-application. In this example, the client is Codex:
+At the project root, use the same language and client when simulating and when
+applying. In this example, the client is Codex:
 
 ```console
 npx @pathbit/agentdevkit init --lang en --agents codex --dry-run
 ```
 
-The plan lists changes and conflicts. Add `--json` to consult the full list and
-preservation reasons. After revision, run the same `init` without `--dry-run`.
-To install only the shared instructions, use `--agents none` on both commands.
-If the kit is already installed, simulate
-[`update`](#update-and-choose-agents)In a monorepo, choose the root where
+The plan lists changes and conflicts. Add `--json` to see the full list and the
+reasons for preservation. After the review, run the same `init` without
+`--dry-run`. To install only the shared instructions, use `--agents none` in
+both commands. If the kit is already installed, simulate
+[`update`](#update-and-choose-agents). In a monorepo, choose the root where
 the team keeps the instructions and open the agent in that same directory.
 
-### Keep the hub local
+### Use the hub only in the local checkout
 
-Use `init --local` to keep the `.pbai4devs` hub in your checkout. The kit adds a
-rule in `.pbai4devs/.gitignore`. This helps when a project validator relies on
-Git to list its files. From the project directory, preview the installation.
+Use `init --local` when you want to keep the `.pbai4devs` hub in your checkout.
+The kit writes the rule to `.pbai4devs/.gitignore`. This also helps when a
+project validator uses Git's file listing to select its own files. In the
+project folder, simulate the installation.
 
 ```console
 npx @pathbit/agentdevkit init --local --agents none --lang en --dry-run
 ```
 
 Review the plan and repeat the command without `--dry-run`. The same
-`init --local` command enables the mode in an existing installation. Run
-`doctor` and `sync --check` from the same directory to verify the result.
-`update` and `sync` preserve the saved setting.
+`init --local` turns the mode on in an existing installation. Use `doctor` and
+`sync --check` in the same folder to check the result. `update` and `sync`
+preserve the saved choice.
 
-The rule covers files not yet tracked inside `.pbai4devs`; whatever is already
+The rule applies to files not yet tracked inside `.pbai4devs`; what is already
 tracked stays tracked. `AGENTS.md`, client files and test artifacts depend on
-the project rules.
+the project's rules.
 
-## What's in the project
+## What stays in the project
 
-| Content | Treatment |
+| Content | Handling |
 | --- | --- |
-| `.pbai4devs` with features and templates | Shared source of the kit. |
-| Customer resources | Local notes; they can appear in Git. |
-| Root entries created by the kit | Local files generated. |
-| Indexes, manifesto and selection | Local derivatives; check the ignore kit. |
-| Human Archives | Check out the plan and the limits below. |
-| Downloads and test results | Locations; check out the rules of the project. |
-| `.pbai4devs/LICENSE` | License MIT from the kit, copied from the package. |
+| `.pbai4devs` with resources and templates | Shared source of the kit. |
+| Resources in the clients | Local pointers; they may appear in Git. |
+| Root entries created by the kit | Generated local files. |
+| Indexes, manifest and selection | Local derived files; check the kit's ignore file. |
+| Human-written files | Check the plan and the limits below. |
+| Downloads and test results | Local; check the project's rules. |
+| `.pbai4devs/LICENSE` | The kit's MIT license, copied from the package. |
 
 Updates preserve the ACLs and extended attributes supported by the platform's
-native copy; the cases in which a change is blocked are in
-[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos)
-(in Portuguese).
+native copy; the cases in which the change is blocked are in
+[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos).
 
-The full generator remains in the npm package. It does not copy `bin/`, `src/`,
-`scripts/release/` or product tests for the project served. Installing the kit
-does not start an application or install all tools. `init`, `sync` and `update`
-store recovery data in `.pbai4devs/.local/` and do not create `.agent-tests/`.
-The existing license at the
-project root is not replaced. The copy of the hub identifies the AgentDevKit
-resource license without redefining the project.
+The full generator stays in the npm package. It does not copy `bin/`, `src/`,
+`scripts/release/` or the product's tests to the project that receives the kit.
+Installing the kit does not start an application or install every tool.
+`init`, `sync` and `update` keep recovery data in `.pbai4devs/.local/`
+and do not create the `.agent-tests/` folder.
+An existing license at the project root is not replaced. The copy in the hub
+identifies the license of the AgentDevKit resources, without redefining the
+project's.
 
 ## Git
 
-Ignore him from `.pbai4devs` control only your own tree. The kit preserves the
-Git configuration, index and the project ignore rules. Notes, results and
-private files can appear in Git. Before adding them, check the status and adjust
-the project rules.
+The ignore file in `.pbai4devs` controls only its own tree. The kit preserves
+the project's Git configuration, index and ignore rules. Pointers, results and
+private files may appear in Git. Before adding them, check the status and
+adjust the project's rules.
 
 Ignoring does not remove files that are already tracked; the team decides how to
 adjust tracking. `--dry-run` and `sync --check` do not change the index.
 `doctor` and `sync --check` also report visible credentials and artifacts that
 are already tracked.
 
-## Recreate the agent setup from Git
+## Recreate the agents from Git
 
-After setup, create `.pbai4devs/project.json` to record your team's language
-and clients. This example selects Codex and Claude.
+After installing the kit, create `.pbai4devs/project.json` to record the
+team's clients and language. This example uses Codex and Claude.
 
 ```json
-{"schemaVersion": 1, "language": "pt", "clients": ["codex", "claude"]}
+{"schemaVersion": 1, "language": "en", "clients": ["codex", "claude"]}
 ```
 
-Commit the hub and this file. Use the project's ignore rules to keep generated
-client folders local. If your team already maintains `AGENTS.md` or
+Commit the hub and this file. Use the project's ignore rules to keep the folders
+generated for the clients local. If the team already has an `AGENTS.md` or
 `CLAUDE.md`, keep the file and add a link to `.pbai4devs/INSTRUCTIONS.md`.
 
-After cloning, run these commands in the project root with [Node.js
-24+](prerequisites.md). The commands use the sources in the checkout and work
-without npm access.
+After cloning, run the following at the root with
+[Node.js 24+](prerequisites.md). The command uses the sources in the repository
+itself and needs no access to npm.
 
 ```console
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
@@ -210,10 +213,10 @@ run `npx @pathbit/agentdevkit sync` once, `doctor` and `sync --check` exit with
 code 1 and report `missing: .pbai4devs/state/agentdevkit.json`. With
 `project.json` in the repository, change clients and language by editing that
 file and running `sync`: `agents add`, `agents remove`, `agents --select` and
-`lang <language>` answer `E_PROJECT_CONFIG`.
+`lang <language>` respond with `E_PROJECT_CONFIG`.
 
-To refresh the kit sources and reapply the selection, preview the plan and
-run the update with a version that supports `project.json`.
+To update the sources distributed by the kit and reapply the selection, check
+the plan and run the update with a version that recognizes `project.json`.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest update --dry-run
@@ -226,46 +229,46 @@ reviewing the diff.
 
 ## Update and choose agents
 
-Use the desired version of the package to plan and apply the update. For
-example, to use the version marked as `latest` in npm:
+Use the package version you want to plan and apply the update. For example,
+to use the version tagged `latest` on npm:
 
 ```console
 npx @pathbit/agentdevkit@latest update --dry-run --json
 ```
 
-Review `plan`, `conflicts` e `preserved`. After revision, apply the plan using
-the version indicated in the field `version` JSON answer. In the command below,
-replace `VERSÃO` by the number displayed:
+Review `plan`, `conflicts` and `preserved`. After the review, apply the plan
+using the version given in the `version` field of the JSON response. In the
+command below, replace `VERSION` with the number shown:
 
 ```text
-npx @pathbit/agentdevkit@VERSÃO update
+npx @pathbit/agentdevkit@VERSION update
 ```
 
-Use `doctor` And, with Git, `sync --check` After the update.
+Use `doctor` and, with Git, `sync --check` after the update.
 
-The saved selection remains valid. To adjust it, see `agents`, so use `agents
-add cursor` to add or `agents remove cursor` to withdraw only this client.
-`agents codex,claude` replaces the full list and `agents none` keeps only shared
-resources. Selection changes accept `--dry-run`.
+The saved selection remains valid. To adjust it, check `agents`, then use
+`agents add cursor` to add or `agents remove cursor` to remove only that
+client. `agents codex,claude` replaces the whole list and `agents none` keeps
+only the shared resources. Selection changes accept `--dry-run`.
 
 `sync` uses the sources already installed and does not download another version.
 See every command in the [CLI reference](cli.md) and the `E_UPGRADE` code in
 [troubleshooting](troubleshooting.md).
 
-To update facilities with old Antigravity, Kimi or Gemini folders CLI, consult
-[customer migration][migracao].
+To update installations that have old Antigravity, Kimi or Gemini CLI folders,
+see [client migration][migracao].
 
 ## Preserving files
 
-Skills and other own resources can coexist with those of the kit. An equal name
-does not prove property: human content and additional files should not be
-discarded to rebuild notes. Automatic removals are restricted to obsolete files
-whose property can be proven. `--force` does not allow to replace own content;
-backups stay in `.pbai4devs/.local/` and should be reviewed when there is managed
-repair.
+Your own skills and other resources can coexist with the kit's. A matching name
+does not prove ownership: human-written content and additional files must not
+be discarded to rebuild pointers. Automatic removals are restricted to obsolete
+files whose ownership can be proven. `--force` does not authorize replacing
+your own content; backups are kept in `.pbai4devs/.local/` and must be reviewed
+whenever a managed repair takes place.
 
-In entries like `AGENTS.md` or `CLAUDE.md` and in compatible native resources,
-the kit may add a delimited reference:
+In entry files such as `AGENTS.md` or `CLAUDE.md` and in compatible native
+resources, the kit may add a delimited reference:
 
 ```markdown
 <!-- BEGIN AGENTDEVKIT -->
@@ -273,25 +276,24 @@ Leia e siga [origem](caminho/para/.pbai4devs/recurso.md).
 <!-- END AGENTDEVKIT -->
 ```
 
-Human text and frontmatter stay, and repeating the operation does not duplicate
-the block: edit your instructions outside it. A file that cannot receive the
-block is kept and reported. Pre-existing symbolic links are kept without
-following them and never become kit property; `--force` does not replace them or
-delete human instructions to rebuild a reference. The `preserved` field lists
-what planning found; a missing path does not prove that it was checked or kept.
-If an update fails, follow the
-[recovery procedure](troubleshooting.md#resume-after-interruption) before
-resuming. Edge cases are in
-[guarantees and limits](../../maintainers/limits.md#arquivos-humanos-blocos-e-links)
-(in Portuguese).
+Human-written text and frontmatter stay, and repeating the operation does not
+duplicate the block: edit your instructions outside it. A file that cannot
+receive the block is preserved and reported. Pre-existing symbolic links are
+preserved without being followed and never come to belong to the kit; `--force`
+neither replaces them nor deletes human-written instructions to rebuild a
+pointer. The `preserved` field lists what planning found; the absence of a path
+does not prove that it was checked or preserved. If an update fails, follow the
+[recovery procedure](troubleshooting.md#resume-after-an-interruption)
+before resuming. The edge cases are in
+[guarantees and limits](../../maintainers/limits.md#arquivos-humanos-blocos-e-links).
 
-O [workflow](workflow.md) guides the next step of the project. If there is
-error, see [troubleshooting](troubleshooting.md).
+The [workflow](workflow.md) guides the project's next stage.
+If there is an error, see [troubleshooting](troubleshooting.md).
 
-[Wiki](../README.md) · [Safety spec.][spec] (in Portuguese)
+[Wiki](../README.md) · [Security spec][spec]
 
 [clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
-[diagnostics]: cli.md#diagnosis-and-synchronisation
+[diagnostics]: cli.md#diagnosis-and-synchronization
 [migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [spec]: ../../specs/security-ecosystem/SPEC.md
 

@@ -104,7 +104,7 @@ Git, use the [Copilot exclusion rules][copilot-ignore] in the project
 `.gitignore`. Keep the backup of any earlier VS Code attempt.
 [VS Code migration guide](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
 
-## Resume after interruption
+## Resume after an interruption
 
 Check the project log and check the generation, ID, phase and expected backup
 path. `claim` can exist before the backup is complete.

@@ -7,90 +7,92 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-Use `document` to start a system survey and `atualizar-documentacao` to review
-the documents affected by a delivery. The agent uses the inventory as a starting
-point to read the sources and propose add-ons on the authorized paths.
+Use `document` to start a survey of a system and `atualizar-documentacao` to
+review the documents affected by a delivery. The agent uses the inventory as
+the starting point to read the sources and propose additions in the authorized
+paths.
 
-## Documenting a system in use
+## Document a system in use
 
-See the direct inventory at the project root, even before installing the kit.
-`--json` for automation and `--markdown` to get a draft.
+Look up the inventory right at the project root, even before installing the
+kit. Use `--json` for automation and `--markdown` to get a draft.
 
 ```console
 npx @pathbit/agentdevkit document
 npx @pathbit/agentdevkit document --markdown
 ```
 
-The local query brings together manifests, script names, source and test
-samples, infrastructure and documents. Use the result to choose the modules and
-streams to read. With the kit installed, `next --intent document` forwards to
-[skill document-legate][legado].
+The local lookup gathers manifests, script names, samples of sources and
+tests, infrastructure and documents. Use the result to choose the modules and
+flows to read. With the kit installed, `next --intent document` points to the
+[documentar-legado skill][legado].
 
-In each relevant stream, depart from a code entry, follow the effects and check
-the tests. Quote file, line, symbol or test for the facts. Explain which
-evidence supports each inference and which source can answer the pending
-questions. Judge what a static reading supports and records execution results
-only when actually verified.
+In each relevant flow, start from a code entry point, follow the effects and
+check the tests. Cite a file, line, symbol or test for the facts. Explain which
+evidence supports each inference and which source can answer the open
+questions. Judge what a static reading supports and record execution results
+only when they were actually verified.
 
-Use the [survey model][levantamento] to consolidate the analysis. For authorized
-changes, complement the existing documents with `atualizar-documentacao`. Use
-design, ADR or SPEC when you need to document, respectively, the architecture, a
-structural decision or an increase. The survey remains in draft until the review
-of facts and gaps.
+Use the [survey template][levantamento] to consolidate the analysis.
+For authorized changes, add to the existing documents with
+`atualizar-documentacao`. Use a design, an ADR or a SPEC when you need to
+document, respectively, the architecture, a structural decision or an increment.
+The survey remains a draft until the facts and the gaps are reviewed.
 
 ## Start with what exists
 
 After installing the kit, ask your agent:
 
 ```text
-Use atualizar-documentacao. Primeiro inventarie e leia os documentos existentes.
-Proponha complementos por arquivo, preservando conteúdo, nomes e decisões.
-Organize por índices e links; crie apenas documentos que realmente faltam.
+Use atualizar-documentacao. First inventory and read the existing documents.
+Propose additions per file, preserving content, names and decisions.
+Organize with indexes and links; create only documents that are really missing.
 ```
 
-The inventory can be found at the root of the project:
+The inventory can be looked up at the project root:
 
 ```console
 node .pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs
 ```
 
-No JSON the inspector's, `documentation.files` lists documents and their likely
-roles, and `documentation.scan` informs search limits. Read the files before
-using your papers to decide. `ARCHITECTURE.md` It describes the design of the
-system, keep that path.
+In the inspector's JSON, `documentation.files` lists documents and their likely
+roles, and `documentation.scan` reports the limits of the search. Read the
+files before using their roles to decide. If `ARCHITECTURE.md` already
+describes the system's design, keep that path.
 
-## Planning the add-on
+## Plan the additions
 
 | Situation | Action |
 | --- | --- |
-| Document already enough | Maintain and record no impact. |
-| There's no proven information. | Add to appropriate section. |
-| Documents hard to find | Create or complete indexes and links. |
-| Required document does not exist | Match path and create only what is necessary. |
-| Decision not found or contradictory | Ask before you write. |
+| The document is already sufficient | Keep it and record that there is no impact. |
+| A proven piece of information is missing | Add it to the appropriate section. |
+| Documents are hard to find | Create or complete indexes and links. |
+| A required document does not exist | Agree on the path and create only what is needed. |
+| A decision is missing or contradictory | Ask before writing. |
 
-Templates help identify gaps. Do not replace existing documents. Preserve your
-sections, anchors, facts and decisions; repeat the flow should not duplicate
-content. Do not move or delete files to standardize.
+The templates help to identify gaps. They do not replace existing documents.
+Preserve their sections, anchors, facts and decisions; repeating the workflow
+must not duplicate content. Do not move or delete files to standardize.
 
 ## New or existing project
 
-In existing project, enjoy README, guides, ADRs and product documents. Preparing
-the environment or improving documentation does not require restarting the
-product.
+In an existing project, make use of the README, guides, ADRs and product
+documents. Preparing the environment or improving the documentation does not
+require starting the product over.
 
-In new design, discover product and experience before architecture and specs. As
-long as the goal is only to set up agents, keep the templates without inventing
-PRD, technology or approval. [workflow](workflow.md).
+In a new project, discover the product and the experience before the
+architecture and the specs. While the goal is only to set up agents, keep the
+templates without inventing a PRD, a technology or an approval. Follow the
+[workflow](workflow.md).
 
-## Check result
+## Check the result
 
-Review diff and links. Confirm that the previous content has been preserved,
-that files out of plan have not changed and that invented decisions have not
-arisen. Use `verificar-trabalho` e `revisar-entrega`; save the evidence on
+Review the diff and the links. Confirm that the previous content was preserved,
+that files outside the plan did not change and that no invented decisions
+appeared. Use `verificar-trabalho` and `revisar-entrega`; save the proof in
 `.agent-tests/`.
 
-[Wiki](../README.md) · [Shared Skill][skill] · [Tests][tests]
+[Wiki](../README.md) · [Shared skill][skill] · [Tests][tests]
 
 [skill]: ../../../.pbai4devs/skills/projeto/atualizar-documentacao/SKILL.md
 [legado]: ../../../.pbai4devs/skills/projeto/documentar-legado/SKILL.md

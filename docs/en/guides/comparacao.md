@@ -198,7 +198,7 @@ paths. [AgentDevKit Installation][instalacao]
 [cli]: cli.md
 [fluxo]: workflow.md
 [instalacao]: installation.md
-[legado]: documentation.md#documenting-a-system-in-use
+[legado]: documentation.md#document-a-system-in-use
 [compatibilidade]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [revisao]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
 [bmad]: https://docs.bmad-method.org/
