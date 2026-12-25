@@ -367,6 +367,11 @@ test("validates inline local links, references and encoded names", t => {
   writeFileSync(guide, document('# Falha\n\n[Local][ref]\n\n[ref]: missing.md\n'));
   assert.throws(() => verify(root), /Link ausente/);
   assert.throws(() => localLinkTargets('[Local](invalid%Q0.md)'), /codificacao invalida/);
+  // Only the file part is resolved: a stray percent sign in the anchor must not fail the check.
+  assert.deepEqual(localLinkTargets('[Meta](docs/target%20name.md#100%) [Topo](#50%-off)'), ['docs/target name.md']);
+  assert.deepEqual(localLinks('[Meta](guia.md#100%) [Topo](#50%-off)'), [{ file: 'guia.md', anchor: '100%' }, { file: '', anchor: '50%-off' }]);
+  writeFileSync(guide, document('# Links\n\n[Meta](docs/target%20name.md#100%)\n'));
+  verify(root);
 });
 
 test("includes mdc and documents registered in the catalogue", t => {

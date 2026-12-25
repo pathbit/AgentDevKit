@@ -179,8 +179,12 @@ export function localLinks(text) {
     const target = raw.startsWith('<') ? raw.slice(1, raw.indexOf('>')) : raw.split(/\s+["']/)[0];
     if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) return null;
     const mark = target.indexOf('#');
-    try { return { file: decodeURIComponent(target.split(/[?#]/)[0]), anchor: mark < 0 ? '' : decodeURIComponent(target.slice(mark + 1)) }; }
+    let file, anchor = mark < 0 ? '' : target.slice(mark + 1);
+    try { file = decodeURIComponent(target.split(/[?#]/)[0]); }
     catch { fail(`Link com codificacao invalida: ${target}`); }
+    // Only the file part is resolved here; an anchor that does not decode stays as written.
+    try { anchor = decodeURIComponent(anchor); } catch {}
+    return { file, anchor };
   }).filter(Boolean);
 }
 
