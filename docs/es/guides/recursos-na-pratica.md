@@ -86,7 +86,7 @@ existentes. [Guía de
 documentación](documentation.md#documentar-un-sistema-en-uso)
 
 Cuando la tarea depende de una spec o un plan existente, la skill
-[proximospasos](../kit/skills/projeto/proximos-passos/SKILL.md) usa
+[proximospasos](../../../.pbai4devs/skills/projeto/proximos-passos/SKILL.md) usa
 las indicaciones de `next --integrations` Para encontrar referencias en el
 proyecto. Consulte [cuando uses otros métodos](comparacao.md).
 
@@ -119,36 +119,36 @@ Para crear o cambiar un recurso, use el [guía de recursos][resources] y luego
 sincronía y compruebe los puntos de vista. Para dudas de operación, consulte
 [solución de problemas](troubleshooting.md).
 
-[skills]: ../kit/skills/README.md
-[start]: ../kit/INSTRUCTIONS.md
-[commands]: ../kit/commands/README.md
-[agents]: ../kit/agents/README.md
-[rules]: ../kit/rules/README.md
-[templates]: ../kit/templates/README.md
-[scripts]: ../kit/scripts/README.md
-[tools]: ../kit/tools/README.md
-[spec]: ../kit/skills/specs/criar-spec/SKILL.md
-[spec-template]: ../kit/templates/spec/TEMPLATE.md
-[validar]: ../kit/commands/validar-entrega/COMMAND.md
-[reviewer]: ../kit/agents/revisor/AGENT.md
-[developer]: ../kit/agents/implementador/AGENT.md
-[quality]: ../kit/rules/qualidade/RULE.md
-[sync]: ../kit/scripts/sincronizar-agentes/README.md
-[browser]: ../kit/tools/agent-browser/README.md
+[skills]: ../../../.pbai4devs/skills/README.md
+[start]: ../../../.pbai4devs/INSTRUCTIONS.md
+[commands]: ../../../.pbai4devs/commands/README.md
+[agents]: ../../../.pbai4devs/agents/README.md
+[rules]: ../../../.pbai4devs/rules/README.md
+[templates]: ../../../.pbai4devs/templates/README.md
+[scripts]: ../../../.pbai4devs/scripts/README.md
+[tools]: ../../../.pbai4devs/tools/README.md
+[spec]: ../../../.pbai4devs/skills/specs/criar-spec/SKILL.md
+[spec-template]: ../../../.pbai4devs/templates/spec/TEMPLATE.md
+[validar]: ../../../.pbai4devs/commands/validar-entrega/COMMAND.md
+[reviewer]: ../../../.pbai4devs/agents/revisor/AGENT.md
+[developer]: ../../../.pbai4devs/agents/implementador/AGENT.md
+[quality]: ../../../.pbai4devs/rules/qualidade/RULE.md
+[sync]: ../../../.pbai4devs/scripts/sincronizar-agentes/README.md
+[browser]: ../../../.pbai4devs/tools/agent-browser/README.md
 [tests]: tools-and-testing.md
-[compat]: ../kit/COMPATIBILIDADE.md
-[next]: ../kit/skills/projeto/proximos-passos/SKILL.md
-[legado]: ../kit/commands/documentar-legado/COMMAND.md
-[implement]: ../kit/commands/implementar-entrega/COMMAND.md
-[plan]: ../kit/commands/planejar-entrega/COMMAND.md
-[verify]: ../kit/skills/projeto/verificar-trabalho/SKILL.md
-[diagnose]: ../kit/commands/diagnosticar/COMMAND.md
-[prepare]: ../kit/commands/preparar-dev/COMMAND.md
-[audit]: ../kit/commands/auditar-seguranca/COMMAND.md
-[security]: ../kit/skills/seguranca/revisar-seguranca/SKILL.md
-[sync-command]: ../kit/commands/sincronizar/COMMAND.md
-[verify-agents]: ../kit/commands/verificar-agentes/COMMAND.md
-[review]: ../kit/commands/revisar-entrega/COMMAND.md
+[compat]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[next]: ../../../.pbai4devs/skills/projeto/proximos-passos/SKILL.md
+[legado]: ../../../.pbai4devs/commands/documentar-legado/COMMAND.md
+[implement]: ../../../.pbai4devs/commands/implementar-entrega/COMMAND.md
+[plan]: ../../../.pbai4devs/commands/planejar-entrega/COMMAND.md
+[verify]: ../../../.pbai4devs/skills/projeto/verificar-trabalho/SKILL.md
+[diagnose]: ../../../.pbai4devs/commands/diagnosticar/COMMAND.md
+[prepare]: ../../../.pbai4devs/commands/preparar-dev/COMMAND.md
+[audit]: ../../../.pbai4devs/commands/auditar-seguranca/COMMAND.md
+[security]: ../../../.pbai4devs/skills/seguranca/revisar-seguranca/SKILL.md
+[sync-command]: ../../../.pbai4devs/commands/sincronizar/COMMAND.md
+[verify-agents]: ../../../.pbai4devs/commands/verificar-agentes/COMMAND.md
+[review]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
 [install]: installation.md
 [cli]: cli.md
 [resources]: resources.md

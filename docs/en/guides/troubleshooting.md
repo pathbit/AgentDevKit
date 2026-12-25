@@ -456,9 +456,9 @@ or return to [Contents](../README.md).
 
 [cli]: cli.md
 [clients]: installation.md#update-and-choose-agents
-[retired-clients]: ../kit/COMPATIBILIDADE.md#migrate-legacy-folders
+[retired-clients]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [runtime]: installation.md#prerequisites
-[tools]: ../kit/scripts/preparar-ferramentas/README.md
+[tools]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [github-install]: installation.md#github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
@@ -466,4 +466,4 @@ or return to [Contents](../README.md).
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: troubleshooting.md
 [reading-es]: ../../es/guides/troubleshooting.md
-[copilot-ignore]: ../kit/COMPATIBILIDADE.md
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md

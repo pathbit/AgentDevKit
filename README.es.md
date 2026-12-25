@@ -136,29 +136,29 @@ empezar en cada caso.
 | Quiero… | Leer |
 | --- | --- |
 | Conocer los conceptos y encontrar una guía | [Documentación](docs/es/README.md) |
-| Añadir, editar y sincronizar servidores MCP en el proyecto | [MCP en el proyecto](docs/es/kit/mcp/README.md) |
+| Añadir, editar y sincronizar servidores MCP en el proyecto | [MCP en el proyecto](.pbai4devs/mcp/README.md) |
 | Mejorar documentación existente | [Inventario y complementos](docs/es/guides/documentation.md) |
 | Crear una skill o comando | [Recursos](docs/es/guides/resources.md) |
 | Elegir un flujo según el objetivo | [Recursos en la práctica](docs/es/guides/recursos-na-pratica.md) |
 | Instalar herramientas y verificar | [Herramientas y pruebas][tests] |
 | Revisar seguridad con herramientas locales | [Seguridad local](docs/es/guides/security.md) |
 | Consultar opciones o resolver un error | [CLI][cli] · [Soluciones][help] |
-| Mejorar el kit | [Contribuir](docs/es/CONTRIBUTING.md) |
-| Probar los escenarios | [Ejemplos](docs/es/examples) |
+| Mejorar el kit | [Contribuir](CONTRIBUTING.md) |
+| Probar los escenarios | [Ejemplos](https://github.com/pathbit/AgentDevKit/tree/main/examples) |
 
 ## Desarrollar este repositorio
 
 Usa Node.js 24+ con npm. Ejecuta `npm ci --ignore-scripts`, `npm run check`,
 `npm test` y `npm run examples`. Los ejemplos se generan en una carpeta temporal
 del sistema fuera de Git; `npm run test:examples` ejecuta los escenarios.
-Consulta la [guía de desarrollo](docs/es/maintainers/development.md) para conocer
+Consulta la [guía de desarrollo](docs/maintainers/development.md) para conocer
 la estructura.
 
 Las guías detalladas están en portugués. Las herramientas locales se
 instalan por separado. Los [artefactos y sumas de la versión][release]
 permiten comprobar el paquete publicado en [ambos registros][packages].
 
-[Changelog](docs/es/CHANGELOG.md) · [Roadmap](docs/es/product/roadmap.md)
+[Changelog](CHANGELOG.md) · [Roadmap](docs/product/roadmap.md)
 · [Plugins y créditos](docs/es/guides/plugins.md)
 
 ---
@@ -170,7 +170,7 @@ Abre un pull request desde tu fork hacia `main`. Consulta la
 de enviarlo.
 
 ¿Encontraste un problema o tienes una idea? [Abre una issue][issues] con los
-formularios. Consulta [cómo participar](docs/es/maintainers/community.md).
+formularios. Consulta [cómo participar](docs/maintainers/community.md).
 
 ---
 
@@ -180,8 +180,8 @@ Distribuido bajo la [licencia MIT](LICENSE).
 La instalación incluye la licencia del kit en `.pbai4devs/LICENSE` y conserva
 la licencia y los archivos propios de tu proyecto.
 
-[contributing]: docs/es/CONTRIBUTING.md
-[clients]: docs/es/kit/COMPATIBILIDADE.md
+[contributing]: CONTRIBUTING.md
+[clients]: .pbai4devs/COMPATIBILIDADE.md
 [release]: https://github.com/pathbit/AgentDevKit/releases/latest
 [github-releases]: https://github.com/pathbit/AgentDevKit/releases
 [npm-source-options]: https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-remote
@@ -192,7 +192,7 @@ la licencia y los archivos propios de tu proyecto.
 [cli]: docs/es/guides/cli.md
 [help]: docs/es/guides/troubleshooting.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues/new/choose
-[packages]: docs/es/maintainers/packages.md
+[packages]: docs/maintainers/packages.md
 [package-managers]: docs/es/guides/installation.md#pnpm-y-yarn
 [prerequisites]: docs/es/guides/prerequisites.md
 [node-download]: https://nodejs.org/en/download

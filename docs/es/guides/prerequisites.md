@@ -141,7 +141,7 @@ separado cuando la tarea los requiere. Consulta los requisitos en
 [winget]: https://learn.microsoft.com/en-us/windows/package-manager/winget/install
 [brew]: https://formulae.brew.sh/formula/node@24
 [nvm]: https://github.com/nvm-sh/nvm#installing-and-updating
-[bootstrap]: ../kit/scripts/preparar-ferramentas/BOOTSTRAP.md
+[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
 
 [reading-pt]: ../../guides/prerequisites.md
 [reading-en]: ../../en/guides/prerequisites.md

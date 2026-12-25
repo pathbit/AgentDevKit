@@ -134,7 +134,7 @@ node .pbai4devs/scripts/verificar-recursos/SCRIPT.mjs
 Utilice el mismo paquete, versión y registro de la instalación. Revise el plan
 antes de aplicar. A CLI recalcula el manifiesto, incluso si uno YAML nativo fue
 creado o modificado. O [script
-directo](../kit/scripts/sincronizar-agentes/README.md) reutiliza el
+directo](../../../.pbai4devs/scripts/sincronizar-agentes/README.md) reutiliza el
 manifiesto existente. Reglas Claude `manual` e `model_decision` se encuentran en
 el origen para lectura explícita. Para `glob`, configure `claude.yaml` com
 `paths` explícitos; no se presume que glob de otro cliente sea equivalente. Al
@@ -179,22 +179,22 @@ Mantenga un README conciso al crear una carpeta de primer nivel en el hub.
 **[ Siguiente paso ]** Elija el creador, edite la fuente y use sync/check. Para
 pruebas reales, consulte [herramientas y pruebas](tools-and-testing.md).
 
-[recurso]: ../kit/skills/projeto/criar-recurso/SKILL.md
-[skill]: ../kit/skills/projeto/criar-skill/SKILL.md
-[regra]: ../kit/skills/projeto/criar-regra/SKILL.md
-[comando]: ../kit/skills/projeto/criar-comando/SKILL.md
-[agente]: ../kit/skills/projeto/criar-agente/SKILL.md
-[compatibilidade]: ../kit/COMPATIBILIDADE.md
-[externas]: ../kit/external-skills/README.md
-[ignore]: ../kit/templates/gitignore/TEMPLATE.md
-[architect]: ../kit/agents/arquiteto/AGENT.md
-[backend]: ../kit/agents/especialista-backend/AGENT.md
-[frontend]: ../kit/agents/especialista-frontend/AGENT.md
-[qa]: ../kit/agents/engenheiro-qa/AGENT.md
-[validator]: ../kit/agents/validador/AGENT.md
-[auditor]: ../kit/agents/auditor-seguranca/AGENT.md
-[performance]: ../kit/agents/analista-performance/AGENT.md
-[reviewer]: ../kit/agents/revisor/AGENT.md
+[recurso]: ../../../.pbai4devs/skills/projeto/criar-recurso/SKILL.md
+[skill]: ../../../.pbai4devs/skills/projeto/criar-skill/SKILL.md
+[regra]: ../../../.pbai4devs/skills/projeto/criar-regra/SKILL.md
+[comando]: ../../../.pbai4devs/skills/projeto/criar-comando/SKILL.md
+[agente]: ../../../.pbai4devs/skills/projeto/criar-agente/SKILL.md
+[compatibilidade]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[externas]: ../../../.pbai4devs/external-skills/README.md
+[ignore]: ../../../.pbai4devs/templates/gitignore/TEMPLATE.md
+[architect]: ../../../.pbai4devs/agents/arquiteto/AGENT.md
+[backend]: ../../../.pbai4devs/agents/especialista-backend/AGENT.md
+[frontend]: ../../../.pbai4devs/agents/especialista-frontend/AGENT.md
+[qa]: ../../../.pbai4devs/agents/engenheiro-qa/AGENT.md
+[validator]: ../../../.pbai4devs/agents/validador/AGENT.md
+[auditor]: ../../../.pbai4devs/agents/auditor-seguranca/AGENT.md
+[performance]: ../../../.pbai4devs/agents/analista-performance/AGENT.md
+[reviewer]: ../../../.pbai4devs/agents/revisor/AGENT.md
 
 [reading-pt]: ../../guides/resources.md
 [reading-en]: ../../en/guides/resources.md

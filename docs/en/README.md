@@ -64,25 +64,28 @@ mandatory proportion between their quantities.
 
 ## Product and maintenance
 
-- [PRD](product/prd.md): problem, public, requirements and limits.
-- [Experience of CLI](product/ux-ui.md): interaction, languages and outputs.
-- [Technical design](product/design.md): components, state and preservation of
+- [PRD](../product/prd.md): problem, public, requirements and limits.
+- [Experience of CLI](../product/ux-ui.md): interaction, languages and outputs.
+- [Technical design](../product/design.md): components, state and preservation of
   files.
-- [Roadmap](product/roadmap.md) e [specs](specs/README.md): scope of deliveries.
-- [Tasks](tasks/README.md): work and evidence by increment.
-- [Changelog](CHANGELOG.md): changes per version.
+- [Roadmap](../product/roadmap.md) e [specs](../specs/README.md): scope of deliveries.
+- [Tasks](../tasks/README.md): work and evidence by increment.
+- [Changelog](../../CHANGELOG.md): changes per version.
 - [Contribute][contrib] · [Developer][development] · [Examples][examples].
-- [Maintainer](maintainers/README.md) · [Releases](maintainers/maintenance.md) ·
-  [Publication](maintainers/packages.md) ·
-  [Community](maintainers/community.md).
+- [Maintainer](../maintainers/README.md) ·
+  [Releases](../maintainers/maintenance.md) ·
+  [Publication](../maintainers/packages.md) ·
+  [Community](../maintainers/community.md).
 
 This wiki documents **the AgentDevKit** The projects that receive the kit use
-the [templates](kit/templates/README.md) for your own documents, after
+the [templates](../../.pbai4devs/templates/README.md) for your own documents, after
 questions and decisions. The installation does not copy this wiki to `docs/`
 from the project attended.
 
-The guides and references are available in [Brazilian Portuguese][reading-pt],
-[English][reading-en] and [Spanish][reading-es]. The CLI language determines
+The README, this index and the guides are available in
+[Brazilian Portuguese][reading-pt], [English][reading-en] and
+[Spanish][reading-es]; the other documents are in Portuguese only. The CLI
+language determines
 the interface language and the language guidance given to agents.
 
 [Back to project](../../README.en.md)
@@ -90,12 +93,12 @@ the interface language and the language guidance given to agents.
 [install]: guides/installation.md#whats-in-the-project
 [update]: guides/installation.md#update-and-choose-agents
 [flow]: guides/workflow.md
-[clients]: kit/COMPATIBILIDADE.md
+[clients]: ../../.pbai4devs/COMPATIBILIDADE.md
 [tests]: guides/tools-and-testing.md
-[contrib]: CONTRIBUTING.md
-[examples]: examples
+[contrib]: ../../CONTRIBUTING.md
+[examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 [resources]: guides/resources.md
-[development]: maintainers/development.md
+[development]: ../maintainers/development.md
 
 [reading-pt]: ../README.md
 [reading-en]: README.md

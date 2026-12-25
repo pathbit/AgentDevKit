@@ -92,10 +92,10 @@ arisen. Use `verificar-trabalho` e `revisar-entrega`; save the evidence on
 
 [Wiki](../README.md) · [Shared Skill][skill] · [Tests][tests]
 
-[skill]: ../kit/skills/projeto/atualizar-documentacao/SKILL.md
-[legado]: ../kit/skills/projeto/documentar-legado/SKILL.md
-[levantamento]: ../kit/templates/levantamento-legado/TEMPLATE.md
-[tests]: ../tests/README.md
+[skill]: ../../../.pbai4devs/skills/projeto/atualizar-documentacao/SKILL.md
+[legado]: ../../../.pbai4devs/skills/projeto/documentar-legado/SKILL.md
+[levantamento]: ../../../.pbai4devs/templates/levantamento-legado/TEMPLATE.md
+[tests]: https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md
 
 [reading-pt]: ../../guides/documentation.md
 [reading-en]: documentation.md

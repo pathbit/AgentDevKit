@@ -358,11 +358,11 @@ error, consulte [solución de problemas](troubleshooting.md).
 
 [Wiki](../README.md) · [Spec de seguridad][spec]
 
-[bootstrap]: ../kit/scripts/preparar-ferramentas/BOOTSTRAP.md
-[clients]: ../kit/COMPATIBILIDADE.md
+[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
+[clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagn%C3%B3stico-y-sincronizaci%C3%B3n
-[migracao]: ../kit/COMPATIBILIDADE.md#migrar-carpetas-legadas
-[spec]: ../specs/security-ecosystem/SPEC.md
+[migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
+[spec]: ../../specs/security-ecosystem/SPEC.md
 [tokens]: https://github.com/settings/tokens
 [github-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages
 

@@ -487,9 +487,9 @@ Utilice las [issues del proyecto][issues] o vuelva a [índice](../README.md).
 
 [cli]: cli.md
 [clients]: installation.md#actualizar-y-elegir-agentes
-[retired-clients]: ../kit/COMPATIBILIDADE.md#migrar-carpetas-legadas
+[retired-clients]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [runtime]: installation.md#requisitos-previos
-[tools]: ../kit/scripts/preparar-ferramentas/README.md
+[tools]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [github-install]: installation.md#github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
@@ -497,4 +497,4 @@ Utilice las [issues del proyecto][issues] o vuelva a [índice](../README.md).
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: ../../en/guides/troubleshooting.md
 [reading-es]: troubleshooting.md
-[copilot-ignore]: ../kit/COMPATIBILIDADE.md
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md

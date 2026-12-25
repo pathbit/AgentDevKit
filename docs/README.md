@@ -81,8 +81,9 @@ Os projetos que recebem o kit usam os
 após perguntas e decisões. A instalação não copia esta wiki para `docs/`
 do projeto atendido.
 
-Os guias e as referências estão em [português do Brasil][reading-pt],
-[inglês][reading-en] e [espanhol][reading-es]. O idioma salvo na CLI
+O README, este índice e os guias estão em [português do Brasil][reading-pt],
+[inglês][reading-en] e [espanhol][reading-es]; os demais documentos, só em
+português. O idioma salvo na CLI
 orienta as mensagens da ferramenta e a comunicação dos agentes.
 
 [Voltar ao projeto](../README.md)

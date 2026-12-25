@@ -139,19 +139,19 @@ set the scope and criteria to accept before implementing.
 **[ Next step ]** See `next` and use the indicated skill, preserving existing
 decisions. [resources](resources.md) If there's a flow missing.
 
-[configurar]: ../kit/skills/projeto/configurar-projeto/SKILL.md
-[preparar]: ../kit/skills/projeto/preparar-dev/SKILL.md
-[prd]: ../kit/skills/produto/criar-prd/SKILL.md
-[ux]: ../kit/skills/produto/criar-ux-ui/SKILL.md
-[design]: ../kit/skills/produto/criar-design-doc/SKILL.md
-[roadmap]: ../kit/skills/specs/gerenciar-roadmap/SKILL.md
-[spec]: ../kit/skills/specs/criar-spec/SKILL.md
-[implementar]: ../kit/skills/specs/implementar-spec/SKILL.md
-[verificar]: ../kit/skills/projeto/verificar-trabalho/SKILL.md
-[documentacao]: ../kit/skills/projeto/atualizar-documentacao/SKILL.md
+[configurar]: ../../../.pbai4devs/skills/projeto/configurar-projeto/SKILL.md
+[preparar]: ../../../.pbai4devs/skills/projeto/preparar-dev/SKILL.md
+[prd]: ../../../.pbai4devs/skills/produto/criar-prd/SKILL.md
+[ux]: ../../../.pbai4devs/skills/produto/criar-ux-ui/SKILL.md
+[design]: ../../../.pbai4devs/skills/produto/criar-design-doc/SKILL.md
+[roadmap]: ../../../.pbai4devs/skills/specs/gerenciar-roadmap/SKILL.md
+[spec]: ../../../.pbai4devs/skills/specs/criar-spec/SKILL.md
+[implementar]: ../../../.pbai4devs/skills/specs/implementar-spec/SKILL.md
+[verificar]: ../../../.pbai4devs/skills/projeto/verificar-trabalho/SKILL.md
+[documentacao]: ../../../.pbai4devs/skills/projeto/atualizar-documentacao/SKILL.md
 [inventario]: documentation.md#documenting-a-system-in-use
-[legado]: ../kit/commands/documentar-legado/COMMAND.md
-[revisao]: ../kit/commands/revisar-entrega/COMMAND.md
+[legado]: ../../../.pbai4devs/commands/documentar-legado/COMMAND.md
+[revisao]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
 
 [reading-pt]: ../../guides/workflow.md
 [reading-en]: workflow.md

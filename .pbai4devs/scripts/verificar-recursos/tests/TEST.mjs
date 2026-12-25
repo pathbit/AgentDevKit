@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { projectRoot, requireNode } from '../../lib/runtime.mjs';
-import { checkFrontmatter, checkLint, checkSynchronization, checkCatalog, checkResourceReferences, collectMarkdown, localLinkTargets, registryRoots, resourcePaths, verifyResources } from '../SCRIPT.mjs';
+import { checkDocumentationLanguages, checkFrontmatter, checkLint, checkSynchronization, checkCatalog, checkResourceReferences, collectMarkdown, localLinkTargets, registryRoots, resourcePaths, verifyResources } from '../SCRIPT.mjs';
 import { buildCatalog } from '../../lib/catalog.mjs';
 import { platformKey, toolWrapper } from '../../preparar-ferramentas/SCRIPT.mjs';
 import './ambiente-local.mjs';
@@ -329,6 +329,23 @@ test("frontmatter and first content H1 are required", () => {
   for (const text of ['# Sem YAML\n', '---\ndescription: aberto\n# H1\n', document('Texto\n# Tarde\n'), document('## H2\n')]) {
     assert.throws(() => checkFrontmatter(text, 'erro.md'), /Frontmatter\/H1 invalido/);
   }
+});
+
+test('idiomas: en/es são exigidos só para README, índice de docs e guias', t => {
+  const { root, file } = fixture(t);
+  const sources = ['README.md', 'docs/README.md', 'docs/guides/cli.md', 'docs/guides/topic/page.md'];
+  const mirrors = ['README.en.md', 'README.es.md', ...['en', 'es'].flatMap(language => sources.slice(1).map(path => path.replace('docs/', `docs/${language}/`)))];
+  const others = ['CONTRIBUTING.md', 'docs/product/prd.md', 'docs/maintainers/development.md', 'tests/README.md', '.pbai4devs/skills/exemplo/SKILL.md'];
+  const files = [...sources, ...mirrors, ...others].map(path => file(path));
+  checkDocumentationLanguages(root, files);
+  const policy = file('docs/maintainers/languages.md');
+  checkDocumentationLanguages(root, [...files, policy]);
+  const without = path => [...files, policy].filter(item => item !== join(root, path));
+  assert.throws(() => checkDocumentationLanguages(root, without('docs/es/guides/cli.md')), /Missing es documentation for docs\/guides\/cli\.md: docs\/es\/guides\/cli\.md/);
+  assert.throws(() => checkDocumentationLanguages(root, without('README.en.md')), /Missing en documentation for README\.md: README\.en\.md/);
+  assert.throws(() => checkDocumentationLanguages(root, without('docs/en/README.md')), /Missing en documentation for docs\/README\.md/);
+  assert.throws(() => checkDocumentationLanguages(root, [...files, policy, file('docs/en/product/prd.md')]), /Translation outside the translated scope or without source: docs\/en\/product\/prd\.md/);
+  assert.throws(() => checkDocumentationLanguages(root, [...files, policy, file('docs/es/guides/orphan.md')]), /without source: docs\/es\/guides\/orphan\.md/);
 });
 
 test("validates inline local links, references and encoded names", t => {

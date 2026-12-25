@@ -127,8 +127,8 @@ autoría y las licencias de los componentes de terceros siguen sus orígenes.
 
 [Volver a las guías](README.md)
 
-[ferramentas]: ../kit/scripts/preparar-ferramentas/README.md
-[manifests]: ../kit/tools/README.md
+[ferramentas]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
+[manifests]: ../../../.pbai4devs/tools/README.md
 [catalogo]: ../../../.pbai4devs/external-skills/CATALOG.json
 [comparacao]: comparacao.md
 [pathbit]: https://www.pathbit.com.br
@@ -157,10 +157,10 @@ autoría y las licencias de los componentes de terceros siguen sus orígenes.
 [opengrep-license]: https://github.com/opengrep/opengrep/blob/v1.33.1/LICENSE
 [openspec]: https://github.com/Fission-AI/OpenSpec
 [openspec-license]: https://github.com/Fission-AI/OpenSpec/blob/v2.1.1/LICENSE
-[openspec-guide]: ../kit/tools/openspec/README.md
+[openspec-guide]: ../../../.pbai4devs/tools/openspec/README.md
 [dotcontext]: https://github.com/vinilana/dotcontext
 [dotcontext-license]: https://github.com/vinilana/dotcontext/blob/3a2733eba50cb13cf4913eb08de4e879e2cb5e23/LICENSE
-[dotcontext-guide]: ../kit/tools/dotcontext-mcp/README.md
+[dotcontext-guide]: ../../../.pbai4devs/tools/dotcontext-mcp/README.md
 [vercel-agents]: https://github.com/vercel-labs/agent-skills
 [vercel-agents-license]: https://github.com/vercel-labs/agent-skills/blob/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/README.md#license
 [cloudflare]: https://github.com/cloudflare/skills

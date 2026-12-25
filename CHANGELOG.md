@@ -4,8 +4,6 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 # Changelog
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
-
 ## 0.0.45
 
 - O diagnóstico de regras de ignore fica restrito à worktree selecionada.
@@ -401,7 +399,3 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 Os resultados de validação ficam em relatórios ignorados e no CI, separados
 deste registro das funcionalidades entregues.
-
-[reading-pt]: CHANGELOG.md
-[reading-en]: docs/en/CHANGELOG.md
-[reading-es]: docs/es/CHANGELOG.md

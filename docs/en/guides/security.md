@@ -27,11 +27,11 @@ approve the safety of a product.
 
 [Wiki](../README.md) · [Tools and tests](tools-and-testing.md)
 
-[guide]: ../kit/skills/seguranca/REFERENCE.md
-[prepare]: ../kit/commands/preparar-seguranca/COMMAND.md
-[audit]: ../kit/commands/auditar-seguranca/COMMAND.md
-[authorization]: ../kit/skills/seguranca/revisar-autorizacao/SKILL.md
-[threats]: ../kit/skills/seguranca/modelar-ameacas/SKILL.md
+[guide]: ../../../.pbai4devs/skills/seguranca/REFERENCE.md
+[prepare]: ../../../.pbai4devs/commands/preparar-seguranca/COMMAND.md
+[audit]: ../../../.pbai4devs/commands/auditar-seguranca/COMMAND.md
+[authorization]: ../../../.pbai4devs/skills/seguranca/revisar-autorizacao/SKILL.md
+[threats]: ../../../.pbai4devs/skills/seguranca/modelar-ameacas/SKILL.md
 
 [reading-pt]: ../../guides/security.md
 [reading-en]: security.md

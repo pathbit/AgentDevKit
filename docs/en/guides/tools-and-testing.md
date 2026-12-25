@@ -61,7 +61,7 @@ An isolated capture does not demonstrate complete operation.
 
 At the checkout, `npm test` checks the product; `npm run test:infra` checks
 shared automations; `npm run check` validates the fonts.
-[IC](../maintainers/maintenance.md) avoid repeating the complete suite in each
+[IC](../../maintainers/maintenance.md) avoid repeating the complete suite in each
 system.
 
 The product tests are in `tests/`, at the root. Shared tests stay in
@@ -73,7 +73,7 @@ contracts; does not approve a real product or certifies all applications.
 Simulated reviews of this matrix do not replace independent review. `npm run
 examples` to generate examples for inspection. `npm run test:examples` creates
 new temporary copies and executes the scenarios. [example guide][examples]
-explains each scenario; [development guide](../maintainers/development.md)
+explains each scenario; [development guide](../../maintainers/development.md)
 gathers repository checks.
 
 ## Save results
@@ -85,15 +85,15 @@ delivery by [revision][review].
 
 [Wiki](../README.md) · [Resources](resources.md)
 
-[tools]: ../kit/tools/README.md
+[tools]: ../../../.pbai4devs/tools/README.md
 [plugins]: plugins.md#consult-and-install
-[bootstrap]: ../kit/scripts/preparar-ferramentas/BOOTSTRAP.md
-[verify]: ../kit/skills/projeto/verificar-trabalho/SKILL.md
-[browser]: ../kit/tools/agent-browser/README.md
-[desktop]: ../kit/tools/agent-desktop/README.md
-[matrix]: ../kit/scripts/testar-maturidade/README.md
-[review]: ../kit/commands/revisar-entrega/COMMAND.md
-[examples]: ../examples
+[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
+[verify]: ../../../.pbai4devs/skills/projeto/verificar-trabalho/SKILL.md
+[browser]: ../../../.pbai4devs/tools/agent-browser/README.md
+[desktop]: ../../../.pbai4devs/tools/agent-desktop/README.md
+[matrix]: ../../../.pbai4devs/scripts/testar-maturidade/README.md
+[review]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+[examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 
 [reading-pt]: ../../guides/tools-and-testing.md
 [reading-en]: tools-and-testing.md

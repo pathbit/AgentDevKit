@@ -64,27 +64,29 @@ existe una proporción obligatoria entre sus cantidades.
 
 ## Producto y mantenimiento
 
-- [PRD](product/prd.md): problema, público, requisitos y límites.
-- [Experiencia de CLI](product/ux-ui.md): interacción, idiomas y salidas.
-- [Diseño técnico](product/design.md): componentes, estado y preservación de
+- [PRD](../product/prd.md): problema, público, requisitos y límites.
+- [Experiencia de CLI](../product/ux-ui.md): interacción, idiomas y salidas.
+- [Diseño técnico](../product/design.md): componentes, estado y preservación de
   archivos.
-- [Roadmap](product/roadmap.md) e [specs](specs/README.md): alcance de las
+- [Roadmap](../product/roadmap.md) e [specs](../specs/README.md): alcance de las
   entregas.
-- [Tareas](tasks/README.md): trabajo y evidencias por incremento.
-- [Changelog](CHANGELOG.md): cambios por versión.
+- [Tareas](../tasks/README.md): trabajo y evidencias por incremento.
+- [Changelog](../../CHANGELOG.md): cambios por versión.
 - [Contribuir][contrib] · [Desarrollo][development] · [Ejemplos][examples].
-- [Mantenimiento](maintainers/README.md) ·
-  [Releases](maintainers/maintenance.md) ·
-  [Publicación](maintainers/packages.md) ·
-  [Comunidad](maintainers/community.md).
+- [Mantenimiento](../maintainers/README.md) ·
+  [Releases](../maintainers/maintenance.md) ·
+  [Publicación](../maintainers/packages.md) ·
+  [Comunidad](../maintainers/community.md).
 
 Esta wiki documenta **el AgentDevKit** y se ve en el código. Los proyectos que
-reciben el kit usan los [templates](kit/templates/README.md) para sus
+reciben el kit usan los [templates](../../.pbai4devs/templates/README.md) para sus
 propios documentos, después de preguntas y decisiones. La instalación no copia
 esta wiki para `docs/` del proyecto atendido.
 
-Las guías y referencias están disponibles en [portugués de Brasil][reading-pt],
-[inglés][reading-en] y [español][reading-es]. El idioma de la CLI determina
+El README, este índice y las guías están disponibles en
+[portugués de Brasil][reading-pt], [inglés][reading-en] y
+[español][reading-es]; los demás documentos están solo en portugués. El idioma
+de la CLI determina
 los mensajes de la herramienta y orienta la comunicación de los agentes.
 
 [Volver al proyecto](../../README.es.md)
@@ -92,12 +94,12 @@ los mensajes de la herramienta y orienta la comunicación de los agentes.
 [install]: guides/installation.md#lo-que-est%C3%A1-en-el-proyecto
 [update]: guides/installation.md#actualizar-y-elegir-agentes
 [flow]: guides/workflow.md
-[clients]: kit/COMPATIBILIDADE.md
+[clients]: ../../.pbai4devs/COMPATIBILIDADE.md
 [tests]: guides/tools-and-testing.md
-[contrib]: CONTRIBUTING.md
-[examples]: examples
+[contrib]: ../../CONTRIBUTING.md
+[examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 [resources]: guides/resources.md
-[development]: maintainers/development.md
+[development]: ../maintainers/development.md
 
 [reading-pt]: ../README.md
 [reading-en]: ../en/README.md

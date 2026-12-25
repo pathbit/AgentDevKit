@@ -82,7 +82,7 @@ Enter confirma y Esc cancela. En proyectos instalados, `agents --select` abre la
 lista con la selección existente. Con idioma y clientes explícitos, use
 `--purpose` Para indicar el objetivo. Sin interacción, valen las opciones
 explícitas, la selección salva y, por último, `none`. Revise los [IDs y
-dependencias](../kit/COMPATIBILIDADE.md).
+dependencias](../../../.pbai4devs/COMPATIBILIDADE.md).
 
 `agents --json` informa `kitInstalled`, `configuredClients`, `clientRoots` y
 cuando haya una instalación, `statePath`. La selección indica qué clientes
@@ -189,9 +189,9 @@ consultan el proyecto. Si hay cambios propuestos, examine `sync --dry-run
 Git en `sync --check`.
 
 El sincronizador independiente también puede ser ejecutado por [script
-local](../kit/scripts/sincronizar-agentes/README.md). Su `--check`
+local](../../../.pbai4devs/scripts/sincronizar-agentes/README.md). Su `--check`
 Sólo confiere y `--force` es explícito en la línea de mando. El comando agêntico
-[Sincronizar](../kit/commands/sincronizar/COMMAND.md) orienta revisar
+[Sincronizar](../../../.pbai4devs/commands/sincronizar/COMMAND.md) orienta revisar
 y aplicar el plan por CLI; `--force` Es una opción explícita.
 
 El campo `localIgnore.legacyMigration` muestra la migración planificada o

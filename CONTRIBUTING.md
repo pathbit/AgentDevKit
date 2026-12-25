@@ -4,8 +4,6 @@ description: Como desenvolver, verificar e documentar o AgentDevKit.
 
 # Contribuir
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
-
 Use [issues][issues] para bugs e propostas. Descreva o contexto, a versão e
 os passos necessários, removendo segredos e dados privados.
 
@@ -46,6 +44,8 @@ publicação.
 Leia o [guia do código-fonte][source] e o [design](docs/product/design.md).
 Modifique fontes e templates, não catálogos, estado ou arquivos dos clientes.
 
+Só o README, `docs/README.md` e os guias de `docs/guides/` têm versão em
+inglês e espanhol; veja [idiomas](docs/maintainers/languages.md).
 Para melhorar um guia, localize as três versões pelo seletor de idiomas.
 Documente o que instalar, onde baixar, em qual pasta executar o comando e
 qual resultado esperar. Rode o exemplo em uma pasta de teste. Mantenha os
@@ -90,7 +90,3 @@ Mantenha tokens fora do código e do `.npmrc` versionado.
 [git]: .pbai4devs/rules/git/RULE.md
 [release]: docs/maintainers/maintenance.md
 [package]: docs/maintainers/packages.md
-
-[reading-pt]: CONTRIBUTING.md
-[reading-en]: docs/en/CONTRIBUTING.md
-[reading-es]: docs/es/CONTRIBUTING.md

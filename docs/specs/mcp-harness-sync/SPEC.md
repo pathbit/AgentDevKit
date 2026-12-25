@@ -5,8 +5,6 @@ status: rascunho
 
 # Sincronização MCP por harness
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
-
 ## Objetivo
 
 Declarar os servidores MCP do projeto em `.pbai4devs/mcp/servers.json` e
@@ -138,6 +136,3 @@ como escopo. A versão e a publicação são decisões posteriores.
 [opencode-config]: https://opencode.ai/docs/config/
 [vscode]: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
 [zcode]: https://zcode.z.ai/en/docs/mcp-services
-[reading-pt]: SPEC.md
-[reading-en]: ../../en/specs/mcp-harness-sync/SPEC.md
-[reading-es]: ../../es/specs/mcp-harness-sync/SPEC.md

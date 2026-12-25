@@ -211,19 +211,19 @@ export function checkMarkdown(root, files, { virtualPaths = new Set() } = {}) {
   }
 }
 
-// Not documentation: test fixtures, local state records, GitHub templates and agent entry templates.
-const untranslatedSources = /^\.pbai4devs\/(?:.*\/tests\/|state\/configuracao\/|templates\/entrypoints\/)|^\.github\//;
+// English and Spanish exist only for what users read: the README, the documentation index and the guides.
+const translatedSource = source => source === 'README.md' || source === 'docs/README.md' || source.startsWith('docs/guides/');
 
-function checkDocumentationLanguages(root, files) {
+export function checkDocumentationLanguages(root, files) {
   if (!existsSync(join(root, 'docs/maintainers/languages.md'))) return;
   const paths = new Set(files.map(file => normalize(relative(root, file))));
-  for (const source of paths) {
-    if (source === 'README.en.md' || source === 'README.es.md' || /^docs\/(en|es)\//.test(source)) continue;
-    if (untranslatedSources.test(source)) continue;
+  for (const path of paths) {
+    const mirror = /^docs\/(en|es)\/(.+)$/.exec(path);
+    if (mirror && !(translatedSource(`docs/${mirror[2]}`) && paths.has(`docs/${mirror[2]}`))) fail(`Translation outside the translated scope or without source: ${path}`);
+    if (!translatedSource(path)) continue;
     for (const language of ['en', 'es']) {
-      const translated = source === 'README.md' ? `README.${language}.md`
-        : `docs/${language}/${source.replace(/^docs\//, '').replace(/^\.pbai4devs\//, 'kit/').replace(/^\.github\//, 'github/')}`;
-      if (!paths.has(translated)) fail(`Missing ${language} documentation for ${source}: ${translated}`);
+      const translated = path === 'README.md' ? `README.${language}.md` : `docs/${language}/${path.slice('docs/'.length)}`;
+      if (!paths.has(translated)) fail(`Missing ${language} documentation for ${path}: ${translated}`);
     }
   }
 }

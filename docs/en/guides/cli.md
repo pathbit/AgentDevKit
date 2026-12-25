@@ -82,7 +82,7 @@ confirms and Esc cancels. In installed projects, `agents --select` open the list
 with the existing selection. With explicit language and clients, use `--purpose`
 to indicate the objective. Without interaction, the explicit options are worth,
 the selection saved and, lastly, `none`. Check out the [IDs and
-dependencies](../kit/COMPATIBILIDADE.md).
+dependencies](../../../.pbai4devs/COMPATIBILIDADE.md).
 
 `agents --json` informs `kitInstalled`, `configuredClients`, `clientRoots` and,
 when there is an installation, `statePath`. Selection indicates which customers
@@ -183,9 +183,9 @@ If there are proposed changes, examine `sync --dry-run --json` before running
 `sync`Without Git, the CLI may indicate Git's to-do in `sync --check`.
 
 The independent synchroniser can also be executed by [local
-script](../kit/scripts/sincronizar-agentes/README.md)- Yours.
+script](../../../.pbai4devs/scripts/sincronizar-agentes/README.md)- Yours.
 `--check` it just checks and `--force` is explicit on the command line.
-[sync](../kit/commands/sincronizar/COMMAND.md) guides review and apply
+[sync](../../../.pbai4devs/commands/sincronizar/COMMAND.md) guides review and apply
 the plan by CLI; `--force` It's an explicit option.
 
 The field `localIgnore.legacyMigration` shows the planned or applied migration

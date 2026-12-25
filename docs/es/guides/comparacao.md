@@ -209,8 +209,8 @@ utilice los mismos clientes o caminos. [Instalación de AgentDevKit][instalacao]
 [fluxo]: workflow.md
 [instalacao]: installation.md
 [legado]: documentation.md#documentar-un-sistema-en-uso
-[compatibilidade]: ../kit/COMPATIBILIDADE.md
-[revisao]: ../kit/commands/revisar-entrega/COMMAND.md
+[compatibilidade]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[revisao]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
 [bmad]: https://docs.bmad-method.org/
 [bmad-existing]: https://docs.bmad-method.org/scenarios/change-an-existing-codebase/
 [bmad-install]: https://docs.bmad-method.org/start/install-bmad/

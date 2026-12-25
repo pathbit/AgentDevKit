@@ -63,7 +63,7 @@ captura aislada no muestra el funcionamiento completo.
 
 En el checkout, `npm test` comprobar el producto; `npm run test:infra` verifica
 las automaciones compartidas; `npm run check` valida las fuentes. Los perfiles
-de [CI](../maintainers/maintenance.md) evitan repetir la suítis completa en cada
+de [CI](../../maintainers/maintenance.md) evitan repetir la suítis completa en cada
 sistema.
 
 Las pruebas del producto se encuentran en `tests/`, en la raíz. Las pruebas
@@ -77,7 +77,7 @@ aplicaciones. Los dictámenes simulados de esta matriz no sustituyen revisión
 independiente. Use `npm run examples` Para generar ejemplos de inspección. `npm
 run test:examples` crea nuevas copias temporales y ejecuta los escenarios. O
 [guía de ejemplos][examples] explica cada escenario; el [guía de
-desarrollo](../maintainers/development.md) reúne las verificaciones del
+desarrollo](../../maintainers/development.md) reúne las verificaciones del
 repositorio.
 
 ## Guardar los resultados
@@ -89,15 +89,15 @@ verificación y cierre la entrega por [revisión][review].
 
 [Wiki](../README.md) · [Recursos](resources.md)
 
-[tools]: ../kit/tools/README.md
+[tools]: ../../../.pbai4devs/tools/README.md
 [plugins]: plugins.md#consultar-e-instalar
-[bootstrap]: ../kit/scripts/preparar-ferramentas/BOOTSTRAP.md
-[verify]: ../kit/skills/projeto/verificar-trabalho/SKILL.md
-[browser]: ../kit/tools/agent-browser/README.md
-[desktop]: ../kit/tools/agent-desktop/README.md
-[matrix]: ../kit/scripts/testar-maturidade/README.md
-[review]: ../kit/commands/revisar-entrega/COMMAND.md
-[examples]: ../examples
+[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
+[verify]: ../../../.pbai4devs/skills/projeto/verificar-trabalho/SKILL.md
+[browser]: ../../../.pbai4devs/tools/agent-browser/README.md
+[desktop]: ../../../.pbai4devs/tools/agent-desktop/README.md
+[matrix]: ../../../.pbai4devs/scripts/testar-maturidade/README.md
+[review]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+[examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 
 [reading-pt]: ../../guides/tools-and-testing.md
 [reading-en]: ../../en/guides/tools-and-testing.md

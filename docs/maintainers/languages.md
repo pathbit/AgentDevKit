@@ -5,24 +5,27 @@ language: pt-BR
 
 # Idiomas da documentação
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+O português do Brasil é a fonte da documentação. Inglês e espanhol existem
+só para o que o usuário lê:
 
-O português do Brasil é a fonte da documentação. O README padrão fica em
-`README.md`. As versões em inglês e espanhol começam em
-`README.en.md` e `README.es.md`.
+| Fonte | Inglês | Espanhol |
+| --- | --- | --- |
+| `README.md` | `README.en.md` | `README.es.md` |
+| `docs/README.md` | `docs/en/README.md` | `docs/es/README.md` |
+| `docs/guides/` | `docs/en/guides/` | `docs/es/guides/` |
 
-Atualize as três versões ao alterar um guia, uma referência ou uma
-especificação. Mantenha as mesmas instruções e exemplos. Nas traduções,
-aponte os links internos para a página do mesmo idioma. Preserve os
+O restante fica só em português: o kit em `.pbai4devs/`, planejamento,
+manutenção, testes, exemplos, changelog e contribuição.
+
+Atualize as três versões ao alterar um arquivo da tabela. Mantenha as mesmas
+instruções e exemplos. Nas traduções, aponte os links internos para a página
+do mesmo idioma; quando ela não existir, aponte para o original. Preserve os
 caminhos e identificadores que a CLI, o Git ou os clientes leem.
 
 Use inglês no código, nos comentários e nos nomes internos. As mensagens
 traduzidas ficam nas tabelas de idioma usadas pela CLI. Nomes de comandos,
 opções e chaves persistidas seguem o contrato da versão.
 
-`npm run check` verifica a presença das três versões, a estrutura Markdown
-e os caminhos dos links locais.
-
-[reading-pt]: languages.md
-[reading-en]: ../en/maintainers/languages.md
-[reading-es]: ../es/maintainers/languages.md
+`npm run check` exige as três versões dos arquivos da tabela e recusa
+tradução fora dela. Verifica também a estrutura Markdown e os caminhos dos
+links locais.
