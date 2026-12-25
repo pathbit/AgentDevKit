@@ -1,5 +1,5 @@
 ---
-description: "De la preparación del kit a la implementación y revisión de una entrega."
+description: "De la preparación del kit a la implementación y la revisión de una entrega."
 language: es
 ---
 
@@ -7,14 +7,15 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-Instalar AgentDevKit prepara las instrucciones y modelos. El flujo de trabajo
-parte de su objetivo y de las decisiones que el proyecto ya ha registrado.
+Instalar AgentDevKit prepara las instrucciones y las plantillas. El flujo de
+trabajo parte de tu objetivo y de las decisiones que el proyecto ya registró.
 
 ## 1. Identificar la situación
 
-Elija los clientes que utiliza durante la [instalación](installation.md). En el
-chat de un agente desktop, informe qué clientes desea preparar. En la raíz del
-proyecto instalado con Git, consulte el kit y consulte la siguiente etapa:
+Elige los clientes que usas durante la [instalación](installation.md). En el
+chat de un agente de escritorio, indica qué clientes quieres preparar. En la
+raíz del proyecto instalado con Git, comprueba el kit y consulta la siguiente
+etapa:
 
 ```console
 npx @pathbit/agentdevkit doctor
@@ -23,9 +24,10 @@ npx @pathbit/agentdevkit next
 ```
 
 `next` usa el estado encontrado para sugerir una acción. En el cliente de IA,
-pida que el agente lea `AGENTS.md` y siga la skill indicada para su objetivo. El
-inventario muestra los archivos y estados declarados. La aprobación depende de
-las decisiones y las evidencias correspondientes. [Referencia de CLI](cli.md)
+pide al agente que lea `AGENTS.md` y siga la skill indicada para tu objetivo. El
+inventario muestra los archivos y los estados declarados. La aprobación depende
+de las decisiones y de las evidencias correspondientes.
+[Referencia de la CLI](cli.md)
 
 Sin `--intent`, `next` consulta el estado para elegir el flujo; para una nueva
 funcionalidad, usa `next --intent product`. Después de producto y diseño, usa
@@ -41,100 +43,103 @@ suponer que el proyecto está vacío. Las carpetas más allá del sexto nivel no
 truncan el inventario: `next` elige la etapa y cita la primera carpeta que quedó
 sin leer.
 
-| Situación | Orden o recurso inicial |
+| Situación | Comando o recurso inicial |
 | --- | --- |
-| Sólo preparar a los agentes | `init --purpose agents`. |
-| Proyecto nuevo, aún sin decisiones | `next --intent product` · [configurar proyecto][configurar]. |
-| Aplicación existente que necesita girar | `next --intent run` · [preparar dev][preparar]. |
-| Sistema en uso que necesita ser documentado | `next --intent document` · [documentarlegado][legado]. |
-| Evoluir un proyecto | `next --intent product` con los documentos ya adoptados. |
-| Inventariar entorno y proyecto antes de ejecutar | Comando [diagnosticar][diagnose]. |
+| Solo preparar los agentes | `init --purpose agents`. |
+| Proyecto nuevo, aún sin decisiones | `next --intent product` · [configurar-projeto][configurar]. |
+| Aplicación existente que hay que ejecutar | `next --intent run` · [preparar-dev][preparar]. |
+| Sistema en uso que hay que documentar | `next --intent document` · [documentar-legado][legado]. |
+| Hacer evolucionar un proyecto | `next --intent product` con los documentos ya adoptados. |
+| Inventariar el entorno y el proyecto antes de ejecutar | Comando [diagnosticar][diagnose]. |
 | Entregar un incremento con comandos | [planejar-entrega][plan] → [implementar-entrega][implement] → [validar-entrega][validar] → [revisar-entrega][revisao]. |
-| Auditar seguridad | [auditar-seguranca][audit] recoge el informe local; el auditor lo interpreta con [revisar-seguranca][security]. |
-| Evolucionar el propio kit | [Guía de recursos](resources.md), luego [sincronizar][sync-command] y [verificar-agentes][verify-agents]. |
+| Auditar la seguridad | [auditar-seguranca][audit] recoge el informe local; el auditor lo interpreta con [revisar-seguranca][security]. |
+| Hacer evolucionar el propio kit | [Guía de recursos](resources.md), después [sincronizar][sync-command] y [verificar-agentes][verify-agents]. |
 
-Las órdenes de la tabla utilizan el prefijo `npx @pathbit/agentdevkit`. Para
-inventariar antes de instalar, use `npx @pathbit/agentdevkit document`. O [guía
-de documentación][inventario] muestra cómo comprobar comportamientos en el
+Los comandos de la tabla usan el prefijo `npx @pathbit/agentdevkit`. Para
+inventariar antes de instalar, usa `npx @pathbit/agentdevkit document`. La
+[guía de documentación][inventario] muestra cómo comprobar comportamientos en el
 código y en las pruebas y completar los documentos existentes.
 
-## 2. Combinar las preguntas al principio
+## 2. Reunir las preguntas al principio
 
-Antes de crear documentos, [inventarie y lea lo que existe](documentation.md).
-Reutilice los caminos y complemente vacíos, sin reemplazar por la plantilla.
-Reúna las dudas que alteran objetivo, alcance, dependencias o criterios. Use las
-respuestas ya registradas por el usuario o por el proyecto. Elija los documentos
-y las herramientas conforme el objetivo de la solicitud.
+Antes de crear documentos, [inventaría y lee lo que existe](documentation.md).
+Reutiliza las rutas y completa las lagunas, sin sustituir por la plantilla.
+Reúne las dudas que cambian el objetivo, el alcance, las dependencias o los
+criterios. Usa las respuestas ya registradas por el usuario o por el proyecto.
+Elige los documentos y las herramientas según el objetivo de la petición.
 
 ```text
-Use configurar-projeto. Primeiro leia o repositório e reúna as dúvidas.
-Neste momento quero apenas preparar os agentes; não crie produto ou aplicação.
+Usa configurar-projeto. Primero lee el repositorio y reúne las dudas.
+Por ahora solo quiero preparar los agentes; no crees producto ni aplicación.
 ```
 
-Cuando el producto empiece, combine los caminos de los documentos en el estado
-de configuración. No presuma que todo proyecto utiliza las mismas carpetas de
+Cuando empiece el producto, acuerda las rutas de los documentos en el estado de
+configuración. No supongas que todos los proyectos usan las mismas carpetas de
 documentos. El registro es `.pbai4devs/state/configuracao/ESTADO.md`.
 
 ## 3. Definir producto y experiencia
 
-[crear-prd][prd] define problema, público, alcance, límites y éxito esperado.
-[crear-ux-ui][ux] define jornadas y interfaz. Cuando UX/UI no se aplicará,
-registre la justificación y su aprobación; ausencia de archivo no significa
-aprobación. Los modelos se rellenarán con respuestas reales.
+[criar-prd][prd] define el problema, el público, el alcance, los límites y el
+éxito esperado. [criar-ux-ui][ux] define los recorridos y la interfaz. Cuando
+UX/UI no se aplique, registra la justificación y su aprobación; la ausencia de
+un archivo no significa aprobación. Las plantillas se rellenan con respuestas
+reales.
 
-Cada documento comienza como borrador. Una modificación material exige revisar
-su aprobación y el impacto en los documentos dependientes.
+Cada documento empieza como borrador. Un cambio sustancial exige revisar su
+aprobación y el impacto en los documentos dependientes.
 
-## 4. Aprobando el diseño técnico
+## 4. Aprobar el diseño técnico
 
-[crear diseñodoc][design] Utiliza el producto aprobado para definir
-arquitectura, tecnología, integraciones, riesgos y alternativas. Esta etapa
-registra decisiones; no debe iniciar la aplicación antes de la aprobación del
-trabajo necesario.
+[criar-design-doc][design] usa el producto aprobado para definir la
+arquitectura, la tecnología, las integraciones, los riesgos y las alternativas.
+Esta etapa registra decisiones; no debe iniciar la aplicación antes de que se
+apruebe el trabajo necesario.
 
-[administrar-roadmap][roadmap] organiza incrementos, dependencias y releases. No
-invente fechas o funcionalidades futuras para llenar la planificación.
+[gerenciar-roadmap][roadmap] organiza incrementos, dependencias y releases. No
+inventes fechas ni funcionalidades futuras para rellenar la planificación.
 
-## 5. Crear unaspec ejecutable
+## 5. Crear una spec ejecutable
 
-[crearspec][spec] exige PRD/design aprobados y UX/UI aprobado o justificado.
+[criar-spec][spec] exige PRD/diseño aprobados y UX/UI aprobado o justificado. La
 spec delimita un incremento y vincula sus criterios, como `AC-001`, a las
-pruebas planificadas: método, prerrequisito, asertiva y evidencia local.
+pruebas planificadas: método, requisito previo, aserción y evidencia local.
 
 ```text
-Use criar-spec para este incremento. Reúna as dúvidas antes de escrever.
-Vincule os documentos existentes e defina como provar cada critério de aceite.
+Usa criar-spec para este incremento. Reúne las dudas antes de escribir. Vincula
+los documentos existentes y define cómo probar cada criterio de aceptación.
 ```
 
-## 6. Aprobando el plan antes de aplicar
+## 6. Aprobar el plan antes de implementar
 
-[implementar-spec][implementar] comienza en lectura y planificación: examina la
-spec, el código, las dependencias y las dudas restantes. Presenta tareas,
-decisiones, riesgos y verificación, aguardando la aprobación necesaria del plan.
+[implementar-spec][implementar] empieza por la lectura y la planificación:
+examina la spec, el código, las dependencias y las dudas restantes. Presenta
+tareas, decisiones, riesgos y verificación, y espera la aprobación necesaria del
+plan.
 
-Después del plan aprobado, complete la configuración técnica que falta
-utilizando las decisiones ya aprobadas. Sólo marque la configuración como
-terminada con prueba. Implemente el alcance de la spec; no antecipe recursos de
-ciclos futuros.
+Con el plan aprobado, completa la configuración técnica que falte usando las
+decisiones ya aprobadas. Marca la configuración como concluida solo con una
+prueba. Implementa el alcance de la spec; no anticipes recursos de ciclos
+futuros.
 
-## 7. Prueba y revisión de la entrega
+## 7. Probar y revisar la entrega
 
-Use [verificar trabajo][verificar] para ejecutar las pruebas pertinentes. Código
-y fixtures de prueba se versionan; informes y capturas se encuentran en
-`.agent-tests/<referencia>/<execucao>/`. El kit no cambia el `.gitignore` del
-proyecto: añade `/.agent-tests/` a las reglas de ignore antes del primer
+Usa [verificar-trabalho][verificar] para ejecutar las pruebas relevantes. El
+código y las fixtures de prueba se versionan; los informes y las capturas quedan
+en `.agent-tests/<referencia>/<ejecucion>/`. El kit no modifica el `.gitignore`
+del proyecto: añade `/.agent-tests/` a las reglas de ignore antes del primer
 commit y confirma con `git check-ignore -v .agent-tests/x`. El aviso
-`artifact-unprotected` de `doctor` no bloquea y sigue en la lista mientras
-otro artefacto, o una subcarpeta, no tenga regla.
+`artifact-unprotected` de `doctor` no bloquea y sigue en la lista mientras haya
+otro artefacto, o una subcarpeta, sin regla.
 
-[actualizar-documentacao][documentacao] mantiene los documentos afectados
-coherentes. [orden revisar entrega][revisao] reúne criterios, evidencias y
-revisión independiente. Su flujo es `prepare` → revisión → `seal` → `check`.
-Criterio sin prueba, fallo o revisión pendiente impide concluir la entrega.
+[atualizar-documentacao][documentacao] mantiene coherentes los documentos
+afectados. El [comando revisar-entrega][revisao] reúne criterios, evidencias y
+revisión independiente. Su flujo es `prepare` → revisión → `seal` → `check`. Un
+criterio sin prueba, un fallo o una revisión pendiente impiden concluir la
+entrega.
 
 ## En un proyecto existente
 
-En la carpeta donde está instalado el kit, pregunte por dónde empezar.
+En la carpeta donde está instalado el kit, pregunta por dónde empezar.
 
 ```console
 npx @pathbit/agentdevkit next --intent run
@@ -147,20 +152,21 @@ revisar, como READMEs, manifiestos, Compose, Dockerfiles y Makefiles. Un
 proyecto con solo Compose o tareas declaradas ya puede recibir la skill
 `preparar-dev`. Tú eliges y ejecutas el comando del proyecto.
 
-Lea el README y los archivos indicados, como Compose o Makefile. Si el proyecto
-usa un convenio propio, confirme la orden de inicio con el equipo. Pase el
-módulo y estos archivos al agente junto con la petición.
+Lee el README y los archivos indicados, como Compose o Makefile. Si el
+proyecto usa una convención propia, confirma el comando de inicio con el equipo.
+Pasa el módulo y esos archivos al agente junto con la petición.
 
 ```text
-Quero rodar o módulo de relatórios. Leia o AGENTS.md e o README.
-Mostre o comando de inicialização e como verificar se subiu.
+Quiero ejecutar el módulo de informes. Lee AGENTS.md y el README.
+Muestra el comando de inicio y cómo verificar que arrancó.
 ```
 
-Preserve datos, lockfiles, configuraciones y órdenes reales. Para un cambio
-funcional, defina el alcance y los criterios de aceptación antes de implementar.
+Conserva los datos, los lockfiles, las configuraciones y los comandos reales.
+Para un cambio funcional, define el alcance y los criterios de aceptación antes
+de implementar.
 
-**[ Siguiente paso ]** Consulte `next` y use la skill indicada, preservando las
-decisiones existentes. Consulte [recursos](resources.md) Si falta un flujo.
+**[ Próximo paso ]** Consulta `next` y usa la skill indicada, conservando las
+decisiones existentes. Consulta [recursos](resources.md) si falta un flujo.
 
 [configurar]: ../../../.pbai4devs/skills/projeto/configurar-projeto/SKILL.md
 [preparar]: ../../../.pbai4devs/skills/projeto/preparar-dev/SKILL.md

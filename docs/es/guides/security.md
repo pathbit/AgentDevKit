@@ -1,5 +1,5 @@
 ---
-description: "Seguridad con escáneres locales, selección y pruebas de controles."
+description: "Seguridad con escáneres locales, triaje y pruebas de controles."
 language: es
 ---
 
@@ -7,27 +7,30 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-El kit instala skills, reglas, órdenes y perfiles para revisar seguridad. Los
-escáneres requieren preparación explícita; ninguna auditoría o aplicación
-comienza en segundo plano sólo porque los archivos de instrucción fueron
-instalados.
+El kit instala skills, reglas, comandos y perfiles para revisar la seguridad.
+Los escáneres exigen una preparación explícita; ninguna auditoría ni aplicación
+empieza en segundo plano solo porque se hayan instalado los archivos de
+instrucciones.
 
-O [guía operativa][guide] acompaña al hub en el proyecto consumidor. Explica
-preparación de las herramientas, bases offline, informe y selección, además de
-las pruebas manuales de autorización, aislamiento de datos, entradas y abuso.
+La [guía operativa][guide] acompaña al hub en el proyecto consumidor. Explica la
+preparación de las herramientas, las bases offline, el informe y el triaje,
+además de las pruebas manuales de autorización, aislamiento de datos, entradas y
+abuso.
 
-- [Preparación de la seguridad][prepare]: instalar y verificar los escáneres
-  locales.
-- [Auditar seguridad][audit]: analizar el objetivo autorizado e interpretar
-  señales.
-- [Revisar autorización][authorization]: probar identidad y acceso por recurso.
-- [Modelar amenazas][threats]: anticipar riesgos de las fronteras de confianza.
-- [Curadoria](security-references.md): fuentes, licencias y herramientas
+- [Preparar la seguridad][prepare]: instalar y verificar los escáneres locales.
+- [Auditar la seguridad][audit]: analizar el objetivo autorizado e interpretar
+  las señales.
+- [Revisar la autorización][authorization]: probar la identidad y el acceso por
+  recurso.
+- [Modelar amenazas][threats]: anticipar los riesgos de las fronteras de
+  confianza.
+- [Curaduría](security-references.md): fuentes, licencias y herramientas
   evaluadas.
 
-Use el [mapa del ecosistema](resources.md) Para entender cómo perfiles, skills,
-órdenes, reglas y scripts se conectan. Resultados se encuentran en
-`.agent-tests/`; escáneres solos no aprueban la seguridad de un producto.
+Usa el [mapa del ecosistema](resources.md) para entender cómo se conectan
+perfiles, skills, comandos, reglas y scripts. Los resultados quedan en
+`.agent-tests/`; los escáneres por sí solos no aprueban la seguridad de un
+producto.
 
 [Wiki](../README.md) · [Herramientas y pruebas](tools-and-testing.md)
 
