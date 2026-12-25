@@ -8,8 +8,9 @@ language: en
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
 Start with the command, error and project folder. The diagnostic examples below
-use public npm. In the other sections, replace `agentdevkit` by `npx
-@pathbit/agentdevkit`. See the [CLI][cli] to use a local checkout.
+use public npm. In the other sections, replace `agentdevkit` by
+`npx @pathbit/agentdevkit`. To test with a local checkout, see the
+[development guide](../../maintainers/development.md) (in Portuguese).
 
 ## Quick Diagnosis
 
@@ -472,7 +473,6 @@ For help, include SO/arquitetura, versions of Node/npm/AgentDevKit, command
 executed, output code and relevant part of JSONUse the [Project issues][issues]
 or return to [Contents](../README.md).
 
-[cli]: cli.md
 [clients]: installation.md#update-and-choose-agents
 [retired-clients]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [runtime]: installation.md#prerequisites

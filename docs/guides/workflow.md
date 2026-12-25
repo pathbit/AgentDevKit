@@ -6,9 +6,6 @@ description: Do preparo do kit à implementação e revisão de uma entrega.
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-[Documentação](../README.md) · [Instalação](installation.md) ·
-[Recursos](resources.md) · [Ferramentas e testes](tools-and-testing.md)
-
 Instalar o AgentDevKit prepara as instruções e modelos. O fluxo de trabalho
 parte do seu objetivo e das decisões que o projeto já registrou.
 
@@ -28,6 +25,18 @@ npx @pathbit/agentdevkit next
 que o agente leia `AGENTS.md` e siga a skill indicada para seu objetivo.
 O inventário mostra os arquivos e estados declarados. A aprovação depende
 das decisões e evidências correspondentes. [Referência da CLI](cli.md)
+
+Sem `--intent`, `next` consulta o estado para escolher o fluxo; para uma nova
+funcionalidade, use `next --intent product`. Depois de produto e design, ele usa
+os caminhos de roadmap e specs registrados no estado e só orienta uma spec
+quando há uma única referência aberta `[ ]` ou em andamento `[-]` no roadmap.
+Com mais de uma spec, entrega encerrada, vínculo ausente ou leitura ambígua,
+orienta a revisão do roadmap. Um status declarado não comprova aprovação: a
+skill confere decisões e evidências, e `implementar-spec` verifica o plano antes
+de encaminhar a configuração técnica. Com inventário truncado ou avisos no
+inventário documental (caminhos inválidos, erros de leitura, links simbólicos
+não seguidos), `next` orienta inspeção manual, sem escolher uma fase nem
+presumir que o projeto está vazio.
 
 | Situação | Comando ou recurso inicial |
 | --- | --- |
@@ -120,10 +129,12 @@ Na pasta onde o kit está instalado, pergunte por onde começar.
 npx @pathbit/agentdevkit next --intent run
 ```
 
-Em um monorepo com instalação compartilhada, comece pela raiz e informe o
-módulo ao agente. Se o módulo tem seu próprio kit, indique sua pasta com
-`--target`. A consulta mostra caminhos para conferir antes
-da execução. [Como testar a versão local](cli.md#preparar-um-projeto-existente)
+Em um monorepo com instalação compartilhada, comece pela raiz e informe o módulo
+ao agente; se o módulo tem seu próprio kit, indique sua pasta com `--target`. A
+consulta só lê arquivos e mostra até seis caminhos para conferir, como READMEs,
+manifestos, Compose, Dockerfiles e Makefiles. Um projeto com apenas Compose ou
+tarefas declaradas já pode receber a skill `preparar-dev`. Você escolhe e
+executa o comando do projeto.
 
 Leia o README e os arquivos indicados, como Compose ou Makefile. Se o projeto
 usa uma convenção própria, confirme o comando de inicialização com a equipe.

@@ -13,11 +13,8 @@ Ejecute el paquete del npm público por `npx`, sin iniciar sesión:
 npx @pathbit/agentdevkit --help
 ```
 
-En las tablas, `agentdevkit` Representación `npx @pathbit/agentdevkit`. Ejecuta
-los ejemplos en la carpeta del proyecto o introduzca `--target <pasta>`. Si está
-trabajando en el checkout de AgentDevKit, ejecute `npm run cli -- <comando>` o
-`node bin/agentdevkit.mjs <comando>` para probar el código local. En el proyecto
-atendido, use `npx` para ejecutar el paquete.
+En las tablas, `agentdevkit` representa `npx @pathbit/agentdevkit`. Ejecuta los
+ejemplos en la carpeta del proyecto o indica `--target <carpeta>`.
 
 ## Comandos
 
@@ -83,63 +80,27 @@ el proyecto](../../../.pbai4devs/mcp/README.md) (en portugués).
 | `--url <url>` | En `mcp add` y `mcp set`: dirección de un servidor MCP HTTP. |
 | `--from <archivo>` | En `mcp add` y `mcp set`: archivo JSON con la definición del servidor. |
 
-En el primer uso en terminal, use las flechas y espacio en el menú de agentes.
-Enter confirma y Esc cancela. En proyectos instalados, `agents --select` abre la
-lista con la selección existente. Con idioma y clientes explícitos, use
-`--purpose` Para indicar el objetivo. Sin interacción, valen las opciones
-explícitas, la selección salva y, por último, `none`. Revise los [IDs y
-dependencias](../../../.pbai4devs/COMPATIBILIDADE.md).
+Los IDs de los clientes y sus dependencias están en la
+[lista de compatibilidad](../../../.pbai4devs/COMPATIBILIDADE.md) (en
+portugués). La [instalación](installation.md#opciones-y-verificación) explica el
+menú y qué vale sin terminal interactiva.
 
-`agents --json` informa `kitInstalled`, `configuredClients`, `clientRoots` y,
-cuando existe el estado local, `statePath`. Cuando la selección viene de
-`.pbai4devs/project.json`, informa `projectConfigPath`. La selección indica qué
-clientes reciben recursos del kit. Use `doctor` e `sync --check` para conferir
-archivos generados.
+`agents --json` informa:
 
-Com `none`, `clients` contiene `["none"]` e `configuredClients` Está vacío.
-`clientRoots` Incluye caminos compartidos que el cliente seleccionado usa. Para
-cambiar solo algunos clientes, pase IDs individuales separados por coma a
-`agents add` o `agents remove`. Use `agents all` o `agents none` Para reemplazar
-la selección entera.
+- `kitInstalled`: si el kit está instalado en el proyecto.
+- `clients` y `configuredClients`: la selección. Con `none`, `clients` contiene
+  `["none"]` y `configuredClients` queda vacío.
+- `clientRoots`: las carpetas de los clientes, incluidas las rutas compartidas
+  que usa el cliente seleccionado.
+- `statePath`, cuando existe el estado local, y `projectConfigPath`, cuando la
+  selección viene de `.pbai4devs/project.json`.
 
 Use `init --purpose agents|product|run|document` Para indicar si quiere preparar
 a los agentes, planificar producto, girar la aplicación o documentar lo que
 existe. El objetivo orienta la siguiente acción de la CLI.
 
-`init --local` Guarda la regla en `.gitignore` del hub y salva esa elección para
-`update` e `sync`. Prueba con el ejecutable del checkout conforme al [guía de
-instalación local](installation.md#usar-hub-solo-en-el-checkout-local).
-
-## Preparación de un proyecto existente
-
-En la carpeta que recibió el kit, consulte `next --intent run` Para preparar la
-ejecución. En un monorepo, use la raíz si la instalación es compartida. Mire un
-módulo cuando tiene instalación propia.
-
-```console
-npx --yes @pathbit/agentdevkit@latest next --intent run --target "../Meu projeto"
-```
-
-Para reproducir el comando con una versión fija, cambia `<versión>` por el
-número publicado.
-
-```console
-npx --yes @pathbit/agentdevkit@<versión> next --intent run --target "../Meu projeto"
-```
-
-Para probar la versión en desarrollo, ejecute esta orden desde la raíz del
-checkout de AgentDevKit.
-
-```console
-node bin/agentdevkit.mjs next --intent run --target "../Meu projeto"
-```
-
-La consulta puede mostrar hasta seis caminos para
-conferir, como READMEs, manifiestos, Compose, Dockerfiles y Makefiles. Un
-proyecto con sólo Compose o tareas declaradas ya puede recibir skill
-`preparar-dev`. Si faltan indicios, consulte README y confirme el módulo o la
-orden del equipo. La consulta solo lee archivos. Usted elige y ejecuta la orden
-del proyecto.
+`init --local` está descrito en
+[usar hub solo en el checkout local](installation.md#usar-hub-solo-en-el-checkout-local).
 
 ## Actualización y previa
 
@@ -151,13 +112,6 @@ proyecto. De los antiguos datos sin comprobación de propiedad pueden permanecer
 vacíos. Al cambiar la selección, las carpetas compartidas continúan cuando otro
 cliente necesita de ellas; los archivos adicionales del equipo deben ser
 preservados.
-
-En instalaciones legadas en la versión `0.0.21`, `init --force` e `update
---force` pueden reemplazar a uno. `.pbai4devs/catalog.json` preexistente.
-Preserve una copia fuera del proyecto antes de ejecutar estas órdenes en esa
-versión. En las fixtures probadas, `init` la `0.0.21` También agregó reglas a
-`.git/info/exclude`; comprueba este archivo si necesita mantener la
-configuración Git intacta.
 
 Antes de aplicar en proyecto existente, consulte el plan con la versión que
 pretende usar. O [guía de actualización][update] muestra la secuencia completa.
@@ -196,26 +150,12 @@ consultan el proyecto. Si hay cambios propuestos, examine `sync --dry-run
 --json` antes de ejecutar `sync`. Sin Git, a CLI puede indicar la pendencia de
 Git en `sync --check`.
 
-El sincronizador independiente también puede ser ejecutado por [script
-local](../../../.pbai4devs/scripts/sincronizar-agentes/README.md). Su `--check`
-Sólo confiere y `--force` es explícito en la línea de mando. El comando agêntico
-[Sincronizar](../../../.pbai4devs/commands/sincronizar/COMMAND.md) orienta revisar
-y aplicar el plan por CLI; `--force` Es una opción explícita.
-
-El campo `localIgnore.legacyMigration` muestra la migración planificada o
-aplicada del bloque de la 0.0.21 en `.git/info/exclude`. Si se aplica, informa
-el camino de la copia original. La configuración y el índice Git permanecen
-preservados, y `untrackedPaths` permanece vacío. Consulte [Git y
-migración](installation.md#git-y-migraci%C3%B3n) Para las condiciones y las
-advertencias de visibilidad.
-
 ## Herramientas
 
-Para preparar un elemento específico, use `plugins list`, `plugins info <id>` y
-después `plugins install <id>`. Antes del `init`, `list` e `info` consultan el
-catálogo empacotado. `install` e `check` Utiliza el kit instalado en el
-proyecto. Vea orígenes, licencias y requisitos en el proyecto [guía de
-complementos](plugins.md).
+Para preparar un elemento del catálogo, usa `plugins list`, `plugins info <id>`
+y `plugins install <id>`. `list` e `info` funcionan antes de `init`; `install` y
+`check` usan el kit instalado en el proyecto. Consulta orígenes, licencias y
+requisitos en la [guía de plugins](plugins.md).
 
 Las acciones son `list`, `setup`, `install`, `update`, `check`, `info`, `run` e
 `unlock`. Consultar o ejecutar no instala silenciosamente. `setup` prepara las
@@ -234,28 +174,25 @@ instalado.
 
 ## JSON y retorno
 
-Las respuestas JSON incluyen `ok`, `command`, `version`, `language`, `target` e
-`next`. Conforme la operación, hay selección, plan, conflictos, copia de
-seguridad y errores. Lea los campos estructurados, no dependa de la traducción
-del mensaje. En `next --intent product`, tras una inspección completa, `stage`
-identifica la etapa sugerida y `maturity` indica la madurez detectada. Sin kit
-instalado o con inventario incompleto, `maturity` No se informa. No se
-aprobarán. `next --intent run --json` incluye
-`next[0].references` Cuando encuentra archivos para orientar la ejecución. Los
-caminos son relativos al proyecto objetivo. `next --integrations` añade
-`integrations` à resposta normal, com `id`, `name`, `url`, `paths` relativos a
-la raíz y `instruction` por método. Cuando hay un complemento correspondiente,
-`plugin` indica el ID para `plugins info`. La consulta funciona antes de la
-instalación. Sólo indica caminos estándar reconocidos y no abre documentos
-externos, baja paquetes o ejecuta herramientas. `preserved` Lista de caminos
-mantenidos por el proyecto y el motivo. Un complemento puede ser administrado
-por bloque sin hacer que el archivo propiedad
-del kit. Contenido humano no se sustituye por `--force`. Si la planificación, la
-aplicación o `tools` falla después de una posible modificación, `next` En esta
-respuesta orienta preservar archivos y revisar el estado antes de retomar. Este
-aviso no crea una espera persistente ni impide otra llamada. Si la propia salida
-falla, puede estar incompleta; no suponga que una respuesta JSON parcial se
-puede recuperar automáticamente.
+Lee los campos estructurados; no dependas de la traducción del mensaje.
+
+| Campo | Contenido |
+| --- | --- |
+| `ok`, `command`, `version`, `language`, `target`, `next` | Presentes en toda respuesta. |
+| `plan`, `conflicts`, `backup`, `error` | Según la operación: plan, conflictos, copia y error. |
+| `preserved` | Rutas mantenidas por el proyecto y el motivo. |
+| `untrackedPaths`, `localIgnore` | Estado de las reglas de ignore. `localIgnore.legacyMigration` muestra la migración del bloque antiguo de `.git/info/exclude` y dónde quedó la copia original. |
+| `stage`, `maturity` | En `next --intent product`, tras una inspección completa: etapa sugerida y madurez detectada. No son aprobaciones. Sin kit instalado o con inventario incompleto, `maturity` no se informa. |
+| `next[0].references` | En `next --intent run`: archivos, relativos al proyecto objetivo, que orientan la ejecución. |
+| `integrations` | En `next --integrations`, añadido a la respuesta normal: `id`, `name`, `url`, `paths` relativos a la raíz e `instruction` por método; `plugin` indica el ID para `plugins info`. |
+
+`next --integrations` funciona antes de la instalación. Indica solo rutas
+estándar reconocidas y no abre documentos externos, descarga paquetes ni ejecuta
+herramientas. Si la planificación, la aplicación o `tools` falla después de un
+posible cambio, `next` en esa respuesta orienta a conservar archivos y revisar
+el estado antes de retomar; el aviso no crea una pendencia persistente ni impide
+otra llamada. Si la propia salida falla, el JSON puede estar incompleto y no se
+recupera automáticamente.
 
 | Código | Significado |
 | --- | --- |
@@ -264,46 +201,23 @@ puede recuperar automáticamente.
 | `2` | Argumentos no válidos; herramientas pueden propagar otros códigos. |
 | `130` | Selección interactiva cancelada (`E_CANCELLED`); no se cambió nada. |
 
-`doctor` verifica el kit, no el producto entero. `next` Puede terminar con éxito
-mientras orienta una etapa aún pendiente. En un repositorio Git saludable, siga
-el comando copiado de la salida de `init` o `update` para `doctor`, después
-`sync --check` e `next`. Si hay divergencias, revise el diagnóstico y use `sync
---dry-run --json` cuando se indica para conferir el plan de sincronización. Para
-una nueva funcionalidad, use `next --intent product`. Sin `--intent`, `next`
-consulta el estado para elegir el flujo. Consulte los documentos y decisiones
-existentes antes de seguir la etapa sugerida. Después de producto y diseño,
-utiliza los caminos de roadmap y specs registrados en el estado. Para orientar
-una spec existente, exige una única referencia abierta `[ ]` o en curso `[-]` en
-el roadmap. Con más de una spec, entrega cerrada, vínculo ausente o lectura
-ambigua, orienta la revisión del roadmap. Un estado declarado no comprueba
-aprobación: la skill confiere decisiones y evidencias. Con una spec abierta y
-declarada aprobada, `implementar-spec` verifica el plan antes de encaminar la
-configuración técnica; `next` No supone la aprobación del plan.
-Si el inventario es truncado, `next` orienta una inspección manual, sin elegir
-una fase o presumir que un proyecto existente está vacío. En la intención de
-producto, las advertencias en el inventario documental también piden inspección:
-esto incluye caminos no válidos, errores de lectura y enlaces simbólicos no
-seguidos, incluso cuando un enlace parezca no ser documentación. Consulte al
-inspector para ver los avisos y decida después de verificar los archivos
-relevantes.
-
-Use a [comparación de métodos](comparacao.md) Para decidir si vale consultar un
-artefacto externo. Cuando `next` encuentra referencias, la consulta adicional
-preserva la etapa y la skill indicadas para el proyecto.
+`doctor` verifica el kit, no el producto entero. `next` puede terminar con éxito
+mientras orienta una etapa aún pendiente. Después de `init` o `update`, sigue el
+comando copiado de la salida hacia `doctor`, luego `sync --check` y `next`; con
+divergencias, revisa `sync --dry-run --json`. El
+[flujo de trabajo](workflow.md#1-identificar-la-situación) explica cómo `next`
+elige la etapa.
 
 ## Inventario de un sistema existente
 
-`document` funciona antes de la instalación. En la carpeta del proyecto, use
-`npx @pathbit/agentdevkit document` para consultar el inventario local, o añadir
-`--json` para automatización. Se muestran manifiestos, nombres de scripts,
-infraestructura, muestras de archivos, pruebas, documentos y lagunas.
-
-`document --markdown` emite un levantamiento en la salida con `status:
-rascunho`. Los comportamientos quedan pendientes hasta la lectura de las
-fuentes. `next --intent document` indica `document` y con el kit instalado, la
-skill `documentar-legado`. Vea cómo convertir el inventario en trabajo
-documental en [guía de
-documentación](documentation.md#documentar-un-sistema-en-uso).
+`document` funciona antes de la instalación. En la carpeta del proyecto,
+`npx @pathbit/agentdevkit document` muestra el inventario local: manifiestos,
+nombres de scripts, infraestructura, muestras de archivos, pruebas, documentos y
+lagunas. `--json` sirve a la automatización y `--markdown` emite un
+levantamiento con `status: rascunho`, con los comportamientos pendientes hasta
+leer las fuentes. `next --intent document` indica `document` y, con el kit
+instalado, la skill `documentar-legado`. Consulta la
+[guía de documentación](documentation.md#documentar-un-sistema-en-uso).
 
 [Wiki](../README.md) · [Solución de problemas](troubleshooting.md)
 

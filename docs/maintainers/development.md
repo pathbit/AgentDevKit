@@ -94,6 +94,8 @@ Ao mudar um utilitário de propriedade, publicação ou recuperação em
 | Objetivo | Comando |
 | --- | --- |
 | Conhecer os comandos da CLI local | `npm run cli -- --help` |
+| Executar um comando com o código local | `npm run cli -- <comando>` ou `node bin/agentdevkit.mjs <comando>` |
+| Rodar o código local em outro projeto | `node bin/agentdevkit.mjs next --intent run --target "../Meu projeto"` |
 | Testar o menu de agentes no checkout | `npm run cli -- init` ou `npm run cli -- agents --select` |
 | Gerar exemplos a partir das fontes publicáveis | `npm run examples` |
 | Executar os oito cenários de exemplo | `npm run test:examples` |

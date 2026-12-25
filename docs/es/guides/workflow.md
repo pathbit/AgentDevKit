@@ -7,9 +7,6 @@ language: es
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-[Documentación](../README.md) · [Instalación](installation.md) ·
-[Recursos](resources.md) · [Herramientas y pruebas](tools-and-testing.md)
-
 Instalar AgentDevKit prepara las instrucciones y modelos. El flujo de trabajo
 parte de su objetivo y de las decisiones que el proyecto ya ha registrado.
 
@@ -29,6 +26,18 @@ npx @pathbit/agentdevkit next
 pida que el agente lea `AGENTS.md` y siga la skill indicada para su objetivo. El
 inventario muestra los archivos y estados declarados. La aprobación depende de
 las decisiones y las evidencias correspondientes. [Referencia de CLI](cli.md)
+
+Sin `--intent`, `next` consulta el estado para elegir el flujo; para una nueva
+funcionalidad, usa `next --intent product`. Después de producto y diseño, usa
+las rutas de roadmap y specs registradas en el estado y solo orienta una spec
+cuando hay una única referencia abierta `[ ]` o en curso `[-]` en el roadmap.
+Con más de una spec, entrega cerrada, vínculo ausente o lectura ambigua, orienta
+la revisión del roadmap. Un estado declarado no prueba la aprobación: la skill
+comprueba decisiones y evidencias, e `implementar-spec` verifica el plan antes
+de pasar a la configuración técnica. Con inventario truncado o avisos en el
+inventario documental (rutas no válidas, errores de lectura, enlaces simbólicos
+no seguidos), `next` orienta una inspección manual, sin elegir una fase ni
+suponer que el proyecto está vacío.
 
 | Situación | Orden o recurso inicial |
 | --- | --- |
@@ -123,10 +132,12 @@ En la carpeta donde está instalado el kit, pregunte por dónde empezar.
 npx @pathbit/agentdevkit next --intent run
 ```
 
-En un monorepo con instalación compartida, comience por la raíz e informe al
-módulo al agente. Si el módulo tiene su propio kit, introduzca su carpeta con
-`--target`. La consulta muestra caminos para conferir antes de la ejecución.
-[Cómo probar la versión local](cli.md#preparaci%C3%B3n-de-un-proyecto-existente)
+En un monorepo con instalación compartida, empieza por la raíz e indica el
+módulo al agente; si el módulo tiene su propio kit, indica su carpeta con
+`--target`. La consulta solo lee archivos y muestra hasta seis rutas para
+revisar, como READMEs, manifiestos, Compose, Dockerfiles y Makefiles. Un
+proyecto con solo Compose o tareas declaradas ya puede recibir la skill
+`preparar-dev`. Tú eliges y ejecutas el comando del proyecto.
 
 Lea el README y los archivos indicados, como Compose o Makefile. Si el proyecto
 usa un convenio propio, confirme la orden de inicio con el equipo. Pase el

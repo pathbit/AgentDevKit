@@ -170,7 +170,7 @@ The existing license at the
 project root is not replaced. The copy of the hub identifies the AgentDevKit
 resource license without redefining the project.
 
-## Git and migration
+## Git
 
 Ignore him from `.pbai4devs` control only your own tree. The kit preserves the
 Git configuration, index and the project ignore rules. Notes, results and

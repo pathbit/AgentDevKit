@@ -7,9 +7,6 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-[Documentation](../README.md) · [Installation](installation.md) ·
-[Resources](resources.md) · [Tools and tests](tools-and-testing.md)
-
 Install AgentDevKit prepares the instructions and templates. The workflow is
 part of your goal and the decisions that the project has already registered.
 
@@ -29,6 +26,18 @@ npx @pathbit/agentdevkit next
 agent to read `AGENTS.md` and follow the skill indicated for your purpose. The
 inventory shows the files and states declared. Approval depends on the decisions
 and evidence corresponding. [Reference CLI](cli.md)
+
+Without `--intent`, `next` reads the state to choose the flow; for a new
+feature, use `next --intent product`. After product and design, it uses the
+roadmap and spec paths recorded in the state and only points to a spec when the
+roadmap has a single open `[ ]` or in-progress `[-]` reference. With more than
+one spec, a closed delivery, a missing link or an ambiguous reading, it asks for
+a roadmap review. A declared status does not prove approval: the skill checks
+decisions and evidence, and `implementar-spec` verifies the plan before moving
+to the technical setup. With a truncated inventory or warnings in the
+documentation inventory (invalid paths, read errors, symbolic links not
+followed), `next` asks for a manual inspection, without choosing a phase or
+assuming the project is empty.
 
 | Situation | Command or initial resource |
 | --- | --- |
@@ -121,10 +130,12 @@ In the folder where the kit is installed, ask where to start.
 npx @pathbit/agentdevkit next --intent run
 ```
 
-In a monorepo with shared installation, start at the root and inform the module
-to the agent. If the module has its own kit, enter your folder with `--target`.
-The query shows paths to check before execution. [How to test the
-local version](cli.md#prepare-an-existing-project)
+In a monorepo with a shared installation, start at the root and tell the agent
+which module; if the module has its own kit, pass its folder with `--target`.
+The query only reads files and shows up to six paths to check, such as READMEs,
+manifests, Compose, Dockerfiles and Makefiles. A project with only Compose or
+declared tasks can already use the `preparar-dev` skill. You choose and run the
+project command.
 
 Read the README and the specified files such as Compose or Makefile. If the
 project uses its own convention, confirm the startup command with the team. Pass

@@ -176,7 +176,7 @@ licencia existente en la raíz del proyecto no se sustituye. La copia del hub
 identifica la licencia de los recursos de AgentDevKit, sin redefinir la del
 proyecto.
 
-## Git y migración
+## Git
 
 El ignore de `.pbai4devs` controla solo su propio árbol. El kit preserva la
 configuración Git, el índice y las reglas de ignore del proyecto. Apuntamientos,

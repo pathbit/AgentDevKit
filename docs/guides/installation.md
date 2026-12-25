@@ -170,7 +170,7 @@ e não criam a pasta `.agent-tests/`.
 A licença existente na raiz do projeto não é substituída. A cópia do hub
 identifica a licença dos recursos do AgentDevKit, sem redefinir a do projeto.
 
-## Git e migração
+## Git
 
 O ignore de `.pbai4devs` controla somente sua própria árvore. O kit preserva
 a configuração Git, o índice e as regras de ignore do projeto. Apontamentos,

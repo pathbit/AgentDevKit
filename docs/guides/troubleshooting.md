@@ -8,8 +8,8 @@ description: Diagnóstico, conflitos, backups e recuperação do AgentDevKit.
 
 Comece pelo comando, pelo erro e pela pasta do projeto. Os exemplos de
 diagnóstico abaixo usam o npm público. Nas demais seções, substitua
-`agentdevkit` por `npx @pathbit/agentdevkit`. Veja a [CLI][cli] para usar o
-checkout local.
+`agentdevkit` por `npx @pathbit/agentdevkit`. Para testar com o checkout local,
+veja o [guia de desenvolvimento](../maintainers/development.md).
 
 ## Diagnóstico rápido
 
@@ -490,7 +490,6 @@ Para pedir ajuda, inclua SO/arquitetura, versões de Node/npm/AgentDevKit,
 comando executado, código de saída e trecho relevante do JSON, sem segredos.
 Use as [issues do projeto][issues] ou volte ao [índice](../README.md).
 
-[cli]: cli.md
 [clients]: installation.md#atualizar-e-escolher-agentes
 [retired-clients]: ../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [runtime]: installation.md#pré-requisitos

@@ -9,8 +9,9 @@ language: es
 
 Comience por la orden, el error y la carpeta del proyecto. Los ejemplos de
 diagnóstico abajo usan el npm público. En las demás secciones, reemplace.
-`agentdevkit` por `npx @pathbit/agentdevkit`. Consulta la [CLI][cli] para usar
-el checkout local.
+`agentdevkit` por `npx @pathbit/agentdevkit`. Para probar con el checkout local,
+consulta la [guía de desarrollo](../../maintainers/development.md) (en
+portugués).
 
 ## Diagnóstico rápido
 
@@ -505,7 +506,6 @@ Para pedir ayuda, incluya SO/arquitetura, versiones de Node/npm/AgentDevKit,
 orden ejecutado, código de salida y tramo relevante del JSON, sin secretos.
 Utilice las [issues del proyecto][issues] o vuelva a [índice](../README.md).
 
-[cli]: cli.md
 [clients]: installation.md#actualizar-y-elegir-agentes
 [retired-clients]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [runtime]: installation.md#requisitos-previos
