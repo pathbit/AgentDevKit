@@ -125,7 +125,7 @@ autoría y las licencias de los componentes de terceros siguen sus orígenes.
 | npm CLI | [npm, Inc. y colaboradores][npm] | [Artistic2.0][npm-license] | Ejecución de `npx` e instalación de herramientas npm. |
 | Git | [Linus Torvalds y colaboradores][git] | [GPL v2][git-license] | Consultas y verificaciones en repositorios. |
 
-[Volver a las guías](README.md)
+[Volver a la documentación](../README.md)
 
 [ferramentas]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [manifests]: ../../../.pbai4devs/tools/README.md

@@ -124,7 +124,7 @@ origens.
 | npm CLI | [npm, Inc. e colaboradores][npm] | [Artistic-2.0][npm-license] | Execução de `npx` e instalação de ferramentas npm. |
 | Git | [Linus Torvalds e colaboradores][git] | [GPL v2][git-license] | Consultas e verificações em repositórios. |
 
-[Voltar aos guias](README.md)
+[Voltar à documentação](../README.md)
 
 [ferramentas]: ../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [manifests]: ../../.pbai4devs/tools/README.md

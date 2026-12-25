@@ -125,7 +125,7 @@ The authorship and licenses of third party components follow their origins.
 | npm CLI | [npm, Inc. and collaborators][npm] | [Artistic-2.0][npm-license] | Implementation of `npx` and installation of npm tools. |
 | Git | [Linus Torvalds and collaborators][git] | [GPL v2][git-license] | Repository queries and verifications. |
 
-[Back to guides](README.md)
+[Back to documentation](../README.md)
 
 [ferramentas]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [manifests]: ../../../.pbai4devs/tools/README.md

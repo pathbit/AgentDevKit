@@ -10,37 +10,26 @@ language: en
 AgentDevKit stores shared instructions in `.pbai4devs` and creates
 references for the coding agents you select.
 
-## Fast Starts
-
-1. [Follow the quick start](../../README.en.md#quick-start) to select agents
-   and make your first request.
-2. [Choose a workflow][flow] to plan a product, run an application or
-   document an existing system.
-3. [Review the generated files][install] before staging changes in Git.
-
-| Goal | Where to start |
-| --- | --- |
-| Install with Node.js and npm | [Install via npx](guides/installation.md#install) |
-| Select or change agents | [Selection commands](guides/cli.md#commands) |
-| Prepare an existing application | [Run the project](guides/workflow.md) |
-| Document an existing system | [Inventory and update docs](guides/documentation.md) |
-| Check the installation | [Tools and tests][tests] |
-
 ## See for objective
 
 | Goal | Guide |
 | --- | --- |
+| Make your first request | [Quick start](../../README.en.md#quick-start) |
+| Prepare the machine | [Prerequisites](guides/prerequisites.md) |
+| Install with Node.js and npm | [Installation](guides/installation.md#install) |
+| Review the generated files before Git | [What stays in the project][install] |
 | Update the kit or change agents | [Update and choose agents][update] |
+| Plan a product, run an application or review deliveries | [Workflow][flow] |
+| Inventory or evolve existing documentation | [Inventory and update docs](guides/documentation.md) |
 | Use an existing planning workflow | [Compare integrations](guides/comparacao.md) |
 | Customize agent resources | [Resources][resources] · [Supported clients][clients] |
 | See each resource type with an example | [Resource types](guides/resources.md#choose-the-right-type) |
 | Delegate and review work | [Profiles and collaboration](guides/resources.md#experts-and-collaboration) |
+| Register MCP servers | [MCP in the kit](../../.pbai4devs/mcp/README.md) (in Portuguese) |
+| Find and check tools for a task | [Plugins and credits](guides/plugins.md) · [Tools and tests][tests] |
 | Review local controls | [Local scanners and controls](guides/security.md) |
 | Look up command options or JSON output | [CLI reference](guides/cli.md) |
-| Find tools for a task | [Plugins and credits](guides/plugins.md) · [Tools and tests][tests] |
 | Recover from a problem | [Troubleshooting and recovery](guides/troubleshooting.md) |
-
-The [guide index](guides/README.md) lists the guides in order of use.
 
 ## Understand the terms
 
@@ -50,17 +39,17 @@ The [guide index](guides/README.md) lists the guides in order of use.
 | Rule | Guidance applicable to a working environment. |
 | Command | Entry of a use case with steps, arguments and exit. |
 | Agent profile | Responsible for a complete task. |
+| Agent | Model running in the client; it reads and follows the instructions. |
+| Client | AI application that reads the references, such as Claude Code, Codex or Copilot. |
 | Adapter | Translates references to the format of each client. |
 | Mirror | Note generated for a source resource. |
 | Template | Model that will be filled with project decisions. |
 | Spec | Scope of a delivery with verifiable criteria. |
 | Evidence | Log of a check actually executed. |
 
-The agent reads and executes the instructions according to your client's
-capabilities. CLI installs, syncs and diagnoses files. Having a correct note
-does not prove that a certain client has loaded or executed the skill. [resource
-guide](guides/resources.md) shows how these components combine; there is no
-mandatory proportion between their quantities.
+The CLI installs, synchronizes and diagnoses files; the agent reads and executes
+the instructions according to the capabilities of its client. A correct
+reference does not prove that the client loaded or executed the skill.
 
 ## Product and maintenance
 
@@ -77,16 +66,13 @@ mandatory proportion between their quantities.
   [Publication](../maintainers/packages.md) ·
   [Community](../maintainers/community.md).
 
-This wiki documents **the AgentDevKit** The projects that receive the kit use
-the [templates](../../.pbai4devs/templates/README.md) for your own documents, after
-questions and decisions. The installation does not copy this wiki to `docs/`
-from the project attended.
-
-The README, this index and the guides are available in
+This wiki documents **AgentDevKit** and is not copied to the project that
+receives the kit, which uses the
+[templates](../../.pbai4devs/templates/README.md) for its own documents. The
+README, this index and the guides are available in
 [Brazilian Portuguese][reading-pt], [English][reading-en] and
-[Spanish][reading-es]; the other documents are in Portuguese only. The CLI
-language determines
-the interface language and the language guidance given to agents.
+[Spanish][reading-es]; the other documents are in Portuguese only. The language
+saved in the CLI sets the tool messages and how agents communicate.
 
 [Back to project](../../README.en.md)
 

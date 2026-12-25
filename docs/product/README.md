@@ -10,6 +10,6 @@ description: Requisitos, experiência e decisões do produto AgentDevKit.
 - [Roadmap](roadmap.md)
 - [Controle das especificações e evidências](spec-audit.md)
 
-Para instalar e usar o kit, consulte os [guias de uso](../guides/README.md).
+Para instalar e usar o kit, consulte a [documentação de uso](../README.md).
 
 [Voltar à documentação](../README.md)
