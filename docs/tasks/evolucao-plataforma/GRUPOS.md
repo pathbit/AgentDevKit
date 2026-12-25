@@ -5,8 +5,9 @@ status: em andamento
 
 # Grupos de tarefas e melhorias
 
-Esta lista consolida os pedidos da conversa por resultado esperado. Os detalhes,
-as provas e os limites estão em [andamento e evidências](TASKS.md); o
+Esta lista consolida os pedidos da conversa por resultado esperado. O andamento
+de cada pedido está em [TASKS.md](TASKS.md), e as provas registradas, no
+histórico Git desse arquivo; o
 [roadmap](../../product/roadmap.md) acompanha a evolução do produto. Uma tarefa
 só fica concluída depois da validação correspondente.
 
