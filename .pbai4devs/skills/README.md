@@ -29,8 +29,9 @@ Para tarefas específicas, consulte também as skills de `git`,
 Use `criar-skill` quando uma tarefa recorrente precisar de decisões próprias.
 Para criar outro tipo de recurso, comece por `criar-recurso`. Mantenha
 instruções essenciais no arquivo e detalhes opcionais em referências.
-Use `usar-skills-externas` para referências curadas, `atualizar-documentacao`
-para manter os documentos e `revisar-entrega` para concluir implementações.
+Use `usar-skills-externas` para referências curadas e `atualizar-documentacao`
+para manter os documentos. Para concluir implementações, use o comando
+[revisar-entrega](../commands/revisar-entrega/COMMAND.md).
 
 As skills de segurança integram a instalação do kit. Os scanners exigem
 [preparo explícito](../commands/preparar-seguranca/COMMAND.md).

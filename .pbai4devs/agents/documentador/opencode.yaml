@@ -1,5 +1,5 @@
 ---
-description: Evolui documentação existente e mantém exemplos coerentes com a entrega.
+description: Documenta sistemas em uso e mantém textos e exemplos coerentes com as evidências.
 mode: subagent
 permissions:
   - action: edit

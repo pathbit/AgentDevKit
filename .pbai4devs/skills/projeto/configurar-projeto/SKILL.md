@@ -11,7 +11,7 @@ use [documentar-legado](../documentar-legado/SKILL.md).
 Enquanto o usuário configurar só os agentes, mantenha modelos
 em `.pbai4devs/templates/`. Ao configurar o kit, use os clientes do pedido ou
 do estado. Se faltar seleção, pergunte e aplique `--agents` ou `agents`
-pela CLI. Sem resposta disponível, use `all` para a seleção de clientes.
+pela CLI. Sem resposta disponível, mantenha a seleção salva ou `none`.
 No primeiro uso, passe o objetivo com `--purpose` ou responda à pergunta
 interativa para orientar a próxima ação.
 Confira Node e npm e prepare somente as ferramentas necessárias à tarefa.
