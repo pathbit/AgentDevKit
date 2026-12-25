@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -105,6 +105,50 @@ test("incomplete origin prevents new reservation and is available for review", t
   assert.equal(inspectProjectRecovery(target).status, 'invalid');
   assert.throws(() => startProjectRecovery(target, []), { code: 'E_RECOVERY_STORE' });
   assert.equal(readFileSync(origin, 'utf8'), '{"version":');
+});
+
+const recordedTarget = root => JSON.parse(readFileSync(join(root, '.pbai4devs/.local/agentdevkit/recovery/origin.json'), 'utf8')).target;
+
+test('pasta movida ou copiada com diário ocioso é aceita e reancorada na operação seguinte', t => {
+  const parent = fixture(t), target = join(parent, 'projeto'), copy = join(parent, 'copia'), moved = join(parent, 'movido');
+  mkdirSync(target);
+  completeProjectRecovery(startProjectRecovery(target, []));
+  assert.equal(recordedTarget(target), target);
+  cpSync(target, copy, { recursive: true });
+  const copied = inspectProjectRecovery(copy);
+  assert.equal(copied.status, 'ready'); assert.equal(copied.generation, 1); assert.equal(copied.movedFrom, target);
+  assert.equal(recordedTarget(copy), target, 'a consulta não grava');
+  const tx = startProjectRecovery(copy, []);
+  assert.equal(tx.generation, 2); assert.equal(tx.originalRoot.target, copy);
+  assert.equal(recordedTarget(copy), copy);
+  assert.equal(inspectProjectRecovery(copy).status, 'pending');
+  completeProjectRecovery(tx);
+  assert.equal(inspectProjectRecovery(copy).movedFrom, undefined);
+  assert.deepEqual(readdirSync(join(copy, '.pbai4devs/.local/agentdevkit/recovery')).sort(), ['backups', 'journal', 'origin.json']);
+  assert.equal(inspectProjectRecovery(target).generation, 1, 'o projeto original não muda');
+  assert.equal(recordedTarget(target), target);
+  renameSync(target, moved);
+  assert.equal(inspectProjectRecovery(moved).movedFrom, target);
+  completeProjectRecovery(startProjectRecovery(moved, []));
+  assert.equal(recordedTarget(moved), moved);
+  assert.equal(inspectProjectRecovery(moved).movedFrom, undefined);
+});
+
+test('pasta movida com operação pendente continua recusada até voltar ao caminho registrado', t => {
+  const parent = fixture(t), target = join(parent, 'projeto'), moved = join(parent, 'movido');
+  mkdirSync(target);
+  const tx = startProjectRecovery(target, []);
+  renameSync(target, moved);
+  const refused = inspectProjectRecovery(moved);
+  assert.equal(refused.status, 'invalid'); assert.equal(refused.movedFrom, target);
+  assert.throws(() => startProjectRecovery(moved, []), { code: 'E_RECOVERY_STORE' });
+  assert.equal(recordedTarget(moved), target, 'a recusa não regrava a origem');
+  renameSync(moved, target);
+  assert.equal(inspectProjectRecovery(target).status, 'pending');
+  assert.equal(resolveProjectRecovery(target, tx.generation, tx.id).phase, 'resolved');
+  renameSync(target, moved);
+  const idle = inspectProjectRecovery(moved);
+  assert.equal(idle.status, 'ready'); assert.equal(idle.movedFrom, target);
 });
 
 test("manifest of the divergent copy prevents completion and resolution of the beginning", t => {

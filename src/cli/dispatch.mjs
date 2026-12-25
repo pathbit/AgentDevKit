@@ -15,7 +15,7 @@ import { classifyRecoveryEffects } from '../../.pbai4devs/scripts/lib/recovery-e
 import { inspectProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { projectConfigPath, readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
 import { usage, selectedClients, purposes, parseArgs } from './arguments.mjs';
-import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, retainedCopilotPromptsWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
+import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, movedProjectWarning, retainedCopilotPromptsWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
 import { print } from './output.mjs';
 import { recoverySummary, publishedOperation, recoveryReport } from './recovery-report.mjs';
 import { cancelledPrompt, canShowClientMenu, selectClientsFromMenu } from './client-menu.mjs';
@@ -323,6 +323,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     }
     if (!result.next.length && !['plugins', 'mcp'].includes(options.command)) result.next = operationalNext(result, options, { installed, planCanApply })
       || getNextSteps({ command: options.command, language, target, installed, intent: options.intent });
+    if (recovery?.movedFrom) (result.warnings ||= []).push(movedProjectWarning(language, recovery));
     print(result, options, output); return exitCode;
   } catch (error) {
     if (error.code === 'E_CANCELLED') {

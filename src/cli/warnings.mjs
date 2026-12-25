@@ -24,6 +24,20 @@ export function claudeInspectionWarning(language) {
   }[language];
 }
 
+// One line about a project folder that was moved or copied. An idle journal follows the folder; a pending operation does not.
+export function movedProjectWarning(language, recovery) {
+  const path = JSON.stringify(recovery.movedFrom);
+  return (recovery.status === 'ready' ? {
+    pt: `A pasta do projeto mudou de caminho (antes: ${path}). O diário de recuperação não tinha operação pendente e passa a valer para o caminho atual.`,
+    en: `The project folder changed path (before: ${path}). The recovery journal had no pending operation and now applies to the current path.`,
+    es: `La carpeta del proyecto cambió de ruta (antes: ${path}). El diario de recuperación no tenía ninguna operación pendiente y pasa a valer para la ruta actual.`,
+  } : {
+    pt: `A pasta do projeto mudou de caminho com uma operação pendente (antes: ${path}). Devolva a pasta a esse caminho e execute recovery; se ela é uma cópia, conclua a operação no projeto original e copie de novo.`,
+    en: `The project folder changed path with a pending operation (before: ${path}). Move the folder back to that path and run recovery; if it is a copy, finish the operation in the original project and copy it again.`,
+    es: `La carpeta del proyecto cambió de ruta con una operación pendiente (antes: ${path}). Devuelva la carpeta a esa ruta y ejecute recovery; si es una copia, concluya la operación en el proyecto original y cópiela de nuevo.`,
+  })[language];
+}
+
 export function retainedCopilotPromptsWarning(language) {
   return {
     pt: 'Prompts antigos preservados em .github/prompts podem manter o aviso de migração do VS Code. Confira os caminhos listados e revise os arquivos no projeto.',

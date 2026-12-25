@@ -2,7 +2,7 @@ import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync, existsSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, resolve, join, dirname, parse } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -577,6 +577,44 @@ test('tools com chamada inválida é erro de argumento, sem aviso de alteraçõe
   assert.ok(value.next.every(step => !/pode ter deixado/.test(step.label)));
   const usage = call('tools');
   assert.equal(usage.status, 0, usage.stdout + usage.stderr); assert.match(usage.stdout, /^Uso: setup /m);
+});
+
+test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente é recusada com causa e saída', { timeout: 300000 }, t => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-movida-')));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const first = join(base, 'projeto'), moved = join(base, 'movido'), copy = join(base, 'copia');
+  mkdirSync(first);
+  cli(first, ['init', '--agents', 'none', '--yes']);
+  const recorded = root => JSON.parse(readFileSync(join(root, '.pbai4devs/.local/agentdevkit/recovery/origin.json'), 'utf8')).target;
+  const human = (root, ...args) => spawnSync(process.execPath, [bin, ...args, '--target', root], { encoding: 'utf8', timeout: 120000 });
+  cpSync(first, copy, { recursive: true });
+  renameSync(first, moved);
+  for (const root of [moved, copy]) {
+    const doctor = human(root, 'doctor');
+    assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
+    assert.equal(doctor.stdout.split('\n').filter(line => line.includes('mudou de caminho')).length, 1);
+    assert.ok(doctor.stdout.includes(`(antes: ${JSON.stringify(first)})`));
+    assert.equal(cli(root, ['recovery']).recovery.movedFrom, first);
+    assert.equal(recorded(root), first, 'consultas não regravam a origem');
+    assert.match(cli(root, ['agents', 'codex']).warnings.join('\n'), /mudou de caminho/);
+    assert.equal(recorded(root), root);
+    assert.doesNotMatch(human(root, 'doctor').stdout, /mudou de caminho/);
+  }
+  const tx = startProjectRecovery(moved, []);
+  renameSync(moved, first);
+  for (const args of [['doctor'], ['sync'], ['recovery']]) {
+    const refused = human(first, ...args);
+    assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+    assert.match(refused.stdout, /\(E_RECOVERY_STORE\)/);
+    assert.match(refused.stdout, /mudou de caminho com uma operação pendente/);
+    assert.ok(refused.stdout.includes(`(antes: ${JSON.stringify(moved)})`));
+    assert.match(refused.stdout, /Devolva a pasta a esse caminho e execute recovery/);
+  }
+  assert.equal(recorded(first), moved, 'a recusa não regrava a origem');
+  renameSync(first, moved);
+  assert.equal(cli(moved, ['recovery']).recovery.id, tx.id);
+  cli(moved, ['recovery', 'resolve', String(tx.generation), tx.id]);
+  assert.equal(cli(moved, ['doctor']).ok, true);
 });
 
 test("automatic bootstrap preserves arguments and status without installing tools", async () => {

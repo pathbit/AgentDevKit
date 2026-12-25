@@ -3,13 +3,13 @@ import { packageInfo } from '../config.mjs';
 import { text, normalizeLanguage } from '../i18n.mjs';
 import { availableClients } from '../adapters/index.mjs';
 import { inspectProjectRecovery, resolveProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
-import { claudeInspectionWarning } from './warnings.mjs';
+import { claudeInspectionWarning, movedProjectWarning } from './warnings.mjs';
 import { print } from './output.mjs';
 
 export function recoverySummary(observed) {
   const summary = { status: observed.status };
   for (const key of ['generation', 'resolvedCount']) if (Number.isSafeInteger(observed[key])) summary[key] = observed[key];
-  for (const key of ['id', 'phase', 'terminal', 'reason', 'store', 'journal', 'backup']) {
+  for (const key of ['id', 'phase', 'terminal', 'reason', 'store', 'journal', 'backup', 'movedFrom']) {
     if (typeof observed[key] === 'string') summary[key] = observed[key];
   }
   return summary;
@@ -72,6 +72,7 @@ export function recoveryReport(options, target, recovery, previous, configuratio
     }
     result.message = text(language, effect === 'planning' ? 'recoveryPlan' : effect === 'query' ? 'recoveryPartial' : 'recoveryBlocked');
   }
+  if (recovery.movedFrom) (result.warnings ||= []).push(movedProjectWarning(language, recovery));
   if (!options.json && result.error) result.message += ` (${result.error.code})`;
   print(result, options, output); return result.ok ? 0 : 1;
 }
