@@ -4,48 +4,60 @@ description: Verificação dos documentos, da revisão e das evidências da entr
 
 # Revisar entrega
 
-Após implementar, atualizar a documentação afetada e testar, gere o registro:
+Referência do script. A sequência de uso está no
+[comando](../../commands/revisar-entrega/COMMAND.md) e os campos do relatório,
+no [modelo](../../templates/revisao-entrega/TEMPLATE.md).
 
 ```sh
 node .pbai4devs/scripts/revisar-entrega/SCRIPT.mjs prepare --id minha-mudanca
 ```
 
-Use `--spec caminho/SPEC.md` para extrair os critérios `AC-001` da spec.
-`--scope arquivo` limita uma revisão; sem ele, o snapshot reúne alterações Git.
-Use `--document arquivo` para incluir PRD, design e outros documentos.
-Na coleta automática, submódulos, índice esparso, flags que ocultam mudanças e
-filtros Git aplicados são bloqueados; use `--scope` quando o escopo for
-conhecido. Índice dividido e clone parcial são recusados em qualquer modo.
-README, AGENTS, CLAUDE e GEMINI versionáveis na raiz entram automaticamente na
-revisão, mesmo sem alterações. Saídas locais ignoradas fora do índice não são
-documentos obrigatórios; documentos rastreados continuam cobertos mesmo quando
-uma regra de ignore corresponde ao nome.
-Preencha decisões, resultados e evidências no JSON retornado; peça revisão
-independente, execute `seal <caminho/revisao.json>` e depois
-`check <caminho/revisao.json>` antes de concluir.
+## `prepare`
 
-`check` valida somente o escopo dos relatórios. Antes de um commit, use
-`check-commit <relatorio> [outros-relatorios...]`: todos os arquivos preparados
-devem estar cobertos por revisões seladas. O comando aceita somente arquivos
-regulares com modo Git `100644` e compara os bytes preparados aos revisados;
-normalizações por filtros ou CRLF que mudem os bytes são bloqueadas. Cada blob
-preparado está limitado a 64 MiB.
+- `--spec caminho/SPEC.md` extrai os critérios `AC-001` da spec.
+- `--scope arquivo` limita a revisão; sem ele, o snapshot reúne as alterações
+  Git.
+- `--document arquivo` inclui PRD, design e outros documentos.
+- README, AGENTS, CLAUDE e GEMINI versionáveis na raiz entram na revisão,
+  mesmo sem alterações. Saídas locais ignoradas fora do índice não são
+  documentos obrigatórios; documentos rastreados continuam cobertos mesmo
+  quando uma regra de ignore corresponde ao nome.
+- A coleta automática bloqueia submódulos, índice esparso, flags que ocultam
+  mudanças e filtros Git aplicados; use `--scope` quando o escopo for
+  conhecido. Índice dividido e clone parcial são recusados em qualquer modo.
+- As consultas Git desativam o fsmonitor só no subprocesso; nenhuma
+  configuração é alterada.
+- O relatório fica em `.agent-tests/<id>/<execução>/`, com o escopo
+  preservado em `baseline.json`.
 
-Antes de um merge fast-forward, use `check-merge --destino refs/heads/<branch>
-<relatorio> [outros-relatorios...]` na origem. Ele compara o commit e todo o diff
-com as revisões seladas; confirme os hashes retornados antes de integrar.
+## `seal` e `check`
 
-O check recusa resultados pendentes, evidências ausentes/versionadas e arquivos
-alterados depois da revisão. Relatórios ficam em
-`.agent-tests/<id>/<execução>/`.
-O preparo preserva o escopo em `baseline.json`; o selo registra hashes do
-relatório e das provas em `seal.json`. Preserve esses metadados no fluxo.
-Mudanças posteriores exigem nova execução, preservando as evidências anteriores.
-Uma deleção staged com arquivo ainda presente e ignorado é registrada como
-`indexAction: untrack`. O snapshot preserva seu hash físico; alterações no
-arquivo, no ignore ou nessa ação do índice invalidam a revisão. Diferenças
-entre índice e conteúdo testado continuam bloqueadas, inclusive com `--scope`.
-O script confere o registro; a revisão semântica continua sendo responsabilidade
-do revisor. As saídas bem-sucedidas incluem `reviewVerification: "not-verified"`:
-o script não autentica o revisor nem confirma que a revisão ocorreu. Veja a skill
-[atualizar-documentacao](../../skills/projeto/atualizar-documentacao/SKILL.md).
+- `seal <caminho/revisao.json>` registra os hashes do relatório e das provas
+  em `seal.json`.
+- `check <caminho/revisao.json>` valida somente o escopo dos relatórios.
+  Recusa resultados pendentes, evidências ausentes ou versionadas e arquivos
+  alterados depois da revisão.
+- Mudanças posteriores exigem nova execução, preservando as evidências
+  anteriores.
+- Uma deleção staged com arquivo ainda presente e ignorado é registrada como
+  `indexAction: untrack`. O snapshot preserva seu hash físico; alterações no
+  arquivo, no ignore ou nessa ação do índice invalidam a revisão. Diferenças
+  entre índice e conteúdo testado continuam bloqueadas, inclusive com
+  `--scope`.
+- As saídas bem-sucedidas trazem `reviewVerification: "not-verified"`: o
+  script confere o registro, não autentica o revisor nem confirma que a
+  revisão ocorreu. A revisão semântica continua com o revisor.
+
+## `check-commit` e `check-merge`
+
+- `check-commit <relatorio> [outros-relatorios...]`: a união das revisões
+  seladas deve cobrir todos os arquivos preparados, inclusive as duas pontas
+  de renomeações. Aceita somente arquivos regulares com modo Git `100644` e
+  compara os bytes preparados aos revisados; normalizações por filtros ou CRLF
+  que mudem os bytes são bloqueadas. Cada blob preparado está limitado a
+  64 MiB. Não é atômico.
+- `check-merge --destino refs/heads/<branch> <relatorio>
+  [outros-relatorios...]`, na origem, antes de um merge fast-forward: compara
+  o commit e todo o diff com as revisões seladas. Bloqueia históricos
+  divergentes, links, submódulos, arquivos executáveis e operações Git acima
+  de 64 MiB.
