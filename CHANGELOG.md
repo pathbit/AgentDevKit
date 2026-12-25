@@ -34,6 +34,10 @@ Mudanças que estão na `main` e ainda não fazem parte de um pacote publicado.
 - Inglês e espanhol ficam no README, no índice e nos guias. O restante da
   documentação existe só em português. `npm run check` confere as âncoras dos
   links e a estrutura das traduções.
+- Os guias em inglês e espanhol foram revisados frase a frase contra a fonte
+  em português. Vários títulos mudaram, e com eles as âncoras dessas páginas.
+- O guia da CLI mostra os valores de `--purpose` e usa `[diretório]` como a
+  ajuda da CLI.
 - README e guias usam `@latest` ou `<versão>` no lugar do número da versão.
 - Os guias ficaram mais curtos. A instalação por GitHub Packages está em
   `docs/maintainers/packages.md`, as garantias e os limites em
