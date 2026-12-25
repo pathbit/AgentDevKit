@@ -81,7 +81,8 @@ sources. On npm 11 or earlier, omit both options.
 
 The same package is also on GitHub Packages, which requires a token to
 download; see
-[how to install from there](../../maintainers/packages.md#instalar-pelo-github-packages).
+[how to install from there](../../maintainers/packages.md#instalar-pelo-github-packages)
+(in Portuguese).
 
 ### Options and verification
 
@@ -163,7 +164,8 @@ the project's rules.
 
 Updates preserve the ACLs and extended attributes supported by the platform's
 native copy; the cases in which the change is blocked are in
-[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos).
+[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos)
+(in Portuguese).
 
 The full generator stays in the npm package. It does not copy `bin/`, `src/`,
 `scripts/release/` or the product's tests to the project that receives the kit.
@@ -285,12 +287,13 @@ pointer. The `preserved` field lists what planning found; the absence of a path
 does not prove that it was checked or preserved. If an update fails, follow the
 [recovery procedure](troubleshooting.md#resume-after-an-interruption)
 before resuming. The edge cases are in
-[guarantees and limits](../../maintainers/limits.md#arquivos-humanos-blocos-e-links).
+[guarantees and limits](../../maintainers/limits.md#arquivos-humanos-blocos-e-links)
+(in Portuguese).
 
 The [workflow](workflow.md) guides the project's next stage.
 If there is an error, see [troubleshooting](troubleshooting.md).
 
-[Wiki](../README.md) · [Security spec][spec]
+[Wiki](../README.md) · [Security spec][spec] (in Portuguese)
 
 [clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
 [diagnostics]: cli.md#diagnosis-and-synchronization

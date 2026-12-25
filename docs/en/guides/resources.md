@@ -47,7 +47,8 @@ agent. Markdown and links do not create processes or run code by themselves.
 
 ## Specialists and collaboration
 
-The [available profiles](../../../.pbai4devs/agents/README.md) cover
+The [available profiles](../../../.pbai4devs/agents/README.md)
+(in Portuguese) cover
 architecture, backend, frontend, QA, validation, security, performance and
 review; the table there says what each one delivers.
 

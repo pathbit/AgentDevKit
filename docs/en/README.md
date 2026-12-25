@@ -25,7 +25,7 @@ generates pointers for the chosen clients.
 | Customize agents | [Resources][resources] → [compatibility][clients] |
 | Understand each piece with an example | [Resource types](guides/resources.md#choose-the-right-type) |
 | Choose specialists and distribute work | [Profiles and collaboration](guides/resources.md#specialists-and-collaboration) |
-| Register MCP servers | [MCP in the kit](../../.pbai4devs/mcp/README.md) |
+| Register MCP servers | [MCP in the kit](../../.pbai4devs/mcp/README.md) (in Portuguese) |
 | Choose and check tools for a task | [Plugins and credits](guides/plugins.md) · [Tools and tests][tests] |
 | Review security | [Local scanners and controls](guides/security.md) |
 | Look up commands and JSON responses | [CLI reference](guides/cli.md) |

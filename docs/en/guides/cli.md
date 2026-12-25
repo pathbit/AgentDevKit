@@ -57,7 +57,7 @@ running `recovery resolve`.
 
 `mcp` writes the declarations to `.pbai4devs/mcp/servers.json`. Run `sync` to
 apply them to the clients and `sync --check` to check them. See [MCP in the
-project](../../../.pbai4devs/mcp/README.md).
+project](../../../.pbai4devs/mcp/README.md) (in Portuguese).
 
 ## Options
 

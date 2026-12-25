@@ -71,7 +71,7 @@ Send the pull request from your fork to `main`. See the
 [contributing guide](CONTRIBUTING.md) to run the checks before sending it.
 
 Found a problem or have an idea? [Open an issue][issues] using the
-[contribution forms](docs/maintainers/community.md).
+[contribution forms](docs/maintainers/community.md) (in Portuguese).
 
 ---
 

@@ -67,7 +67,8 @@ and checks that were not run.
 
 In the checkout, `npm test` checks the product; `npm run test:infra` checks the
 shared automations; `npm run check` validates the sources. The
-[CI](../../maintainers/maintenance.md) profiles avoid repeating the full suite
+[CI](../../maintainers/maintenance.md)
+(in Portuguese) profiles avoid repeating the full suite
 on every system.
 
 The product's tests are in `tests/`, at the root. The shared tests
@@ -80,7 +81,8 @@ application. The simulated verdicts in that matrix do not replace independent
 review. Use `npm run examples` to generate examples for inspection.
 `npm run test:examples` creates new temporary copies and runs the scenarios.
 The [examples guide][examples] explains each scenario; the
-[development guide](../../maintainers/development.md) gathers the repository's
+[development guide](../../maintainers/development.md)
+(in Portuguese) gathers the repository's
 checks.
 
 ## Keep the results

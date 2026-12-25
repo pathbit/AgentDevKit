@@ -46,7 +46,7 @@ by another client. [Client selection][clients]
 | Symptom or code | Next action |
 | --- | --- |
 | `node` or `npx` not found | Follow [without Node/npm][runtime]. |
-| `E401` or `E403` from the registry | On npm, check the destination; on GitHub, check [token and login][github-install]. |
+| `E401` or `E403` from the registry | On npm, check the destination; on GitHub, check [token and login][github-install] (in Portuguese). |
 | `E404` when downloading the package | Check the registry, version and permission. |
 | `E_ARGS` | Check the command and the quotes with `agentdevkit --help`. |
 | `E_MISSING` | Confirm `--target`; initialize the correct project. |
@@ -145,7 +145,7 @@ The `recovery.backup` field gives the snapshot folder of the pending operation:
 `manifest.json` maps paths and planned actions to the numbered copies in
 `blobs/`. The folder may not exist yet; check the available material before
 comparing. The journal layout, its limits and what each platform confirms
-are in [guarantees and limits](../../maintainers/limits.md).
+are in [guarantees and limits](../../maintainers/limits.md) (in Portuguese).
 
 ## Conflicts and backups
 
@@ -209,11 +209,13 @@ control.
 
 Do not let another process write to the backup folder during `init`, `update` or
 `sync`: there is a
-[known failure, not yet completely fixed](../../maintainers/limits.md#falha-pendente-escritor-concorrente-na-pasta-de-backup).
+[known failure, not yet completely fixed](../../maintainers/limits.md#falha-pendente-escritor-concorrente-na-pasta-de-backup)
+(in Portuguese).
 
 What each system preserves of ACLs and extended attributes, and when a
 change is blocked, is in
-[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos).
+[guarantees and limits](../../maintainers/limits.md#acls-e-atributos-estendidos)
+(in Portuguese).
 
 If planning, applying or a tool fails after a possible change, stop other
 operations and preserve files and backups until you have reviewed the state.
@@ -291,7 +293,8 @@ mapping for the scope, choose the registry per run, for example
 
 Public npm does not require a login to download the kit. On GitHub Packages,
 use a classic token with `read:packages` and the
-[specific login][github-install]. Publishing versions requires additional
+[specific login][github-install]
+(in Portuguese). Publishing versions requires additional
 permissions; logging in to the GitHub CLI (`gh`) does not configure npm
 authentication automatically.
 
