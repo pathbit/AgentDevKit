@@ -204,12 +204,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         found.issues.push(...plan.changes.map(change => ({ code: 'outdated', path: change.path })));
         const preservedByPath = new Map(plan.preserved.map(item => [item.path, item.reason]));
         found.issues.push(...plan.conflicts.map(path => ({ code: 'conflict', path, ...(preservedByPath.has(path) ? { preservationReason: preservedByPath.get(path) } : {}) })));
-        found.issues.push(...plan.localIgnoreCheck.missing.map(path => ({ code: 'unignored', path })));
         const pending = plan.localIgnoreCheck.pending || [];
         result.localIgnore = { pending };
         found.issues.push(...pending.filter(isBlockingLocalIgnore));
         found.issues.push(...plan.localIgnoreCheck.trackedOutputs.map(path => ({ code: 'tracked-local-output', path })));
-        if (plan.localIgnore.edits.length || plan.untrack?.paths.length) found.issues.push({ code: 'local-ignore', path: 'Git info/exclude' });
         }
       }
       result.issues = found.issues; result.ok = found.installed && found.issues.length === 0;
@@ -279,8 +277,9 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (plan.scopeOmissions.length) { result.scopeOmissions = plan.scopeOmissions; (result.warnings ||= []).push(claudeScopeWarning(language, plan.scopeOmissions)); }
       if (plan.retainedClaudeRules.length) { result.retainedClaudeRules = plan.retainedClaudeRules; (result.warnings ||= []).push(retainedClaudeWarning(language)); }
       result.plan = plan.changes.map(({ path, action }) => ({ path, action, conflict: plan.conflicts.includes(path) }));
-      result.untrackedPaths = [...(plan.untrack?.paths || [])];
-      result.localIgnore = { status: plan.localIgnore.status, edits: plan.localIgnore.edits.map(({ path, before }) => ({ path, action: before === null ? 'create' : 'update' })), missing: plan.localIgnoreCheck.missing, trackedOutputs: plan.localIgnoreCheck.trackedOutputs };
+      // Documented JSON fields. The kit no longer edits Git exclusions or the index, so both lists stay empty.
+      result.untrackedPaths = [];
+      result.localIgnore = { status: plan.localIgnore.status, edits: [], missing: plan.localIgnoreCheck.missing, trackedOutputs: plan.localIgnoreCheck.trackedOutputs };
       if (plan.localIgnore.worktreeScope) {
         result.localIgnore.scope = 'worktree';
         result.localIgnore.uncoveredOutputs = plan.localIgnore.unprotectedOutputs;
@@ -293,13 +292,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         result.plan.push({ path: '.git/info/exclude', action: 'update', conflict: false });
       }
       if (plan.localIgnoreCheck.trackedOutputs.length) (result.warnings ||= []).push(`${text(language, 'trackedLocal')} ${plan.localIgnoreCheck.trackedOutputs.join(', ')}`);
-      if (plan.localIgnore.edits.length) {
-        if (plan.localIgnore.worktreeScope) result.plan.push(...plan.localIgnore.edits.map(edit => ({ path: edit.path, action: 'create', conflict: false })));
-        else result.plan.push({ path: 'Git info/exclude', action: 'update', conflict: false });
-      }
-      if (plan.untrack?.paths.length) result.plan.push({ path: 'Git index (generated files)', action: 'update', conflict: false });
       result.conflicts = plan.conflicts;
-      if ((plan.hardlinkBlockers.length || plan.ownerBlockers.length || plan.aclBlockers.length || plan.xattrBlockers.length) && !plan.conflicts.length && !plan.localIgnoreCheck.missing.length) {
+      if ((plan.hardlinkBlockers.length || plan.ownerBlockers.length || plan.aclBlockers.length || plan.xattrBlockers.length) && !plan.conflicts.length) {
         const blocker = plan.hardlinkBlockers[0] || plan.ownerBlockers[0] || plan.aclBlockers[0] || plan.xattrBlockers[0];
         result.error = { code: blocker.code.endsWith('-unverified') ? 'E_METADATA_UNSUPPORTED' : 'E_PROTECTED_METADATA', path: blocker.path, metadataReason: blocker.code };
       }

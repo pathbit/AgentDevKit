@@ -3,7 +3,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const frameworkRoot = resolve(packageRoot, '.pbai4devs');
 export const packageInfo = JSON.parse(readFileSync(resolve(packageRoot, 'package.json'), 'utf8'));
 export const statePath = '.pbai4devs/state/agentdevkit.json';
 export const legacyStatePath = '.pbai4devs/estado/agentdevkit.json';

@@ -371,7 +371,6 @@ test("old plan of exclusion writing is refused and preserves the index", t => {
   writeFileSync(exclude, '# initial exclusion\n');
   const plan = planInstallation({ target: root, mode: 'update' });
   assert.equal(plan.changes.length, 0);
-  assert.deepEqual(plan.untrack.paths, []);
   const index = git(root, 'ls-files', '--stage', '-z');
   plan.localIgnore.edits.push({ path: exclude, before: '# initial exclusion\n', after: 'indevido\n' });
   assert.throws(() => applyPlan(plan), /desabilitado/);

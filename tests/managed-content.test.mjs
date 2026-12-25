@@ -146,7 +146,6 @@ test("Skills, agents, commands and rules of the same name keep metadata and only
     assert.equal(state.files[path], undefined, path);
     assert.equal(state.blocks[path], managedBlockDigest(read(path)), path);
     assert.ok(!plan.ownedOutputs.includes(path), path);
-    assert.ok(!plan.untrack.paths.includes(path), path);
   }
   await cli(root, ['doctor']); await cli(root, ['sync', '--check']);
   await cli(root, ['agents', 'codex']);

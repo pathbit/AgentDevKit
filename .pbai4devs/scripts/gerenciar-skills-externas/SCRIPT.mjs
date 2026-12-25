@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep, posix } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep, posix } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { projectRoot, requireNode, isMain } from '../lib/runtime.mjs';
 import { ToolManager, binaryInvocation, toolEnvironment } from '../preparar-ferramentas/SCRIPT.mjs';

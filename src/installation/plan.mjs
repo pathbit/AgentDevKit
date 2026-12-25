@@ -554,10 +554,8 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     const ownedOutputs = [...new Set([...synchronized.ownedOutputs, ...ownedEntrypoints, statePath])].filter(path => !mixedPaths.has(path) && !legacyClaudeUnverified.has(path) && !overlapsPreserved(path));
     // Ignore rules affect only untracked files. Never remove existing index
     // entries on behalf of the project; staged bytes are checked separately.
-    const untrack = { root: target, paths: [], hashes: {}, index: '', conflicts: [] };
     const localIgnore = planLocalIgnore(target, { outputs: ownedOutputs, templateRoot: stage });
     const localIgnoreCheck = checkLocalIgnore(localIgnore, { replacedBlocks: replacedIgnoreBlocks(target, changes, previous) });
-    conflicts.push(...(untrack?.conflicts || []), ...localIgnoreCheck.missing);
     const derivedFileDiagnostics = diagnosePreservedDerivedToml(derivedFiles, preserved, knownBlocks, path => read(target, path));
     const referencedRemoval = changes.find(({ path, action }) =>
       action === 'remove' && hasCatalogReference(target, projectCatalogReferences, path));
@@ -604,7 +602,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     // Backups do not authorize replacing user content, even with --force.
     return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, mcpDiagnostics: mcp.issues, mcpInputPaths: [...mcp.inputs.keys()], mcpRegistrations: mcp.registrations,
       projectCatalogReferences: [...projectCatalogReferences],
-      stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !untrack?.conflicts?.length && !localIgnoreCheck.missing.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, untrack, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
+      stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }
   finally {
     cleanupInstallationStage({

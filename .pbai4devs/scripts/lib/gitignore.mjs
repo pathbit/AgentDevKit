@@ -71,7 +71,6 @@ export function renderClientIgnore(template, settings = {}) {
 
 const localStat = file => { try { return lstatSync(file); } catch (error) { if (['ENOENT', 'ENOTDIR'].includes(error.code)) return null; throw error; } };
 const localRead = file => localStat(file) ? readFileSync(file, 'utf8') : null;
-const localMode = file => { const item = localStat(file); return item ? item.mode & 0o777 : null; };
 const portable = path => path.split(sep).join('/');
 
 function checkedLocalPath(file) {
@@ -83,19 +82,6 @@ function checkedLocalPath(file) {
   const item = localStat(file);
   if (item && !item.isFile()) throw new Error(`Exclusao local exige arquivo regular: ${file}`);
   return file;
-}
-
-function localBlock(current, first, last, body) {
-  const text = current ?? '';
-  const begins = [...text.matchAll(new RegExp(`^${first}\\r?$`, 'gm'))];
-  const ends = [...text.matchAll(new RegExp(`^${last}\\r?$`, 'gm'))];
-  if (begins.length !== ends.length || begins.length > 1 || begins.length && begins[0].index > ends[0].index) throw new Error('Bloco de exclusao local invalido.');
-  const block = body === null ? '' : `${first}\n${body.trimEnd()}\n${last}\n`;
-  if (!begins.length) return block ? text + (text && !text.endsWith('\n') ? '\n' : '') + block : text;
-  const start = begins[0].index;
-  const offset = ends[0].index + ends[0][0].length;
-  const finish = offset + (text[offset] === '\n' ? 1 : 0);
-  return text.slice(0, start) + block + text.slice(finish);
 }
 
 function gitCommand(root, args, input, encoding = 'utf8') {
@@ -148,10 +134,6 @@ function checkedOutput(path) {
 }
 
 function escapePattern(path) { return path.replace(/[\\!#*?\[\] ]/g, '\\$&'); }
-
-function rootProbes(root, roots) {
-  return roots.filter(path => { const item = localStat(join(root, path)); return !item || item.isDirectory() && !item.isSymbolicLink(); }).map(path => `${path}/.agentdevkit-ignore-probe`);
-}
 
 function artifactPolicy(templateFile) {
   const adjacent = join(dirname(templateFile), 'agents.ignore');
@@ -438,13 +420,6 @@ function ambiguousExceptions(root, location, clientRoots, artifacts) {
   return conflicts;
 }
 
-function localIgnoreSource(location, source) {
-  const path = resolve(location.top, source);
-  if (path === location.exclude) return true;
-  const inside = relative(location.top, path);
-  return basename(path) === '.gitignore' && !isAbsolute(inside) && inside !== '..' && !inside.startsWith(`..${sep}`);
-}
-
 function ignoreMatches(location, probes, { useGlobal = false } = {}) {
   const root = join(location.top, location.prefix);
   if (probes.some(path => !safeIgnoreProbe(root, path))) throw new Error('Probe atravessa caminho simbolico.');
@@ -454,21 +429,6 @@ function ignoreMatches(location, probes, { useGlobal = false } = {}) {
   const values = result.stdout.split('\0'), matches = new Map();
   for (let index = 0; index + 3 < values.length; index += 4) matches.set(values[index + 3], { source: values[index], line: Number(values[index + 1]), pattern: values[index + 2] });
   return { paths, matches };
-}
-
-// A nested .gitignore cannot reopen a project hidden by an ignored ancestor.
-// Detect this before claiming that its client exceptions are effective.
-function ignoredProjectAncestors(location) {
-  if (!location.prefix) return [];
-  const segments = location.prefix.split('/');
-  const paths = segments.map((_part, index) => segments.slice(0, index + 1).join('/'));
-  const result = gitCommand(location.top, ['check-ignore', '--verbose', '--no-index', '--stdin', '-z'], `${paths.join('\0')}\0`);
-  if (result.error || ![0, 1].includes(result.status)) throw new Error(result.error?.message || result.stderr || 'Falha ao conferir ancestrais Git.');
-  const values = result.stdout.split('\0'), ignored = [];
-  for (let index = 0; index + 3 < values.length; index += 4) {
-    if (!values[index + 2].startsWith('!')) ignored.push(`Ancestral Git ignorado: ${values[index + 3]}/; reabra-o no .gitignore do repositorio pai`);
-  }
-  return ignored;
 }
 
 function localRoot(value) {
@@ -754,16 +714,6 @@ export function planUntrack(root, expectedHashes = {}, { gitlinkBoundaries = [] 
   const selectedRecords = new Set(paths.flatMap(path => matches.get(path).map(entry => entry.record)));
   const index = records.filter(record => selectedRecords.has(record)).join('\0');
   return { root, paths, hashes: Object.fromEntries(paths.map(path => [path, expectedHashes[path]])), index, conflicts: [...new Set(conflicts)], ...(boundaries.length ? { gitlinkConflicts: [...gitlinkConflicts] } : {}) };
-}
-
-export function applyUntrack(plan) {
-  if (plan?.paths?.length || plan?.conflicts?.length) throw new Error('Alterar o indice Git foi desabilitado; indice preservado.');
-  return { removed: [] };
-}
-
-export function restoreUntrack(plan) {
-  if (plan?.paths?.length) throw new Error('Alterar o indice Git foi desabilitado; indice preservado.');
-  return { restored: [], preserved: [] };
 }
 
 export function mergeGitignore(current, template) {

@@ -42,26 +42,26 @@ export function applyPlan(plan) {
       code: pending.status === 'pending' ? 'E_RECOVERY_PENDING' : 'E_RECOVERY_STORE', operation: pending,
     });
   }
-  if (!plan.canApply && !plan.conflicts?.length && !plan.localIgnoreCheck?.missing?.length && plan.ownerBlockers?.length) {
+  if (!plan.canApply && !plan.conflicts?.length && plan.ownerBlockers?.length) {
     const blocker = plan.ownerBlockers[0], issue = fileOwnerIssue(stat(safePath(plan.target, blocker.path)));
     if (issue !== blocker.code) fail('E_CHANGED', 'The planned file owner changed; review and create a new plan.');
     throw Object.assign(new Error('File ownership or readability requires review.'), { code: issue.endsWith('-unverified') ? 'E_METADATA_UNSUPPORTED' : 'E_PROTECTED_METADATA', path: blocker.path, metadataTargetVerified: true, metadataReason: issue });
   }
-  if (!plan.canApply && !plan.conflicts?.length && !plan.localIgnoreCheck?.missing?.length && plan.hardlinkBlockers?.length) {
+  if (!plan.canApply && !plan.conflicts?.length && plan.hardlinkBlockers?.length) {
     const blocker = plan.hardlinkBlockers[0], info = stat(safePath(plan.target, blocker.path));
     if (!info?.isFile()) fail('E_CHANGED', 'The planned file changed; review and create a new plan.');
     if (!Number.isSafeInteger(info.nlink) || info.nlink < 1) throw Object.assign(new Error('Hardlink count could not be verified; preserved for review.'), { code: 'E_METADATA_UNSUPPORTED', path: blocker.path, metadataTargetVerified: true, metadataReason: 'hardlink-unverified' });
     if (info.nlink === 1 || blocker.code !== 'hardlink-shared') fail('E_CHANGED', 'The planned hardlink status changed; review and create a new plan.');
     throw Object.assign(new Error('Existing file has multiple hardlinks; preserved for review.'), { code: 'E_PROTECTED_METADATA', path: blocker.path, metadataTargetVerified: true, metadataReason: 'hardlink-shared' });
   }
-  if (!plan.canApply && !plan.conflicts?.length && !plan.localIgnoreCheck?.missing?.length && plan.aclBlockers?.length && process.platform === 'darwin') {
+  if (!plan.canApply && !plan.conflicts?.length && plan.aclBlockers?.length && process.platform === 'darwin') {
     const blocker = plan.aclBlockers[0], file = safePath(plan.target, blocker.path), info = stat(file);
     if (!info?.isFile()) fail('E_CHANGED', 'The planned file changed; review and create a new plan.');
     const acl = inspectMacAcl(file);
     if (acl === 'empty') fail('E_CHANGED', 'The planned ACL status changed; review and create a new plan.');
     throw Object.assign(new Error('ACL requires review.'), { code: acl === 'present' ? 'E_PROTECTED_METADATA' : 'E_METADATA_UNSUPPORTED', path: blocker.path, metadataTargetVerified: true, metadataReason: acl === 'present' ? 'acl-present' : 'acl-unverified' });
   }
-  if (!plan.canApply && !plan.conflicts?.length && !plan.localIgnoreCheck?.missing?.length && plan.xattrBlockers?.length) {
+  if (!plan.canApply && !plan.conflicts?.length && plan.xattrBlockers?.length) {
     const blocker = plan.xattrBlockers[0], file = safePath(plan.target, blocker.path);
     const action = plan.changes?.find(change => change.path === blocker.path)?.action;
     if (!stat(file)?.isFile()) fail('E_CHANGED', 'The planned file changed; review and create a new plan.');

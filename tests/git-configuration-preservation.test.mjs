@@ -10,7 +10,7 @@ import childProcess, { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { planLocalIgnore, checkLocalIgnore, applyLocalIgnore, planUntrack, applyUntrack, restoreUntrack } from '../.pbai4devs/scripts/lib/gitignore.mjs';
+import { planLocalIgnore, checkLocalIgnore, applyLocalIgnore, planUntrack } from '../.pbai4devs/scripts/lib/gitignore.mjs';
 import { safeGitEnvironment, gitOutputLines, gitPathsOverlap } from '../.pbai4devs/scripts/lib/git-environment.mjs';
 import { attachErrorDiagnostics, collectErrorDiagnostics, markDiagnosticsBoundary, primaryDiagnosticError } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
 import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
@@ -353,8 +353,6 @@ test('helpers antigos recusam planos que escrevem no Git ou modificam o indice',
   const index = join(root, '.git/index'), exclude = join(root, '.git/info/exclude');
   const beforeIndex = readFileSync(index), beforeExclude = readFileSync(exclude);
   assert.throws(() => applyLocalIgnore({ edits: [{ path: exclude, before: beforeExclude.toString(), after: 'substituido' }] }), /desabilitado/);
-  assert.throws(() => applyUntrack({ root, paths: ['tracked.txt'] }), /desabilitado/);
-  assert.throws(() => restoreUntrack({ root, paths: ['tracked.txt'] }), /desabilitado/);
   assert.deepEqual(readFileSync(index), beforeIndex); assert.deepEqual(readFileSync(exclude), beforeExclude);
 });
 

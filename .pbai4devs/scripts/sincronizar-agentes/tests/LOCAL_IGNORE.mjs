@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { projectRoot } from '../../lib/runtime.mjs';
-import { planLocalIgnore, applyLocalIgnore, checkLocalIgnore, planUntrack, applyUntrack, restoreUntrack, assertLocalIgnoreUnchanged } from '../../lib/gitignore.mjs';
+import { planLocalIgnore, applyLocalIgnore, checkLocalIgnore, planUntrack, assertLocalIgnoreUnchanged } from '../../lib/gitignore.mjs';
 import { nativeSkipReason } from '../../testar-infraestrutura/PLATFORM_FIXTURES.mjs';
 
 function fixture(t) {
@@ -197,14 +197,12 @@ test("desigradation plan is refused and preserves staged index", t => {
   const plan = planUntrack(root, { 'generated [1].md': hash });
   assert.deepEqual(plan.paths, ['generated [1].md']);
   const index = readFileSync(join(root, '.git/index'));
-  assert.throws(() => applyUntrack(plan), /desabilitado/);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.equal(readFileSync(join(root, 'generated [1].md'), 'utf8'), 'gerado\n');
   assert.equal(git(root, ['ls-files', 'human.md']).trim(), 'human.md');
   git(root, ['add', 'generated [1].md']);
   const pending = planUntrack(root, { 'generated [1].md': hash });
   put(root, 'generated [1].md', 'editado\n');
-  assert.throws(() => applyUntrack(pending), /desabilitado/);
   assert.equal(git(root, ['ls-files', 'generated [1].md']).trim(), 'generated [1].md');
 });
 
@@ -228,7 +226,6 @@ test("disindication does not rule out human edition staged with workingtree rest
   const hash = createHash('sha256').update('gerado\n').digest('hex');
   const plan = planUntrack(root, { 'generated.md': hash });
   assert.deepEqual(plan.paths, []); assert.deepEqual(plan.conflicts, ['generated.md']);
-  assert.throws(() => applyUntrack(plan), /desabilitado/);
   assert.equal(git(root, ['show', ':generated.md']), 'edição humana\n');
   assert.equal(readFileSync(join(root, 'generated.md'), 'utf8'), 'gerado\n');
 });
@@ -369,28 +366,10 @@ test("thousands of paths use stdin without amplifying already ignored area metad
   assert.deepEqual(planUntrack(target, Object.fromEntries(outputs.map(path => [path, 'a'.repeat(64)]))).paths, []);
 });
 
-test("desigradation and rollback helpers refuse changes and preserve later stage", t => {
-  const root = fixture(t); git(root, ['init', '-q']);
-  put(root, 'generated.md', 'gerado\n'); put(root, 'second.md', 'original\n'); put(root, 'human.md', 'humano\n');
-  git(root, ['add', '--all']);
-  const digest = value => createHash('sha256').update(value).digest('hex');
-  const plan = planUntrack(root, { 'generated.md': digest('gerado\n'), 'second.md': digest('original\n') });
-  assert.throws(() => applyUntrack(plan), /desabilitado/);
-  put(root, 'second.md', 'staged depois\n'); git(root, ['add', 'second.md']);
-  put(root, 'human.md', 'humano depois\n'); git(root, ['add', 'human.md']);
-  const index = readFileSync(join(root, '.git/index'));
-  assert.throws(() => restoreUntrack(plan), /desabilitado/);
-  assert.deepEqual(readFileSync(join(root, '.git/index')), index);
-  assert.equal(git(root, ['show', ':generated.md']), 'gerado\n');
-  assert.equal(git(root, ['show', ':second.md']), 'staged depois\n');
-  assert.equal(git(root, ['show', ':human.md']), 'humano depois\n');
-});
-
 test("Denied plan preserves lock and human exclusion change", t => {
   const root = fixture(t); git(root, ['init', '-q']); put(root, 'generated.md', 'gerado\n'); git(root, ['add', 'generated.md']);
   const plan = planUntrack(root, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.throws(() => applyUntrack(plan), /desabilitado/); put(root, '.git/index.lock', 'lock alheio');
-  assert.throws(() => restoreUntrack(plan), /desabilitado/);
+  put(root, '.git/index.lock', 'lock alheio');
   assert.equal(readFileSync(join(root, '.git/index.lock'), 'utf8'), 'lock alheio');
   const metadata = planLocalIgnore(root, { outputs: ['generated.md'] });
   put(root, '.git/info/exclude', 'mudou\n');
@@ -403,8 +382,6 @@ test("nested project does not change relative paths in the Git index", t => {
   put(root, 'nested/generated.md', 'gerado\n'); put(root, 'human.md', 'humano\n'); git(root, ['add', '--all']);
   const child = join(root, 'nested');
   const plan = planUntrack(child, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.throws(() => applyUntrack(plan), /desabilitado/);
-  assert.throws(() => restoreUntrack(plan), /desabilitado/);
   assert.equal(git(root, ['show', ':nested/generated.md']), 'gerado\n');
   assert.equal(git(root, ['show', ':human.md']), 'humano\n');
 });
@@ -465,7 +442,7 @@ test("ancestral aliases use native paths in exclusion, deconditation and rollbac
   assert.equal(future.worktreeLocation.prefix, 'future/nested'); assert.equal(existsSync(future.root), false);
   put(project, 'generated.md', 'gerado\n'); git(project, ['add', '-f', 'generated.md']);
   const untrack = planUntrack(viaAlias, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.equal(untrack.root, canonical); assert.throws(() => applyUntrack(untrack), /desabilitado/); assert.throws(() => restoreUntrack(untrack), /desabilitado/);
+  assert.equal(untrack.root, canonical);
   assert.equal(git(project, ['show', ':generated.md']), 'gerado\n');
   assert.ok(nativeCalls > 3, 'As comparações devem usar realpathSync.native.');
 });
@@ -500,20 +477,17 @@ test("Windows normalizes temporary aliases 8.3 before comparing the Git root", {
   assert.equal(future.root, join(canonical, 'future')); assert.equal(future.worktreeLocation.prefix, 'future');
   put(canonical, 'generated.md', 'gerado\n'); git(canonical, ['add', 'generated.md']);
   const untrack = planUntrack(alias, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.throws(() => applyUntrack(untrack), /desabilitado/); assert.throws(() => restoreUntrack(untrack), /desabilitado/);
   assert.equal(git(canonical, ['show', ':generated.md']), 'gerado\n');
 });
 
 test("index canonicalization keeps symlink rejection before solving the destination", t => {
   const root = fixture(t); git(root, ['init', '-q']); put(root, 'generated.md', 'gerado\n'); git(root, ['add', 'generated.md']);
   const plan = planUntrack(root, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.throws(() => applyUntrack(plan), /desabilitado/);
   const index = join(root, '.git/index'), saved = join(root, '.git/saved-index');
   renameSync(index, saved);
   try { symlinkSync(saved, index); }
   catch (error) { renameSync(saved, index); if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar symlink.'); return; } throw error; }
   const before = readFileSync(saved);
-  assert.throws(() => restoreUntrack(plan), /desabilitado/);
   assert.throws(() => checkLocalIgnore({ root, location: null, paths: [], edits: [], trackedOutputs: [] }, {
     replacedBlocks: [{ path: index, firstLine: 1, lastLine: 1, sha256: '0'.repeat(64) }],
   }), /Link simbolico/);
@@ -532,7 +506,6 @@ test("worktree uses the native root, common exclusion and its own index", t => {
   applyLocalIgnore(plan); assert.equal(checkLocalIgnore(planLocalIgnore(linked, { outputs: ['generated.md'] })).ok, true);
   put(linked, 'generated.md', 'gerado\n'); git(linked, ['add', '-f', 'generated.md']);
   const untrack = planUntrack(linked, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.throws(() => applyUntrack(untrack), /desabilitado/); assert.throws(() => restoreUntrack(untrack), /desabilitado/);
   assert.equal(git(linked, ['show', ':generated.md']), 'gerado\n');
   assert.equal(git(root, ['ls-files', 'generated.md']), '');
 });
