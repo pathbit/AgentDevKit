@@ -23,6 +23,9 @@ informado, sin buscar otro repositorio Git. Usa Markdown lint local cuando
 instalado e informa su ausencia. No instala ni sincroniza recursos. Pruebas y
 fixtures son versionados; temporales quedan en `.agent-tests/`.
 
+La comprobación de espejos tiene un límite de 60 s. En una máquina lenta u
+ocupada, auméntelo con `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` (milisegundos).
+
 `--source-only` valida las fuentes sin exigir catálogos, manifiesto o clientes
 generados. Referencias a los índices derivados son conferidas por el catálogo en
 memoria; enlaces a fuentes inexistentes siguen siendo errores.

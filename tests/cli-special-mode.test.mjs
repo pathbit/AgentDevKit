@@ -43,7 +43,12 @@ function prepare(t,mode,unaffected=false,bit=0o1000,requireBit=false){
  if(mode==='init') {target='AGENTS.md';put(target,'# Equipe\n\nInstrução humana preexistente.\n');}
  else {ok(process.execPath,[cli,'init','--target',root,'--agents','cursor','--yes','--json']);target='.pbai4devs/state/agentdevkit.json';}
  const special=unaffected?'HUMAN.md':target;chmodSync(join(root,special),bit|0o644);
- if((lstatSync(join(root,special)).mode&0o7000)!==bit){if(requireBit||process.env.ADK_STRICT_RECOVERY_TEST==='1')assert.fail(`filesystem não preservou o bit sintético ${bit.toString(8)}`);t.skip(`filesystem não preservou o bit sintético ${bit.toString(8)}`);return null;}
+ if((lstatSync(join(root,special)).mode&0o7000)!==bit){
+  // chmod descarta setgid em silêncio quando o grupo do arquivo (herdado do diretório temporário) não é do usuário.
+  const foreignGroup=bit===0o2000&&!process.getgroups().includes(lstatSync(join(root,special)).gid);
+  if(process.env.ADK_STRICT_RECOVERY_TEST==='1'||requireBit&&!foreignGroup)assert.fail(`filesystem não preservou o bit sintético ${bit.toString(8)}`);
+  if(foreignGroup){t.skip('o grupo do diretório temporário não é do usuário; o sistema descarta setgid');return null;}
+  t.skip(`filesystem não preservou o bit sintético ${bit.toString(8)}`);return null;}
  const args=mode==='init'?['init','--target',root,'--agents','cursor','--yes','--json']: [mode,'--target',root,'--lang','en','--yes','--json'];
  return {root,run,target,special,args,before:snapshot(root)};
 }
@@ -52,7 +57,7 @@ for(const mode of ['init','update','sync'])for(const force of [false,true])test(
  const f=prepare(t,mode);if(!f)return;const r=f.run(process.execPath,[cli,...f.args,...(force?['--force']:[])]);assert.ok(r.status>0,`esperada recusa: ${r.stdout} ${r.stderr}`);assert.equal(r.signal,null);const out=JSON.parse(r.stdout);assert.equal(out.ok,false);assert.equal(out.error?.code,'E_PROTECTED_METADATA');assert.equal(out.error?.path,f.target);assert.deepEqual(snapshot(f.root),f.before,'bytes, modos e árvore Git devem ser preservados');
 });
 for(const [label,bit] of [['setuid',0o4000],['setgid',0o2000]])test(`update recusa ${label} em alvo regular planejado`,{timeout:240000,skip:unsupported&&'somente POSIX macOS/Linux'},t=>{
- const f=prepare(t,'update',false,bit,true);assert.ok(f);assert.equal(lstatSync(join(f.root,f.target)).mode&0o7000,bit);
+ const f=prepare(t,'update',false,bit,true);if(!f)return;assert.equal(lstatSync(join(f.root,f.target)).mode&0o7000,bit);
  const r=f.run(process.execPath,[cli,...f.args]);assert.ok(r.status>0);assert.equal(r.signal,null);const out=JSON.parse(r.stdout);assert.equal(out.ok,false);assert.equal(out.error?.code,'E_PROTECTED_METADATA');assert.equal(out.error?.path,f.target);assert.deepEqual(snapshot(f.root),f.before);
 });
 test("text error informs path and reason without mutation",{timeout:240000,skip:unsupported&&'somente POSIX macOS/Linux'},t=>{

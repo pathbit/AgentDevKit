@@ -23,6 +23,9 @@ Markdown lint when installed and informs its absence. It does not install or
 synchronize features. Tests and fixtures are versioned; temporarys stay in
 `.agent-tests/`.
 
+The mirror check has a 60 s limit. On a slow or busy machine, raise it with
+`AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` (milliseconds).
+
 `--source-only` validates the sources without requiring catalogs, manifests or
 generated clients. References to derivative indexes are checked by the catalog
 in memory; links to nonexistent sources remain errors.

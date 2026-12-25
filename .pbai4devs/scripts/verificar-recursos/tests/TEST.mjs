@@ -379,6 +379,16 @@ test("Synchronizer and linter call by the current Node, no wrappers shell", t =>
   assert.equal(calls[1][0], process.execPath);
   assert.deepEqual(calls[1][1], [join(root, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs'), 'run', 'markdownlint-cli2', ...files]);
   assert.throws(() => checkSynchronization(root, () => ({ status: 1, stderr: 'espelhos divergentes' })), /espelhos divergentes/);
+  assert.equal(calls[0][2].timeout, 60000);
+  const expired = options => ({ status: null, error: Object.assign(new Error('spawnSync node ETIMEDOUT'), { code: 'ETIMEDOUT' }), options });
+  let limit;
+  assert.throws(() => checkSynchronization(root, (_node, _args, options) => { limit = options.timeout; return expired(options); }, { AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS: '180000' }),
+    /passou do limite de 180 s\..*AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS/);
+  assert.equal(limit, 180000);
+  for (const invalid of ['', '0', '-1', '1.5', 'abc']) {
+    checkSynchronization(root, (_node, _args, options) => { limit = options.timeout; return { status: 0 }; }, { AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS: invalid });
+    assert.equal(limit, 60000, invalid);
+  }
   assert.throws(() => checkLint(root, files, () => ({ status: 1, stdout: 'Finding: fixture\nREADME.md: MD041' })), /README.md: MD041/);
 });
 

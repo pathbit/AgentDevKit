@@ -271,8 +271,15 @@ export function checkAgentExtras(root, agents, { installed = null } = {}) {
   }
 }
 
-export function checkSynchronization(root, run = spawnSync) {
-  const result = run(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
+export const synchronizationTimeoutVariable = 'AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS';
+
+export function checkSynchronization(root, run = spawnSync, environment = process.env) {
+  const configured = Number(environment[synchronizationTimeoutVariable]);
+  const timeout = Number.isInteger(configured) && configured > 0 ? configured : 60000;
+  const result = run(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout });
+  if (result.error?.code === 'ETIMEDOUT') {
+    fail(`A conferência dos espelhos passou do limite de ${timeout / 1000} s. Repita com a máquina menos ocupada ou aumente o limite em ${synchronizationTimeoutVariable} (milissegundos).`);
+  }
   if (result.error) throw result.error;
   if (result.status !== 0) fail(result.stderr?.trim() || result.stdout?.trim() || 'Espelhos divergentes.');
 }

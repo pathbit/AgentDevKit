@@ -20,6 +20,9 @@ Usa o Markdown lint local
 quando instalado e informa sua ausência. Não instala nem sincroniza recursos.
 Testes e fixtures são versionados; temporários ficam em `.agent-tests/`.
 
+A conferência dos espelhos tem limite de 60 s. Em máquina lenta ou ocupada,
+aumente-o com `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` (milissegundos).
+
 `--source-only` valida as fontes sem exigir catálogos, manifesto ou clientes
 gerados. Referências aos índices derivados são conferidas pelo catálogo em
 memória; links para fontes inexistentes continuam sendo erros.
