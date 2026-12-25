@@ -194,8 +194,15 @@ test("without Git keeps ignore root, informs pending and protects after syncing"
   assert.equal(installed.localIgnore.status, 'no-git');
   assert.ok(installed.warnings.some(warning => /inicializar Git/.test(warning)));
   assert.equal(read(root, '.gitignore'), human);
-  assert.equal(cli(root, ['doctor'], 1).ok, false);
-  assert.equal(cli(root, ['sync', '--check'], 1).ok, false);
+  // The absence of Git alone is a warning, not a failed check.
+  const doctor = cli(root, ['doctor']);
+  assert.equal(doctor.ok, true); assert.deepEqual(doctor.issues, []);
+  assert.equal(doctor.localIgnore.status, 'no-git');
+  assert.ok(doctor.warnings.some(warning => /inicializar Git/.test(warning)));
+  assert.match(doctor.next[0].command, / next /);
+  const check = cli(root, ['sync', '--check']);
+  assert.equal(check.ok, true); assert.deepEqual(check.plan, []);
+  assert.ok(check.warnings.some(warning => /inicializar Git/.test(warning)));
   git(root, 'init', '--quiet'); cli(root, ['sync']);
   assert.equal(read(root, '.gitignore'), human);
   for (const path of ['.agent-tests/x', 'nested/TmP/x', '.PLAYWRIGHT-MCP/x', 'sub/playwright-report/x', 'test-results/x']) {

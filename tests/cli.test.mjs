@@ -504,6 +504,26 @@ test("human output summarizes changes and limits the plan while JSON remains com
   assert.ok(installed.stdout.split('\n').length < 25);
 });
 
+test('sem Git, doctor e sync --check avisam e terminam com 0; a frase de ajustes vem com itens', { timeout: 240000 }, t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-no-git-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cli(root, ['init', '--agents', 'claude', '--yes']);
+  const human = args => spawnSync(process.execPath, [bin, ...args, '--target', root], { encoding: 'utf8', timeout: 120000 });
+  for (const args of [['doctor'], ['sync', '--check']]) {
+    const result = human(args);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /Git indisponível ou não inicializado/);
+    assert.doesNotMatch(result.stdout, /precisa de ajustes/);
+  }
+  rmSync(join(root, 'CLAUDE.md'));
+  for (const [args, item] of [[['doctor'], /outdated: CLAUDE\.md/], [['sync', '--check'], /Arquivos: 1 criar, 0 atualizar, 0 remover\./]]) {
+    const result = human(args);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /A estrutura precisa de ajustes\./);
+    assert.match(result.stdout, item);
+  }
+});
+
 test("automatic bootstrap preserves arguments and status without installing tools", async () => {
   const calls = []; const runtime = resolve(project, 'fake-node24');
   const code = await run(['init', '--target', 'a b', '--json'], { nodeVersion: '22.0.0', ensureRuntime: async options => { assert.equal(options.root, project); return { node: runtime }; }, spawn(file, args) { calls.push({ file, args }); return { status: 7 }; } });

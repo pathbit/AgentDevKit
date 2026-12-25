@@ -200,12 +200,13 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         found.issues.push(...plan.derivedFileDiagnostics, ...plan.hardlinkBlockers, ...plan.ownerBlockers, ...plan.aclBlockers, ...plan.xattrBlockers);
         if (plan.xattrUnverified.length) { result.xattrUnverified = plan.xattrUnverified; (result.warnings ||= []).push(linuxXattrWarning(language)); }
         if (plan.localIgnore.worktreeScope) (result.warnings ||= []).push(worktreeWarning(language));
-        if (plan.localIgnore.status === 'no-git') { found.issues.push({ code: 'git-pending', path: '.git/info/exclude' }); (result.warnings ||= []).push(text(language, 'gitPending')); }
+        // Without Git there is nothing to adjust in the structure: warn and keep the result.
+        if (plan.localIgnore.status === 'no-git') (result.warnings ||= []).push(text(language, 'gitPending'));
         found.issues.push(...plan.changes.map(change => ({ code: 'outdated', path: change.path })));
         const preservedByPath = new Map(plan.preserved.map(item => [item.path, item.reason]));
         found.issues.push(...plan.conflicts.map(path => ({ code: 'conflict', path, ...(preservedByPath.has(path) ? { preservationReason: preservedByPath.get(path) } : {}) })));
         const pending = plan.localIgnoreCheck.pending || [];
-        result.localIgnore = { pending };
+        result.localIgnore = { status: plan.localIgnore.status, pending };
         found.issues.push(...pending.filter(isBlockingLocalIgnore));
         found.issues.push(...plan.localIgnoreCheck.trackedOutputs.map(path => ({ code: 'tracked-local-output', path })));
         }
@@ -299,7 +300,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }
       const preview = options.dryRun || (options.command === 'sync' && options.check);
       if (!plan.canApply || preview) {
-        result.ok = plan.canApply && (!options.check || result.plan.length === 0 && !plan.retainedCopilotPrompts.length && !plan.retainedClaudeRules.length && !plan.derivedFileDiagnostics.length && !plan.removalDiagnostics.length && plan.localIgnore.status !== 'no-git' && !plan.localIgnoreCheck.trackedOutputs.length && !(plan.localIgnoreCheck.pending || []).some(isBlockingLocalIgnore));
+        result.ok = plan.canApply && (!options.check || result.plan.length === 0 && !plan.retainedCopilotPrompts.length && !plan.retainedClaudeRules.length && !plan.derivedFileDiagnostics.length && !plan.removalDiagnostics.length && !plan.localIgnoreCheck.trackedOutputs.length && !(plan.localIgnoreCheck.pending || []).some(isBlockingLocalIgnore));
         result.message = result.error
           ? ({ pt: 'A operação requer revisão dos metadados.', en: 'The operation requires a metadata review.', es: 'La operación requiere revisar los metadatos.' })[language]
           : text(language, !plan.canApply ? 'conflict' : options.check && !result.ok ? 'unhealthy' : 'plan'); exitCode = result.ok ? 0 : 1;

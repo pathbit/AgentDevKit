@@ -222,8 +222,8 @@ export function operationalNext(result, options, { installed, planCanApply }) {
   }
   const selection = options.clients ? ` --agents ${options.clients.join(',')}` : '';
   if (command === 'doctor' && installed) {
-    if (ok) return step('check', 'sync --check');
-    if (result.issues.every(issue => issue.code === 'git-pending')) return step('next', 'next', 'fluxo');
+    // Without Git the check has nothing more to inspect, so the next step is the workflow.
+    if (ok) return result.localIgnore?.status === 'no-git' ? step('next', 'next', 'fluxo') : step('check', 'sync --check');
     return step('preview', 'sync --dry-run --json', 'revisao');
   }
   if (options.check) {
