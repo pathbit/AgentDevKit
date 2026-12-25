@@ -1,4 +1,4 @@
-# AgentDevKit
+# Pathbit AI - AgentDevKit
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 · [Paquete en npmjs][npm-package] · [Versiones en GitHub][github-releases]
@@ -67,13 +67,12 @@ Consulta [Contribuir](CONTRIBUTING.md) y la
 
 ## Contributing and Branch Protection
 
-Abre un pull request desde tu fork hacia `main`. Consulta la
-[guía de contribución](CONTRIBUTING.md) para ejecutar las comprobaciones antes
+Envía el pull request de tu fork a `main`. Consulta la
+[guía de contribución](CONTRIBUTING.md) para ejecutar las verificaciones antes
 de enviarlo.
 
 ¿Encontraste un problema o tienes una idea? [Abre una issue][issues] con los
-formularios. Consulta [cómo participar](docs/maintainers/community.md) (en
-portugués).
+[formularios de contribución](docs/maintainers/community.md) (en portugués).
 
 ---
 

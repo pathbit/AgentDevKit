@@ -3,7 +3,7 @@ description: "Instalar Node.js y npm en Windows, macOS o Linux antes de usar el 
 language: es
 ---
 
-# Prerrequisitos
+# Preparar los requisitos previos
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
@@ -14,13 +14,13 @@ red y `tar`). Se detiene y pide instalar Node.js 24 cuando esa preparación
 falla, como en Alpine/musl, con Node.js 17 o anterior y, en Windows, cuando la
 versión en uso es 23, 24.0 a 24.13.0 o 25.0 a 25.3 y la caché está vacía.
 
-El comando `npx` que incluye npm ejecuta AgentDevKit sin instalación global. Usa
-el entorno de ejecución y el gestor de paquetes de tu proyecto para compilar y
+npm incluye el comando `npx`, que ejecuta AgentDevKit sin instalación global.
+Usa el runtime y el gestor de paquetes que tu proyecto ya usa para compilar y
 probar la aplicación. Git es opcional para instalar el kit.
 
-## Consulte antes de instalar
+## Comprueba antes de instalar
 
-Ejecuta estos comandos en la terminal de tu equipo o de tu agente.
+En la terminal de tu computadora o de tu agente, ejecuta:
 
 ```console
 node --version
@@ -28,38 +28,38 @@ npm --version
 npx --version
 ```
 
-Cuando tengas Node.js 24+ y los tres comandos funcionen, sigue el
+Con Node 24+ y los tres comandos funcionando, sigue el
 [inicio rápido](../../../README.es.md#inicio-r%C3%A1pido) o consulta los
-[métodos de instalación](installation.md#instalar). Haz la comprobación en el
-entorno donde abrirás el proyecto. Por ejemplo, Windows y WSL tienen
-instalaciones de Node.js independientes.
+[métodos de instalación](installation.md#instalar). Usa el mismo entorno en el
+que abrirás el proyecto: Windows y WSL, por ejemplo, tienen instalaciones
+separadas.
 
 ## Windows
 
 Usa **Node.js 24.13.1 o posterior de la serie 24 LTS**, o Node.js LTS 26 o
-posterior. Estas versiones corrigen la eliminación de archivos en rutas de
-Windows con caracteres acentuados. Comprueba la versión antes de ejecutar
-el kit. [Notas de Node.js 24.13.1][node-unicode].
+posterior. Esas series incluyen la corrección de la eliminación en rutas de
+Windows con acentos. Comprueba la versión antes de ejecutar el kit.
+[Notas de Node.js 24.13.1][node-unicode].
 
-Si tienes [WinGet][winget], ejecuta el siguiente comando en PowerShell.
+En PowerShell, con [WinGet][winget] disponible:
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS --exact --source winget
 ```
 
-Para instalarlo manualmente, elige una versión LTS compatible en la
-[página oficial de descargas de Node.js][node] y usa el instalador `.msi`
-de Windows para tu arquitectura. Mantén activadas las opciones de instalar
-npm y añadir Node.js a PATH. Vuelve a abrir la terminal, incluida la
-terminal integrada de VS Code, y repite los tres comandos anteriores.
+Sin WinGet, abre la [descarga oficial de Node.js][node], selecciona una versión
+LTS compatible y usa el instalador `.msi` de Windows para tu arquitectura.
+Mantén habilitados npm y la inclusión en el PATH. Cierra y vuelve a abrir la
+terminal; en VS Code, vuelve a abrir también la terminal integrada. Repite los
+tres comandos anteriores.
 
 ## macOS
 
-En la [página oficial de descargas][node], elige Node.js LTS 24 o posterior y
-el instalador `.pkg` de macOS. Completa la instalación, vuelve a abrir la
-terminal y comprueba las versiones. El instalador incluye npm y npx.
+En la [descarga oficial][node], selecciona Node LTS 24 o superior y el
+instalador `.pkg` de macOS. Completa la instalación, vuelve a abrir la terminal
+y comprueba las versiones. El instalador incluye npm y npx.
 
-Si ya usas Homebrew, instala Node.js con estos comandos.
+Si ya usas Homebrew, puedes mantener ese flujo:
 
 ```sh
 brew install node@24
@@ -72,47 +72,47 @@ instrucciones de PATH que muestra Homebrew, sin reemplazar todo tu perfil
 
 ## Linux
 
-En Bash o Zsh, usa [nvm][nvm] para instalar Node.js 24 en tu cuenta de
-usuario. En Debian o Ubuntu, instala estas dependencias si es necesario.
+En Bash o Zsh, usa [nvm][nvm] para instalar Node 24 en tu usuario. En
+Debian/Ubuntu, prepara las dependencias si faltan:
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl ca-certificates tar xz-utils
 ```
 
-En otra distribución, instala los paquetes equivalentes con tu gestor de
-paquetes. Ejecuta el instalador oficial de nvm antes de instalar Node.js.
+En otra distribución, instala los equivalentes con tu gestor de paquetes.
+Ejecuta el instalador oficial de nvm y después instala Node:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
 ```
 
-Vuelve a abrir la terminal para cargar nvm y ejecuta los siguientes comandos.
+Vuelve a abrir la terminal para cargar nvm; después ejecuta:
 
 ```sh
 nvm install 24
 nvm use 24
 ```
 
-nvm configura tu perfil de usuario. Node.js incluye npm y npx. En Alpine y
-otras distribuciones que usan musl, comprueba la compatibilidad de la versión
-y la arquitectura en la [página oficial de descargas][node]. Los binarios
-compilados para glibc requieren un entorno con glibc.
+nvm configura el perfil de tu usuario e incluye npm/npx con Node. En Alpine u
+otra distribución con musl, confirma la compatibilidad de la versión y de la
+arquitectura en la [descarga oficial][node]; no uses un binario glibc en ese
+entorno.
 
-## Preparados con ayuda del agente
+## Preparar con ayuda del agente
 
-Puedes pedir ayuda en la aplicación o la terminal de tu agente con este texto.
+También puedes pedirlo en la aplicación o en la terminal de tu agente:
 
-> Comprueba Node.js, npm y npx en este entorno. Si falta alguno, instala Node.js
-> 24+ con el método adecuado para mi sistema. Conserva la configuración
-> existente y verifica que funcionen los tres comandos. Luego ayúdame a elegir
-> los agentes para el proyecto.
+> Comprueba Node, npm y npx en este entorno. Si faltan, instala Node 24+ con el
+> mecanismo adecuado para mi sistema, conserva la configuración existente y
+> continúa hasta validar los tres comandos. Después ayúdame a elegir los agentes
+> que usaré en este proyecto.
 
-El agente necesita acceso a la terminal y a la red, además de permiso para
-instalar software en el sistema.
+El agente necesita acceso a la terminal y a la red, y permiso para instalar en
+el sistema.
 
-Cuando el [bootstrap del kit][bootstrap] descarga un entorno de ejecución,
-usa `tar` nativo, comprueba la suma de verificación y usa un PATH temporal.
+El [bootstrap del kit][bootstrap] usa `tar` nativo cuando necesita descargar un
+runtime, verifica el checksum y no modifica el PATH de forma permanente.
 
 [Wiki](../README.md) · [Instalar el kit](installation.md)
 
