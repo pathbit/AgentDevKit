@@ -1,5 +1,5 @@
 ---
-description: "Security with local scanners, triage and control evidence."
+description: "Security with local scanners, triage and proof of controls."
 language: en
 ---
 
@@ -7,23 +7,23 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-The kit installs skills, rules, commands and profiles to review security.
-Scanners require explicit preparation; no audit or application starts in the
-background just because the instruction files have been installed.
+The kit installs skills, rules, commands and profiles for reviewing security.
+The scanners require explicit preparation; no audit or application starts
+in the background just because the instruction files were installed.
 
-O [operational guide][guide] it explains preparation of tools, offline
-databases, report and screening, in addition to manual tests of authorization,
-data isolation, input and abuse.
+The [operational guide][guide] comes with the hub in the consuming project. It
+explains tool preparation, offline databases, the report and triage, as well as
+the manual tests of authorization, data isolation, inputs and abuse.
 
-- [Prepare security][prepare]: install and check local scanners.
-- [Audit Security][audit]: analyze the authorized target and interpret signals.
-- [Review authorisation][authorization]: test identity and access by resource.
-- [Model Threats][threats]: to anticipate the risks of borders of trust.
-- [Curatorship](security-references.md): sources, licenses and evaluated tools.
+- [Prepare security][prepare]: install and verify the local scanners.
+- [Audit security][audit]: analyze the authorized target and interpret signals.
+- [Review authorization][authorization]: test identity and access per resource.
+- [Model threats][threats]: anticipate the risks at the trust boundaries.
+- [Curation](security-references.md): sources, licenses and tools evaluated.
 
 Use the [ecosystem map](resources.md) to understand how profiles, skills,
-commands, rules and scripts connect. `.agent-tests/`; scanners alone do not
-approve the safety of a product.
+commands, rules and scripts connect. Results go in `.agent-tests/`;
+scanners alone do not approve a product's security.
 
 [Wiki](../README.md) · [Tools and tests](tools-and-testing.md)
 

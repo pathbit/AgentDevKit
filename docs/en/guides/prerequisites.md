@@ -8,20 +8,20 @@ language: en
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
 The CLI requires **Node.js 24 or later with npm**. On Windows, the minimum is
-24.13.1 in the 24 line and 25.4.0 in the 25 line. With Node.js 18 to 23, the CLI
-uses a Node.js 24 from the kit cache or downloads the official one from
-`nodejs.org` (needs network access and `tar`). It stops and asks you to install
-Node.js 24 when that preparation fails, as on Alpine/musl, with Node.js 17 or
-earlier and, on Windows, when the version in use is 23, 24.0 to 24.13.0 or 25.0
-to 25.3 and the cache is empty.
+24.13.1 in the 24 series and 25.4.0 in the 25 series. With Node.js 18 to 23, the
+CLI uses a Node.js 24 from the kit's cache or downloads the official one from
+`nodejs.org` (requires network access and `tar`). It stops and asks you to
+install Node.js 24 when that preparation fails, as on Alpine/musl, with Node.js
+17 or earlier and, on Windows, when the version in use is 23, 24.0 to 24.13.0 or
+25.0 to 25.3 and the cache is empty.
 
-The `npx` command included with npm runs AgentDevKit without a global
-installation. Use your project's existing runtime and package manager to build
-and test the application. Git is optional for installing the kit.
+npm includes the `npx` command, which runs AgentDevKit without a global
+installation. Use the runtime and the package manager your project already uses
+to build and test the application. Git is optional for installing the kit.
 
 ## Check before installing
 
-Run these commands in your computer's terminal or your agent's terminal.
+In the computer's terminal or the agent's terminal, run:
 
 ```console
 node --version
@@ -29,30 +29,30 @@ npm --version
 npx --version
 ```
 
-Once Node.js 24+ is available and all three commands work, follow the
+With Node.js 24+ and the three commands working, follow the
 [quick start](../../../README.en.md#quick-start) or see the
-[installation methods](installation.md#install). Run the checks in the
-environment where you will open the project. For example, Windows and WSL
-each have their own Node.js installation.
+[installation methods](installation.md#install).
+Use the same environment in which you will open the project: Windows and WSL,
+for example, have separate installations.
 
 ## Windows
 
 Use **Node.js 24.13.1 or later in the 24 LTS series**, or Node.js LTS 26 or
-later. These releases fix file removal on Windows paths with accented
-characters. Check the version before running the kit.
+later. These series include the fix for removal on Windows paths with
+accented characters. Check the version before running the kit.
 [Node.js 24.13.1 release notes][node-unicode].
 
-If you have [WinGet][winget], run the following command in PowerShell.
+In PowerShell, with [WinGet][winget] available:
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS --exact --source winget
 ```
 
-If you are installing manually, select a compatible LTS release from the
-[official Node.js downloads][node] and use the Windows `.msi` installer for
-your architecture. Keep the options to install npm and add Node.js to PATH
-enabled. Reopen your terminal, including the integrated terminal in VS Code,
-and repeat the three commands above.
+Without WinGet, open the [official Node.js download page][node], select a
+compatible LTS version and use the Windows `.msi` installer for your
+architecture. Keep npm and the option to add to PATH enabled. Close and reopen
+the terminal; in VS Code, also reopen the integrated terminal. Repeat the three
+commands above.
 
 ## macOS
 
@@ -60,7 +60,7 @@ On the [official download page][node], select Node.js LTS 24 or later and
 the macOS `.pkg` installer. Complete the installation, reopen the terminal
 and check the versions. The installer includes npm and npx.
 
-If you already use Homebrew, install Node.js with the following commands.
+If you already use Homebrew, you can keep that workflow:
 
 ```sh
 brew install node@24
@@ -74,48 +74,48 @@ PATH instructions printed by Homebrew, without replacing your whole profile
 ## Linux
 
 In Bash or Zsh, use [nvm][nvm] to install Node.js 24 for your user account.
-On Debian or Ubuntu, install these dependencies if needed.
+On Debian/Ubuntu, prepare the dependencies if they are missing:
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl ca-certificates tar xz-utils
 ```
 
-On another distribution, install the equivalent packages with your package
-manager. Run the official nvm installer before installing Node.js.
+On another distribution, install the equivalents with your package manager.
+Run the official nvm installer and then install Node.js:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
 ```
 
-Reopen the terminal to load nvm, then run the following commands.
+Reopen the terminal to load nvm; then run:
 
 ```sh
 nvm install 24
 nvm use 24
 ```
 
-nvm configures your user profile. Node.js comes with npm and npx. On Alpine
-and other distributions that use musl, check the version and architecture
-support on the [official download page][node]. Binaries built for glibc
-require a glibc environment.
+nvm configures your user profile and includes npm/npx with Node.js.
+On Alpine or another distribution with musl, confirm that the version and the
+architecture are supported on the [official download page][node]; do not use a
+glibc binary in that environment.
 
 ## Prepare with agent help
 
-You can ask for help in your agent's app or terminal with this prompt.
+You can also ask in your agent's app or terminal:
 
 > Check Node.js, npm and npx in this environment. If any are missing, install
-> Node.js 24+ using the method appropriate for my system. Preserve the existing
-> configuration and verify that all three commands work. Then help me choose the
-> agents for this project.
+> Node.js 24+ using the mechanism appropriate for my system, preserve the
+> existing configuration and continue until the three commands are validated.
+> Then help me choose the agents I will use in this project.
 
-The agent needs terminal access, network access and permission to install
-software on the system.
+The agent needs access to the terminal and to the network and permission to
+install on the system.
 
-When the [kit bootstrap][bootstrap] downloads a runtime, it uses native
-`tar`, checks the checksum and uses a temporary PATH setting.
+The [kit bootstrap][bootstrap] uses native `tar` when it needs to download a
+runtime, verifies the checksum and does not change PATH permanently.
 
-[Wiki](../README.md) · [Install kit](installation.md)
+[Wiki](../README.md) · [Install the kit](installation.md)
 
 [node]: https://nodejs.org/en/download
 [node-unicode]: https://nodejs.org/en/blog/release/v24.13.1

@@ -1,86 +1,88 @@
 ---
-description: "Local security tools and skills and open source."
+description: "Local, open source security tools and skills."
 language: en
 ---
 
-# Safety references
+# Security references
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-The kit checks run on the project computer. They do not require account,
-signature, or sending code to a service. Tool Downloads and Public Bases are
-explicit steps; the analysis uses local files.
+The kit's checks run on the project's computer. They do not require an account,
+a subscription or sending code to a service. Downloads of tools and public
+databases are explicit steps; the analysis uses the local files.
 
-## Selected Tools
+## Selected tools
 
-| Tool | Origin and license | Function |
+| Tool | Source and license | Function |
 | --- | --- | --- |
-| [Gitleaks][gitleaks] | Community, MIT | Secrets in files and Git. |
-| [OSV-Scanner.][osv] | Google, Apache-2.0 | Dependencies, based on OSV local. |
+| [Gitleaks][gitleaks] | Community, MIT | Secrets in files and in Git. |
+| [OSV-Scanner][osv] | Google, Apache-2.0 | Dependencies, with a local OSV database. |
 | [Opengrep][opengrep] | Consortium, LGPL-2.1 | Code, with local rules. |
 
-The catalogue fixes revised versions and hashes. `install` Checks the download;
-`check` confers local torque; `update` applies the revised pin in the catalog.
-None of the three require Python installed. Gitleaks upstream is focused on
-maintenance and fixes; this should be considered in the next revisions.
+The catalog pins reviewed versions and hashes. `install` verifies the download;
+`check` checks the local binary; `update` applies the pin reviewed in the
+catalog. None of the three requires Python to be installed. The Gitleaks
+upstream is focused on maintenance and fixes; this must be taken into account
+in the next reviews.
 
-OSV you should use `--offline`Not just `--offline-vulnerabilities`. The database
-needs to be prepared before: no data is not clean result. Opengrep uses local
-configuration and deactivated version check; do not use `--config auto`. The
-audit command normalizes the results and removes secrets and code snippets from
-the reports.
+OSV must use `--offline`, not just `--offline-vulnerabilities`.
+The database has to be prepared beforehand: missing data is not a clean result.
+Opengrep uses local configuration and has the version check disabled; do not
+use `--config auto`. The audit command normalizes the results and removes
+secrets and code snippets from the reports.
 
-## Complements by need
+## Additions as needed
 
-| Tool | License | When you consider |
+| Tool | License | When to consider it |
 | --- | --- | --- |
-| [Trivy][trivy] | Apache-2.0 | Images, IAC and SBOM. |
-| [ZAP][zap] | Apache-2.0 | Application running; requires Java. |
-| [DevSkim][devskim] | MIT | .NET projects; requires local runtime. |
+| [Trivy][trivy] | Apache-2.0 | Images, IaC and SBOM. |
+| [ZAP][zap] | Apache-2.0 | Running application; requires Java. |
+| [DevSkim][devskim] | MIT | .NET projects; requires a local runtime. |
 
-These supplements are not installed by the group `security`An adoption requires
-testing your local mode, dependencies, version and license. ZAP, installation
-does not initiate proxy, daemon or attack; configure test identities and local
-target. In Trivy, `--offline-scan` It doesn't block every base update on its
-own.
+These additions are not installed by the `security` group. Adopting one
+requires testing its local mode, dependencies, version and license. With ZAP,
+installation does not start a proxy, a daemon or an attack; configure test
+identities and a local target. With Trivy, `--offline-scan` alone does not
+block every database update.
 
-Analysis services that require account stay out of this flow. CodeQL CLI does
-not meet the open source requirement; Bandit and Python routines stay out of the
-adopted runtime. A free option is not automatically open source.
+Analysis services that require an account stay out of this workflow. The CodeQL
+CLI does not meet the open source requirement; Bandit and Python routines are
+outside the adopted runtime. A free option is not automatically open source.
 
-## Market Skills
+## Skills from the market
 
-| Source | Appeal | Treatment |
+| Source | Resource | Handling |
 | --- | --- | --- |
-| [OpenAI][openai] | Practices and Threats | Apache-2.0 by folder. |
-| [GitHub][copilot] | Safety review | MIT. |
-| [Trail of Bits][tob] | Background and diffs | CC-BY-SA-4.0; candidate. |
+| [OpenAI][openai] | Practices and threats | Apache-2.0 per folder. |
+| [GitHub][copilot] | Security review | MIT. |
+| [Trail of Bits][tob] | Context and diffs | CC-BY-SA-4.0; candidate. |
 
-The [catalogue pins and licenses][catalog] avoid importing a mobile source. The
-four own security skills already accompany the kit; external references are
-optional and read by task, without copying text to customers. Preserves
-attribution and share-alike of Trail of Bits features. A static list of CVEs in
-a skill does not replace an updated base.
+The [pins and licenses in the catalog][catalog] avoid importing a moving source.
+The kit's own four security skills already ship with it; external references
+are optional and read per task, without copying text into the clients.
+Preserve the attribution and share-alike terms of the Trail of Bits resources.
+A static list of CVEs in a skill does not replace an up-to-date database.
 
 ## The article as a starting point
 
-O [shared article][article] The kit addresses these questions with specific
-checks:
+The [shared article][article] guided five topics: data access, authorization
+on the server, access by ID, secrets and untrusted input.
+The kit handles these questions with specific checks:
 
-- PostgreSQL/Supabase use RLS and policies; Firebase uses Security Rules.
-  Privileged roles and server SDKs need own controls.
-- Hide a button does not authorize an operation. Test without session and with
-  two users or tenants, including access to the object of another identity.
+- PostgreSQL/Supabase uses RLS and policies; Firebase uses Security Rules.
+  Privileged roles and server SDKs need controls of their own.
+- Hiding a button does not authorize an operation. Test without a session and
+  with two users or tenants, including access to another identity's object.
 - Variables sent to the bundle are public; server variables are not
   automatically exposed. A confirmed secret requires removal and rotation.
-- Input validation, parameterized queries, output encoding, upload controls and
-  usage limits solve different risks.
+- Input validation, parameterized queries, output encoding, upload controls
+  and usage limits address different risks.
 
-Technical references are: [RLS][rls], [Firebase Rules][firebase],
-[authorisation][authz], [secrets][secrets] e [uploads][uploads]. The kit does
-not use the article statistics as proof of project security.
+The technical references are [RLS][rls], [Firebase Rules][firebase],
+[authorization][authz], [secrets][secrets] and [uploads][uploads]. The kit does
+not use the article's statistics as proof of the project's security.
 
-[Flow safety](security.md) · [Resources](resources.md)
+[Security in the workflow](security.md) · [Resources](resources.md)
 
 [gitleaks]: https://github.com/gitleaks/gitleaks/tree/v8.30.1
 [osv]: https://github.com/google/osv-scanner/tree/v2.7.1

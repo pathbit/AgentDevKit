@@ -229,8 +229,8 @@ reviewing the diff.
 
 ## Update and choose agents
 
-Use the package version you want to plan and apply the update. For example,
-to use the version tagged `latest` on npm:
+Use the version of the package you want when planning and applying the update.
+For example, to use the version tagged `latest` on npm:
 
 ```console
 npx @pathbit/agentdevkit@latest update --dry-run --json
