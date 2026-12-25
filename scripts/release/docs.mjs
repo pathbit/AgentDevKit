@@ -32,7 +32,8 @@ export function outline(text) {
 
 export function anchorsOf(text) {
   const anchors = new Set(outline(text).filter(item => item.kind === 'heading').map(item => item.anchor));
-  for (const match of text.matchAll(/<[a-z][^>]*\s(?:id|name)=["']([^"']+)["']/gi)) anchors.add(match[1]);
+  // Lower case, like the lookup in checkAnchors.
+  for (const match of text.matchAll(/<[a-z][^>]*\s(?:id|name)=["']([^"']+)["']/gi)) anchors.add(match[1].toLowerCase());
   return anchors;
 }
 
@@ -79,7 +80,9 @@ export function checkTranslations(root, files) {
 }
 
 export function checkDocumentation(root = repositoryRoot) {
-  const files = collectMarkdown(root, { agents: [], paths: [] });
+  // Always the versioned sources: a local kit state in the checkout (after a
+  // sync) would restrict the collection to the hub and skip docs/ in silence.
+  const files = collectMarkdown(root, { agents: [], paths: [] }, { installed: null });
   const anchors = checkAnchors(root, files), translations = checkTranslations(root, files);
   const problems = [...anchors.problems, ...translations.problems];
   if (problems.length) throw new Error(problems.join('\n'));

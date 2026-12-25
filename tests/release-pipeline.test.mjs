@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { npmExecutable, sha256 } from '../scripts/release/assets.mjs';
-import { checkAnchors, checkTranslations, outline } from '../scripts/release/docs.mjs';
+import { checkAnchors, checkDocumentation, checkTranslations, outline } from '../scripts/release/docs.mjs';
 import { verifyInfrastructure, verifyNativeInfrastructure } from '../scripts/release/infrastructure.mjs';
 import { executeNode, fullTestGroups, guardSourceOnlyGit, markVerified, nodeProcessTimeoutMs, portableProfiles, portableSyncProfiles, runPipeline, verifyPortableClassification } from '../scripts/release/pipeline.mjs';
 import { assertApprovedSource, githubRequest, publishVerifiedPackage, releaseTag, resolveVerifiedPackage, verifyDistribution } from '../scripts/release/publish.mjs';
@@ -788,4 +788,24 @@ test('docs: âncoras dos links locais e estrutura das traduções', t => {
   assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 5: esperado fim, encontrado h2/);
   assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/en/guides/orphan.md', '# Órfão\n')]),
     { compared: 1, problems: ['Tradução sem fonte: docs/en/guides/orphan.md -> docs/guides/orphan.md'] });
+});
+
+test('docs check reads the versioned sources even when the checkout has local kit state', t => {
+  const directory = join(fixture(t), 'docs-state');
+  const put = (path, text) => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); return join(directory, path); };
+  put('.pbai4devs/state/README.md', '# Estado\n');
+  // Left by `npm run agents:sync`; it must not narrow the collection to the hub.
+  put('.pbai4devs/state/derived.json', JSON.stringify({ schemaVersion: 1, entries: {} }));
+  put('docs/guides/cli.md', '# CLI\n\n<a id="Topo"></a>\n\n[topo](#Topo) [a](#ausente)\n');
+  put('docs/en/guides/cli.md', '# CLI\n\n## Extra\n');
+  assert.throws(() => checkDocumentation(directory), error => {
+    assert.deepEqual(error.message.split('\n'), [
+      'Âncora ausente: docs/guides/cli.md -> #ausente',
+      'Estrutura diferente da fonte: docs/en/guides/cli.md x docs/guides/cli.md; bloco 2: esperado fim, encontrado h2 (títulos e blocos de código devem vir na mesma ordem).',
+    ]);
+    return true;
+  });
+  put('docs/guides/cli.md', '# CLI\n\n<a id="Topo"></a>\n\n[topo](#Topo)\n');
+  put('docs/en/guides/cli.md', '# CLI\n');
+  assert.equal(checkDocumentation(directory), 'ancoras=1; traducoes=1; documentacao=passed');
 });
