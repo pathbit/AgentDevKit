@@ -34,7 +34,7 @@ exemplos na pasta do projeto ou indique `--target <pasta>`.
 | `agents` | Mostra os clientes disponíveis e a seleção salva. |
 | `agents --select` | Abre o menu da seleção em um terminal interativo. |
 | `agents codex,claude` | Substitui a seleção e sincroniza os apontamentos. |
-| `agents add <ids>`, `agents remove <ids>` | Alteram os IDs indicados. |
+| `agents add <ids>`, `agents remove <ids>` | Alteram os IDs indicados; não aceitam `all` nem `none`. |
 | `agents all` | Seleciona todos os clientes compatíveis. |
 | `agents none` | Mantém o hub sem cliente específico. |
 | `plugins list`, `plugins info <id>` | Consulta plugins e suas origens. |

@@ -51,10 +51,11 @@ npmjs package without adding it to the project dependencies:
 | [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
 
 Yarn Classic (1.x) has no `dlx`. To pin the version, replace `@latest` with
-`@<version>`. For JSON output with Yarn, use `--json` in the CLI and `-q` after
-`dlx`. With a minimum release age policy in the package manager
-([pnpm][pnpm-age], [Yarn][yarn-age]), a freshly published version may not
-resolve: wait or use `npx`.
+`@<version>`; to confirm it, replace `init` with `--version`. Use the same
+package manager prefix for the verification commands. For JSON output with
+Yarn, use `--json` in the CLI and `-q` after `dlx`. With a minimum release age
+policy in the package manager ([pnpm][pnpm-age], [Yarn][yarn-age]), a freshly
+published version may not resolve: wait or use `npx`.
 
 ### Release tarball or code from `main`
 

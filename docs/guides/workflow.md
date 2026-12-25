@@ -118,7 +118,9 @@ Use [verificar-trabalho][verificar] para executar as provas relevantes.
 Código e fixtures de teste são versionados; relatórios e capturas ficam em
 `.agent-tests/<referencia>/<execucao>/`. O kit não altera o `.gitignore` do
 projeto: acrescente `/.agent-tests/` às regras de ignore antes do primeiro
-commit. Enquanto faltar, `doctor` lista `artifact-unprotected`.
+commit e confirme com `git check-ignore -v .agent-tests/x`. O aviso
+`artifact-unprotected` de `doctor` não bloqueia e segue listado enquanto
+houver outro artefato, ou uma subpasta, sem regra.
 
 [atualizar-documentacao][documentacao] mantém os documentos afetados coerentes.
 O [comando revisar-entrega][revisao] reúne critérios, evidências e revisão

@@ -71,7 +71,7 @@ or resources used by another client. [Selection of customers][clients]
 | `E_GIT_ENV` | Unset `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE` in the session. |
 | `E_NESTED_GIT` | A path or the backup crosses another Git repository; check submodules. |
 | `E_STAGED` | Staged changes differ from the local files; review the index. |
-| `E_BACKUP` | The backup folder got broad permissions; fix them and retry. |
+| `E_BACKUP` | The backup folder was not confirmed as private: check permissions, ACL (macOS) and that Git ignores the kit's local folder. |
 | `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | See `error.path` and `metadataReason`; on macOS, list with `xattr "<path>"`. |
 | `E_RECOVERY_UNCERTAIN` | Run `agentdevkit recovery --json` before retrying. |
 | `E_RECOVERY_BUSY` | Another operation wrote to the journal; wait and run `recovery --json`. |

@@ -74,7 +74,7 @@ clientes][clients]
 | `E_GIT_ENV` | Quita `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` y `GIT_INDEX_FILE` de la sesión. |
 | `E_NESTED_GIT` | Una ruta o la copia de seguridad atraviesa otro repositorio Git; revisa los submódulos. |
 | `E_STAGED` | Hay cambios preparados distintos de los archivos locales; revisa el índice. |
-| `E_BACKUP` | La carpeta de copias quedó con permisos amplios; corrígelos y repite. |
+| `E_BACKUP` | No se confirmó que la carpeta de copias sea privada: revisa permisos, ACL (macOS) y que Git ignore la carpeta local del kit. |
 | `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | Consulta `error.path` y `metadataReason`; en macOS, lista con `xattr "<ruta>"`. |
 | `E_RECOVERY_UNCERTAIN` | Consulta `agentdevkit recovery --json` antes de repetir. |
 | `E_RECOVERY_BUSY` | Otra operación escribió en el diario; espera y consulta `recovery --json`. |

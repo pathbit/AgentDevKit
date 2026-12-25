@@ -118,8 +118,10 @@ Implement the spec scope; do not anticipate future cycle resources.
 Use [check-work][verificar] to execute the relevant evidence. Code and test
 fixtures are versioned; reports and captures go to
 `.agent-tests/<referencia>/<execucao>/`. The kit does not change the project
-`.gitignore`: add `/.agent-tests/` to the ignore rules before the first commit.
-Until then, `doctor` lists `artifact-unprotected`.
+`.gitignore`: add `/.agent-tests/` to the ignore rules before the first commit
+and confirm with `git check-ignore -v .agent-tests/x`. The `doctor` warning
+`artifact-unprotected` does not block and stays listed while another artifact,
+or a subfolder, has no rule.
 
 [update-document][documentacao] keeps the affected documents consistent.
 [command review-delivery][revisao] it brings together criteria, evidence and

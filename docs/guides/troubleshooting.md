@@ -72,7 +72,7 @@ por outro cliente. [Seleção de clientes][clients]
 | `E_GIT_ENV` | Remova `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` e `GIT_INDEX_FILE` da sessão. |
 | `E_NESTED_GIT` | Um caminho ou o backup atravessa outro repositório Git; confira submódulos. |
 | `E_STAGED` | Há alterações preparadas diferentes dos arquivos locais; revise o índice. |
-| `E_BACKUP` | A pasta de backup ficou com permissões amplas; corrija-as e repita. |
+| `E_BACKUP` | A pasta de backup não foi confirmada como privada: confira permissões, ACL (macOS) e se o Git ignora a pasta local do kit. |
 | `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | Veja `error.path` e `metadataReason`; no macOS, liste com `xattr "<caminho>"`. |
 | `E_RECOVERY_UNCERTAIN` | Consulte `agentdevkit recovery --json` antes de repetir. |
 | `E_RECOVERY_BUSY` | Outra operação gravou no diário; aguarde e consulte `recovery --json`. |

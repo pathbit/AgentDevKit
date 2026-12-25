@@ -35,7 +35,7 @@ examples in the project folder or pass `--target <folder>`.
 | `agents` | Shows the available clients and saved selection. |
 | `agents --select` | Opens the selection menu in an interactive terminal. |
 | `agents codex,claude` | Replaces the selection and synchronizes the notes. |
-| `agents add <ids>`, `agents remove <ids>` | They've changed the given IDs. |
+| `agents add <ids>`, `agents remove <ids>` | Change the given IDs; `all` and `none` are not accepted. |
 | `agents all` | Select all compatible customers. |
 | `agents none` | Keeps the hub without a specific client. |
 | `plugins list`, `plugins info <id>` | Consult plugins and their origins. |

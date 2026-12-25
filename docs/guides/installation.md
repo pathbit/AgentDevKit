@@ -50,10 +50,11 @@ npmjs sem adicioná-lo às dependências do projeto:
 | [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
 
 Yarn Classic (1.x) não tem `dlx`. Para fixar a versão, troque `@latest` por
-`@<versão>`. Para gerar JSON com Yarn, use `--json` na CLI e `-q` após `dlx`.
-Com política de idade mínima no gerenciador ([pnpm][pnpm-age],
-[Yarn][yarn-age]), uma versão recém-publicada pode não resolver: aguarde ou use
-`npx`.
+`@<versão>`; para conferi-la, troque `init` por `--version`. Nos comandos de
+verificação, use o mesmo prefixo do gerenciador. Para gerar JSON com Yarn, use
+`--json` na CLI e `-q` após `dlx`. Com política de idade mínima no gerenciador
+([pnpm][pnpm-age], [Yarn][yarn-age]), uma versão recém-publicada pode não
+resolver: aguarde ou use `npx`.
 
 ### Tarball da release ou código da `main`
 
