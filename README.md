@@ -32,11 +32,12 @@ projetos de qualquer linguagem. O kit gera referências para
 
 Abra um terminal na pasta do projeto e escolha um dos comandos. O npmjs é
 o caminho principal. `@latest` pede a versão marcada como mais recente no
-registry. Informe o número para repetir a instalação com a mesma versão.
+registry. Para repetir a instalação com a mesma versão, troque `<versão>`
+pelo número publicado.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang pt --purpose agents
-npx --yes @pathbit/agentdevkit@0.0.45 init --lang pt --purpose agents
+npx --yes @pathbit/agentdevkit@<versão> init --lang pt --purpose agents
 ```
 
 No assistente, use as setas para navegar e **Espaço** para marcar cada
@@ -75,8 +76,8 @@ Veja os [comandos e pré-requisitos][package-managers].
 
 ### Pelo GitHub Release
 
-Use o arquivo `.tgz` de uma versão publicada. Node.js e o `npx` que vem com
-ele bastam.
+Use o arquivo `.tgz` de uma [versão publicada][release]; troque `<versão>`
+pelo número dela. Node.js e o `npx` que vem com ele bastam.
 
 Nos exemplos do GitHub abaixo, o npm 12 ou posterior exige permissão para
 a origem indicada. No npm 11 ou anterior, omita `--allow-remote=root` ou
@@ -85,7 +86,7 @@ a origem indicada. No npm 11 ou anterior, omita `--allow-remote=root` ou
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.45/agentdevkit-0.0.45.tgz init --lang pt --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versão>/agentdevkit-<versão>.tgz init --lang pt --purpose agents
 ```
 
 <!-- markdownlint-enable MD013 -->

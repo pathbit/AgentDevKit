@@ -110,10 +110,11 @@ módulo quando ele tem instalação própria.
 npx --yes @pathbit/agentdevkit@latest next --intent run --target "../Meu projeto"
 ```
 
-Para reproduzir o comando com uma versão fixa, indique o número publicado.
+Para reproduzir o comando com uma versão fixa, troque `<versão>` pelo número
+publicado.
 
 ```console
-npx --yes @pathbit/agentdevkit@0.0.45 next --intent run --target "../Meu projeto"
+npx --yes @pathbit/agentdevkit@<versão> next --intent run --target "../Meu projeto"
 ```
 
 Para testar a versão em desenvolvimento, execute este comando a partir da

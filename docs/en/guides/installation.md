@@ -35,11 +35,12 @@ in your project folder. To use a release tarball or run from `main`, see
 ### Public npm
 
 npmjs is the default and works without an account. Choose `@latest` for
-the latest version, or specify a version to repeat the same test.
+the latest version, or replace `<version>` with the published number to
+repeat the same test.
 
 ```console
 npx @pathbit/agentdevkit@latest init
-npx @pathbit/agentdevkit@0.0.45 init
+npx @pathbit/agentdevkit@<version> init
 ```
 
 If npm requests confirmation to download the package, confirm to continue.
@@ -73,12 +74,12 @@ dependencies. Yarn Classic (1.x) does not provide this command.
 
 ```console
 pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@0.0.45 init
+pnpm dlx @pathbit/agentdevkit@<version> init
 ```
 
 ```console
 yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@0.0.45 init
+yarn dlx @pathbit/agentdevkit@<version> init
 ```
 
 Replace `init` with `--version` to confirm the version. A package manager
@@ -134,14 +135,14 @@ customers. [Client list][clients]
 
 After `init`, check for `AGENTS.md` and `.pbai4devs` at your project root.
 Run diagnostics with the same version you installed. This example uses
-the version from the quick start.
+`@latest`, as in the quick start.
 
 ```console
-npx @pathbit/agentdevkit@0.0.45 --version
-npx @pathbit/agentdevkit@0.0.45 doctor
+npx @pathbit/agentdevkit@latest --version
+npx @pathbit/agentdevkit@latest doctor
 ```
 
-In a Git project, also run `npx @pathbit/agentdevkit@0.0.45 sync --check`.
+In a Git project, also run `npx @pathbit/agentdevkit@latest sync --check`.
 The check should report that the selected clients' references are in sync.
 In a folder without Git, `doctor` can report an outstanding Git ignore
 rule. [Diagnostics and synchronization][diagnostics]
@@ -151,7 +152,7 @@ For JSON with Yarn, pass `--json` to the CLI and add `-q` after `dlx` to
 hide the package manager's messages. With GitHub Packages, keep the
 `--registry` option before the package name.
 
-Run `npx @pathbit/agentdevkit@0.0.45 next` to resume work on the project's goal.
+Run `npx @pathbit/agentdevkit@latest next` to resume work on the project's goal.
 Set up [tools](prerequisites.md#after-installing-the-kit) when a task needs them.
 
 ### Simulate on an existing project

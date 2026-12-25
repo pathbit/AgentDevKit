@@ -35,11 +35,12 @@ el código de `main`, consulta [otras formas de ejecutar](../../../README.es.md#
 ### npm público
 
 npmjs es la opción principal y funciona sin cuenta. Elige `@latest` para
-la versión más reciente o indica el número para repetir la misma prueba.
+la versión más reciente o cambia `<versión>` por el número publicado para
+repetir la misma prueba.
 
 ```console
 npx @pathbit/agentdevkit@latest init
-npx @pathbit/agentdevkit@0.0.45 init
+npx @pathbit/agentdevkit@<versión> init
 ```
 
 Si npm pide permiso para descargar el paquete, confirma para continuar.
@@ -72,12 +73,12 @@ Classic (1.x) no ofrece este comando.
 
 ```console
 pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@0.0.45 init
+pnpm dlx @pathbit/agentdevkit@<versión> init
 ```
 
 ```console
 yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@0.0.45 init
+yarn dlx @pathbit/agentdevkit@<versión> init
 ```
 
 Sustituye `init` por `--version` para confirmar la versión. Si el gestor
@@ -135,15 +136,15 @@ clientes activos. [Lista de clientes][clients]
 
 Después de `init`, comprueba que `AGENTS.md` y `.pbai4devs` estén en la
 raíz del proyecto. Ejecuta el diagnóstico con la misma versión que
-instalaste. El ejemplo usa la versión del inicio rápido.
+instalaste. El ejemplo usa `@latest`, como el inicio rápido.
 
 ```console
-npx @pathbit/agentdevkit@0.0.45 --version
-npx @pathbit/agentdevkit@0.0.45 doctor
+npx @pathbit/agentdevkit@latest --version
+npx @pathbit/agentdevkit@latest doctor
 ```
 
 En un proyecto Git, ejecuta también
-`npx @pathbit/agentdevkit@0.0.45 sync --check`. La comprobación debe indicar
+`npx @pathbit/agentdevkit@latest sync --check`. La comprobación debe indicar
 que las referencias de los clientes seleccionados están sincronizadas. Sin
 Git, `doctor` puede indicar una regla de exclusión de Git pendiente.
 [Diagnóstico y sincronización][diagnostics]
@@ -153,7 +154,7 @@ JSON con Yarn, pasa `--json` a la CLI y añade `-q` después de `dlx` para
 ocultar los mensajes del gestor. Con GitHub Packages, coloca la opción
 `--registry` antes del nombre del paquete.
 
-Ejecuta `npx @pathbit/agentdevkit@0.0.45 next` para retomar el objetivo del proyecto.
+Ejecuta `npx @pathbit/agentdevkit@latest next` para retomar el objetivo del proyecto.
 Prepara [las herramientas](prerequisites.md#despu%C3%A9s-de-instalar-el-kit)
 cuando la tarea lo requiera.
 

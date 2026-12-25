@@ -33,11 +33,12 @@ projects written in any language. The kit generates references for
 
 Open a terminal in your project folder and choose one command. npmjs is
 the default. `@latest` requests the version marked as latest in the registry.
-Specify a version number to repeat the installation with that version.
+To repeat the installation with the same version, replace `<version>` with
+the published number.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest init --lang en --purpose agents
-npx --yes @pathbit/agentdevkit@0.0.45 init --lang en --purpose agents
+npx --yes @pathbit/agentdevkit@<version> init --lang en --purpose agents
 ```
 
 In the setup wizard, use the arrow keys to move and **Space** to mark each
@@ -76,7 +77,8 @@ See the [commands and prerequisites][package-managers].
 
 ### From a GitHub release
 
-Run the `.tgz` for a published version. It requires Node.js and its bundled `npx`.
+Run the `.tgz` for a [published version][release]; replace `<version>` with
+its number. It requires Node.js and its bundled `npx`.
 
 The GitHub examples below require permission for the given source on npm 12
 or later. On npm 11 or earlier, omit `--allow-remote=root` or
@@ -85,7 +87,7 @@ or later. On npm 11 or earlier, omit `--allow-remote=root` or
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v0.0.45/agentdevkit-0.0.45.tgz init --lang en --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<version>/agentdevkit-<version>.tgz init --lang en --purpose agents
 ```
 
 <!-- markdownlint-enable MD013 -->

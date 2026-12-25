@@ -36,11 +36,12 @@ na pasta do projeto. Para executar o tarball de uma release ou o código da
 ### npm público
 
 O npmjs é o caminho principal e funciona sem conta. Escolha `@latest` para
-a versão mais recente ou fixe o número para repetir o mesmo teste.
+a versão mais recente ou troque `<versão>` pelo número publicado para repetir
+o mesmo teste.
 
 ```console
 npx @pathbit/agentdevkit@latest init
-npx @pathbit/agentdevkit@0.0.45 init
+npx @pathbit/agentdevkit@<versão> init
 ```
 
 Se o npm pedir confirmação para baixar o pacote, confirme para continuar.
@@ -74,12 +75,12 @@ Classic (1.x) não oferece esse comando.
 
 ```console
 pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@0.0.45 init
+pnpm dlx @pathbit/agentdevkit@<versão> init
 ```
 
 ```console
 yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@0.0.45 init
+yarn dlx @pathbit/agentdevkit@<versão> init
 ```
 
 Confira a versão com `--version` no lugar de `init`. Se o gerenciador
@@ -136,15 +137,15 @@ os clientes ativos. [Lista de clientes][clients]
 
 Ao final de `init`, confira se `AGENTS.md` e a pasta `.pbai4devs` existem
 na raiz do projeto. Rode o diagnóstico com a mesma versão que instalou.
-Este exemplo usa a versão do começo rápido.
+Este exemplo usa `@latest`, como o começo rápido.
 
 ```console
-npx @pathbit/agentdevkit@0.0.45 --version
-npx @pathbit/agentdevkit@0.0.45 doctor
+npx @pathbit/agentdevkit@latest --version
+npx @pathbit/agentdevkit@latest doctor
 ```
 
 Em um projeto com Git, execute também
-`npx @pathbit/agentdevkit@0.0.45 sync --check`. A verificação deve indicar
+`npx @pathbit/agentdevkit@latest sync --check`. A verificação deve indicar
 que os apontamentos dos clientes escolhidos estão sincronizados. Sem Git,
 `doctor` pode apontar uma pendência nas regras locais do Git.
 [Diagnóstico e sincronização][diagnostics]
@@ -154,7 +155,7 @@ Para gerar JSON com Yarn, use `--json` na CLI e `-q` após `dlx` para
 ocultar as mensagens do gerenciador. Em GitHub Packages, mantenha a opção
 `--registry` antes do nome do pacote.
 
-Consulte `npx @pathbit/agentdevkit@0.0.45 next` para retomar pelo objetivo do projeto.
+Consulte `npx @pathbit/agentdevkit@latest next` para retomar pelo objetivo do projeto.
 Prepare [as ferramentas](prerequisites.md#depois-de-instalar-o-kit) quando a
 tarefa exigir.
 
