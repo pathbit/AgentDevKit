@@ -37,7 +37,9 @@ comprueba decisiones y evidencias, e `implementar-spec` verifica el plan antes
 de pasar a la configuración técnica. Con inventario truncado o avisos en el
 inventario documental (rutas no válidas, errores de lectura, enlaces simbólicos
 no seguidos), `next` orienta una inspección manual, sin elegir una fase ni
-suponer que el proyecto está vacío.
+suponer que el proyecto está vacío. Las carpetas más allá del sexto nivel no
+truncan el inventario: `next` elige la etapa y cita la primera carpeta que quedó
+sin leer.
 
 | Situación | Orden o recurso inicial |
 | --- | --- |

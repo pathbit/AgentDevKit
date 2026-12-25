@@ -32,6 +32,10 @@ existir uma fronteira não inspecionada, `scan.complete` será falso. Não use
 inventário incompleto como prova de ausência de documentos.
 O inspetor revalida a identidade dos caminhos durante a leitura; isso detecta
 mudanças, mas não é uma garantia atômica contra toda troca simultânea.
+Na raiz do relatório, o inventário do projeto lê até seis níveis de pastas:
+`scan.depthLimited` conta as pastas mais profundas, que não foram lidas, e
+`warnings` cita as cinco primeiras com `depth-limit`. `scan.truncated` indica
+leitura interrompida por limite de entradas, pasta ilegível ou mudança.
 
 `exclusions` descreve pastas de clientes, artefatos e caches fora do inventário.
 Documentos humanos em `.github`, exemplos, wiki e RFCs são incluídos. O

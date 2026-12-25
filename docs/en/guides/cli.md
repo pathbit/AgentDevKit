@@ -131,7 +131,8 @@ conflicting paths; use `--json` for the full list and the reasons available in
 Use `doctor` to check the installation and `sync --check` to detect divergences
 in relation to the installed sources. The two commands only consult the project.
 If there are proposed changes, examine `sync --dry-run --json` before running
-`sync`Without Git, the CLI may indicate Git's to-do in `sync --check`.
+`sync`. Without Git, both commands succeed with a warning: the check of files
+visible to Git waits until Git is initialized.
 
 ## & Tools
 

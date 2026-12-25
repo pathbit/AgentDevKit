@@ -36,7 +36,8 @@ skill confere decisões e evidências, e `implementar-spec` verifica o plano ant
 de encaminhar a configuração técnica. Com inventário truncado ou avisos no
 inventário documental (caminhos inválidos, erros de leitura, links simbólicos
 não seguidos), `next` orienta inspeção manual, sem escolher uma fase nem
-presumir que o projeto está vazio.
+presumir que o projeto está vazio. Pastas além do sexto nível não truncam o
+inventário: `next` escolhe a etapa e cita a primeira pasta que ficou sem ler.
 
 | Situação | Comando ou recurso inicial |
 | --- | --- |

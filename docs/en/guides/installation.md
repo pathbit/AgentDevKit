@@ -104,8 +104,9 @@ npx @pathbit/agentdevkit@latest doctor
 
 In a Git project, also run `npx @pathbit/agentdevkit@latest sync --check`.
 The check should report that the selected clients' references are in sync.
-In a folder without Git, `doctor` can report an outstanding Git ignore
-rule. [Diagnostics and synchronization][diagnostics]
+In a folder without Git, `doctor` succeeds and warns that the check of
+files visible to Git waits until Git is initialized.
+[Diagnostics and synchronization][diagnostics]
 
 Run `npx @pathbit/agentdevkit@latest next` to resume from the project goal and
 see the [plugins guide](plugins.md) to prepare tools.

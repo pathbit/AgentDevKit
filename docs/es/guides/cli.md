@@ -133,8 +133,9 @@ mientras la operación esté en curso.
 Use `doctor` para verificar la instalación y `sync --check` Para detectar
 divergencias con respecto a las fuentes instaladas. Los dos comandos solo
 consultan el proyecto. Si hay cambios propuestos, examine `sync --dry-run
---json` antes de ejecutar `sync`. Sin Git, a CLI puede indicar la pendencia de
-Git en `sync --check`.
+--json` antes de ejecutar `sync`. Sin Git, los dos comandos terminan
+correctamente con un aviso: la comprobación de los archivos visibles en Git
+queda para después de inicializarlo.
 
 ## Herramientas
 

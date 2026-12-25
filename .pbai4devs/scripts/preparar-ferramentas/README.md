@@ -25,6 +25,9 @@ node .pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs setup
 Aceita `base`, grupo ou nome; sem seleção, usa `all`. Incompatibilidades na
 seleção geral são informadas como não aplicáveis; pedir uma delas pelo nome
 falha. Falhas de instalação/verificação são relatadas e retornam código 1.
+Uma chamada que o script não consegue ler (ação desconhecida, nome ausente ou
+argumento a mais) retorna código 64 sem executar nada; pela CLI, `tools`
+responde `E_ARGS` com código 2. `run <nome>` devolve o código da ferramenta.
 A seleção `all` omite ferramentas com `optIn: true`. Use `setup workflow`
 para preparar o grupo opcional ou `install <nome>` para um item.
 Sem npm funcional, o preparo para antes de alterar as ferramentas.

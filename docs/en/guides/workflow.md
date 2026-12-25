@@ -37,7 +37,8 @@ decisions and evidence, and `implementar-spec` verifies the plan before moving
 to the technical setup. With a truncated inventory or warnings in the
 documentation inventory (invalid paths, read errors, symbolic links not
 followed), `next` asks for a manual inspection, without choosing a phase or
-assuming the project is empty.
+assuming the project is empty. Folders below the sixth level do not truncate
+the inventory: `next` chooses the step and names the first folder left unread.
 
 | Situation | Command or initial resource |
 | --- | --- |

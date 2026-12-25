@@ -107,7 +107,8 @@ npx @pathbit/agentdevkit@latest doctor
 En un proyecto Git, ejecuta también
 `npx @pathbit/agentdevkit@latest sync --check`. La comprobación debe indicar
 que las referencias de los clientes seleccionados están sincronizadas. Sin
-Git, `doctor` puede indicar una regla de exclusión de Git pendiente.
+Git, `doctor` termina correctamente y avisa que la comprobación de los
+archivos visibles en Git queda para después de inicializarlo.
 [Diagnóstico y sincronización][diagnostics]
 
 Consulta `npx @pathbit/agentdevkit@latest next` para retomar por el objetivo del
