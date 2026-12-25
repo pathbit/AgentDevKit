@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { npmExecutable, sha256 } from '../scripts/release/assets.mjs';
+import { checkAnchors, checkTranslations, outline } from '../scripts/release/docs.mjs';
 import { verifyInfrastructure, verifyNativeInfrastructure } from '../scripts/release/infrastructure.mjs';
 import { executeNode, fullTestGroups, guardSourceOnlyGit, markVerified, nodeProcessTimeoutMs, portableProfiles, portableSyncProfiles, runPipeline, verifyPortableClassification } from '../scripts/release/pipeline.mjs';
 import { assertApprovedSource, githubRequest, publishVerifiedPackage, releaseTag, resolveVerifiedPackage, verifyDistribution } from '../scripts/release/publish.mjs';
@@ -142,7 +143,7 @@ test("check Git distinguishes sources of outputs and does not generate files in 
   assert.ok(guardSourceOnlyGit(directory).files > 0);
   const calls = [];
   runPipeline('check', { root: directory, run(_root, args) { calls.push(args); } });
-  assert.deepEqual(calls, [['.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs', '--source-only']]);
+  assert.deepEqual(calls, [['.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs', '--source-only'], ['scripts/release/docs.mjs']]);
   assert.equal(existsSync(join(directory, '.pbai4devs/catalog.json')), false);
   const forbidden = ['.CoDeX/skills/probe/SKILL.md', 'CLAUDE.md', '.github/agents/probe.agent.md', '.github/prompts/probe.prompt.md', '.github/instructions/probe.md', '.github/skills/probe/SKILL.md', '.github/rules/probe/RULE.md', '.github/RuLeS/probe/RULE.md', '.pbai4devs/catalog.json', '.pbai4devs/espelhos.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json', '.pbai4devs/estado/agentdevkit.json', '.pbai4devs/estado/derived.json', 'scripts/legacy.PS1'];
   for (const file of forbidden) {
@@ -764,4 +765,27 @@ test("IC sends execution artifact by unique path and explicit option", () => {
   assert.match(workflow,/node scripts\/release\/pipeline\.mjs \$\{\{ matrix\.profile \}\} --github-output/);
   assert.match(workflow,/id: verify/);
   assert.match(workflow,/path: \$\{\{ steps\.verify\.outputs\.artifact_path \}\}/);
+});
+
+test('docs: âncoras dos links locais e estrutura das traduções', t => {
+  const directory = join(fixture(t), 'docs-check');
+  const put = (path, text) => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); return join(directory, path); };
+  const guide = (title, section, link = '') => `---\ndescription: Fixture.\n---\n\n# ${title}\n\n## ${section}\n\n\`\`\`console\nnpx kit init\n\`\`\`\n\n## ${section}\n${link}`;
+  const source = put('docs/guides/cli.md', guide('CLI', 'Opções `--json` e saída', '\n[topo](#cli) [repetido](#opções---json-e-saída-1)\n'));
+  const readme = put('README.md', '# Kit\n\n[opções](docs/guides/cli.md#opções---json-e-saída) [código](src/cli.mjs#L10) [fora](https://example.com/#x)\n');
+  const english = put('docs/en/guides/cli.md', guide('CLI', 'Options `--json` and output'));
+  assert.deepEqual(outline(readFileSync(source, 'utf8')).map(item => item.label), ['h1', 'h2', 'code:console', 'h2']);
+  assert.deepEqual(checkAnchors(directory, [source, readme, english]), { checked: 3, problems: [] });
+  const broken = put('docs/guides/broken.md', '# Quebrado\n\n[a](cli.md#não-existe) [b](#ausente)\n\n```md\n[c](#dentro-de-codigo)\n```\n');
+  assert.deepEqual(checkAnchors(directory, [broken]).problems,
+    ['Âncora ausente: docs/guides/broken.md -> cli.md#não-existe', 'Âncora ausente: docs/guides/broken.md -> #ausente']);
+  assert.deepEqual(checkTranslations(directory, [source, readme, english]), { compared: 1, problems: [] });
+  const spanish = put('docs/es/guides/cli.md', '# CLI\n\n### Opciones\n\n```sh\nnpx kit init\n```\n');
+  assert.match(checkTranslations(directory, [spanish]).problems[0], /^Estrutura diferente da fonte: docs\/es\/guides\/cli\.md x docs\/guides\/cli\.md; bloco 2: esperado h2, encontrado h3/);
+  put('docs/es/guides/cli.md', '# CLI\n\n## Opciones\n\n```sh\nnpx kit init\n```\n\n## Opciones\n');
+  assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 3: esperado code:console, encontrado code:sh/);
+  put('docs/es/guides/cli.md', '# CLI\n\n## Opciones\n\n```console\nnpx kit init\n```\n\n## Opciones\n\n## Extra\n');
+  assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 5: esperado fim, encontrado h2/);
+  assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/en/guides/orphan.md', '# Órfão\n')]),
+    { compared: 1, problems: ['Tradução sem fonte: docs/en/guides/orphan.md -> docs/guides/orphan.md'] });
 });

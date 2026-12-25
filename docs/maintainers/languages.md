@@ -27,5 +27,6 @@ traduzidas ficam nas tabelas de idioma usadas pela CLI. Nomes de comandos,
 opções e chaves persistidas seguem o contrato da versão.
 
 `npm run check` exige as três versões dos arquivos da tabela e recusa
-tradução fora dela. Verifica também a estrutura Markdown e os caminhos dos
-links locais.
+tradução fora dela. Verifica também a estrutura Markdown, os caminhos e as
+âncoras dos links locais. Cada tradução precisa ter os títulos (mesmo nível)
+e os blocos de código (mesma linguagem) na ordem da fonte.

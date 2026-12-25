@@ -148,11 +148,20 @@ empezar en cada caso.
 
 ## Desarrollar este repositorio
 
-Usa Node.js 24+ con npm. Ejecuta `npm ci --ignore-scripts`, `npm run check`,
-`npm test` y `npm run examples`. Los ejemplos se generan en una carpeta temporal
-del sistema fuera de Git; `npm run test:examples` ejecuta los escenarios.
+Usa Node.js 24+ con npm, en la raíz del repositorio:
+
+```console
+npm ci --ignore-scripts
+npm run check
+npm test
+npm run examples
+```
+
+Los ejemplos se generan en una carpeta temporal del sistema fuera de Git,
+indicada por el comando. Para probar todos los escenarios, usa
+`npm run test:examples`; para verificar el paquete, `npm run verify`.
 Consulta la [guía de desarrollo](docs/maintainers/development.md) para conocer
-la estructura.
+la estructura y los comandos.
 
 Las guías detalladas están en portugués. Las herramientas locales se
 instalan por separado. Los [artefactos y sumas de la versión][release]

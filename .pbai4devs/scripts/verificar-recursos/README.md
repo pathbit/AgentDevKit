@@ -11,8 +11,9 @@ node --test .pbai4devs/scripts/verificar-recursos/tests/TEST.mjs
 ```
 
 Exige Node 24+. Confere espelhos, frontmatter/H1, links locais e guias das
-ferramentas. Ignora pacotes baixados e resultados temporários, inclusive
-Playwright em qualquer caixa. Fixtures comuns continuam verificadas.
+ferramentas. O README da raiz pode dispensar o frontmatter. Ignora pacotes
+baixados e resultados temporários, inclusive Playwright em qualquer caixa.
+Fixtures comuns continuam verificadas.
 Inclui Markdown da raiz, de `docs/`, `src/`, `bin/`, `tests/`, `scripts/`,
 `examples/` e templates de contribuição do GitHub. Exclui `examples/generated/`.
 Essa coleta usa somente o diretório informado, sem buscar outro repositório Git.

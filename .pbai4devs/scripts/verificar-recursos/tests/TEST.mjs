@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { projectRoot, requireNode } from '../../lib/runtime.mjs';
-import { checkDocumentationLanguages, checkFrontmatter, checkLint, checkSynchronization, checkCatalog, checkResourceReferences, collectMarkdown, localLinkTargets, registryRoots, resourcePaths, verifyResources } from '../SCRIPT.mjs';
+import { checkDocumentationLanguages, checkFrontmatter, localLinks, checkLint, checkSynchronization, checkCatalog, checkResourceReferences, collectMarkdown, localLinkTargets, registryRoots, resourcePaths, verifyResources } from '../SCRIPT.mjs';
 import { buildCatalog } from '../../lib/catalog.mjs';
 import { platformKey, toolWrapper } from '../../preparar-ferramentas/SCRIPT.mjs';
 import './ambiente-local.mjs';
@@ -329,6 +329,15 @@ test("frontmatter and first content H1 are required", () => {
   for (const text of ['# Sem YAML\n', '---\ndescription: aberto\n# H1\n', document('Texto\n# Tarde\n'), document('## H2\n')]) {
     assert.throws(() => checkFrontmatter(text, 'erro.md'), /Frontmatter\/H1 invalido/);
   }
+  for (const name of ['README.md', 'README.en.md', 'README.es.md']) {
+    checkFrontmatter('# Sem YAML\n', name);
+    checkFrontmatter(document('# Com YAML\n'), name);
+    assert.throws(() => checkFrontmatter('Texto\n# Tarde\n', name), /Frontmatter\/H1 invalido/);
+    assert.throws(() => checkFrontmatter('---\ndescription: aberto\n# H1\n', name), /Frontmatter\/H1 invalido/);
+  }
+  assert.throws(() => checkFrontmatter('# Sem YAML\n', 'docs/README.md'), /Frontmatter\/H1 invalido/);
+  assert.deepEqual(localLinks('[a](guia.md#se%C3%A7%C3%A3o) [b](#topo) [c](https://example.com/#x)\n\n[d]: outro.md\n'),
+    [{ file: 'guia.md', anchor: 'seção' }, { file: '', anchor: 'topo' }, { file: 'outro.md', anchor: '' }]);
 });
 
 test('idiomas: en/es são exigidos só para README, índice de docs e guias', t => {

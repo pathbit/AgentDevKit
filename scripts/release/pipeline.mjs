@@ -268,6 +268,7 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
   const check = (checkEnv = env) => {
     guardSourceOnlyGit(root, checkEnv);
     run(root, [`${hub}/scripts/verificar-recursos/SCRIPT.mjs`, '--source-only'], checkEnv);
+    run(root, ['scripts/release/docs.mjs'], checkEnv);
   };
   if (profile === 'check') { check(); return; }
   if (profile === 'full') {

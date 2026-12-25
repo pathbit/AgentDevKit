@@ -10,6 +10,10 @@ description: >-
 As notas incluem comandos npx versionados para npm e GitHub Packages,
 autenticação por host e links para instalação e pré-requisitos.
 
+`docs.mjs` roda em `npm run check` e confere as âncoras dos links locais e
+a estrutura das traduções, conforme os
+[idiomas da documentação](../../docs/maintainers/languages.md).
+
 `pipeline.mjs full` verifica produto, infraestrutura, Markdown e o tarball
 exato uma vez. O perfil prepara o CLI `skills` para testar a integração real
 com uma fixture local. O relatório de infraestrutura registra os testes

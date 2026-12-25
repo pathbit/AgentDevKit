@@ -142,8 +142,15 @@ export function collectMarkdown(root, registry = registryRoots(root), { installe
   return [...files].sort();
 }
 
+// The root README is the first page on GitHub and npm; front matter is optional there.
+const rootReadme = /^README(?:\.[a-z]{2})?\.md$/;
+
 export function checkFrontmatter(text, file) {
   const lines = text.replaceAll('\r', '').split('\n');
+  if (rootReadme.test(file) && lines[0] !== '---') {
+    if (!lines.find(line => line.trim())?.startsWith('# ')) fail(`Frontmatter/H1 invalido: ${file}`);
+    return;
+  }
   const closing = lines.indexOf('---', 1);
   const first = closing > 0 ? lines.slice(closing + 1).find(line => line.trim()) : undefined;
   if (lines[0] !== '---' || closing < 1 || !first?.startsWith('# ')) fail(`Frontmatter/H1 invalido: ${file}`);
@@ -162,7 +169,8 @@ function withoutFences(text) {
   }).join('\n');
 }
 
-export function localLinkTargets(text) {
+// Local links as { file, anchor }; file is empty when the link points into the same document.
+export function localLinks(text) {
   const content = withoutFences(text);
   const targets = [...content.matchAll(/\]\((<[^>]*>|[^)]*)\)/g)].map(match => match[1]);
   for (const match of content.matchAll(/^\s{0,3}\[[^\]^][^\]]*\]:\s*(<[^>]+>|\S+)/gm)) targets.push(match[1]);
@@ -170,11 +178,14 @@ export function localLinkTargets(text) {
     const raw = value.trim();
     const target = raw.startsWith('<') ? raw.slice(1, raw.indexOf('>')) : raw.split(/\s+["']/)[0];
     if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) return null;
-    const file = target.split(/[?#]/)[0];
-    if (!file) return null;
-    try { return decodeURIComponent(file); }
+    const mark = target.indexOf('#');
+    try { return { file: decodeURIComponent(target.split(/[?#]/)[0]), anchor: mark < 0 ? '' : decodeURIComponent(target.slice(mark + 1)) }; }
     catch { fail(`Link com codificacao invalida: ${target}`); }
   }).filter(Boolean);
+}
+
+export function localLinkTargets(text) {
+  return localLinks(text).map(link => link.file).filter(Boolean);
 }
 
 export function checkManagedBlocks(root, blocks) {
