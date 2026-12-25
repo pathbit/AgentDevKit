@@ -373,4 +373,4 @@ or return to [Contents](../README.md).
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: troubleshooting.md
 [reading-es]: ../../es/guides/troubleshooting.md
-[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md#copilot-e-git

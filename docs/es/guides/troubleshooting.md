@@ -391,4 +391,4 @@ Utilice las [issues del proyecto][issues] o vuelva a [índice](../README.md).
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: ../../en/guides/troubleshooting.md
 [reading-es]: troubleshooting.md
-[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md#copilot-e-git

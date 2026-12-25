@@ -214,4 +214,107 @@ garante, o que não garante e o que ainda está pendente.
   adotada. Registros históricos de remoção seguem a política anterior e
   exigem revisão.
 
+## Clientes: formatos e comportamento observado
+
+Complementa a [compatibilidade][compat], que é o texto lido pelos agentes: aqui
+ficam o histórico de versões, os relatos de teste e os detalhes por cliente.
+Os padrões de caminho e as fontes de cada cliente estão em `formats` e
+`sources`, em [ADAPTERS.json][adapters].
+
+- **Entradas.** `GEMINI.md` importa `AGENTS.md`; `CLAUDE.md` aponta para esse
+  mesmo guia.
+- **Recursão.** O kit mantém o layout que cada fornecedor documenta e não
+  presume recursão em agentes ou comandos quando só há documentação de
+  arquivos diretos. MiniMax, Copilot CLI/SDK e DeepSeek usam filhos
+  imediatos; ZCode exige skills planas em plugins.
+- **Codex.** Com só o Codex selecionado, `.agents` recebe apenas as skills.
+  Se essa rota estiver obstruída, a skill usa `.codex/skills`, reconhecida
+  pelo carregador do Codex 0.171.0. Uma rota preservada não recebe
+  apontamentos novos: no Zod, `.codex/skills` continua apontando para as
+  skills do projeto e o Codex recebe o kit em `.agents/skills`. Quando a rota
+  principal volta, os apontamentos alternativos obsoletos só saem com
+  propriedade comprovada; com as duas rotas obstruídas, a operação informa o
+  conflito sem substituí-las. Os perfis Markdown em `.codex/agents` servem
+  para consulta. [Carregador][codex-roots] · [Subagentes][codex-agents]
+- **Claude.** O cliente documenta skills no nível `skills/nome` e descoberta
+  recursiva em `.claude/agents/`; o kit usa agentes planos. Apenas `paths`
+  delimita uma regra em `.claude/rules`; referências sem esse campo entram no
+  contexto inicial. A versão `0.0.21` gerou apontamentos condicionais sem
+  `paths`; com eles, uma sessão carregou regras `manual`, `model_decision` e
+  `glob` na inicialização. Hoje o sync gera regras globais apenas para
+  `always_on` e exige `paths` explícito e válido para `glob`. Referências
+  legadas não comprovadas são preservadas e exigem revisão. A migração e a
+  recuperação concorrente ainda precisam de validação completa nas
+  plataformas suportadas. [Memória][claude-memory] ·
+  [Subagentes][claude-agents] · [Nomes repetidos][claude-skills]
+- **Cursor.** Na versão publicada `0.0.21`, a regra Git usa
+  `alwaysApply: true`, embora a origem indique decisão por relevância; pelas
+  [regras do Cursor][cursor-rules], isso a aplica em todas as sessões. As
+  versões seguintes alinham o metadado; confira a versão instalada antes de
+  confiar no escopo pretendido.
+- **Copilot, pastas.** Os recursos de projeto ficam em `.github/skills/`,
+  `.github/agents/` e `.github/instructions/`; a entrada de instruções é
+  `AGENTS.md` ou `.github/copilot-instructions.md`. A configuração da CLI no
+  projeto fica em `.github/copilot/`, no checkout local; a pessoal, em
+  `~/.copilot/` ou no diretório indicado por `COPILOT_HOME`. A seleção
+  `copilot` registra `.vscode` para diagnóstico, sem criar a pasta.
+  [Skills][cp-skills] · [Configuração da CLI][cp-config] ·
+  [Instruções][cp-instructions]
+- **Copilot, regras.** `always_on` usa `applyTo: '**'` e `glob` conserva o
+  padrão da regra. Nos pacotes npm `0.0.21` e `0.0.30`, regras geradas sem
+  YAML do cliente usam `applyTo: '**'` qualquer que seja o `trigger`: uma
+  regra manual ou com glob pode alcançar escopo maior que o pretendido;
+  atualize o kit e confira os metadados gerados. Em teste local, instruções
+  sem `applyTo` também entraram no contexto inicial. O Copilot CLI não
+  expande referências `@` dentro de `*.instructions.md`, e a inclusão por
+  `@` é documentada para [arquivos de instruções específicos][cp-at], não
+  para todo arquivo de agente. Em uma prova, o cliente anunciou descoberta
+  contextual para um arquivo do glob, sem leitura observada da origem; em
+  outra sessão, leu a fonte. O comportamento não é garantido em toda sessão.
+- **Copilot com Claude.** O Copilot CLI pode receber referências equivalentes
+  de `.claude/rules` e de `.github/instructions`; o suporte a instruções
+  varia entre [ambientes do Copilot][cp-support]. Em teste local com Copilot
+  CLI `1.0.109`, referências `.claude/rules` manuais e com glob também
+  entraram no contexto inicial. Os metadados da rota Copilot não restringem
+  as referências vindas de outros clientes.
+- **Copilot, prompts.** Arquivos `.prompt.md` pertencem ao harness Local do
+  VS Code, anunciado para remoção em fevereiro de 2027.
+- **OpenCode.** Os perfis novos usam `permissions` do formato V2, com ações
+  como `shell` e `edit`; o revisor anterior conserva o formato legado.
+  Confira a [migração de permissões][opencode-permissions] na versão usada.
+  Permissão de terminal não isola caminhos: o perfil e os scripts continuam
+  responsáveis por respeitar o escopo autorizado.
+- **Antigravity.** O cliente busca um nível por padrão. Os arquivos
+  `.agents/skills.json`, `rules.json` e `agents.json` registram cada
+  referência e o sincronizador os atualiza ao criar, mover ou remover
+  recursos; não são os índices de mesmo nome em `.pbai4devs`. Comandos ficam
+  como referências. O cliente lê `AGENTS.md` e `GEMINI.md` no projeto e usa
+  `~/.gemini/config/` para preferências pessoais; equipes podem configurar
+  pastas pessoais com `.gemini/config.json` no projeto. O Gemini CLI saiu da
+  seleção na `0.0.36`. [Descoberta][antigravity] ·
+  [Transição do Gemini CLI][gemini-transition]
+- **ZCode.** Cada perfil do kit declara as ferramentas que sua função usa.
+  [Subagentes][zcode-agents]
+- **Kimi.** O cliente também aceita `.agents`. Comandos exigem configuração
+  de plugin. [Agentes][kimi-agents]
+
 [Voltar à manutenção](README.md)
+
+[compat]: ../../.pbai4devs/COMPATIBILIDADE.md
+[adapters]: ../../.pbai4devs/templates/clients/ADAPTERS.json
+[codex-roots]: https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/ext/skills/src/host_roots.rs#L127-L164
+[codex-agents]: https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents
+[claude-memory]: https://code.claude.com/docs/en/memory
+[claude-agents]: https://code.claude.com/docs/en/sub-agents#choose-the-subagent-scope
+[claude-skills]: https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name
+[cursor-rules]: https://cursor.com/docs/rules
+[cp-skills]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
+[cp-config]: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
+[cp-instructions]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions
+[cp-at]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions#referencing-other-files
+[cp-support]: https://docs.github.com/en/copilot/reference/custom-instructions-support
+[opencode-permissions]: https://opencode.ai/docs/permissions/
+[antigravity]: https://antigravity.google/docs/customization-discovery
+[gemini-transition]: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
+[zcode-agents]: https://zcode.z.ai/en/docs/subagents#configuration-scope
+[kimi-agents]: https://moonshotai.github.io/kimi-code/en/customization/agents.html
