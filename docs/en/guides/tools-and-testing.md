@@ -40,6 +40,10 @@ local and ignored. The manager refuses symbolic links on the paths he writes or
 uses as local state; the update does not follow these links out of the
 installation.
 
+From the CLI, `tools setup base` limits setup to browser and lint tools.
+Installing the CLIs does not install browsers or FFmpeg and does not grant
+desktop permissions.
+
 ## Choose proof
 
 | Change | Verification |

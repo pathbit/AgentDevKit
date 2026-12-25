@@ -10,33 +10,21 @@ language: en
 The package installs shared resources in `.pbai4devs` and creates references
 for the coding agents you select.
 
-- [Quick start with a coding agent](../../../README.en.md#quick-start).
-- [Install for the first time](#install).
-- [Simulate on an existing project](#simulate-on-an-existing-project).
-- [Keep the hub local](#keep-the-hub-local).
-- [Update the kit or change agents](#update-and-choose-agents).
-
 ## Prerequisites
 
-Install [Node.js 24+ with npm and npx](prerequisites.md) on Windows, macOS or
-Linux. That guide has the exact version rule, the manual installation and how to
-ask the agent to prepare the machine. Git is optional for installing the kit.
-
-Your application keeps its toolchain. A .NET API uses its SDK, a Python
-project uses its own environment, and a documentation folder can use the
-kit with Node.js alone.
+Requires [Node.js 24+ with npm and npx](prerequisites.md) on Windows, macOS or
+Linux; Git is optional. Node.js is only for the CLI: your application keeps
+using its own runtime and tools.
 
 ## Install
 
-Use the
-[public package on npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit) in
-your project folder.
-
 ### Public npm
 
-npmjs is the default and works without an account. Choose `@latest` for
-the latest version, or replace `<version>` with the published number to
-repeat the same test.
+The
+[public package on npmjs](https://www.npmjs.com/package/@pathbit/agentdevkit) is
+the main path and works without an account. In the project folder, use `@latest`
+for the most recent version or replace `<version>` with the published number to
+repeat the same installation.
 
 ```console
 npx @pathbit/agentdevkit@latest init
@@ -45,52 +33,28 @@ npx @pathbit/agentdevkit@<version> init
 
 If npm requests confirmation to download the package, confirm to continue.
 
-In the menu, use the arrows and **Space** to check
-agents. Press **Enter** to confirm or **Esc** to cancel. To change the selection
-in an installed project, run:
+In the menu, the arrow keys move, **Space** marks, **Enter** confirms and
+**Esc** cancels. To change the selection later, run
+`npx @pathbit/agentdevkit agents --select`.
 
-```console
-npx @pathbit/agentdevkit agents --select
-```
-
-With Node.js and the npm that comes with it, the installation works in a folder
-without Git. The application tools and code clients are needed when you use
-them. The kit does not install them during `init`. To test the menu in the
-developing checkout, use `npm run cli -- init` or `npm run cli -- agents
---select`.
-
-To explicitly choose this registry:
-
-```console
-npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init
-```
+The kit does not install application tools or coding clients during `init`.
 
 ### pnpm and Yarn
 
-If you already use [pnpm][pnpm-install] or [modern Yarn][yarn-install],
-choose a line for your package manager. These commands use the package
-from npmjs. `dlx` runs the package without adding it to your project's
-dependencies. Yarn Classic (1.x) does not provide this command.
+If you already use another package manager, the equivalent command runs the same
+npmjs package without adding it to the project dependencies:
 
-```console
-pnpm dlx @pathbit/agentdevkit@latest init
-pnpm dlx @pathbit/agentdevkit@<version> init
-```
+| Package manager | Command |
+| --- | --- |
+| [pnpm][pnpm-install] | `pnpm dlx @pathbit/agentdevkit@latest init` |
+| [Modern Yarn][yarn-install] | `yarn dlx @pathbit/agentdevkit@latest init` |
+| [Bun][bun-install] | `bun x @pathbit/agentdevkit init` |
 
-```console
-yarn dlx @pathbit/agentdevkit@latest init
-yarn dlx @pathbit/agentdevkit@<version> init
-```
-
-Replace `init` with `--version` to confirm the version. A package manager
-with a minimum release age can hold back a new publication. In that case,
-`@latest` may resolve to an earlier version and an exact version may fail.
-Wait for the release to become eligible or use `npx` to get the newly
-published version from npmjs.
-[pnpm policy][pnpm-age] · [Yarn policy][yarn-age]
-
-If you already use Bun, run `bun x @pathbit/agentdevkit init`. See how to
-[install Bun][bun-install].
+Yarn Classic (1.x) has no `dlx`. To pin the version, replace `@latest` with
+`@<version>`. For JSON output with Yarn, use `--json` in the CLI and `-q` after
+`dlx`. With a minimum release age policy in the package manager
+([pnpm][pnpm-age], [Yarn][yarn-age]), a freshly published version may not
+resolve: wait or use `npx`.
 
 ### Release tarball or code from `main`
 
@@ -112,46 +76,21 @@ npm 12 or later requires `--allow-remote=root` and `--allow-git=root` for these
 sources. With npm 11 or earlier, omit both options.
 [Official npm options](https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-remote)
 
-### GitHub Packages
-
-The package is public, but this registry requires authentication to download.
-Create a [classic personal access token][tokens] with `read:packages`.
-Authenticate once on your computer.
-
-```console
-npm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope=
-```
-
-Enter your GitHub username and use the token as the password. npm stores the
-credential in your user's file, linked to the GitHub host. `--scope=` avoids
-creating a permanent mapping of the scope; never place the token in shared
-commands or in the repository. [official authentication][github-auth].
-
-Then install with npx:
-
-```console
-npx --registry=https://npm.pkg.github.com @pathbit/agentdevkit init
-```
-
-Put npx options such as `--registry` **before** the package name. An existing
-`@pathbit:registry` setting can take precedence. See the
-[registry diagnostics](troubleshooting.md#download-platform-or-failing-tool).
+The same package is also on GitHub Packages, which needs a token to download;
+see
+[how to install from there](../../maintainers/packages.md#instalar-pelo-github-packages)
+(in Portuguese).
 
 ### Options and verification
 
-No additional command, the package executes `init`. In the first interactive
-use, the wizard asks for the language, selection of agents and the goal they
-lack. In terminals without menu support, enter commas-separated IDs. With
-explicit language and clients, use `--purpose` to indicate the goal. In the chat
-of a desktop agent, tell which client you want to use and ask to run the CLI in
-the project folder.
-
-See [CLI](cli.md) to add selection, destination and simulation. `--json`,
-`--yes`, `--dry-run` or absence of interactive terminal avoid questions. No
-explicit or saved choice, `none` prepare the shared instructions and
-`AGENTS.md`. Start with the customer ID you use. It is possible to add another
-later with `agents add <id>`. Option `--agents all` selects all active
-customers. [Client list][clients]
+On the first interactive use, `init` asks for the language, the agents and the
+goal that are missing; in terminals without menu support, type the IDs separated
+by commas. `--json`, `--yes`, `--dry-run` or the absence of an interactive
+terminal skip the questions: explicit options apply first, then the saved
+selection and, last, `none`, which prepares only the shared instructions and
+`AGENTS.md`. With explicit language and clients, use `--purpose` to state the
+goal. `--agents all` selects every active client; see the [client list][clients]
+and the other options in the [CLI](cli.md).
 
 After `init`, check for `AGENTS.md` and `.pbai4devs` at your project root.
 Run diagnostics with the same version you installed. This example uses
@@ -167,13 +106,8 @@ The check should report that the selected clients' references are in sync.
 In a folder without Git, `doctor` can report an outstanding Git ignore
 rule. [Diagnostics and synchronization][diagnostics]
 
-Use your chosen package manager's prefix for the verification commands.
-For JSON with Yarn, pass `--json` to the CLI and add `-q` after `dlx` to
-hide the package manager's messages. With GitHub Packages, keep the
-`--registry` option before the package name.
-
-Run `npx @pathbit/agentdevkit@latest next` to resume work on the project's goal.
-Set up [tools](prerequisites.md#after-installing-the-kit) when a task needs them.
+Run `npx @pathbit/agentdevkit@latest next` to resume from the project goal and
+see the [plugins guide](plugins.md) to prepare tools.
 
 ### Simulate on an existing project
 
@@ -206,10 +140,9 @@ Review the plan and repeat the command without `--dry-run`. The same
 `doctor` and `sync --check` from the same directory to verify the result.
 `update` and `sync` preserve the saved setting.
 
-The rule covers untracked files inside `.pbai4devs`. The kit preserves the Git
-index, the repository configuration, and the root `.gitignore`. Git continues
-tracking files already in its index. `AGENTS.md`, client files, and test
-artifacts may appear in `git status` depending on the project's rules.
+The rule covers files not yet tracked inside `.pbai4devs`; whatever is already
+tracked stays tracked. `AGENTS.md`, client files and test artifacts depend on
+the project rules.
 
 ## What's in the project
 
@@ -244,15 +177,10 @@ Git configuration, index and the project ignore rules. Notes, results and
 private files can appear in Git. Before adding them, check the status and adjust
 the project rules.
 
-When updating or synchronizing, the kit migrates the block of exclusions from
-0.0.21 when it proves its content and there is a single worktree. Removes the
-marking and duplicates of the block, preserves the order of effective rules and
-saves the original in `.git/info/agentdevkit-ignore-migrations/`. Changed or
-shared blocks are pending for review. `doctor` e `sync --check` they also point
-out visible credentials and artifacts already tracked.
-
-Ignore does not remove already tracked files. The team decides how to adjust the
-tracking. `--dry-run` e `sync --check` They don't change the index.
+Ignoring does not remove files that are already tracked; the team decides how to
+adjust tracking. `--dry-run` and `sync --check` do not change the index.
+`doctor` and `sync --check` also report visible credentials and artifacts that
+are already tracked.
 
 ## Recreate the agent setup from Git
 
@@ -291,9 +219,9 @@ npx --yes @pathbit/agentdevkit@latest update --dry-run
 npx --yes @pathbit/agentdevkit@latest update
 ```
 
-If the repository has `.pbai4devs/source-lock.json`, the kit uses its hashes
-to identify copies it can safely update. Review the diff, then commit changes
-to the hub and its lock file.
+With `.pbai4devs/source-lock.json` in the repository, the kit uses the hashes in
+that file to know what it can update; commit the hub and the lock after
+reviewing the diff.
 
 ## Update and choose agents
 
@@ -319,10 +247,9 @@ add cursor` to add or `agents remove cursor` to withdraw only this client.
 `agents codex,claude` replaces the full list and `agents none` keeps only shared
 resources. Selection changes accept `--dry-run`.
 
-`E_UPGRADE` indicates that the format needs updated local scripts. If the plan
-points to its own script, conciliate it with the package version before applying
-the selection change. `sync` uses the fonts already installed and does not
-download a new version. [Reference CLI](cli.md) to all commands.
+`sync` uses the sources already installed and does not download another version.
+See every command in the [CLI reference](cli.md) and the `E_UPGRADE` code in
+[troubleshooting](troubleshooting.md).
 
 To update facilities with old Antigravity, Kimi or Gemini folders CLI, consult
 [customer migration][migracao].
@@ -380,8 +307,6 @@ error, see [troubleshooting](troubleshooting.md).
 [diagnostics]: cli.md#diagnosis-and-synchronisation
 [migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
 [spec]: ../../specs/security-ecosystem/SPEC.md
-[tokens]: https://github.com/settings/tokens
-[github-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages
 
 [pnpm-install]: https://pnpm.io/installation
 [yarn-install]: https://yarnpkg.com/getting-started/install

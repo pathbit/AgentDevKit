@@ -94,6 +94,7 @@ Ao mudar um utilitário de propriedade, publicação ou recuperação em
 | Objetivo | Comando |
 | --- | --- |
 | Conhecer os comandos da CLI local | `npm run cli -- --help` |
+| Testar o menu de agentes no checkout | `npm run cli -- init` ou `npm run cli -- agents --select` |
 | Gerar exemplos a partir das fontes publicáveis | `npm run examples` |
 | Executar os oito cenários de exemplo | `npm run test:examples` |
 | Conferir recursos e documentação | `npm run check` |

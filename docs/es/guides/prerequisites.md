@@ -66,9 +66,9 @@ brew install node@24
 export PATH="$(brew --prefix node@24)/bin:$PATH"
 ```
 
-La segunda línea se aplica a la terminal actual. Para otras terminales,
-sigue las instrucciones de Homebrew para añadir Node.js a PATH en tu perfil
-actual. [Fórmula oficial de Homebrew][brew].
+La segunda línea vale solo para la terminal actual; para las demás, sigue las
+instrucciones de PATH que muestra Homebrew, sin reemplazar todo tu perfil
+([fórmula oficial][brew]).
 
 ## Linux
 
@@ -103,38 +103,16 @@ compilados para glibc requieren un entorno con glibc.
 
 Puedes pedir ayuda en la aplicación o la terminal de tu agente con este texto.
 
-> Comprueba Node.js, npm y npx en este entorno. Si falta alguno, instala
-> Node.js 24+ con el método adecuado para mi sistema. Conserva la
-> configuración existente y verifica que funcionen los tres comandos.
-> Luego ayúdame a elegir npm o GitHub Packages y los agentes para el proyecto.
+> Comprueba Node.js, npm y npx en este entorno. Si falta alguno, instala Node.js
+> 24+ con el método adecuado para mi sistema. Conserva la configuración
+> existente y verifica que funcionen los tres comandos. Luego ayúdame a elegir
+> los agentes para el proyecto.
 
 El agente necesita acceso a la terminal y a la red, además de permiso para
-instalar software en el sistema. Sin Node/npm, `npx` todavía no puede ejecutar
-el kit.
+instalar software en el sistema.
 
 Cuando el [bootstrap del kit][bootstrap] descarga un entorno de ejecución,
 usa `tar` nativo, comprueba la suma de verificación y usa un PATH temporal.
-
-## Después de instalar el kit
-
-Elige las herramientas necesarias para tu tarea. Por ejemplo, estos comandos
-preparan y comprueban solo el linter de Markdown.
-
-```console
-npx @pathbit/agentdevkit plugins info markdownlint-cli2
-npx @pathbit/agentdevkit plugins install markdownlint-cli2
-npx @pathbit/agentdevkit plugins check markdownlint-cli2
-```
-
-Para usar GitHub Packages, añade `--registry=https://npm.pkg.github.com`
-antes del nombre del paquete, como se muestra en la
-[guía de instalación](installation.md#github-packages). La
-[guía de complementos](plugins.md) explica cómo elegir una herramienta por
-su ID. `tools setup` prepara y comprueba las herramientas compatibles de una
-selección. `tools setup base` se limita a las herramientas de navegador y
-lint. Los navegadores, FFmpeg y los permisos de escritorio se preparan por
-separado cuando la tarea los requiere. Consulta los requisitos en
-[herramientas y pruebas](tools-and-testing.md).
 
 [Wiki](../README.md) · [Instalar el kit](installation.md)
 

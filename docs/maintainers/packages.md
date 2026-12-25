@@ -26,35 +26,38 @@ a fonte versionada conserva o YAML. O `LICENSE` canônico acompanha o pacote e
 Ferramentas de terceiros baixadas à parte mantêm suas próprias licenças e
 não integram o TGZ do AgentDevKit.
 
-## Instalar no projeto
+## Instalar pelo GitHub Packages
 
-Prepare os [pré-requisitos](../guides/prerequisites.md), depois escolha o destino:
+O npm público é o caminho padrão e dispensa login; veja a
+[instalação](../guides/installation.md). O GitHub Packages entrega o mesmo
+TGZ, mas exige autenticação para baixar. Crie um
+[personal access token clássico][tokens] com `read:packages` e autentique uma
+vez no seu computador:
 
 ```console
-npx @pathbit/agentdevkit init
+npm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope=
 ```
 
-O comando acima usa o npm público, sem login. Para GitHub Packages, faça a
-[autenticação inicial](../guides/installation.md#github-packages) e execute:
+Informe seu usuário do GitHub e use o token no campo de senha. O npm guarda
+a credencial no arquivo do seu usuário, vinculada ao host do GitHub.
+`--scope=` evita criar um mapeamento permanente do escopo; nunca coloque
+o token nos comandos compartilhados ou no repositório.
+
+Depois instale com npx:
 
 ```console
 npx --registry=https://npm.pkg.github.com @pathbit/agentdevkit init
 ```
 
-Para repetir uma instalação, fixe a versão após o nome, como
-`@pathbit/agentdevkit@0.0.12`, nos dois destinos.
-
-Acrescente `--agents codex,claude` para selecionar clientes, `--dry-run` para
-simular ou use `update`, `doctor` e `sync --check` no lugar de `init`.
-Não é necessário instalar globalmente nem adicionar o kit às dependências
-da aplicação. Para conferir as versões:
+As opções de npx, como `--registry`, ficam **antes** do nome do pacote, também
+em `update`, `doctor` e `sync --check`. Um `@pathbit:registry` já configurado
+pode prevalecer sobre essa opção; confira o [diagnóstico de registry][fix].
+Para repetir uma instalação, fixe a versão após o nome do pacote. Para
+conferir as versões publicadas:
 
 ```console
 npm view @pathbit/agentdevkit versions --json
 ```
-
-Se existir um mapeamento de `@pathbit` que impeça alternar o destino, siga o
-[diagnóstico de registry][fix].
 
 ## Publicar pelo Actions
 
@@ -113,3 +116,4 @@ original; nunca recrie uma versão publicada com outro conteúdo.
 [github]: https://github.com/pathbit/AgentDevKit/pkgs/npm/agentdevkit
 [github-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry
 [fix]: ../guides/troubleshooting.md#download-plataforma-ou-ferramenta-falhando
+[tokens]: https://github.com/settings/tokens

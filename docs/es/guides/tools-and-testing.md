@@ -42,6 +42,10 @@ locales e ignorados. El administrador rechaza enlaces simbólicos en los caminos
 que escribe o usa como estado local; la actualización no sigue estos enlaces
 fuera de la instalación.
 
+Desde la CLI, `tools setup base` limita la preparación a navegador y lint.
+Instalar los CLIs no instala navegadores ni FFmpeg y no concede permisos de
+escritorio.
+
 ## Elegir la prueba
 
 | Cambio | Verificación |

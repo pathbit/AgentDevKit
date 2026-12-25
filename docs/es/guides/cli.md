@@ -13,10 +13,6 @@ Ejecute el paquete del npm público por `npx`, sin iniciar sesión:
 npx @pathbit/agentdevkit --help
 ```
 
-Para GitHub Packages, autentique conforme a
-[instalación](installation.md#github-packages) y use el prefijo `npx
---registry=https://npm.pkg.github.com` en los mismos comandos.
-
 En las tablas, `agentdevkit` Representación `npx @pathbit/agentdevkit`. Ejecuta
 los ejemplos en la carpeta del proyecto o introduzca `--target <pasta>`. Si está
 trabajando en el checkout de AgentDevKit, ejecute `npm run cli -- <comando>` o

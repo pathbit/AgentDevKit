@@ -9,8 +9,8 @@ language: es
 
 Comience por la orden, el error y la carpeta del proyecto. Los ejemplos de
 diagnóstico abajo usan el npm público. En las demás secciones, reemplace.
-`agentdevkit` por `npx @pathbit/agentdevkit`. Vea a [CLI][cli] para usar
-checkout local y la [instalación](installation.md) para GitHub Packages.
+`agentdevkit` por `npx @pathbit/agentdevkit`. Consulta la [CLI][cli] para usar
+el checkout local.
 
 ## Diagnóstico rápido
 
@@ -387,8 +387,8 @@ npm config delete @pathbit:registry --location=user
 Si la clave está en `.npmrc` del proyecto o en variables de entorno, revise en
 ese lugar; el comando arriba no cambia esas configuraciones. Preserve mapeos
 exigidos por otras dependencias y nunca apague el `.npmrc` Sin mapeo del
-alcance, elija el registry por ejecución en [guía de
-instalación](installation.md#instalar).
+alcance, elige el registry por ejecución, por ejemplo
+`npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init`.
 
 El npm público no requiere iniciar sesión para descargar el kit. En GitHub
 Packages, use un token clásico con `read:packages` e o [Inicio
@@ -511,7 +511,7 @@ Utilice las [issues del proyecto][issues] o vuelva a [índice](../README.md).
 [runtime]: installation.md#requisitos-previos
 [tools]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
-[github-install]: installation.md#github-packages
+[github-install]: ../../maintainers/packages.md#instalar-pelo-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
 
 [reading-pt]: ../../guides/troubleshooting.md

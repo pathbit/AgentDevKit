@@ -67,9 +67,9 @@ brew install node@24
 export PATH="$(brew --prefix node@24)/bin:$PATH"
 ```
 
-The second line applies to the current terminal. For other terminals, follow
-Homebrew's instructions for adding Node.js to PATH in your existing profile.
-[Official Homebrew formula][brew].
+The second line applies only to the current terminal; for the others, follow the
+PATH instructions printed by Homebrew, without replacing your whole profile
+([official formula][brew]).
 
 ## Linux
 
@@ -104,35 +104,16 @@ require a glibc environment.
 
 You can ask for help in your agent's app or terminal with this prompt.
 
-> Check Node.js, npm and npx in this environment. If any are missing,
-> install Node.js 24+ using the method appropriate for my system. Preserve
-> the existing configuration and verify that all three commands work.
-> Then help me choose npm or GitHub Packages and the agents for this project.
+> Check Node.js, npm and npx in this environment. If any are missing, install
+> Node.js 24+ using the method appropriate for my system. Preserve the existing
+> configuration and verify that all three commands work. Then help me choose the
+> agents for this project.
 
 The agent needs terminal access, network access and permission to install
-software on the system. Without Node/npm, `npx` cannot run the kit yet.
+software on the system.
 
 When the [kit bootstrap][bootstrap] downloads a runtime, it uses native
 `tar`, checks the checksum and uses a temporary PATH setting.
-
-## After installing the kit
-
-Choose the tools required for the task. For example, use these commands to
-set up and check Markdown linting on its own.
-
-```console
-npx @pathbit/agentdevkit plugins info markdownlint-cli2
-npx @pathbit/agentdevkit plugins install markdownlint-cli2
-npx @pathbit/agentdevkit plugins check markdownlint-cli2
-```
-
-For GitHub Packages, add `--registry=https://npm.pkg.github.com` before the
-package name, as shown in the [installation guide](installation.md#github-packages).
-The [plugins guide](plugins.md) explains how to choose a tool by ID.
-`tools setup` sets up and checks compatible tools for a selection.
-`tools setup base` limits setup to browser and lint tools. Browsers, FFmpeg
-and desktop permissions require separate setup when the task calls for them.
-See the requirements in [tools and testing](tools-and-testing.md).
 
 [Wiki](../README.md) · [Install kit](installation.md)
 

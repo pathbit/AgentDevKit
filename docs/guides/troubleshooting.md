@@ -9,7 +9,7 @@ description: Diagnóstico, conflitos, backups e recuperação do AgentDevKit.
 Comece pelo comando, pelo erro e pela pasta do projeto. Os exemplos de
 diagnóstico abaixo usam o npm público. Nas demais seções, substitua
 `agentdevkit` por `npx @pathbit/agentdevkit`. Veja a [CLI][cli] para usar o
-checkout local e a [instalação](installation.md) para GitHub Packages.
+checkout local.
 
 ## Diagnóstico rápido
 
@@ -374,11 +374,11 @@ Se esse mapeamento foi criado apenas para uma instalação antiga, remova
 npm config delete @pathbit:registry --location=user
 ```
 
-Se a chave está no `.npmrc` do projeto ou em variáveis de ambiente, revise
-nesse local; o comando acima não muda essas configurações. Preserve mapeamentos
-exigidos por outras dependências e nunca apague o `.npmrc` inteiro.
-Sem mapeamento do escopo, escolha o registry por execução no
-[guia de instalação](installation.md#instalar).
+Se a chave está no `.npmrc` do projeto ou em variáveis de ambiente, revise nesse
+local; o comando acima não muda essas configurações. Preserve mapeamentos
+exigidos por outras dependências e nunca apague o `.npmrc` inteiro. Sem
+mapeamento do escopo, escolha o registry por execução, por exemplo
+`npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init`.
 
 O npm público não exige login para baixar o kit. No GitHub Packages, use
 um token clássico com `read:packages` e o [login específico][github-install].
@@ -496,7 +496,7 @@ Use as [issues do projeto][issues] ou volte ao [índice](../README.md).
 [runtime]: installation.md#pré-requisitos
 [tools]: ../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
-[github-install]: installation.md#github-packages
+[github-install]: ../maintainers/packages.md#instalar-pelo-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
 
 [reading-pt]: troubleshooting.md

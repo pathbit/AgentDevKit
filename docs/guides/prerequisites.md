@@ -65,9 +65,9 @@ brew install node@24
 export PATH="$(brew --prefix node@24)/bin:$PATH"
 ```
 
-A segunda linha vale para o terminal atual. Para outros terminais, siga as
-instruções de PATH exibidas pelo Homebrew; não substitua seu perfil inteiro.
-Veja a [fórmula oficial][brew].
+A segunda linha vale só para o terminal atual; para os demais, siga as
+instruções de PATH exibidas pelo Homebrew, sem substituir seu perfil inteiro
+([fórmula oficial][brew]).
 
 ## Linux
 
@@ -103,33 +103,14 @@ Você também pode pedir no aplicativo ou terminal do seu agente:
 
 > Confira Node, npm e npx neste ambiente. Se faltarem, instale Node 24+ pelo
 > mecanismo adequado ao meu sistema, preserve a configuração existente e
-> continue até validar os três comandos. Depois me ajude a escolher npm ou
-> GitHub Packages e os agentes que usarei neste projeto.
+> continue até validar os três comandos. Depois me ajude a escolher os agentes
+> que usarei neste projeto.
 
-O agente precisa de acesso ao terminal, à rede e das permissões de instalação do
-sistema. Sem Node/npm, o `npx` ainda não pode executar o kit.
+O agente precisa de acesso ao terminal, à rede e de permissão para instalar no
+sistema.
 
 O [bootstrap do kit][bootstrap] usa `tar` nativo quando precisa baixar um
 runtime, verifica o checksum e não altera o PATH permanentemente.
-
-## Depois de instalar o kit
-
-Escolha as ferramentas necessárias à tarefa. Para preparar e verificar
-somente lint Markdown, por exemplo:
-
-```console
-npx @pathbit/agentdevkit plugins info markdownlint-cli2
-npx @pathbit/agentdevkit plugins install markdownlint-cli2
-npx @pathbit/agentdevkit plugins check markdownlint-cli2
-```
-
-Para usar GitHub Packages, acrescente `--registry=https://npm.pkg.github.com`
-antes do nome do pacote, como no [guia de instalação](installation.md#github-packages).
-O [guia de plugins](plugins.md) explica como escolher um item pelo ID.
-`tools setup` prepara e verifica as ferramentas compatíveis de uma seleção.
-`tools setup base` limita o preparo a navegador e lint. A instalação dos CLIs
-não instala browsers, FFmpeg nem concede permissões desktop; veja os requisitos
-da tarefa em [ferramentas e testes](tools-and-testing.md).
 
 [Wiki](../README.md) · [Instalar o kit](installation.md)
 

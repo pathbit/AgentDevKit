@@ -9,8 +9,7 @@ language: en
 
 Start with the command, error and project folder. The diagnostic examples below
 use public npm. In the other sections, replace `agentdevkit` by `npx
-@pathbit/agentdevkit`. See [CLI][cli] to use local checkout and
-[installation](installation.md) for GitHub Packages.
+@pathbit/agentdevkit`. See the [CLI][cli] to use a local checkout.
 
 ## Quick Diagnosis
 
@@ -363,9 +362,9 @@ npm config delete @pathbit:registry --location=user
 
 If the key is in `.npmrc` project or environment variables, review at this
 location; the command above does not change these settings. Preserve mappings
-required by other dependencies and never delete the `.npmrc` whole. Without
-scope mapping, choose registry per run in [installation
-guide](installation.md#install).
+required by other dependencies and never delete the `.npmrc` whole. Without a
+scope mapping, choose the registry per run, for example
+`npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init`.
 
 Public npm does not require login to download the kit. In GitHub Packages, use a
 classic token with `read:packages` e o [specific login][github-install].
@@ -479,7 +478,7 @@ or return to [Contents](../README.md).
 [runtime]: installation.md#prerequisites
 [tools]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
-[github-install]: installation.md#github-packages
+[github-install]: ../../maintainers/packages.md#instalar-pelo-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
 
 [reading-pt]: ../../guides/troubleshooting.md
