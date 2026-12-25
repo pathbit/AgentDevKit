@@ -1,136 +1,59 @@
 ---
-description: Ordem de trabalho e manutenção dos agentes.
+description: Ordem de trabalho e regras que valem em toda tarefa.
 ---
 
-# Como usar
+# Como trabalhar
 
-Comece pelo resultado pedido. O comando orienta a sequência, a skill orienta
-as decisões, o perfil define a responsabilidade e o script executa a operação
-com as ferramentas disponíveis. Regras e modelos dão contexto e formato.
-Peça a leitura da fonte quando o cliente não oferecer o atalho.
+Comece pelo resultado pedido e abra só o arquivo da linha correspondente.
+Comando dá a sequência, skill as decisões, perfil a responsabilidade e script
+a execução. Sem atalho no cliente, abra o arquivo pelo caminho.
 
-| Situação | Por onde começar | Resultado |
+| Pedido | Abra |
+| --- | --- |
+| Saber a próxima etapa | [proximos-passos](commands/proximos-passos/COMMAND.md) |
+| Consultar o ambiente ou fazer um projeto existente rodar | [diagnosticar](commands/diagnosticar/COMMAND.md) ou [preparar-dev](commands/preparar-dev/COMMAND.md) |
+| Entender e documentar um sistema existente | [documentar-legado](commands/documentar-legado/COMMAND.md) |
+| Definir um incremento ou executar uma entrega aprovada | [planejar-entrega](commands/planejar-entrega/COMMAND.md) ou [implementar-entrega](commands/implementar-entrega/COMMAND.md) |
+| Comprovar a mudança ou revisar a entrega final | [validar-entrega](commands/validar-entrega/COMMAND.md) ou [revisar-entrega][revisao] |
+| Revisar riscos de segurança | [auditar-seguranca](commands/auditar-seguranca/COMMAND.md) |
+| Consultar o andamento | [status-roadmap](commands/status-roadmap/COMMAND.md) |
+| Instalar ferramentas ou rodar um script do kit | [instalar-ferramentas](commands/instalar-ferramentas/COMMAND.md) ou [executar-script](skills/projeto/executar-script/SKILL.md) |
+| Criar ou alterar skill, comando, regra ou perfil | [criar-recurso](skills/projeto/criar-recurso/SKILL.md) → [sincronizar](commands/sincronizar/COMMAND.md) → [verificar-agentes](commands/verificar-agentes/COMMAND.md) |
+| Outro pedido | [skills](skills/README.md), [comandos](commands/README.md), [regras](rules/README.md), [perfis](agents/README.md), [skills externas](external-skills/README.md) |
+
+## Por situação
+
+| Quando | Faça |
+| --- | --- |
+| Antes de mexer em documentação | Use `atualizar-documentacao` para inventariar e ler o que existe. Preserve caminhos e conteúdo, complemente lacunas, organize por índices e nunca troque um documento por um modelo. |
+| Projeto existente | Preserve documentos e decisões comprovados; para rodá-lo, use `preparar-dev`. Melhoria de estrutura e mudança funcional têm escopos separados. |
+| Precisa provar uma mudança | Siga `verificar-trabalho`; mudança web exige teste no navegador. Validação e revisão cobrem falhas e cenários adversariais, não só o caminho de sucesso. |
+| Mudou acesso, dados, entradas ou dependências | Use `revisar-seguranca`. |
+| Após qualquer implementação | Conclua [revisar-entrega][revisao]: documentação afetada, prova por critério e [revisor](agents/revisor/AGENT.md) independente. O relatório fica em `.agent-tests/`; antes de gravar, confirme com `git check-ignore .agent-tests/x` que a pasta está ignorada. Achado ou prova pendente impede concluir. |
+| Ao fechar uma etapa | Explique a próxima e reúna as perguntas dela com `proximos-passos`, no idioma de `.pbai4devs/state/agentdevkit.json` (padrão: português). Atualize fatos e links afetados; sem impacto, registre a justificativa. |
+| Só o kit está sendo configurado | Mantenha apenas os modelos. Os documentos reais nascem de perguntas e respostas quando o projeto começar e evoluem, com o README, pelos [modelos da fase](templates/README.md). |
+| Há tarefas independentes | Use subagentes disponíveis e autorizados: dê a cada um contexto, dependências, arquivos exclusivos de escrita e provas esperadas; integre e confira no agente principal. Escolha os [perfis](agents/README.md) pela necessidade, sem impor tecnologia. |
+| Antes de repassar a próxima ação | Confira a etapa pendente e suas evidências com `proximos-passos`; sem como verificar, informe a lacuna e inspecione. |
+| Não há subagentes | Trabalhe em sequência, informe o limite e não apresente a própria revisão como independente. |
+| Antes de recriar um procedimento | Consulte as skills externas e ative só o que a tarefa pede, dentro da stack decidida. Instale só as ferramentas que o pedido exige. |
+| Antes de rodar um `.mjs` | Confira Node.js 24+ com npm. Com Node 18+, rode `node .pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.mjs --runtime-only`; sem Node/npm, instale pelo sistema operacional. |
+| Antes de `git add` | Arquivos gerados pelo kit podem aparecer no Git: confira `git status` e decida as regras pelos [modelos de ignore](templates/gitignore/TEMPLATE.md). |
+| Criou, alterou, renomeou ou removeu um recurso do kit | Rode `sincronizar-agentes` e confira com `--check`; não edite à mão os JSON gerados. |
+| Instalar ou reconfigurar o kit | Se o pedido e o estado não disserem quais clientes usar, pergunte; sem resposta, mantenha a escolha salva ou `none`. Use os IDs da [compatibilidade](COMPATIBILIDADE.md), sem deduzir pelo aplicativo, SO ou pastas, e registre pela CLI: `--agents codex,claude`, `agents`, `agents add <id>`, `agents remove <id>`. Com `.pbai4devs/project.json` versionado, siga o [README](README.md). |
+| Primeiro uso do kit | Indique o objetivo com `init --purpose <objetivo>` (`agents`, `product`, `run` ou `document`) ou responda ao assistente interativo; se passar idioma e clientes na CLI, passe também o objetivo. `agentdevkit document` mostra o inventário antes de instalar. |
+
+## Produto novo
+
+Siga a ordem. Em funcionalidade nova, não ofereça pular a aprovação da spec
+ou do plano.
+
+| Etapa | Skill | Resultado |
 | --- | --- | --- |
-| Descobrir a próxima etapa | [proximos-passos](commands/proximos-passos/COMMAND.md) | Próxima ação e pré-requisito pendente. |
-| Só consultar o ambiente ou fazer um projeto existente rodar | [diagnosticar](commands/diagnosticar/COMMAND.md) ou [preparar-dev](commands/preparar-dev/COMMAND.md) | Inventário ou ambiente verificado, conforme o pedido. |
-| Entender e documentar um sistema existente | [documentar-legado](commands/documentar-legado/COMMAND.md) | Comportamentos, evidências e lacunas por fluxo. |
-| Definir um incremento ou executar uma entrega aprovada | [planejar-entrega](commands/planejar-entrega/COMMAND.md) ou [implementar-entrega](commands/implementar-entrega/COMMAND.md) | Plano com aceites ou mudança pronta para validar. |
-| Comprovar a mudança ou revisar a entrega final | [validar-entrega](commands/validar-entrega/COMMAND.md) ou [revisar-entrega][revisao] | Provas por critério ou decisão independente. |
-| Revisar riscos de segurança | [auditar-seguranca](commands/auditar-seguranca/COMMAND.md) | Relatório com achados, prioridades e cobertura. |
-| Evoluir os recursos do kit | [criar-recurso](skills/projeto/criar-recurso/SKILL.md) → [sincronizar](commands/sincronizar/COMMAND.md) → [verificar-agentes](commands/verificar-agentes/COMMAND.md) | Fontes reutilizadas ou ajustadas, apontamentos e provas. |
+| 1 | `configurar-projeto` | Trabalho preparado sem código; destinos dos documentos combinados e registrados em `.pbai4devs/state/configuracao/ESTADO.md`. |
+| 2 | `criar-prd` e `criar-ux-ui` | Produto e experiência definidos; UX/UI pode ser não aplicável com justificativa aprovada. |
+| 3 | `criar-design-doc` | Arquitetura e tecnologia aprovadas. |
+| 4 | `gerenciar-roadmap` | Entregas e dependências planejadas. |
+| 5 | `criar-spec` | Spec aprovada; exige os documentos anteriores aprovados. |
+| 6 | `implementar-spec` | Dúvidas esclarecidas, plano aprovado, ambiente configurado e verificado pelo [modelo](templates/ambiente-local/TEMPLATE.md), código implementado e aceites provados. |
 
-Antes de trabalhar na documentação, use `atualizar-documentacao` para inventariar
-e ler os arquivos existentes. Preserve seus caminhos e conteúdo; complemente
-lacunas e organize por índices, sem substituir documentos pelos modelos.
-
-Ao instalar ou reconfigurar o kit, pergunte quais clientes o usuário usa se
-não houver escolha no pedido ou no estado. A CLI aceita
-`--agents codex,claude`. Consulte `agents` e use `agents add <id>` ou
-`agents remove <id>` para alterar a seleção depois.
-Use os IDs da [compatibilidade](COMPATIBILIDADE.md), sem deduzir o agente pelo
-aplicativo, SO ou pastas. Sem resposta disponível, mantenha a escolha salva ou
-`none` para preparar apenas o hub. Registre as escolhas pela CLI.
-
-No primeiro uso, indique o objetivo com `init --purpose agents|product|run|document`
-ou responda no assistente interativo quando ele abrir. Se você passou idioma e
-clientes explicitamente, informe também o objetivo na CLI.
-Para consultar o inventário antes de instalar, use `agentdevkit document`.
-
-Para iniciar produto, siga a ordem abaixo. Para preparar a execução de projeto
-existente, use `preparar-dev` e preserve as decisões já comprovadas.
-
-1. `configurar-projeto`: preparar o trabalho sem iniciar código.
-2. `criar-prd` e `criar-ux-ui`: definir produto e experiência.
-3. `criar-design-doc`: aprovar arquitetura e tecnologia.
-4. `gerenciar-roadmap`: planejar entregas e dependências.
-5. `criar-spec`: exige os documentos anteriores aprovados; UX/UI pode ser
-   não aplicável com justificativa aprovada.
-6. `implementar-spec`: esclarecer dúvidas, aprovar plano, configurar/verificar
-   o ambiente, implementar e provar os critérios de aceite.
-
-Para novas funcionalidades, não ofereça pular as aprovações de spec ou plano.
-
-Enquanto configurar os agentes, mantenha apenas modelos. Os documentos reais
-serão preenchidos por perguntas e respostas quando o projeto começar.
-Combine destinos e registre-os no estado futuro de configuração. Ao finalizar
-uma etapa, explique a próxima e reúna suas perguntas. Use
-[proximos-passos](skills/projeto/proximos-passos/SKILL.md) e respeite o idioma
-salvo em `.pbai4devs/state/agentdevkit.json`; sem escolha, use português.
-Evolua README e documentos pelos [modelos da fase](templates/README.md).
-Atualize fatos e links afetados; registre ausência de impacto com justificativa.
-
-Em projeto existente, preserve documentos e decisões comprovados. Melhorias
-de estrutura e mudanças funcionais têm escopo próprio. O
-[modelo de ambiente][ambiente] orienta a configuração técnica.
-
-## Trabalho com especialistas
-
-Quando tarefas independentes justificarem, use subagentes disponíveis e
-autorizados: divida contexto, dependências, arquivos exclusivos de escrita e
-provas esperadas. Integre e confira os resultados no agente principal. Antes de
-encaminhar a próxima ação sugerida, confira a etapa pendente e suas evidências
-com `proximos-passos`; se não puder verificá-las, informe a lacuna e inspecione.
-Sem subagentes, trabalhe em sequência e informe os limites; não apresente a
-própria revisão como independente. Escolha perfis por necessidade, sem impor tecnologia:
-[arquitetura](agents/arquiteto/AGENT.md), [backend](agents/especialista-backend/AGENT.md),
-[frontend](agents/especialista-frontend/AGENT.md), [QA](agents/engenheiro-qa/AGENT.md),
-[segurança](agents/auditor-seguranca/AGENT.md) e
-[performance](agents/analista-performance/AGENT.md). Validação e revisão devem
-considerar falhas e cenários adversariais, além do caminho de sucesso.
-
-## Criar e manter recursos
-
-Use `criar-recurso`; ele encaminha à skill específica ou cria um novo tipo.
-Após criar, alterar, renomear ou remover recursos, use `sincronizar-agentes`.
-Isso regenera `catalog.json` e os índices auxiliares; não mantenha listas JSON
-manualmente. Confira com `--check` antes de concluir a alteração.
-Antes dos `.mjs`, confira Node/npm pelo [primeiro uso][preparo].
-Com Node 18+ disponível, use `BOOTSTRAP.mjs --runtime-only` para preparar
-Node 24+. Sem Node/npm, instale primeiro pelo mecanismo nativo do SO.
-`instalar-ferramentas` usa o fluxo completo: prepara o runtime e executa
-`setup` para instalar e verificar as ferramentas compatíveis.
-Use Node.js 24+ com npm e os comandos de [scripts](scripts/README.md).
-`executar-script` reutiliza as automações `.mjs`, iguais em todos os sistemas.
-`verificar-trabalho` orienta as provas; alterações web exigem navegador.
-Mudanças em acesso, dados, entradas e dependências usam `revisar-seguranca`.
-O [fluxo de segurança](commands/auditar-seguranca/COMMAND.md) combina scanners
-locais e análise de contexto; as skills já acompanham a instalação do kit.
-Após qualquer implementação, conclua o [comando de revisão][revisao]:
-documentação afetada, provas por critério e revisor independente. O relatório
-fica em `.agent-tests/`; antes de gravar, confirme com
-`git check-ignore .agent-tests/x` que a pasta está ignorada. Achados e provas
-pendentes impedem concluir.
-Consulte [skills externas](external-skills/README.md) antes de reinventar um
-procedimento; ative referências pela tarefa, respeitando a stack decidida.
-`preparar-ferramentas` baixa/atualiza ferramentas locais para o SO/arquitetura;
-cada ferramenta tem `TOOL.json` e `SCRIPT.mjs` em `.pbai4devs/tools/<nome>`.
-Escolha somente as ferramentas aplicáveis ao pedido.
-Binários e registros em `.local/`, cache e launchers são ignorados.
-
-O arquivo local `espelhos.conf` registra seleção, layouts e pontos nativos.
-O catálogo local `catalog.json` reúne inventário e comandos das ferramentas.
-Os registros `skills.json`, `rules.json` e `agents.json` indexam as fontes.
-Codex e Antigravity compartilham `.agents`; Kimi usa `.kimi-code`.
-Os recursos de projeto do Copilot ficam em `.github`. A pasta
-`~/.copilot` é pessoal e `.vscode` é opcional para configurações do editor.
-Veja os clientes e seus limites na
-[compatibilidade](COMPATIBILIDADE.md).
-Só clientes selecionados recebem derivações; uma pasta compartilhada permanece
-quando outro cliente precisa dela. Atualizar ou sincronizar respeita a seleção.
-Somente recursos agênticos têm apontamentos; templates, scripts, tools e estado
-permanecem exclusivamente em `.pbai4devs`.
-O kit preserva os ignores existentes, a configuração Git e o índice. Saídas e
-apontamentos podem ficar visíveis; confira o status e use os [modelos de
-ignore](templates/gitignore/TEMPLATE.md) ao decidir regras para o projeto.
-Documentos de produto também ficam fora dos espelhos. O comando `sincronizar`
-usa a CLI para revisar e aplicar o plano; `--check` verifica sem alterações.
-
-Os [comandos](commands/README.md) são entradas dos casos de uso: diagnóstico,
-preparo local, atualização de ferramentas, sincronização e verificações.
-Para consultas, leia o [comando de status](commands/status-roadmap/COMMAND.md).
-Use o [revisor](agents/revisor/AGENT.md) para revisão. Links orientam a leitura;
-a descoberta automática depende dos formatos de cada ferramenta.
-
-[ambiente]: templates/ambiente-local/TEMPLATE.md
-[preparo]: scripts/preparar-ferramentas/README.md
 [revisao]: commands/revisar-entrega/COMMAND.md

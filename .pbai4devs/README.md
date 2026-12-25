@@ -4,7 +4,8 @@ description: Índice da estrutura compartilhada dos agentes.
 
 # Recursos do AgentDevKit
 
-`.pbai4devs` é a origem compartilhada dos recursos instalados pelo AgentDevKit.
+`.pbai4devs` (PathBit AI For Devs) é a origem compartilhada dos recursos
+instalados pelo AgentDevKit.
 Para a ordem de trabalho e os comandos,
 leia [INSTRUCTIONS.md](INSTRUCTIONS.md).
 O catálogo local `catalog.json` é gerado das fontes pelo sincronizador.
@@ -18,7 +19,9 @@ estado são derivados locais. As pastas nativas também podem conter arquivos
 humanos. A equipe decide o que versionar.
 No repositório do kit, o código do produto fica em
 `src/`, `bin/`, `tests/` e `scripts/release/`, na raiz.
-Use `agents` para consultar, `agents add <id>` para acrescentar e
+Quando o projeto versiona `project.json` nesta pasta, consulte a seleção
+nesse arquivo, edite-a ali e execute `sync`. Nos demais projetos, use
+`agents` para consultar, `agents add <id>` para acrescentar e
 `agents remove <id>` para retirar clientes. `none` prepara apenas o hub e
 `AGENTS.md`. `all` inclui os clientes ativos.
 O hub fica completo; clientes podem compartilhar pastas necessárias.
