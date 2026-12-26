@@ -18,6 +18,7 @@ export const read = (root, path) => readFileSync(join(root, path), 'utf8');
 export const state = root => JSON.parse(read(root, statePath));
 export function put(root, path, value) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), value); }
 export function cli(root, args, status = 0) {
-  const result = spawnSync(process.execPath, [bin, ...args, '--target', root, '--json'], { encoding: 'utf8', timeout: 180000 });
+  // The limit only catches hangs: changing clients after `--agents all` starts thousands of processes on macOS.
+  const result = spawnSync(process.execPath, [bin, ...args, '--target', root, '--json'], { encoding: 'utf8', timeout: 600000 });
   assert.equal(result.status, status, `agentdevkit ${args.join(' ')}: ${result.error?.stack || ''}\nsignal: ${result.signal || 'none'}\n${result.stdout || ''}${result.stderr || ''}`); return JSON.parse(result.stdout);
 }
