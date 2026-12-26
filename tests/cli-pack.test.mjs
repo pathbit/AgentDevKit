@@ -38,7 +38,7 @@ test("npm real pack deletes state and payloads in any box and preserves fonts an
     'scripts/demo/tests/TEST.mjs', 'scripts/demo/tests/fixtures/cache/input.txt',
   ];
   for (const path of excluded) put(stage, `.pbai4devs/${path}`, marker);
-  const developmentOnly = ['tests/private.test.mjs', 'scripts/release/private.mjs', 'examples/.claude/skills/private/SKILL.md'];
+  const developmentOnly = ['tests/private.test.mjs', 'scripts/release/private.mjs', 'examples/.claude/skills/private/SKILL.md', 'docs/guides/private.md'];
   for (const path of developmentOnly) put(stage, path, marker);
   const kept = [
     'README.md', 'state/README.md', 'external-skills/README.md', 'external-skills/CATALOG.json',

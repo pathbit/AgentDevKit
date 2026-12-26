@@ -27,13 +27,14 @@ function fixture(t, { packageVersion = version, lockVersion = packageVersion, ro
     license: 'MIT', author: { name: 'PathBit' }, keywords: ['coding-agents'],
     homepage: 'https://github.com/pathbit/AgentDevKit#readme', bugs: { url: 'https://github.com/pathbit/AgentDevKit/issues' },
     engines: { node: '>=18' }, repository: repository || { url: 'git+https://github.com/pathbit/AgentDevKit.git' },
-    files: ['bin/', 'src/', '.pbai4devs/'], bin: { agentdevkit: 'bin/agentdevkit.mjs' }, ...(registry ? { publishConfig: { registry } } : {}) };
+    files: ['bin/', 'src/', '.pbai4devs/', 'README.en.md'], bin: { agentdevkit: 'bin/agentdevkit.mjs' }, ...(registry ? { publishConfig: { registry } } : {}) };
   write('package.json', JSON.stringify(pkg));
   write('package-lock.json', JSON.stringify({ name: packageName, version: lockVersion, lockfileVersion: 3, packages: rootEntry ? { '': { name: packageName, version: rootVersion } } : {} }));
   write('bin/agentdevkit.mjs', '#!/usr/bin/env node\nconsole.log("fixture");\n');
   write('src/cli.mjs', 'export const fixture = true;\n');
   write('LICENSE', readFileSync(join(project, 'LICENSE')));
   write('README.md', '---\ndescription: Release fixture.\n---\n\n# Release fixture\n\n[Guide](docs/guide.md#start)\n');
+  write('README.en.md', '# Release fixture\n\n[Guide](docs/en/guide.md)\n');
   write('.pbai4devs/skills/example/SKILL.md', `---\nname: example\ndescription: Release fixture.\n---\n\n# Example\n\n${sourceMarker}\n`);
   mkdirSync(join(root, 'scripts/release'), { recursive: true });
   cpSync(join(project, 'scripts/release/assets.mjs'), join(root, 'scripts/release/assets.mjs'));
@@ -81,6 +82,8 @@ test("release produces four files and checksum of the actual bytes of the packag
     assert.deepEqual(contents.get('LICENSE').data, readFileSync(join(root, 'LICENSE')));
     assert.equal(contents.get('README.md').data.toString(), '# Release fixture\n\n[Guide](https://github.com/pathbit/AgentDevKit/blob/main/docs/guide.md#start)\n');
     assert.equal(readFileSync(join(root, 'README.md'), 'utf8').startsWith('---\n'), true);
+    // The package carries no docs/: the translated README points at GitHub too.
+    assert.equal(contents.get('README.en.md').data.toString(), '# Release fixture\n\n[Guide](https://github.com/pathbit/AgentDevKit/blob/main/docs/en/guide.md)\n');
     assert.deepEqual(readdirSync(temporary), []);
     const digest = createHash('sha256').update(archive).digest('hex');
     assert.ok(gunzipSync(archive).includes(Buffer.from(sourceMarker)));

@@ -29,4 +29,5 @@ do índice. Os controles compartilhados de Git, metadados e recuperação
 moram em `.pbai4devs/scripts/lib/`.
 
 O que o instalador garante diante de hardlinks, ACLs e falhas de limpeza do
-estágio está em [garantias e limites](../docs/maintainers/limits.md).
+estágio está em
+[garantias e limites](https://github.com/pathbit/AgentDevKit/blob/main/docs/maintainers/limits.md).

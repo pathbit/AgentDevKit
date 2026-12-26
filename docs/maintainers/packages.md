@@ -20,8 +20,9 @@ o registry npm do GitHub exige token também para baixar pacotes públicos.
 Consulte a [autenticação oficial][github-auth] se escolher esse destino.
 
 Os metadados identificam PathBit como autor, palavras-chave do kit e licença
-MIT. O README público é gerado sem frontmatter e com links absolutos do GitHub;
-a fonte versionada conserva o YAML. O `LICENSE` canônico acompanha o pacote e
+MIT. O pacote não leva `docs/`: os READMEs e o `CONTRIBUTING.md` dele são
+gerados sem frontmatter e com links absolutos do GitHub; a fonte versionada
+conserva o YAML. O `LICENSE` canônico acompanha o pacote e
 é instalado em `.pbai4devs/LICENSE`, sem alterar a licença do projeto-alvo.
 Ferramentas de terceiros baixadas à parte mantêm suas próprias licenças e
 não integram o TGZ do AgentDevKit.

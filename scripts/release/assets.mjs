@@ -205,6 +205,10 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
     }
     if (!readFileSync(join(stage, 'package.json')).equals(packageBytes) || !readFileSync(join(stage, 'README.md')).equals(readmeSource)) throw new Error('Metadados ou README mudaram durante o empacotamento.');
     writeFileSync(join(stage, 'README.md'), readme);
+    // O pacote não leva docs/: os demais documentos da raiz também apontam para o GitHub.
+    for (const path of ['README.en.md', 'README.es.md', 'CONTRIBUTING.md'].filter(path => originalPaths.includes(path))) {
+      writeFileSync(join(stage, path), renderNpmReadme(readFileSync(join(stage, path), 'utf8'), base));
+    }
     if (!readFileSync(join(stage, 'LICENSE')).equals(license)) throw new Error('LICENSE mudou durante o empacotamento.');
     mkdirSync(output, { recursive: true });
     result = pack(stage, ['--pack-destination', output]);
