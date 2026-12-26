@@ -12,8 +12,8 @@ description: Alterações verificáveis por versão do AgentDevKit.
   remove os que uma versão anterior instalou e você não editou; os editados
   ficam e aparecem em `preserved`. Os exemplos de `testar-navegador` passaram
   de `tests/` para `assets/`.
-- O pacote npm não leva mais `docs/`; os links dos READMEs e do `CONTRIBUTING.md`
-  dele apontam para o GitHub.
+- O pacote npm não leva mais `docs/`; os links dos READMEs e do
+  `CONTRIBUTING.md` dele apontam para o GitHub.
 - A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
   projeto, e `doctor --lang` muda só o idioma da resposta.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é

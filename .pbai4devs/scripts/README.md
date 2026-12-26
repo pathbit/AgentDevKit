@@ -88,8 +88,8 @@ Para chamar uma automação do kit, use o caminho explícito em
 `playwright-mcp` exige o conector: seu `SCRIPT.js` é código para uma página,
 não um programa Node. Novas automações usam `.mjs`; `.bun` não é necessário.
 Testes dos seus scripts ficam em `<nome>/tests/`; os do kit não são instalados.
-Confira se os diretórios de resultados e capturas estão ignorados. Scripts, modelos e ferramentas não têm
-cópias nos agentes.
+Confira se os diretórios de resultados e capturas estão ignorados. Scripts,
+modelos e ferramentas não têm cópias nos agentes.
 
 Os layouts vêm de `templates/clients/ADAPTERS.json` no hub. O manifesto local
 `espelhos.conf` é gerado dessa fonte. Os metadados nativos ficam ao lado dos

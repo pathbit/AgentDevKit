@@ -88,7 +88,8 @@ faltarem; em terminais sem suporte ao menu, digite os IDs separados por
 vírgulas. `--json`, `--yes`, `--dry-run` ou a ausência de terminal interativo
 evitam as perguntas: valem as opções explícitas, depois a seleção salva e, por
 último, `none`, que prepara só as instruções compartilhadas e `AGENTS.md`.
-`--purpose` é opcional e só muda o próximo passo indicado. `--agents all` seleciona todos os clientes ativos; veja a
+`--purpose` é opcional e só muda o próximo passo indicado. `--agents all`
+seleciona todos os clientes ativos; veja a
 [lista de clientes][clients] e as demais opções na [CLI](cli.md).
 
 Ao final de `init`, confira se `AGENTS.md` e a pasta `.pbai4devs` existem
