@@ -154,6 +154,7 @@ artefatos de teste dependem das regras do projeto.
 | `.pbai4devs` com recursos e templates | Fonte compartilhada do kit. |
 | Recursos nos clientes | Apontamentos locais; podem aparecer no Git. |
 | Entradas da raiz criadas pelo kit | Arquivos locais gerados. |
+| `README.md` na raiz | Um mínimo, criado só quando o projeto não tem. |
 | Índices, manifesto e seleção | Derivados locais; confira o ignore do kit. |
 | Arquivos humanos | Confira o plano e os limites abaixo. |
 | Downloads e resultados de testes | Locais; confira as regras do projeto. |

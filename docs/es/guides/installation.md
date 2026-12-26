@@ -157,6 +157,7 @@ artefactos de prueba dependen de las reglas del proyecto.
 | `.pbai4devs` con recursos y plantillas | Fuente compartida del kit. |
 | Recursos en los clientes | Referencias locales; pueden aparecer en Git. |
 | Entradas de la raíz creadas por el kit | Archivos locales generados. |
+| `README.md` en la raíz | Uno mínimo, creado solo cuando el proyecto no tiene. |
 | Índices, manifiesto y selección | Derivados locales; comprueba el ignore del kit. |
 | Archivos humanos | Comprueba el plan y los límites indicados abajo. |
 | Descargas y resultados de pruebas | Locales; comprueba las reglas del proyecto. |

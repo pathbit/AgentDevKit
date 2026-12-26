@@ -157,6 +157,7 @@ the project's rules.
 | `.pbai4devs` with resources and templates | Shared source of the kit. |
 | Resources in the clients | Local pointers; they may appear in Git. |
 | Root entries created by the kit | Generated local files. |
+| Root `README.md` | A minimal one, created only when the project has none. |
 | Indexes, manifest and selection | Local derived files; check the kit's ignore file. |
 | Human-written files | Check the plan and the limits below. |
 | Downloads and test results | Local; check the project's rules. |
