@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { localLinkTargets } from '../.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs';
+import { renderNpmReadme, renderPackageDocs } from '../scripts/release/assets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -53,6 +54,10 @@ test("real package installs, preserves projects and offers next steps", { timeou
   }
   const localOnly = ['.pbai4devs/tools/agent-browser/.local/secret.json', '.pbai4devs/tools/.cache/download.bin', '.pbai4devs/external-skills/.local/private/SKILL.md', '.pbai4devs/scripts/exemplo/.playwright-mcp/log.json', '.pbai4devs/scripts/exemplo/sessions/state.json', '.pbai4devs/scripts/exemplo/auth.json', '.agent-tests/output.json', 'tmp/output.txt', 'tests/private.test.mjs', 'scripts/release/private.mjs', 'examples/.claude/skills/private/SKILL.md'];
   for (const relative of localOnly) write(join(stage, relative), 'LOCAL_ONLY_DO_NOT_DISTRIBUTE');
+  // As the release build does: the package has no docs/, so its root documents point at GitHub.
+  const published = 'https://github.com/pathbit/AgentDevKit/blob/main/';
+  write(join(stage, 'README.md'), renderNpmReadme(readFileSync(join(stage, 'README.md'), 'utf8'), published));
+  renderPackageDocs(stage, published);
   const environment = { ...process.env, PATH: `${dirname(process.execPath)}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH || ''}`, npm_config_cache: join(work, 'npm-cache'), npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false', npm_config_ignore_scripts: 'true' };
   const runNpm = (args, cwd = stage) => {
     const result = spawnSync(process.execPath, [npm, ...args], { cwd, env: environment, encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024 });

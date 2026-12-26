@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -93,6 +93,13 @@ export function renderNpmReadme(source, base) {
     if (reference) return `${reference[1]}${reference[2] !== undefined ? `<${target(reference[2])}>` : target(reference[3])}${reference[4]}${line.endsWith('\r\n') ? '\r\n' : line.endsWith('\n') ? '\n' : ''}`;
     return rewriteInlineLinks(line, target);
   }).join('');
+}
+
+// O pacote não leva docs/: os demais documentos da raiz também apontam para o GitHub.
+export function renderPackageDocs(directory, base) {
+  for (const file of ['README.en.md', 'README.es.md', 'CONTRIBUTING.md'].map(path => join(directory, path))) {
+    if (existsSync(file)) writeFileSync(file, renderNpmReadme(readFileSync(file, 'utf8'), base));
+  }
 }
 
 function validatePaths(paths) {
@@ -205,10 +212,7 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
     }
     if (!readFileSync(join(stage, 'package.json')).equals(packageBytes) || !readFileSync(join(stage, 'README.md')).equals(readmeSource)) throw new Error('Metadados ou README mudaram durante o empacotamento.');
     writeFileSync(join(stage, 'README.md'), readme);
-    // O pacote não leva docs/: os demais documentos da raiz também apontam para o GitHub.
-    for (const path of ['README.en.md', 'README.es.md', 'CONTRIBUTING.md'].filter(path => originalPaths.includes(path))) {
-      writeFileSync(join(stage, path), renderNpmReadme(readFileSync(join(stage, path), 'utf8'), base));
-    }
+    renderPackageDocs(stage, base);
     if (!readFileSync(join(stage, 'LICENSE')).equals(license)) throw new Error('LICENSE mudou durante o empacotamento.');
     mkdirSync(output, { recursive: true });
     result = pack(stage, ['--pack-destination', output]);
