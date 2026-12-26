@@ -57,6 +57,8 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
         code: recovery.status === 'pending' ? 'E_RECOVERY_PENDING' : 'E_RECOVERY_STORE', recovery,
       });
     }
+    // An idle journal follows a moved or copied folder; say so, as the CLI does.
+    if (recovery.movedFrom) output(`A pasta do projeto mudou de caminho (antes: ${JSON.stringify(recovery.movedFrom)}). O diário de recuperação não tinha operação pendente e passa a valer para o caminho atual.`);
   }
   const workspace = openSyncWorkspace(root, force && !check && !privateStage);
   const { absolute, safe, firstFileStats, captureInput } = workspace;

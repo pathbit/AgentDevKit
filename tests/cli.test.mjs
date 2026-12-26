@@ -618,6 +618,10 @@ test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente
     assert.equal(doctor.stdout.split('\n').filter(line => line.includes('mudou de caminho')).length, 1);
     assert.ok(doctor.stdout.includes(`(antes: ${JSON.stringify(first)})`));
     assert.equal(cli(root, ['recovery']).recovery.movedFrom, first);
+    // The installed script says it too.
+    const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 120000 });
+    assert.equal(script.status, 0, script.stdout + script.stderr);
+    assert.ok(script.stdout.includes(`A pasta do projeto mudou de caminho (antes: ${JSON.stringify(first)})`), script.stdout);
     assert.equal(recorded(root), first, 'consultas não regravam a origem');
     assert.match(cli(root, ['agents', 'codex']).warnings.join('\n'), /mudou de caminho/);
     assert.equal(recorded(root), root);

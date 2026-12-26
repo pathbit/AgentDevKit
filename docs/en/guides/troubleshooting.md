@@ -58,7 +58,7 @@ by another client. [Client selection][clients]
 | `E_MANAGED_BLOCK` | Review the markers or the format; preserve your instructions. |
 | `E_CHANGED` | A file changed during the operation; generate another plan. |
 | `E_RECOVERY_PENDING` | Check with `agentdevkit recovery --json`. |
-| `E_RECOVERY_STORE` | Preserve the journal and check its location and permissions. |
+| `E_RECOVERY_STORE` | Preserve the journal and check its location and permissions. If the project folder moved with a pending operation, move it back to the previous path and run `recovery`. |
 | `E_RECOVERY_STATE` | Check the generation and the ID of the current pending operation. |
 | `plan-inspection-failed` | Review the planning failure. |
 | `xattr-present`, `xattr-unverified` (macOS, in `--dry-run --json`) | Check the reported path and list the attributes with `xattr "<path>"`. |

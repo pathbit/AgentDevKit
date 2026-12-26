@@ -57,7 +57,7 @@ por outro cliente. [Seleção de clientes][clients]
 | `E_MANAGED_BLOCK` | Revise marcadores ou formato; preserve suas instruções. |
 | `E_CHANGED` | Um arquivo mudou durante a operação; gere outro plano. |
 | `E_RECOVERY_PENDING` | Consulte com `agentdevkit recovery --json`. |
-| `E_RECOVERY_STORE` | Preserve o diário e confira o local e as permissões. |
+| `E_RECOVERY_STORE` | Preserve o diário e confira o local e as permissões. Se a pasta do projeto mudou com uma operação pendente, devolva-a ao caminho anterior e execute `recovery`. |
 | `E_RECOVERY_STATE` | Confira a geração e o ID da pendência atual. |
 | `plan-inspection-failed` | Revise a falha do planejamento. |
 | `xattr-present`, `xattr-unverified` (macOS, em `--dry-run --json`) | Confira a rota indicada e liste os atributos com `xattr "<caminho>"`. |
