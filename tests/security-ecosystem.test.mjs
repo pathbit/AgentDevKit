@@ -1,7 +1,7 @@
 import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -72,4 +72,23 @@ test("installation takes the safety ecosystem without downloading scanners or ov
   await cli(root, ['update']);
   assert.ok(readFileSync(join(root, custom), 'utf8').startsWith(own));
   assert.equal(existsSync(join(root, 'docs')), false, 'Guias do produto nao sao copiados ao consumidor.');
+});
+
+// OpenCode appends an agent's rules to its defaults and the last matching rule wins; MCP tools are actions of their own.
+test('OpenCode profiles that do not edit cannot write through other tools', () => {
+  const defaults = [['*', '*', 'allow'], ['read', '*.env', 'ask'], ['read', '*.env.*', 'ask'], ['read', '*.env.example', 'allow']];
+  const matches = (pattern, value) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`).test(value);
+  for (const name of readdirSync(join(repository, '.pbai4devs/agents'), { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)) {
+    const profile = file => readFileSync(join(repository, '.pbai4devs/agents', name, file), 'utf8');
+    const tools = /^tools: (.+)$/m.exec(profile('claude.yaml'))[1].split(', ');
+    if (tools.includes('Edit')) continue;
+    const rules = [...defaults, ...[...profile('opencode.yaml').matchAll(/- action: "?([^"\n]+)"?\n +resource: "?([^"\n]+)"?\n +effect: (\w+)/g)].map(match => match.slice(1))];
+    const decide = (action, resource = 'src/app.js') => rules.findLast(([a, r]) => matches(a, action) && matches(r, resource))[2];
+    // Without a terminal the profile is read-only; with one, any other tool needs the same approval as a command.
+    const other = tools.includes('Bash') ? 'ask' : 'deny';
+    for (const action of ['shell', 'subagent', 'execute', 'webfetch', 'automation_create', 'server_save']) assert.equal(decide(action), other, `${name}: ${action}`);
+    assert.equal(decide('edit'), 'deny', name);
+    for (const action of ['read', 'glob', 'grep', 'skill', 'question']) assert.equal(decide(action), 'allow', `${name}: ${action}`);
+    assert.equal(decide('read', '.env'), 'ask', name);
+  }
 });

@@ -281,6 +281,9 @@ Os padrões de caminho e as fontes de cada cliente estão em `formats` e
   VS Code, anunciado para remoção em fevereiro de 2027.
 - **OpenCode.** Os perfis novos usam `permissions` do formato V2, com ações
   como `shell` e `edit`; o revisor anterior conserva o formato legado.
+  Perfis que não editam fontes partem de uma regra `*`, porque ferramentas
+  MCP e automações também gravam: sem terminal ela nega; com terminal, pede
+  aprovação.
   Confira a [migração de permissões][opencode-permissions] na versão usada.
   Permissão de terminal não isola caminhos: o perfil e os scripts continuam
   responsáveis por respeitar o escopo autorizado.

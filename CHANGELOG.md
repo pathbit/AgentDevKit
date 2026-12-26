@@ -27,6 +27,10 @@ description: Alterações verificáveis por versão do AgentDevKit.
   projeto, e `doctor --lang` muda só o idioma da resposta.
 - Os comandos sugeridos que gravam o idioma (`sync` e `update`) usam o idioma
   do projeto, não o de `--lang` em `doctor`, `document` ou `mcp`.
+- No OpenCode, revisor, arquiteto e planejador passam a usar só leitura,
+  busca e skills. Validador, auditor de segurança, engenheiro de QA e
+  analista de performance pedem aprovação para as demais ferramentas. Antes,
+  uma ferramenta MCP gravava arquivos sem aprovação nesses agentes.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é
   opcional e só muda o próximo passo indicado.
 - `sync --check` lista os caminhos que mudariam, como `--dry-run`.
