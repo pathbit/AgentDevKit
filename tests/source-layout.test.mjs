@@ -149,6 +149,24 @@ test("init transports canonical license without altering human license and sync 
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', '.pbai4devs/LICENSE']).status, 1);
 });
 
+test("a versioned project passes both checks after update and keeps its own hub ignore", { timeout: 600000 }, t => {
+  const root = fixture(t), ignore = '.pbai4devs/.gitignore';
+  write(root, '.pbai4devs/project.json', '{"schemaVersion":1,"language":"pt","clients":["codex"]}\n');
+  const script = () => {
+    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  };
+  cli(root, ['update']); cli(root, ['sync', '--check']); script();
+  assert.match(read(root, ignore), /^\/state\/agentdevkit\.json$/m);
+  assert.equal(JSON.parse(read(root, statePath)).blocks[ignore], undefined);
+  write(root, ignore, '# Project rules\n');
+  cli(root, ['sync']); cli(root, ['update']); script();
+  assert.equal(read(root, ignore), '# Project rules\n');
+  rmSync(join(root, ignore));
+  cli(root, ['sync', '--check'], 1); cli(root, ['sync']); cli(root, ['sync', '--check']); script();
+  assert.match(read(root, ignore), /^\/state\/agentdevkit\.json$/m);
+});
+
 test("the kit's test suites are not installed, and update removes the ones an earlier version installed", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const scripts = join(root, '.pbai4devs/scripts');

@@ -18,7 +18,8 @@ export function planStateRecords({
   if (versioned || mode !== 'sync' || clients !== undefined || previous?.clients !== undefined) manifest.clients = selected;
   if (local) manifest.local = true;
   for (const [path, content] of desired) {
-    if (path === 'README.md' || migratedHuman.has(path) || preservedHub.has(path)) continue;
+    if (path === 'README.md' || migratedHuman.has(path) || preservedHub.has(path)
+      || versioned && path === '.pbai4devs/.gitignore') continue;
     const block = blockDigest(path, content);
     if (block) manifest.blocks[path] = block;
     else manifest.files[path] = hash(content);

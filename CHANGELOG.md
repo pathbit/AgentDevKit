@@ -17,6 +17,9 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - Selecionar o Claude de novo depois de desmarcá-lo volta a funcionar quando
   as regras preservadas em `.claude/rules/` continuam iguais: o estado mantém
   o registro delas em `retained`.
+- Em um projeto com `project.json` sem `.pbai4devs/.gitignore`, `sync` e
+  `update` criam o arquivo, e `sync --check` passa a concordar com o script
+  `sincronizar-agentes --check`.
 - A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
   projeto, e `doctor --lang` muda só o idioma da resposta.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é

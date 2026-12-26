@@ -255,7 +255,8 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     const unknown = new Set(existing.filter(path => !supplied.has(path) && !previous?.files[`.pbai4devs/${path}`] && !internal.has(path)));
     const paths = walk(stage, '', path => !path.split('/').includes('.agent-tests')).filter(path => !path.startsWith('.pbai4devs/') || !unknown.has(path.slice(11)));
     const desired = new Map(paths.filter(path => {
-      if (versioned && path === hubIgnore) return false;
+      // A versioned project owns its hub ignore file; only a missing one is created.
+      if (versioned && path === hubIgnore && read(target, path)) return false;
       if (!isHubSource(path) && preserveTracked(path)) return false;
       if (preserveNative(path)) return false;
       if (path.endsWith('/.gitignore') && !(localHub && path === hubIgnore) && read(target, path) && !previous?.files[path] && !previous?.blocks[path] && !derivedBlocks[path]) {
