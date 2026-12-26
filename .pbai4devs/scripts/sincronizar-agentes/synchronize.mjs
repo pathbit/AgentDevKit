@@ -660,7 +660,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     manifestWrite,
     conflicts, protectedConflicts, remember, preserveTracked: projectConfig !== null,
   });
-  const summary = { changed: changed.length + rootEntryChanges.length + (mcp?.writes.size ?? 0), stale: removals.length, conflicts: conflicts.size, missing: missing.length, legacy: legacy.length, registries: registries.size, gitignores: ignoreFiles.size, manifests: Number(Boolean(manifestWrite)), localIgnores: localStatus.changed + localStatus.trackedOutputs.length + (localStatus.pending?.filter(isBlockingLocalIgnore).length || 0) + (localStatus.status === 'no-git' ? 1 : 0) };
+  const summary = { changed: changed.length + rootEntryChanges.length + (mcp?.writes.size ?? 0), stale: removals.length, conflicts: conflicts.size, missing: missing.length, legacy: legacy.length, registries: registries.size, gitignores: ignoreFiles.size, manifests: Number(Boolean(manifestWrite)), localIgnores: localStatus.changed + localStatus.trackedOutputs.length + (localStatus.pending?.filter(isBlockingLocalIgnore).length || 0) };
   const retainedClaudeRules = agents.has('.claude') ? [] : scanRetainedClaude(root);
   // Any obstruction in rules can hide instructions, even without omissions.
   const activeClaudeBoundaries = agents.has('.claude') ? [...preserved].filter(([path, item]) =>

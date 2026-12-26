@@ -203,6 +203,10 @@ test("without Git keeps ignore root, informs pending and protects after syncing"
   const check = cli(root, ['sync', '--check']);
   assert.equal(check.ok, true); assert.deepEqual(check.plan, []);
   assert.ok(check.warnings.some(warning => /inicializar Git/.test(warning)));
+  // The installed script agrees with the CLI: the absence of Git is a warning, not a failed check.
+  const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
+  assert.equal(script.status, 0, script.stdout + script.stderr);
+  assert.match(script.stdout, /Git indisponivel ou nao inicializado/);
   git(root, 'init', '--quiet'); cli(root, ['sync']);
   assert.equal(read(root, '.gitignore'), human);
   for (const path of ['.agent-tests/x', 'nested/TmP/x', '.PLAYWRIGHT-MCP/x', 'sub/playwright-report/x', 'test-results/x']) {
