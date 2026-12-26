@@ -8,6 +8,9 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 Mudanças que estão na `main` e ainda não fazem parte de um pacote publicado.
 
+- Os comandos `mcp list`, `mcp add`, `mcp set` e `mcp remove` e a sincronização
+  de servidores MCP estão na `main` desde 02/12/2026. O pacote 0.0.45 publicado
+  não os tem e responde `E_ARGS`.
 - `doctor` e `sync --check` concluem com código 0 e um aviso em uma pasta sem
   Git. Antes terminavam com código 1 e o item `git-pending`. `doctor --json`
   informa a situação em `localIgnore.status`.
