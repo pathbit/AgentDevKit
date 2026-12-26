@@ -98,7 +98,7 @@ test("check identifies human denial without altering or diagnosing legitimate tr
   applyLocalIgnore(planLocalIgnore(root, { outputs }));
   put(root, '.gitignore', '!/generated.md\n');
   const result = checkLocalIgnore(planLocalIgnore(root, { outputs }));
-  assert.equal(result.ok, true); assert.deepEqual(result.missing, []); assert.deepEqual(result.trackedOutputs, []);
+  assert.equal(result.ok, true); assert.deepEqual(result.trackedOutputs, []);
   assert.equal(git(root, ['ls-files', 'generated.md']).trim(), 'generated.md');
 });
 
@@ -415,8 +415,8 @@ test("Ignore chosen client remains intact without replacement plans", t => {
   put(root, '.github/.gitignore', `# Humano\r\n${block}\r\n!/human.md\r\n`);
   const plan = planLocalIgnore(root, { outputs: ['.github/generated.md', '.github/human.md'] });
   const replacement = { path: join(root, '.github/.gitignore'), firstLine: 2, lastLine: 4, sha256: createHash('sha256').update(block).digest('hex') };
-  assert.deepEqual(checkLocalIgnore(plan).missing, []);
-  assert.deepEqual(checkLocalIgnore(plan, { replacedBlocks: [replacement] }).missing, []);
+  checkLocalIgnore(plan);
+  checkLocalIgnore(plan, { replacedBlocks: [replacement] });
   assert.throws(() => checkLocalIgnore(plan, { replacedBlocks: [{ ...replacement, sha256: '0'.repeat(64) }] }), /Bloco de ignore mudou/);
   assert.deepEqual(plan.edits, []);
   assert.doesNotThrow(() => applyLocalIgnore(plan));
@@ -738,7 +738,7 @@ test("block of another worktree does not block local customer policy", t => {
   const old = '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n';
   put(root, '.git/info/exclude', old);
   const plan = planLocalIgnore(root);
-  assert.equal(checkLocalIgnore(plan).missing.length, 0);
+  checkLocalIgnore(plan);
   assert.doesNotThrow(() => applyLocalIgnore(plan));
   assert.ok(readFileSync(join(root, '.git/info/exclude'), 'utf8').startsWith(old));
 });

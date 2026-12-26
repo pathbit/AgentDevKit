@@ -645,7 +645,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     }),
   ]).filter(path => !managedBlocks[path] && !retiredBlocks.has(path) && ![...preserved.keys()].some(value => path === value || path.startsWith(`${value}/`)));
   const localPlan = localIgnores ? planLocalIgnore(root, { outputs: ownedOutputs }) : null;
-  const localStatus = localPlan ? checkLocalIgnore(localPlan) : { changed: 0, missing: [], trackedOutputs: [] };
+  const localStatus = localPlan ? checkLocalIgnore(localPlan) : { changed: 0, trackedOutputs: [] };
   if (mcp) {
     for (const [path, bytes] of mcp.inputs) captureInput(path, bytes);
     for (const path of mcp.conflicts) { conflicts.add(path); protectedConflicts.add(path); }
@@ -660,7 +660,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     manifestWrite,
     conflicts, protectedConflicts, remember, preserveTracked: projectConfig !== null,
   });
-  const summary = { changed: changed.length + rootEntryChanges.length + (mcp?.writes.size ?? 0), stale: removals.length, conflicts: conflicts.size, missing: missing.length, legacy: legacy.length, registries: registries.size, gitignores: ignoreFiles.size, manifests: Number(Boolean(manifestWrite)), localIgnores: localStatus.changed + localStatus.missing.length + localStatus.trackedOutputs.length + (localStatus.pending?.filter(isBlockingLocalIgnore).length || 0) + (localStatus.status === 'no-git' ? 1 : 0) };
+  const summary = { changed: changed.length + rootEntryChanges.length + (mcp?.writes.size ?? 0), stale: removals.length, conflicts: conflicts.size, missing: missing.length, legacy: legacy.length, registries: registries.size, gitignores: ignoreFiles.size, manifests: Number(Boolean(manifestWrite)), localIgnores: localStatus.changed + localStatus.trackedOutputs.length + (localStatus.pending?.filter(isBlockingLocalIgnore).length || 0) + (localStatus.status === 'no-git' ? 1 : 0) };
   const retainedClaudeRules = agents.has('.claude') ? [] : scanRetainedClaude(root);
   // Any obstruction in rules can hide instructions, even without omissions.
   const activeClaudeBoundaries = agents.has('.claude') ? [...preserved].filter(([path, item]) =>
@@ -721,7 +721,6 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     fail(`${prefix}: ${sorted(protectedConflicts).join(', ')}`);
   }
   if (conflicts.size) fail(`Use --force para reconstruir somente os caminhos gerenciados: ${sorted(conflicts).join(', ')}`);
-  if (localStatus.missing.length) fail(`Regras humanas reabrem derivados locais: ${localStatus.missing.join(', ')}`);
   if (localPlan) assertLocalIgnoreUnchanged(localPlan);
   const mcpRegistrations = stageMcpRegistrations(mcp?.registrations, root);
   const backupRoot = applySynchronization({

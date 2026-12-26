@@ -285,9 +285,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (plan.scopeOmissions.length) { result.scopeOmissions = plan.scopeOmissions; (result.warnings ||= []).push(claudeScopeWarning(language, plan.scopeOmissions)); }
       if (plan.retainedClaudeRules.length) { result.retainedClaudeRules = plan.retainedClaudeRules; (result.warnings ||= []).push(retainedClaudeWarning(language)); }
       result.plan = plan.changes.map(({ path, action }) => ({ path, action, conflict: plan.conflicts.includes(path) }));
-      // Documented JSON fields. The kit no longer edits Git exclusions or the index, so both lists stay empty.
-      result.untrackedPaths = [];
-      result.localIgnore = { status: plan.localIgnore.status, edits: [], missing: plan.localIgnoreCheck.missing, trackedOutputs: plan.localIgnoreCheck.trackedOutputs };
+      result.localIgnore = { status: plan.localIgnore.status, trackedOutputs: plan.localIgnoreCheck.trackedOutputs };
       if (plan.localIgnore.worktreeScope) {
         result.localIgnore.scope = 'worktree';
         result.localIgnore.uncoveredOutputs = plan.localIgnore.unprotectedOutputs;

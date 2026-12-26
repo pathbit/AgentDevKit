@@ -119,7 +119,7 @@ npx @pathbit/agentdevkit update --dry-run --json
 
 Use `init --dry-run --json`, `sync --dry-run --json` ou
 `agents codex,claude --dry-run --json` para as outras operações. Examine `plan`,
-`conflicts`, `preserved`, `untrackedPaths` e `localIgnore` antes de aplicar;
+`conflicts`, `preserved` e `localIgnore` antes de aplicar;
 conflitos sem solução interrompem a operação. A saída humana mostra até cinco
 caminhos em conflito; use `--json` para a lista completa e os motivos
 disponíveis em `preserved`. Evite editar os arquivos envolvidos enquanto a
@@ -163,7 +163,7 @@ Leia os campos estruturados; não dependa da tradução da mensagem.
 | `ok`, `command`, `version`, `language`, `target`, `next` | Presentes em toda resposta. |
 | `plan`, `conflicts`, `backup`, `error` | Conforme a operação: plano, conflitos, cópia e erro. |
 | `preserved` | Caminhos mantidos pelo projeto e o motivo. |
-| `untrackedPaths`, `localIgnore` | Estado das regras de ignore. `localIgnore.legacyMigration` mostra a migração do bloco antigo de `.git/info/exclude` e onde ficou a cópia original. |
+| `localIgnore` | Estado das regras de ignore. `localIgnore.legacyMigration` mostra a migração do bloco antigo de `.git/info/exclude` e onde ficou a cópia original. |
 | `stage`, `maturity` | Em `next --intent product`, após uma inspeção concluída: etapa sugerida e maturidade detectada. Não são aprovações. Sem kit instalado ou com inventário incompleto, `maturity` não é informado. |
 | `next[0].references` | Em `next --intent run`: arquivos, relativos ao projeto-alvo, que orientam a execução. |
 | `integrations` | Em `next --integrations`, acrescentado à resposta normal: `id`, `name`, `url`, `paths` relativos à raiz e `instruction` por método; `plugin` indica o ID para `plugins info`. |

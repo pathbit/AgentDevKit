@@ -575,7 +575,7 @@ export function checkLocalIgnore(plan, { replacedBlocks = [] } = {}) {
     if (createHash('sha256').update(block).digest('hex') !== item.sha256) throw new Error('Bloco de ignore mudou antes da verificacao.');
 
   });
-  if (!plan.worktreeLocation) return { ok: false, status: plan.status, missing: [], pending: [], trackedOutputs: plan.trackedOutputs, changed: 0 };
+  if (!plan.worktreeLocation) return { ok: false, status: plan.status, pending: [], trackedOutputs: plan.trackedOutputs, changed: 0 };
     const pending = [];
     const choices = plan.artifacts.map(pattern => ({ pattern, probes: artifactProbes(plan.root, [pattern]) }));
     const existing = visibleArtifactProbes(plan.root, plan.worktreeLocation, plan.artifacts);
@@ -608,7 +608,7 @@ export function checkLocalIgnore(plan, { replacedBlocks = [] } = {}) {
       const migration = planLegacyIgnoreMigration(plan.root);
       pending.push({ code: 'shared-ignore-legacy', path: plan.worktreeLocation.exclude, migration: migration.status });
     }
-  return { ok: !plan.trackedOutputs.length && !pending.some(isBlockingLocalIgnore), status: plan.status, missing: [], pending, trackedOutputs: plan.trackedOutputs, changed: 0 };
+  return { ok: !plan.trackedOutputs.length && !pending.some(isBlockingLocalIgnore), status: plan.status, pending, trackedOutputs: plan.trackedOutputs, changed: 0 };
 }
 
 export function assertLocalIgnoreUnchanged(plan) {

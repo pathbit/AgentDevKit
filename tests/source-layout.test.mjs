@@ -155,7 +155,7 @@ test("installation in empty Git preserves README, license, index and evidence of
   write(root, '.agent-tests/human.txt', 'evidência própria\n');
   git(root, 'add', '-f', '.agent-tests/human.txt');
   const preview = cli(root, ['init', '--agents', 'claude', '--dry-run']);
-  assert.ok(!preview.untrackedPaths.includes('.agent-tests/human.txt'));
+  assert.equal(preview.untrackedPaths, undefined);
   cli(root, ['init', '--agents', 'claude']);
   const exclude = read(root, '.git/info/exclude');
   for (const path of ['.agent-tests/x', 'tmp/x', 'deep/TEMP/x', '.PlAyWrIgHt-McP/x', 'nested/Playwright-report/x', 'test-results/x', 'sub/TESTRESULTS/x']) {
@@ -269,7 +269,7 @@ test("update keeps derivatives, sources and human stage in the index", t => {
   write(root, 'human.txt', 'staged human');
   git(root, 'add', '-f', derived, source, statePath, 'CLAUDE.md', 'human.txt');
   const stagedHuman = git(root, 'show', ':human.txt'), index = git(root, 'ls-files', '--stage', '-z');
-  assert.deepEqual(cli(root, ['update']).untrackedPaths, []);
+  assert.equal(cli(root, ['update']).untrackedPaths, undefined);
   const tracked = git(root, 'ls-files', '-z').split('\0');
   assert.ok(tracked.includes(source)); assert.ok(tracked.includes('human.txt'));
   for (const path of [derived, statePath, 'CLAUDE.md']) { assert.equal(tracked.includes(path), true); assert.ok(existsSync(join(root, path))); }
@@ -282,7 +282,7 @@ test("different human content in the index remains intact even with force", t =>
   const derived = '.claude/skills/configurar-projeto/SKILL.md', original = read(root, derived);
   write(root, derived, 'human staged version'); git(root, 'add', '-f', derived); write(root, derived, original);
   const index = git(root, 'ls-files', '--stage', '-z');
-  assert.deepEqual(cli(root, ['update', '--force']).untrackedPaths, []);
+  assert.equal(cli(root, ['update', '--force']).untrackedPaths, undefined);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   assert.equal(git(root, 'show', `:${derived}`), 'human staged version');
   assert.equal(read(root, derived), original);
@@ -309,9 +309,9 @@ test("concurrent change in deletions is preserved without changing files or inde
   const exclude = resolve(root, git(root, 'rev-parse', '--git-path', 'info/exclude').trim());
   writeFileSync(exclude, '# exclusion before planning\n');
   const preview = cli(root, ['update', '--dry-run']);
-  assert.deepEqual(preview.untrackedPaths, []);
   assert.equal(preview.localIgnore.status, 'git');
-  assert.deepEqual(preview.localIgnore.edits, []);
+  // The kit does not edit Git exclusions: the fields that were always empty are gone from the JSON.
+  assert.deepEqual([preview.untrackedPaths, preview.localIgnore.edits, preview.localIgnore.missing], [undefined, undefined, undefined]);
   const plan = planInstallation({ target: root, mode: 'update' });
   assert.equal(plan.changes.length, 0);
   const index = git(root, 'ls-files', '--stage', '-z');
@@ -425,7 +425,7 @@ test("upgrade preserves legacy exclusions with proven ownership", t => {
   }
   write(root, statePath, JSON.stringify(state, null, 2) + '\n');
   const result = cli(root, ['update']);
-  assert.deepEqual(result.localIgnore.missing, []);
+  assert.equal(result.localIgnore.missing, undefined);
   assert.equal(cli(root, ['doctor']).ok, true);
   for (const [path, block] of Object.entries(ignores)) assert.equal(read(root, path), `${block}\n`);
 });
