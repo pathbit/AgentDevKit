@@ -4,13 +4,25 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 # Changelog
 
-## Não publicado
+## 0.0.46
 
-Mudanças que estão na `main` e ainda não fazem parte de um pacote publicado.
-
-- Os comandos `mcp list`, `mcp add`, `mcp set` e `mcp remove` e a sincronização
-  de servidores MCP estão na `main` desde 02/12/2026. O pacote 0.0.45 publicado
-  não os tem e responde `E_ARGS`.
+- Comandos `mcp list`, `mcp add`, `mcp set` e `mcp remove` e a sincronização de
+  servidores MCP. O pacote 0.0.45 não os tem e responde `E_ARGS`.
+- Os testes dos scripts do kit não são mais instalados nos projetos. `update`
+  remove os que uma versão anterior instalou e você não editou; os editados
+  ficam e aparecem em `preserved`. Os exemplos de `testar-navegador` passaram
+  de `tests/` para `assets/`.
+- O pacote npm não leva mais `docs/`; os links dos READMEs e do `CONTRIBUTING.md`
+  dele apontam para o GitHub.
+- A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
+  projeto, e `doctor --lang` muda só o idioma da resposta.
+- O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é
+  opcional e só muda o próximo passo indicado.
+- `sync --check` lista os caminhos que mudariam, como `--dry-run`.
+- `--json` não traz mais os campos que eram sempre vazios: `untrackedPaths`,
+  `localIgnore.edits` e `localIgnore.missing`.
+- O script `sincronizar-agentes --check` termina com 0 em uma pasta sem Git e
+  avisa quando a pasta do projeto mudou de caminho.
 - `doctor` e `sync --check` concluem com código 0 e um aviso em uma pasta sem
   Git. Antes terminavam com código 1 e o item `git-pending`. `doctor --json`
   informa a situação em `localIgnore.status`.
