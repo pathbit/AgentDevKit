@@ -516,7 +516,7 @@ test('sem Git, doctor e sync --check avisam e terminam com 0; a frase de ajustes
     assert.doesNotMatch(result.stdout, /precisa de ajustes/);
   }
   rmSync(join(root, 'CLAUDE.md'));
-  for (const [args, item] of [[['doctor'], /outdated: CLAUDE\.md/], [['sync', '--check'], /Arquivos: 1 criar, 0 atualizar, 0 remover\./]]) {
+  for (const [args, item] of [[['doctor'], /outdated: CLAUDE\.md/], [['sync', '--check'], /Arquivos: 1 criar, 0 atualizar, 0 remover\.\n {2}criar CLAUDE\.md\n/]]) {
     const result = human(args);
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stdout, /A estrutura precisa de ajustes\./);

@@ -119,7 +119,7 @@ export function print(result, options, output) {
       es: { files: 'Archivos', more: 'rutas adicionales; use --json para el plan completo.' },
     }[result.language];
     output.write(`${labels.files}: ${['create', 'update', 'remove'].map(action => `${result.plan.filter(item => item.action === action).length} ${names[result.language][action]}`).join(', ')}.\n`);
-    if (options.dryRun) {
+    if (options.dryRun || options.check) {
       const limit = 12;
       for (const item of result.plan.slice(0, limit)) output.write(`  ${names[result.language][item.action]} ${item.path}${item.conflict ? ' [!]' : ''}\n`);
       if (result.plan.length > limit) output.write(`  +${result.plan.length - limit} ${labels.more}\n`);
