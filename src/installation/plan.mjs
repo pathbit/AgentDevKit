@@ -75,7 +75,8 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       || clients !== undefined && JSON.stringify(normalizeClients(clients)) !== JSON.stringify(project.clients)) {
       fail('E_PROJECT_CONFIG', `Edit ${projectConfigPath} and run sync.`);
     }
-    if (mode === 'init') mode = 'sync';
+    // init reuses an installed hub; without its scripts it has to install them.
+    if (mode === 'init') mode = read(target, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs') ? 'sync' : 'update';
     language = project.language;
     stageDependencies.set(projectConfigPath, hash(projectBytes));
     stageDependencies.set(sourceLockPath, lockBytes ? hash(lockBytes) : null);

@@ -20,6 +20,8 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - Em um projeto com `project.json` sem `.pbai4devs/.gitignore`, `sync` e
   `update` criam o arquivo, e `sync --check` passa a concordar com o script
   `sincronizar-agentes --check`.
+- `init` em uma pasta que só tem `.pbai4devs/project.json` instala o hub.
+  Antes falhava com `E_UPGRADE` ou `E_OPERATION`.
 - A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
   projeto, e `doctor --lang` muda só o idioma da resposta.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é

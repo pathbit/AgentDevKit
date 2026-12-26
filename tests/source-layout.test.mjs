@@ -167,6 +167,17 @@ test("a versioned project passes both checks after update and keeps its own hub 
   assert.match(read(root, ignore), /^\/state\/agentdevkit\.json$/m);
 });
 
+for (const client of ['codex', 'claude']) test(`init installs the hub in a folder that only has a ${client} project.json`, { timeout: 600000 }, t => {
+  const root = fixture(t);
+  write(root, '.pbai4devs/project.json', `{"schemaVersion":1,"language":"en","clients":["${client}"]}\n`);
+  cli(root, ['init', '--yes']);
+  assert.ok(existsSync(join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs')));
+  assert.ok(existsSync(join(root, '.pbai4devs/source-lock.json')));
+  assert.deepEqual(JSON.parse(read(root, statePath)).clients, [client]);
+  cli(root, ['sync', '--check']);
+  assert.equal(cli(root, ['init', '--yes']).changed, false);
+});
+
 test("the kit's test suites are not installed, and update removes the ones an earlier version installed", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const scripts = join(root, '.pbai4devs/scripts');
