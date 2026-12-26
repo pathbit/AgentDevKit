@@ -64,7 +64,7 @@ para aplicarlas a los clientes y `sync --check` para comprobarlas. Consulta
 | Opción | Uso |
 | --- | --- |
 | `--target <directorio>` | Proyecto de destino; no la combines con el `[directorio]` de `init`. |
-| `--lang <idioma>` | Idioma de esta ejecución. |
+| `--lang <idioma>` | Idioma de esta ejecución; `init`, `update`, `sync` y `agents` también lo guardan en el proyecto. |
 | `--agents <lista>` | IDs separados por comas, `all` o `none`. |
 | `--clients <lista>` | Alias de `--agents`. |
 | `--yes`, `-y` | Evita las preguntas iniciales; no fuerza conflictos. |

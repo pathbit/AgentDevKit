@@ -76,6 +76,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       project = readProjectConfig(target);
     }
     language = project?.language || options.language || normalizeLanguage(previous?.language) || 'pt';
+    // sync saves --lang: what doctor and mcp compare or suggest keeps the language of the project.
+    const projectLanguage = project?.language || normalizeLanguage(previous?.language) || language;
     clients = project?.clients ?? options.clients ?? (previous ? previous.clients ?? ['all'] : ['none']);
     if (project) {
       const installation = ['init', 'sync', 'update'].includes(options.command);
@@ -127,7 +129,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (found.installed && clients.length) {
         let plan;
         // --lang only translates the answer: compare against the language the project was installed with.
-        try { plan = preparePlan({ target, language: normalizeLanguage(previous?.language) || language, mode: 'sync' }); }
+        try { plan = preparePlan({ target, language: projectLanguage, mode: 'sync' }); }
         catch (error) {
           if (!found.issues.length) throw error;
           // Preserve a stable error category without exposing file contents or paths.
@@ -238,7 +240,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     } else if (options.command === 'mcp') {
       const { runMcpCommand } = await import('./mcp.mjs');
       Object.assign(result, runMcpCommand(options, {
-        target, language, installed, versioned: Boolean(project), cwd: context.cwd || process.cwd(),
+        target, language, projectLanguage, installed, versioned: Boolean(project), cwd: context.cwd || process.cwd(),
       }));
     } else if (options.command === 'tools') {
       if (!installed) throw Object.assign(new Error(text(language, 'missing')), { code: 'E_MISSING' });
@@ -317,7 +319,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         installed = true;
       }
     }
-    if (!result.next.length && !['plugins', 'mcp'].includes(options.command)) result.next = operationalNext(result, options, { installed, planCanApply })
+    if (!result.next.length && !['plugins', 'mcp'].includes(options.command)) result.next = operationalNext(result, options, { installed, planCanApply, projectLanguage })
       || getNextSteps({ command: options.command, language, target, installed, intent: options.intent });
     if (recovery?.movedFrom) (result.warnings ||= []).push(movedProjectWarning(language, recovery));
     print(result, options, output); return exitCode;

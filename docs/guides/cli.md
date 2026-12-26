@@ -63,7 +63,7 @@ projeto](../../.pbai4devs/mcp/README.md).
 | Opção | Uso |
 | --- | --- |
 | `--target <diretório>` | Projeto-alvo; não combine com o `[diretório]` de `init`. |
-| `--lang <idioma>` | Idioma desta execução. |
+| `--lang <idioma>` | Idioma desta execução; `init`, `update`, `sync` e `agents` também o gravam no projeto. |
 | `--agents <lista>` | IDs separados por vírgula, `all` ou `none`. |
 | `--clients <lista>` | Alias de `--agents`. |
 | `--yes`, `-y` | Evita perguntas iniciais; não força conflitos. |

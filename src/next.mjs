@@ -214,11 +214,11 @@ export function getNextSteps({ command, target, language = 'pt', installed, poss
   return ['init', 'update', 'sync', 'lang', 'agents', 'tools'].includes(command) ? [verification, step] : [step];
 }
 
-export function operationalNext(result, options, { installed, planCanApply }) {
+export function operationalNext(result, options, { installed, planCanApply, projectLanguage }) {
   const { command, language, target, ok } = result;
   const strings = messages[language];
-  const step = (key, action, stage = 'verificacao') => [{
-    label: strings[key], command: nextCommand(action, target, language, process.platform, options.local === true), stage,
+  const step = (key, action, stage = 'verificacao', commandLanguage = language) => [{
+    label: strings[key], command: nextCommand(action, target, commandLanguage, process.platform, options.local === true), stage,
   }];
   if (result.clients?.length === 0 && command === 'agents') {
     return [{ label: strings.preview, instruction: result.message, stage: 'revisao' }];
@@ -229,8 +229,8 @@ export function operationalNext(result, options, { installed, planCanApply }) {
   const selection = options.clients ? ` --agents ${options.clients.join(',')}` : '';
   if (command === 'doctor' && installed) {
     // Without Git the check has nothing more to inspect, so the next step is the workflow.
-    if (ok) return result.localIgnore?.status === 'no-git' ? step('next', 'next', 'fluxo') : step('check', 'sync --check');
-    return step('preview', 'sync --dry-run --json', 'revisao');
+    if (ok) return result.localIgnore?.status === 'no-git' ? step('next', 'next', 'fluxo') : step('check', 'sync --check', 'verificacao', projectLanguage);
+    return step('preview', 'sync --dry-run --json', 'revisao', projectLanguage);
   }
   if (options.check) {
     if (ok) return step('next', 'next', 'fluxo');

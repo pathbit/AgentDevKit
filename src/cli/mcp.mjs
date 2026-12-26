@@ -58,7 +58,7 @@ function describeServers(servers) {
     .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
 }
 
-export function runMcpCommand(options, { target, language, cwd, installed, versioned }) {
+export function runMcpCommand(options, { target, language, projectLanguage, cwd, installed, versioned }) {
   const [action, id] = options.positionals;
   const targetSnapshot = targetIdentity(target);
   const routing = nativeOutputBoundary(target, mcpManifestPath, []);
@@ -68,7 +68,7 @@ export function runMcpCommand(options, { target, language, cwd, installed, versi
   const result = { mcpManifestPath, mcpAction: action, ...(id ? { mcpServerId: id } : {}) };
   const verification = {
     label: text(language, installed ? 'mcpReviewSync' : 'mcpReviewInit'),
-    command: nextCommand(installed ? 'sync --dry-run' : 'init --dry-run', target, language, process.platform, true),
+    command: nextCommand(installed ? 'sync --dry-run' : 'init --dry-run', target, projectLanguage, process.platform, true),
     stage: 'revisao',
   };
   if (action === 'list') return {

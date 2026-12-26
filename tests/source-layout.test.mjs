@@ -198,6 +198,12 @@ test("doctor --lang changes the language of the answer, not what is compared", t
   cli(root, ['init', '--agents', 'claude']);
   const doctor = cli(root, ['doctor', '--lang', 'en']);
   assert.equal(doctor.language, 'en'); assert.deepEqual(doctor.issues, []);
+  // sync saves --lang, so what doctor and mcp suggest keeps the language of the project.
+  const keeps = (result, action) => assert.match(result.next[0].command, new RegExp(` ${action} .*--lang 'pt'$`));
+  keeps(doctor, 'sync --check');
+  keeps(cli(root, ['mcp', 'add', 'docs', '--url', 'https://example.test/mcp', '--lang', 'en']), 'sync --dry-run');
+  rmSync(join(root, '.claude/commands/verificar-agentes.md'));
+  keeps(cli(root, ['doctor', '--lang', 'es'], 1), 'sync --dry-run --json');
 });
 
 test("installation in empty Git preserves README, license, index and evidence of visibility", t => {

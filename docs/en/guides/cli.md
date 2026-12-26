@@ -64,7 +64,7 @@ project](../../../.pbai4devs/mcp/README.md) (in Portuguese).
 | Option | Use |
 | --- | --- |
 | `--target <directory>` | Target project; do not combine it with the folder passed to `init`. |
-| `--lang <language>` | Language for this run. |
+| `--lang <language>` | Language for this run; `init`, `update`, `sync` and `agents` also save it in the project. |
 | `--agents <list>` | Comma-separated IDs, `all` or `none`. |
 | `--clients <list>` | Alias for `--agents`. |
 | `--yes`, `-y` | Skips the initial questions; does not force conflicts. |
