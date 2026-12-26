@@ -435,7 +435,8 @@ for (const [moment, removeFirst, concurrent] of [
     const original = migrationState(root);
     const preserved = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'AGENTS.md', 'README.md'];
     const preservedBytes = preserved.map(path => read(root, path));
-    const plan = planInstallation({ target: root, mode: 'update' });
+    // As the CLI does, plan with the language of the project: the managed line follows it.
+    const plan = planInstallation({ target: root, mode: 'update', language: 'es' });
     assert.equal(plan.canApply, true, JSON.stringify(plan.conflicts));
     const legacy = plan.changes.find(change => change.action === 'remove'
       && (removeFirst ? change.path === oldManifest : change.path.startsWith(oldRoot + '/')));

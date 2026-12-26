@@ -180,8 +180,10 @@ test("OpenCode editor generated blocks editing, shell and delegation with V2 per
   assert.match(frontmatter[1], /^mode: subagent$/m);
   assert.match(frontmatter[1], /^permissions:$/m);
   assert.doesNotMatch(frontmatter[1], /^permission:|^\s*bash:/m);
-  for (const action of ['edit', 'shell', 'subagent']) {
-    assert.match(frontmatter[1], new RegExp(`^  - action: ${action}\\r?\\n    resource: ["']\\*["']\\r?\\n    effect: deny$`, 'm'));
+  // Everything is denied first, and no later rule may name one of these again.
+  assert.match(frontmatter[1], /^permissions:\r?\n  - action: ["']\*["']\r?\n    resource: ["']\*["']\r?\n    effect: deny$/m);
+  for (const action of ['edit', 'shell', 'subagent', 'execute']) {
+    assert.doesNotMatch(frontmatter[1], new RegExp(`action: ${action}\\r?$`, 'm'));
   }
   assert.ok(generated.includes('.pbai4devs/agents/revisor/AGENT.md'));
 });
