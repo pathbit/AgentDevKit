@@ -195,6 +195,19 @@ test("the kit's test suites are not installed, and update removes the ones an ea
   assert.equal(read(root, edited), '// edited by the team\n');
   assert.equal(read(root, own), '// the suite of the project\n');
   assert.equal(cli(root, ['doctor']).ok, true);
+  // Suite files import each other: while the team keeps an edited one, the others stay.
+  const suite = ['TEST.mjs', 'LOCAL_IGNORE.mjs'].map(name => `.pbai4devs/scripts/sincronizar-agentes/tests/${name}`);
+  const recorded = JSON.parse(read(root, statePath));
+  for (const path of suite) { write(root, path, read(project, path)); recorded.files[path] = hash(read(project, path)); }
+  write(root, suite[0], '// edited by the team\n');
+  write(root, statePath, JSON.stringify(recorded, null, 2) + '\n');
+  for (let round = 0; round < 2; round++) {
+    cli(root, ['update']);
+    assert.equal(read(root, suite[1]), read(project, suite[1]), `round ${round}`);
+  }
+  rmSync(join(root, suite[0]));
+  cli(root, ['update']);
+  assert.equal(existsSync(join(root, suite[1])), false);
 });
 
 test("the managed block line follows the project language and still recognises the Portuguese one", t => {

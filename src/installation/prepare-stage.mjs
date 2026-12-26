@@ -66,13 +66,23 @@ export function prepareInstallationStage({
       if (!versioned && (!supplied.has(relative) || preservedHub.has(path))) stageDependencies.set(path, hash(policy));
     }
   }
-  if (bundled.length) for (const [path, digest] of Object.entries(previous?.files || {})) {
-    if (!path.startsWith('.pbai4devs/') || supplied.has(path.slice(11)) || internal.has(path.slice(11))) continue;
-    const current = read(target, path);
-    if (current && (digest !== hash(current) || stagedContains(target, stagedHuman, path))) {
+  const retired = !bundled.length ? [] : Object.entries(previous?.files || {})
+    .filter(([path]) => path.startsWith('.pbai4devs/') && !supplied.has(path.slice(11)) && !internal.has(path.slice(11)))
+    .map(([path, digest]) => {
+      const current = read(target, path);
+      return { path, edited: Boolean(current && (digest !== hash(current) || stagedContains(target, stagedHuman, path))) };
+    });
+  // Earlier versions installed the kit's test suites, whose files import each
+  // other: a suite goes only when all its files are untouched kit files.
+  const suiteOf = path => /^\.pbai4devs\/scripts\/[^/]+\/tests\//.exec(path)?.[0];
+  const untouched = new Set(retired.filter(item => !item.edited).map(item => item.path));
+  const keptSuites = new Set(existing.map(relative => `.pbai4devs/${relative}`)
+    .filter(path => !untouched.has(path)).map(suiteOf).filter(Boolean));
+  for (const { path, edited } of retired) {
+    if (edited) {
       preservedHub.add(path);
       recordPreserved(path, stagedContains(target, stagedHuman, path) ? 'staged-content-differs' : 'edited-managed-file');
-    } else rmSync(safePath(stage, path), { force: true });
+    } else if (!keptSuites.has(suiteOf(path))) rmSync(safePath(stage, path), { force: true });
   }
   for (const root of active.roots) {
     if (preserveNative(`${root}/.gitignore`)) continue;

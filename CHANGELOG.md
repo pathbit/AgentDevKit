@@ -9,8 +9,9 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - Comandos `mcp list`, `mcp add`, `mcp set` e `mcp remove` e a sincronização de
   servidores MCP. O pacote 0.0.45 não os tem e responde `E_ARGS`.
 - Os testes dos scripts do kit não são mais instalados nos projetos. `update`
-  remove os que uma versão anterior instalou e você não editou; os editados
-  ficam e aparecem em `preserved`. Os exemplos de `testar-navegador` passaram
+  remove os que uma versão anterior instalou. Uma pasta `tests/` com arquivo
+  seu ou editado fica inteira, porque os testes importam uns aos outros; os
+  editados aparecem em `preserved`. Os exemplos de `testar-navegador` passaram
   de `tests/` para `assets/`.
 - O pacote npm não leva mais `docs/`; os links dos READMEs e do
   `CONTRIBUTING.md` dele apontam para o GitHub.
