@@ -35,6 +35,7 @@ test("npm real pack deletes state and payloads in any box and preserves fonts an
     'scripts/demo/LOGS/private.txt', 'scripts/demo/TMP/private.txt', 'scripts/demo/TEMP/private.txt',
     'scripts/demo/AUTH.JSON', 'scripts/demo/CREDENTIALS.JSON', 'scripts/demo/HISTORY.JSONL',
     'scripts/demo/config.LOCAL.JSON', 'scripts/demo/.ENV.production', 'scripts/demo/trace.LOG',
+    'scripts/demo/tests/TEST.mjs', 'scripts/demo/tests/fixtures/cache/input.txt',
   ];
   for (const path of excluded) put(stage, `.pbai4devs/${path}`, marker);
   const developmentOnly = ['tests/private.test.mjs', 'scripts/release/private.mjs', 'examples/.claude/skills/private/SKILL.md'];
@@ -42,8 +43,8 @@ test("npm real pack deletes state and payloads in any box and preserves fonts an
   const kept = [
     'README.md', 'state/README.md', 'external-skills/README.md', 'external-skills/CATALOG.json',
     'tools/demo/TOOL.json', 'tools/demo/SCRIPT.mjs', 'tools/demo/README.md',
-    'scripts/demo/SCRIPT.mjs', 'scripts/demo/tests/TEST.mjs', 'scripts/demo/tests/fixtures/cache/input.txt',
-    'scripts/demo/tests/fixtures/compose.local.yml.template', 'scripts/demo/tests/fixtures/.env.example',
+    'scripts/demo/SCRIPT.mjs', 'scripts/demo/assets/fixtures/cache/input.txt',
+    'scripts/demo/assets/fixtures/compose.local.yml.template', 'scripts/demo/assets/fixtures/.env.example',
     'templates/ambiente-local/compose.local.yml.template',
   ];
   for (const path of kept) put(stage, `.pbai4devs/${path}`, 'PUBLIC_SOURCE_FIXTURE');

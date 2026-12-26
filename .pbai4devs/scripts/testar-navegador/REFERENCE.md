@@ -44,6 +44,6 @@ Por padrão, são usados 1280×800 e 390×844. O cenário aceita `viewports`,
 erros reprovam o cenário; investigue a origem sem suprimir falhas para aprovar.
 Fluxos destrutivos exigem dados e ambiente de teste apropriados, com limpeza.
 
-Para provar só a infraestrutura, execute `tests/SUCCESS.js` desta pasta
-e depois o executor; espere `passed: true`. Repita com `tests/FAIL.js`; espere
+Para provar só a infraestrutura, execute `assets/SUCCESS.js` desta pasta
+e depois o executor; espere `passed: true`. Repita com `assets/FAIL.js`; espere
 `passed: false` por erro de console. Essas fixtures não verificam o produto.

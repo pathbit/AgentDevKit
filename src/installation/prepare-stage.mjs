@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeAdapterManifest } from '../adapters/index.mjs';
 import { packageRoot } from '../config.mjs';
-import { hash, fail, safePath, write, read, copyResources, sameBytes } from './filesystem.mjs';
+import { hash, fail, safePath, write, read, copyResources, bundledResource, sameBytes } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
 import { actualStatePath } from './state.mjs';
 
@@ -20,7 +20,7 @@ export function prepareInstallationStage({
     const path = `.pbai4devs/${relative}`;
     stageDependencies.set(path, hash(read(stage, path)));
   }
-  const bundled = mode === 'init' || mode === 'update' ? copyResources(join(packageRoot, '.pbai4devs'), join(stage, '.pbai4devs')) : [];
+  const bundled = mode === 'init' || mode === 'update' ? copyResources(join(packageRoot, '.pbai4devs'), join(stage, '.pbai4devs'), bundledResource) : [];
   if (mode === 'init' || mode === 'update') {
     const license = read(packageRoot, 'LICENSE');
     if (!license?.length) fail('E_LICENSE', 'The AgentDevKit package is missing its LICENSE.');

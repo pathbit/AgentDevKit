@@ -120,6 +120,9 @@ export function resourceAllowed(path, directory = false) {
   return true;
 }
 
+// The kit's own suites stay in its repository: a project only keeps the tests it wrote.
+export const bundledResource = (path, directory = false) => resourceAllowed(path, directory) && !/^scripts\/[^/]+\/tests(?:\/|$)/.test(path);
+
 export function walk(root, path = '', filter = () => true) {
   const directory = path ? join(root, path) : root;
   if (!existsSync(directory)) return [];
@@ -152,8 +155,8 @@ export function read(root, path) {
   return readFileSync(file);
 }
 
-export function copyResources(source, destination) {
-  const files = walk(source, '', resourceAllowed);
+export function copyResources(source, destination, allowed = resourceAllowed) {
+  const files = walk(source, '', allowed);
   for (const path of files) write(destination, path, readFileSync(join(source, path)));
   return files;
 }

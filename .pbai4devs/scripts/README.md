@@ -43,7 +43,7 @@ permanecem para compatibilidade.
 | `revisar-entrega` | Confere documentação, revisão e provas da mudança |
 | `sincronizar-agentes` | Atualiza apontamentos; `--check` só confere |
 | `verificar-recursos` | Estrutura Markdown, links e espelhos |
-| `testar-infraestrutura` | Executa `tests/TEST.mjs` com Node |
+| `testar-infraestrutura` | Executa os `tests/TEST.mjs` dos scripts com Node |
 | `testar-maturidade` | Executa cenários temporários fora de Git |
 | `testar-navegador` | Cenários via conector Playwright; veja a [referência](testar-navegador/REFERENCE.md) |
 
@@ -81,18 +81,14 @@ Na CLI, `plugins list` e `plugins info <id>` consultam os catálogos.
 `plugins install <id>` e `plugins check <id>` delegam aos gerenciadores do hub
 instalado e operam em uma entrada por vez.
 
-O teste `preparar-ferramentas/tests/SMOKE_VERCEL.mjs` verifica CLIs opcionais
-instaladas com fixtures locais. Execute com Node; resultados ficam em
-`.agent-tests/vercel-labs/`. A suíte comum permanece independente desses downloads.
-
 O seletor aceita nome ou caminho JavaScript, repassa os argumentos e preserva
 o código de saída. Nomes curtos são procurados primeiro na raiz do projeto.
 Para chamar uma automação do kit, use o caminho explícito em
 `.pbai4devs/scripts/`. Uma falha encerra a execução com o mesmo código.
 `playwright-mcp` exige o conector: seu `SCRIPT.js` é código para uma página,
 não um programa Node. Novas automações usam `.mjs`; `.bun` não é necessário.
-Os testes de cada script ficam em `<nome>/tests/`; confira se os diretórios de
-resultados e capturas estão ignorados. Scripts, modelos e ferramentas não têm
+Testes dos seus scripts ficam em `<nome>/tests/`; os do kit não são instalados.
+Confira se os diretórios de resultados e capturas estão ignorados. Scripts, modelos e ferramentas não têm
 cópias nos agentes.
 
 Os layouts vêm de `templates/clients/ADAPTERS.json` no hub. O manifesto local

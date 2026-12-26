@@ -72,8 +72,9 @@ shared automations; `npm run check` validates the sources. The
 on every system.
 
 The product's tests are in `tests/`, at the root. The shared tests
-are in `scripts/<name>/tests/` inside the hub. In an application that receives
-the kit, the test code follows the directories agreed for that project.
+are in `scripts/<name>/tests/` inside the hub and are not installed in
+projects. In an application that receives the kit, the test code follows the
+directories agreed for that project.
 
 The [maturity matrix][matrix] uses eight synthetic projects. It proves the
 kit's contracts; it does not approve a real product or certify every

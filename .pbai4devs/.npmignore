@@ -1,6 +1,6 @@
 # Package sources only; downloaded tools and project state stay local.
 /release/**
-/tests/**
+/scripts/*/tests/**
 /DEVELOPMENT.md
 /catalog.json
 /skills.json

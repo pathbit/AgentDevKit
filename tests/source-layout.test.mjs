@@ -149,6 +149,25 @@ test("init transports canonical license without altering human license and sync 
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', '.pbai4devs/LICENSE']).status, 1);
 });
 
+test("the kit's test suites are not installed, and update removes the ones an earlier version installed", t => {
+  const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
+  const scripts = join(root, '.pbai4devs/scripts');
+  assert.deepEqual(fs.readdirSync(scripts).filter(name => existsSync(join(scripts, name, 'tests'))), []);
+  // An earlier version installed and recorded the suites; the team edited one of them and wrote its own.
+  const unchanged = '.pbai4devs/scripts/verificar-recursos/tests/TEST.mjs';
+  const edited = '.pbai4devs/scripts/testar-maturidade/tests/TEST.mjs';
+  const own = '.pbai4devs/scripts/minha-automacao/tests/TEST.mjs';
+  write(root, unchanged, read(project, unchanged)); write(root, edited, '// edited by the team\n'); write(root, own, '// the suite of the project\n');
+  const state = JSON.parse(read(root, statePath));
+  for (const path of [unchanged, edited]) state.files[path] = hash(read(project, path));
+  write(root, statePath, JSON.stringify(state, null, 2) + '\n');
+  cli(root, ['update']);
+  assert.equal(existsSync(join(root, '.pbai4devs/scripts/verificar-recursos/tests')), false);
+  assert.equal(read(root, edited), '// edited by the team\n');
+  assert.equal(read(root, own), '// the suite of the project\n');
+  assert.equal(cli(root, ['doctor']).ok, true);
+});
+
 test("installation in empty Git preserves README, license, index and evidence of visibility", t => {
   const root = fixture(t), readme = '# Produto existente\n', license = 'Licença do produto\r\n';
   write(root, 'README.md', readme); write(root, 'LICENSE', license);

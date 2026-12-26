@@ -20,7 +20,3 @@ O preparo comum exige Node 24+/npm. A interação depende do SO:
 [Linux com glibc e sessão AT-SPI](https://agent-browser.dev/desktop/platforms/linux)
 ou Windows compatível. Instalar não concede permissões nem abre aplicações.
 Antes de agir, leia `run skills get desktop` e `run skills get platform`.
-
-O teste [SMOKE_DESKTOP.mjs](../../scripts/preparar-ferramentas/tests/SMOKE_DESKTOP.mjs)
-abre um Chrome isolado e lê sua janela por acessibilidade, sem entrada física.
-Exige sessão gráfica, permissões e Chrome instalado; encerra sua própria sessão.

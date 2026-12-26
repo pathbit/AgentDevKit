@@ -7,7 +7,6 @@ description: Verificação dos recursos compartilhados e de seus apontamentos.
 ```sh
 node .pbai4devs/scripts/verificar-recursos/SCRIPT.mjs
 node .pbai4devs/scripts/verificar-recursos/SCRIPT.mjs --source-only
-node --test .pbai4devs/scripts/verificar-recursos/tests/TEST.mjs
 ```
 
 Exige Node 24+. Confere espelhos, frontmatter/H1, links locais e guias das

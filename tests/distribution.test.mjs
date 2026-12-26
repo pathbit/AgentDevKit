@@ -154,9 +154,16 @@ test("real package installs, preserves projects and offers next steps", { timeou
   });
 
   await subtest('testes de infraestrutura instalados funcionam sem a CLI no projeto', () => {
-    const target = join(work, 'projeto vazio');
+    const target = join(work, 'projeto com suítes');
+    cpSync(join(work, 'projeto vazio'), target, { recursive: true });
     assert.equal(existsSync(join(target, 'bin/agentdevkit.mjs')), false);
     assert.equal(existsSync(join(target, 'src/next.mjs')), false);
+    // The package does not bring the kit's suites: the checkout's ones run against the installed scripts.
+    const scripts = join(target, '.pbai4devs/scripts');
+    assert.deepEqual(readdirSync(scripts).filter(name => existsSync(join(scripts, name, 'tests'))), []);
+    for (const name of ['preparar-ferramentas', 'sincronizar-agentes', 'inspecionar-projeto', 'testar-maturidade']) {
+      cpSync(join(root, '.pbai4devs/scripts', name, 'tests'), join(scripts, name, 'tests'), { recursive: true });
+    }
     const testEnvironment = { ...environment };
     for (const key of Object.keys(testEnvironment)) {
       if (['NODE_TEST_CONTEXT', 'NODE_OPTIONS'].includes(key.toUpperCase())) delete testEnvironment[key];
@@ -167,7 +174,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
       '.pbai4devs/scripts/inspecionar-projeto/tests/TEST.mjs',
       '.pbai4devs/scripts/testar-maturidade/tests/TEST.mjs',
     ]) {
-      assert.ok(existsSync(join(target, path)), `Suíte instalada ausente: ${path}`);
+      assert.ok(existsSync(join(target, path)), `Suíte ausente: ${path}`);
       const symlinkFixture = 'human symbolic inputs are preserved and informed without following destiny';
       const fixtureNames = path.includes('/testar-maturidade/') ? [
         symlinkFixture,

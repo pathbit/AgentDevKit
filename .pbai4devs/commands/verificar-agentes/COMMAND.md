@@ -8,16 +8,16 @@ Pré-requisito: Node.js 24+. Na raiz do projeto, rode nesta ordem:
 
 ```console
 node .pbai4devs/scripts/verificar-recursos/SCRIPT.mjs
-node .pbai4devs/scripts/testar-infraestrutura/SCRIPT.mjs
 node .pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs check base
 ```
 
 O primeiro script confere o catálogo, os [recursos][recursos] e os apontamentos
 do manifesto atual. Ao adicionar YAML nativo de cliente, passe primeiro pela
 CLI no fluxo [sincronizar](../sincronizar/COMMAND.md) para incorporá-lo. Use o
-mesmo fluxo para corrigir divergências. Os demais verificam a
-[infraestrutura][infra] e
-as [ferramentas existentes][tools].
+mesmo fluxo para corrigir divergências. O segundo verifica as
+[ferramentas existentes][tools].
+Com suítes em `scripts/<nome>/tests/`, rode também a [infraestrutura][infra]:
+`node .pbai4devs/scripts/testar-infraestrutura/SCRIPT.mjs`.
 Ao alterar catálogo, instalação ou sincronização, rode também
 `node .pbai4devs/scripts/testar-maturidade/SCRIPT.mjs run`.
 

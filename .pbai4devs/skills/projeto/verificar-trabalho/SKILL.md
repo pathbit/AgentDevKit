@@ -14,8 +14,9 @@ casos e [validar-adversarial][adversarial] para investigar uma falha específica
   Confira lint, tipos e build quando aplicáveis.
 - **Recursos agênticos.** Rode [verificar-recursos][recursos]. Em divergências,
   [revise o plano][sync] e aplique só se a correção estiver no escopo.
-- **Automações do kit.** Rode [testar-infraestrutura][infra]. Para catálogo,
-  sync, instalação ou cópia, rode também [`testar-maturidade run`][maturidade].
+- **Automações do hub.** Com suítes em `scripts/<nome>/tests/`, rode
+  [testar-infraestrutura][infra]. Para catálogo, sync, instalação ou cópia,
+  rode também [`testar-maturidade run`][maturidade].
 - **Interface web.** [Abra a aplicação real][navegador], percorra os fluxos
   afetados e confira tela, console e rede na matriz do projeto.
 - **Desktop ou artefato.** Abra ou renderize e inspecione o resultado.

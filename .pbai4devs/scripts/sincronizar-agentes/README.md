@@ -7,7 +7,6 @@ description: Gera catálogos e apontamentos a partir da origem compartilhada.
 ```sh
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
 node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --force
-node --test .pbai4devs/scripts/sincronizar-agentes/tests/TEST.mjs
 ```
 
 `--check` só confere e mostra até dez caminhos em conflito. A execução normal

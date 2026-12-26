@@ -32,5 +32,3 @@ instalação anterior quando o preparo falha. Ele não chama `skills update`,
 não executa scripts da skill e não altera o catálogo nem os espelhos.
 A subpasta `.agents/skills` dentro do download é o formato do CLI universal;
 ela permanece no cache de `.pbai4devs`, sem ocupar o espelho `.agents` do projeto.
-
-Teste offline: `node --test .pbai4devs/scripts/gerenciar-skills-externas/tests/TEST.mjs`.

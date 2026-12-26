@@ -98,6 +98,8 @@ Ao mudar um utilitário de propriedade, publicação ou recuperação em
 | Executar os oito cenários de exemplo | `npm run test:examples` |
 | Conferir recursos e documentação | `npm run check` |
 | Testar o produto | `npm test` |
+| Provar as CLIs do catálogo Vercel já instaladas | `node .pbai4devs/scripts/preparar-ferramentas/tests/SMOKE_VERCEL.mjs` |
+| Provar o desktop (sessão gráfica e Chrome) | `node .pbai4devs/scripts/preparar-ferramentas/tests/SMOKE_DESKTOP.mjs` |
 | Verificar tudo e o pacote real | `npm run verify` |
 | Gerar somente o tarball, preservando uma release existente | `make build` |
 

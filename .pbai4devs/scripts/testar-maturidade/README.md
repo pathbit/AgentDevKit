@@ -11,7 +11,6 @@ npm run examples
 npm run test:examples
 node .pbai4devs/scripts/testar-maturidade/SCRIPT.mjs run
 node .pbai4devs/scripts/testar-maturidade/SCRIPT.mjs run --case legado
-node --test .pbai4devs/scripts/testar-maturidade/tests/TEST.mjs
 ```
 
 `prepare` só gera as cópias; `run` gera e executa. Cada execução cria uma nova

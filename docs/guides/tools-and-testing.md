@@ -67,8 +67,9 @@ automações compartilhadas; `npm run check` valida as fontes. Os perfis de
 [CI](../maintainers/maintenance.md) evitam repetir a suíte completa em cada sistema.
 
 Os testes do produto ficam em `tests/`, na raiz. Os testes compartilhados
-ficam em `scripts/<nome>/tests/` dentro do hub. Em uma aplicação atendida,
-o código de testes segue os diretórios acordados para aquele projeto.
+ficam em `scripts/<nome>/tests/` dentro do hub e não são instalados nos
+projetos. Em uma aplicação atendida, o código de testes segue os diretórios
+acordados para aquele projeto.
 
 A [matriz de maturidade][matrix] usa oito projetos sintéticos. Ela comprova
 contratos do kit; não aprova um produto real nem certifica todos os aplicativos.

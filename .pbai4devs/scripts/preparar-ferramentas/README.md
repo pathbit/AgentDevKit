@@ -78,10 +78,3 @@ tarefa; ele não inicia aplicações nem concede permissões automaticamente.
 No grupo `security`, a base OSV também é separada do CLI. Use o comando
 [preparar-seguranca](../../commands/preparar-seguranca/COMMAND.md) para orientar
 instalação, atualização explícita dos dados e análise offline.
-
-Testes: `node --test .pbai4devs/scripts/preparar-ferramentas/tests/TEST.mjs`.
-Após instalar `skills`, `just-bash`, `opensrc`, `webreel` e `portless`, execute
-`node .pbai4devs/scripts/preparar-ferramentas/tests/SMOKE_VERCEL.mjs`.
-Ele prova descoberta local, shell virtual e validação de roteiro; Portless
-recebe probes. Vídeo, proxy, TLS e downloads de fontes não são exercitados.
-Relatórios ficam em `.agent-tests/vercel-labs/`.
