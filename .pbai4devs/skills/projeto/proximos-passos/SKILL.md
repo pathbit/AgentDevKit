@@ -5,8 +5,9 @@ description: Identifica o estado atual e orienta a próxima ação útil do proj
 
 # Próximos passos
 
-Leia o pedido, o estado salvo e os documentos existentes. Use o idioma de
-`.pbai4devs/state/agentdevkit.json` ou português quando ainda não houver escolha.
+Leia o pedido, o estado salvo e os documentos existentes. Use o idioma pedido
+em `AGENTS.md`. Sem essa indicação, veja o campo `language` no começo de
+`.pbai4devs/state/agentdevkit.json`, sem ler o arquivo inteiro, ou use português.
 Se a CLI estiver disponível, consulte `agentdevkit next --target . --json`.
 Para produto ou funcionalidade, acrescente `--intent product`; para preparar a
 execução de um projeto existente, use `--intent run`. Para documentar o que

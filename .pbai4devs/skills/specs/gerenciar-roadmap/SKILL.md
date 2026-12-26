@@ -17,9 +17,9 @@ Para iniciar produto sem preparação comprovada, indique `configurar-projeto`
 antes de criar PRD ou design. Em projeto existente, confira as evidências e a
 intenção: use `preparar-dev` para execução local e preserve decisões e
 documentos existentes ao planejar produto.
-Consulte clientes e idioma em `state/agentdevkit.json`. Em consultas de roadmap,
-use os valores salvos sem pedir confirmação ou mudança; trate alterações apenas
-se o usuário as solicitar.
+Consulte os campos `clients` e `language` de `state/agentdevkit.json`, sem ler o
+arquivo inteiro. Em consultas de roadmap, use os valores salvos sem pedir
+confirmação ou mudança; trate alterações apenas se o usuário as solicitar.
 
 Antes de alterar documentos, aplique o inventário de `atualizar-documentacao`.
 Ao planejar ou atualizar, use o modelo só para lacunas no caminho acordado. Registre

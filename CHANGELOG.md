@@ -75,6 +75,8 @@ description: Alterações verificáveis por versão do AgentDevKit.
   `docs/maintainers/development.md`.
 - `INSTRUCTIONS.md` do kit usa tabelas, e a entrada gerada no `AGENTS.md` tem
   três linhas.
+- `proximos-passos` usa o idioma pedido no `AGENTS.md` em vez de ler o arquivo
+  de estado inteiro.
 
 ## 0.0.45
 
