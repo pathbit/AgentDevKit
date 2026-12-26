@@ -63,7 +63,9 @@ puede no resolverse: espera o usa `npx`.
 La primera línea usa el archivo `.tgz` de una
 [versión publicada](https://github.com/pathbit/AgentDevKit/releases/latest);
 cambia `<versión>` por su número. La segunda ejecuta la versión en desarrollo de
-la rama `main` y requiere [Git instalado](https://git-scm.com/install/).
+la rama `main` y requiere [Git instalado](https://git-scm.com/install/). Los
+comandos que el kit sugiere citan el paquete publicado con el mismo número de
+versión; en `main`, ejecútalos con el mismo prefijo `git+https`.
 
 <!-- markdownlint-disable MD013 -->
 

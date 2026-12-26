@@ -64,7 +64,9 @@ The first line uses the `.tgz` file of a
 [published release](https://github.com/pathbit/AgentDevKit/releases/latest);
 replace `<version>` with its number. The second runs the development version
 from the `main` branch and requires
-[Git to be installed](https://git-scm.com/install/).
+[Git to be installed](https://git-scm.com/install/). The commands the kit
+suggests name the published package with the same version number; on `main`,
+run them with the same `git+https` prefix.
 
 <!-- markdownlint-disable MD013 -->
 

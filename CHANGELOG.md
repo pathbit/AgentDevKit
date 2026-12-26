@@ -7,7 +7,8 @@ description: Alterações verificáveis por versão do AgentDevKit.
 ## 0.0.46
 
 - Comandos `mcp list`, `mcp add`, `mcp set` e `mcp remove` e a sincronização de
-  servidores MCP. O pacote 0.0.45 não os tem e responde `E_ARGS`.
+  servidores MCP. O pacote 0.0.45 não os tem e responde `E_ARGS`. Ele também
+  não lê um projeto instalado ou atualizado pela 0.0.46 (`E_STATE`).
 - Os testes dos scripts do kit não são mais instalados nos projetos. `update`
   remove os que uma versão anterior instalou. Uma pasta `tests/` com arquivo
   seu ou editado fica inteira, porque os testes importam uns aos outros; os

@@ -63,7 +63,9 @@ A primeira linha usa o arquivo `.tgz` de uma
 [versão publicada](https://github.com/pathbit/AgentDevKit/releases/latest);
 troque `<versão>` pelo número dela. A segunda executa a versão em
 desenvolvimento da branch `main` e exige
-[Git instalado](https://git-scm.com/install/).
+[Git instalado](https://git-scm.com/install/). Os comandos que o kit sugere citam
+o pacote publicado com o mesmo número de versão; na `main`, rode-os com o mesmo
+prefixo `git+https`.
 
 <!-- markdownlint-disable MD013 -->
 
