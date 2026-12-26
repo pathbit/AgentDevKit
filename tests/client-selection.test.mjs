@@ -48,7 +48,12 @@ test('cancelling an onboarding question leaves the project alone', async t => {
     ['Ctrl-C', input => input.write('\x03')],
     ['Ctrl-D', input => input.write('\x04')],
     ['end of input', input => input.end()],
-  ]) await t.test(name, { timeout: 5000 }, async subtest => {
+  ]) for (const [question, args, cancelled] of [
+    // The language is a line question. Without --agents the agents question follows it, in the language just answered:
+    // the keyboard menu, or another line question when the terminal cannot show it (TERM=dumb).
+    ['language', ['--agents', 'codex'], /Seleção cancelada\./],
+    ['agents', [], /Selection cancelled\./],
+  ]) await t.test(`${name} at the ${question} question`, { timeout: 5000 }, async subtest => {
     const root = fixture(subtest);
     const input = new PassThrough();
     input.isTTY = true;
@@ -63,18 +68,18 @@ test('cancelling an onboarding question leaves the project alone', async t => {
       rendered += chunk;
       if (!answerSent && rendered.includes('Idioma / Language')) {
         answerSent = true;
-        setImmediate(() => input.write('en\r'));
+        setImmediate(() => question === 'language' ? cancel(input) : input.write('en\r'));
       }
-      if (!interrupted && rendered.includes('What do you want to do?')) {
+      if (!interrupted && /Choose your coding agents|Agents \(comma-separated IDs/.test(rendered)) {
         interrupted = true;
         setImmediate(() => cancel(input));
       }
     });
-    const status = await main(['init', '--target', root, '--agents', 'codex'], {
+    const status = await main(['init', '--target', root, ...args], {
       stdin: input, stdout: output, stderr: { isTTY: false, write: assert.fail },
     });
     assert.equal(status, 130, rendered);
-    assert.match(rendered, /Selection cancelled\./);
+    assert.match(rendered, cancelled);
     assert.equal(input.isRaw, false);
     assert.deepEqual(readdirSync(root).filter(name => name !== '.git'), []);
   });
@@ -572,16 +577,17 @@ test("legacy state equals all and queries do not write migration", t => {
   assert.deepEqual(ruleSnapshot(root), rulesBefore); assert.deepEqual(gitSnapshot(root), gitBefore);
 });
 
-test('TTY setup asks for language, clients and purpose and skips prompts for scripted runs', async t => {
-  const root = fixture(t), questions = [], answers = ['es', 'claude', '4']; let output = '';
+test('TTY setup asks for language and clients, never for a purpose, and skips prompts for scripted runs', async t => {
+  const root = fixture(t), questions = [], answers = ['es', 'claude']; let output = '';
   put(root, 'docs/existente.md', '# Documento existente\n');
   const status = await main(['init', '--target', root], { stdin: { isTTY: true }, stdout: { isTTY: true, write: value => { output += value; } }, ask: async question => { questions.push(question); return answers.shift(); } });
   assert.equal(status, 0, output);
-  assert.equal(questions.length, 3);
+  assert.equal(questions.length, 2);
   assert.match(questions[0], /Idioma/);
   assert.match(questions[1], /Agentes/);
-  assert.match(questions[2], /4[^\r\n]*document/i);
-  assert.match(output, /\bnext --intent document\b/);
+  // Without --purpose the next steps are those of any init: the check and the project's next stage.
+  assert.match(output, /\bdoctor\b/); assert.match(output, /inspecionar-projeto[\\/]SCRIPT\.mjs/);
+  assert.doesNotMatch(output, /\bnext --intent\b/);
   assert.equal(state(root).language, 'es'); assert.deepEqual(state(root).clients, ['claude']);
   assert.deepEqual(readdirSync(join(root, 'docs')), ['existente.md']);
   assert.equal(read(root, 'docs/existente.md'), '# Documento existente\n');

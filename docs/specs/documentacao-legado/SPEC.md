@@ -11,7 +11,7 @@ mapear comportamento, preparar o ambiente ou planejar uma evolução.
 
 ## Critérios de aceite
 
-- **AC-001** A pergunta inicial e a opção explícita encaminham o propósito de
+- **AC-001** A opção `--purpose document` encaminha o propósito de
   documentação. `next --intent document` indica o levantamento e, quando
   instalado, a skill responsável. Execução não interativa continua possível.
 - **AC-002** A CLI gera um rascunho em Markdown e dados em JSON antes ou após

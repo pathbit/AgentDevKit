@@ -15,7 +15,7 @@ clientes que usas:
 Requiere [Node.js 24+ con npm][prerequisites]. En la carpeta del proyecto:
 
 ```console
-npx --yes @pathbit/agentdevkit@latest init --lang es --purpose agents
+npx --yes @pathbit/agentdevkit@latest init --lang es
 ```
 
 Marca los agentes con **Espacio** y confirma con **Enter**. El kit crea

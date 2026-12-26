@@ -95,9 +95,9 @@ menu and what applies without an interactive terminal.
 - `statePath`, when the local state exists, and `projectConfigPath`, when the
   selection comes from `.pbai4devs/project.json`.
 
-Use `init --purpose agents|product|run|document` to say whether you want to set
-up the agents, plan a product, run the application or document what exists.
-The goal guides the CLI's next action.
+`init --purpose agents|product|run|document` is optional: it says whether you
+only want to set up the agents, plan a product, run the application or document
+what exists, and changes just the next step the CLI shows.
 
 `init --local` is described in
 [use the hub only in the local checkout](installation.md#use-the-hub-only-in-the-local-checkout).

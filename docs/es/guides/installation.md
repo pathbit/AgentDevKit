@@ -68,8 +68,8 @@ la rama `main` y requiere [Git instalado](https://git-scm.com/install/).
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versión>/agentdevkit-<versión>.tgz init --lang es --purpose agents
-npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang es --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versión>/agentdevkit-<versión>.tgz init --lang es
+npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang es
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -85,13 +85,13 @@ descargar; consulta
 
 ### Opciones y verificación
 
-En el primer uso interactivo, `init` pregunta el idioma, los agentes y el
-objetivo que falten; en terminales sin soporte de menú, escribe los IDs
-separados por comas. `--json`, `--yes`, `--dry-run` o la ausencia de terminal
+En el primer uso interactivo, `init` pregunta el idioma y los agentes que
+falten; en terminales sin soporte de menú, escribe los IDs separados por
+comas. `--json`, `--yes`, `--dry-run` o la ausencia de terminal
 interactiva evitan las preguntas: valen las opciones explícitas, luego la
 selección guardada y, por último, `none`, que prepara solo las instrucciones
-compartidas y `AGENTS.md`. Con idioma y clientes explícitos, usa `--purpose`
-para indicar el objetivo. `--agents all` selecciona todos los clientes activos;
+compartidas y `AGENTS.md`. `--purpose` es opcional y solo cambia el siguiente
+paso indicado. `--agents all` selecciona todos los clientes activos;
 consulta la [lista de clientes][clients] y las demás opciones en la
 [CLI](cli.md).
 

@@ -40,7 +40,7 @@ a execução. Sem atalho no cliente, abra o arquivo pelo caminho.
 | Antes de `git add` | Arquivos gerados pelo kit podem aparecer no Git: confira `git status` e decida as regras pelos [modelos de ignore](templates/gitignore/TEMPLATE.md). |
 | Criou, alterou, renomeou ou removeu um recurso do kit | Rode `sincronizar-agentes` e confira com `--check`; não edite à mão os JSON gerados. |
 | Instalar ou reconfigurar o kit | Se o pedido e o estado não disserem quais clientes usar, pergunte; sem resposta, mantenha a escolha salva ou `none`. Use os IDs da [compatibilidade](COMPATIBILIDADE.md), sem deduzir pelo aplicativo, SO ou pastas, e registre pela CLI: `--agents codex,claude`, `agents`, `agents add <id>`, `agents remove <id>`. Com `.pbai4devs/project.json` versionado, siga o [README](README.md). |
-| Primeiro uso do kit | Indique o objetivo com `init --purpose <objetivo>` (`agents`, `product`, `run` ou `document`) ou responda ao assistente interativo; se passar idioma e clientes na CLI, passe também o objetivo. `agentdevkit document` mostra o inventário antes de instalar. |
+| Primeiro uso do kit | `init` indica o próximo passo; `--purpose` (`agents`, `product`, `run` ou `document`) é opcional e só muda essa indicação. `agentdevkit document` mostra o inventário antes de instalar. |
 
 ## Produto novo
 

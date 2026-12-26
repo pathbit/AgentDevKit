@@ -69,8 +69,8 @@ from the `main` branch and requires
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<version>/agentdevkit-<version>.tgz init --lang en --purpose agents
-npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang en --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<version>/agentdevkit-<version>.tgz init --lang en
+npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang en
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -86,13 +86,13 @@ download; see
 
 ### Options and verification
 
-On the first interactive use, `init` asks for whichever of the language, the
-agents and the goal are missing; in terminals that do not support the menu, type
-the IDs separated by commas. `--json`, `--yes`, `--dry-run` or the lack of an
+On the first interactive use, `init` asks for whichever of the language and the
+agents are missing; in terminals that do not support the menu, type the IDs
+separated by commas. `--json`, `--yes`, `--dry-run` or the lack of an
 interactive terminal skip the questions: the explicit options apply first, then
 the saved selection and, last, `none`, which prepares only the shared
-instructions and `AGENTS.md`. With an explicit language and explicit clients,
-use `--purpose` to state the goal. `--agents all` selects all active clients;
+instructions and `AGENTS.md`. `--purpose` is optional and only changes the next
+step shown. `--agents all` selects all active clients;
 see the [client list][clients] and the other options in the [CLI](cli.md).
 
 When `init` finishes, check that `AGENTS.md` and the `.pbai4devs` folder exist

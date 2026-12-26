@@ -12,8 +12,8 @@ Enquanto o usuário configurar só os agentes, mantenha modelos
 em `.pbai4devs/templates/`. Ao configurar o kit, use os clientes do pedido ou
 do estado. Se faltar seleção, pergunte e aplique `--agents` ou `agents`
 pela CLI. Sem resposta disponível, mantenha a seleção salva ou `none`.
-No primeiro uso, passe o objetivo com `--purpose` ou responda à pergunta
-interativa para orientar a próxima ação.
+No primeiro uso, `--purpose` é opcional e só muda o próximo passo que a CLI
+indica.
 Confira Node e npm e prepare somente as ferramentas necessárias à tarefa.
 
 ## Preparar o produto

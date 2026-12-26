@@ -14,7 +14,7 @@ import { collectErrorDiagnostics, primaryDiagnosticError } from '../../.pbai4dev
 import { classifyRecoveryEffects } from '../../.pbai4devs/scripts/lib/recovery-effects.mjs';
 import { inspectProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { projectConfigPath, readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
-import { usage, selectedClients, purposes, parseArgs } from './arguments.mjs';
+import { usage, selectedClients, parseArgs } from './arguments.mjs';
 import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, movedProjectWarning, retainedCopilotPromptsWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
 import { print } from './output.mjs';
 import { recoverySummary, publishedOperation, recoveryReport } from './recovery-report.mjs';
@@ -104,12 +104,6 @@ export async function main(argv = process.argv.slice(2), context = {}) {
           clients = selectedClients((await ask(`${text(language, 'clientsAvailable')}: ${ids}\n${text(language, 'clientsSelect')}`)).trim() || 'none');
         }
         options.clients = clients;
-      }
-      if (options.purpose === undefined) {
-        const value = (await ask(text(language, 'purposeSelect'))).trim();
-        const purpose = /^[1-4]$/.test(value) ? purposes[Number(value) - 1] : value || 'agents';
-        if (!purposes.includes(purpose)) usage('Choose 1, 2, 3 or 4.');
-        options.purpose = purpose;
       }
     }
     const result = { ok: true, command: options.command, version: packageInfo.version, language, ...(['help', 'version'].includes(options.command) ? {} : { clients }), target, message: '', next: [] };

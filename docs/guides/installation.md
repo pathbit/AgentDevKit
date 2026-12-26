@@ -68,8 +68,8 @@ desenvolvimento da branch `main` e exige
 <!-- markdownlint-disable MD013 -->
 
 ```console
-npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versão>/agentdevkit-<versão>.tgz init --lang pt --purpose agents
-npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang pt --purpose agents
+npx --yes --allow-remote=root https://github.com/pathbit/AgentDevKit/releases/download/v<versão>/agentdevkit-<versão>.tgz init --lang pt
+npx --yes --allow-git=root "git+https://github.com/pathbit/AgentDevKit.git#main" init --lang pt
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -83,13 +83,12 @@ O mesmo pacote também está no GitHub Packages, que exige token para baixar; ve
 
 ### Opções e verificação
 
-No primeiro uso interativo, `init` pergunta o idioma, os agentes e o objetivo
-que faltarem; em terminais sem suporte ao menu, digite os IDs separados por
+No primeiro uso interativo, `init` pergunta o idioma e os agentes que
+faltarem; em terminais sem suporte ao menu, digite os IDs separados por
 vírgulas. `--json`, `--yes`, `--dry-run` ou a ausência de terminal interativo
 evitam as perguntas: valem as opções explícitas, depois a seleção salva e, por
-último, `none`, que prepara só as instruções compartilhadas e `AGENTS.md`. Com
-idioma e clientes explícitos, use `--purpose` para indicar o objetivo.
-`--agents all` seleciona todos os clientes ativos; veja a
+último, `none`, que prepara só as instruções compartilhadas e `AGENTS.md`.
+`--purpose` é opcional e só muda o próximo passo indicado. `--agents all` seleciona todos os clientes ativos; veja a
 [lista de clientes][clients] e as demais opções na [CLI](cli.md).
 
 Ao final de `init`, confira se `AGENTS.md` e a pasta `.pbai4devs` existem

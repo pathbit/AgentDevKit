@@ -15,7 +15,7 @@ use:
 Requires [Node.js 24+ with npm][prerequisites]. In the project folder:
 
 ```console
-npx --yes @pathbit/agentdevkit@latest init --lang en --purpose agents
+npx --yes @pathbit/agentdevkit@latest init --lang en
 ```
 
 Mark the agents with **Space** and confirm with **Enter**. The kit creates

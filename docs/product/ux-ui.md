@@ -10,7 +10,7 @@ A experiência prioriza comandos curtos, resultados legíveis e continuidade.
 
 | Jornada | Resposta esperada |
 | --- | --- |
-| Primeiro uso | Idioma, clientes e objetivo, com resumo e próxima etapa. |
+| Primeiro uso | Idioma e clientes, com resumo e próxima etapa. |
 | Projeto existente | Mudanças propostas e preservação dos arquivos próprios. |
 | Atualização | O que mudou, conflitos/backups e como verificar o resultado. |
 | Plugins | Catálogo e origem antes de decidir o que preparar. |
@@ -21,8 +21,8 @@ PT é padrão. EN e ES alteram a interface e os próximos passos, mantendo nomes
 de comandos e caminhos. O idioma salvo é reutilizado nas próximas execuções.
 Mensagens distinguem confirmação, aviso e falha sem afirmar testes não feitos.
 
-O assistente do primeiro uso reúne idioma, agentes e objetivo. Quem passa
-idioma e clientes na CLI pode escolher o objetivo com `--purpose`.
+O assistente do primeiro uso pergunta idioma e agentes. `--purpose` é opcional
+e só muda o próximo passo indicado.
 Agentes em aplicativos podem reunir as escolhas pelo chat e usar `--json`
 para obter a próxima ação. A simulação lista mudanças e conflitos no plano.
 

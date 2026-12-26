@@ -9,7 +9,7 @@ export function selectedClients(value) {
   catch (error) { usage(error.message); }
 }
 
-export const purposes = ['agents', 'product', 'run', 'document'];
+const purposes = ['agents', 'product', 'run', 'document'];
 
 export function parseArgs(argv) {
   const options = { command: null, positionals: [], toolArgs: [], target: null, language: null, clients: undefined, yes: false, json: false, dryRun: false, force: false, check: false };
