@@ -67,8 +67,8 @@ pointer does not prove that the client loaded or ran the skill.
   [Publishing](../maintainers/packages.md) ·
   [Community](../maintainers/community.md).
 
-This wiki documents **AgentDevKit** and is not copied to the project that
-receives the kit, which uses the
+This wiki documents **AgentDevKit** and is not copied to the target project,
+which uses the
 [templates](../../.pbai4devs/templates/README.md) for its own documents. The
 README, this index and the guides are in
 [Brazilian Portuguese][reading-pt], [English][reading-en] and

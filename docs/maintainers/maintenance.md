@@ -153,7 +153,7 @@ git show v0.0.19:package.json
 git diff v0.0.19..main -- src/
 ```
 
-Em um projeto atendido, fixe a versão desejada do pacote e revise o plano antes
+Em um projeto-alvo, fixe a versão desejada do pacote e revise o plano antes
 de aplicá-la:
 
 ```console

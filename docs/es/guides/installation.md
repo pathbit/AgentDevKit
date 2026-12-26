@@ -168,7 +168,7 @@ copia nativa de la plataforma; los casos en que se bloquea el cambio están en
 (en portugués).
 
 El generador completo permanece en el paquete npm. No copia `bin/`, `src/`,
-`scripts/release/` ni las pruebas del producto al proyecto que recibe el kit.
+`scripts/release/` ni las pruebas del producto al proyecto de destino.
 Instalar el kit no inicia una aplicación ni instala todas las herramientas.
 `init`, `sync` y `update` guardan los datos de recuperación en
 `.pbai4devs/.local/` y no crean la carpeta `.agent-tests/`. La

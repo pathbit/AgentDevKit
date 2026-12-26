@@ -74,8 +74,8 @@ la suite completa en cada sistema.
 
 Las pruebas del producto están en `tests/`, en la raíz. Las pruebas compartidas
 están en `scripts/<nombre>/tests/` dentro del hub y no se instalan en los
-proyectos. En una aplicación que recibe el kit, el código de pruebas sigue los
-directorios acordados para ese proyecto.
+proyectos. En el proyecto de destino, el código de pruebas sigue los
+directorios acordados para él.
 
 La [matriz de madurez][matrix] usa ocho proyectos sintéticos. Demuestra los
 contratos del kit; no aprueba un producto real ni certifica todas las

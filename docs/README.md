@@ -63,7 +63,7 @@ comprova que o cliente carregou ou executou a skill.
 - [Manutenção](maintainers/README.md) · [Releases](maintainers/maintenance.md) ·
   [Publicação](maintainers/packages.md) · [Comunidade](maintainers/community.md).
 
-Esta wiki documenta **o AgentDevKit** e não é copiada para o projeto atendido,
+Esta wiki documenta **o AgentDevKit** e não é copiada para o projeto-alvo,
 que usa os [templates](../.pbai4devs/templates/README.md) para seus próprios
 documentos. O README, este índice e os guias estão em
 [português do Brasil][reading-pt], [inglês][reading-en] e

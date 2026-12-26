@@ -67,7 +67,7 @@ demuestra que el cliente haya cargado o ejecutado la skill.
   [Publicación](../maintainers/packages.md) ·
   [Comunidad](../maintainers/community.md).
 
-Esta wiki documenta **AgentDevKit** y no se copia al proyecto que recibe el kit,
+Esta wiki documenta **AgentDevKit** y no se copia al proyecto de destino,
 que usa las [plantillas](../../.pbai4devs/templates/README.md) para sus propios
 documentos. El README, este índice y las guías están en
 [portugués de Brasil][reading-pt], [inglés][reading-en] y [español][reading-es];

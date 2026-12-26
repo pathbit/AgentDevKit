@@ -1,5 +1,6 @@
 ---
 description: Plugins opcionais, origens e licenças dos componentes usados pelo AgentDevKit.
+language: pt-BR
 ---
 
 # Plugins e créditos

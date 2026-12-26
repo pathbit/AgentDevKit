@@ -11,7 +11,7 @@ O kit instala skills, regras, comandos e perfis para revisar segurança.
 Os scanners exigem preparo explícito; nenhuma auditoria ou aplicação começa
 em segundo plano apenas porque os arquivos de instrução foram instalados.
 
-O [guia operacional][guide] acompanha o hub no projeto consumidor. Ele explica
+O [guia operacional][guide] acompanha o hub no projeto-alvo. Ele explica
 preparo das ferramentas, bases offline, relatório e triagem, além dos testes
 manuais de autorização, isolamento de dados, entradas e abuso.
 

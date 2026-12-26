@@ -12,7 +12,7 @@ Los escáneres exigen una preparación explícita; ninguna auditoría ni aplicac
 empieza en segundo plano solo porque se hayan instalado los archivos de
 instrucciones.
 
-La [guía operativa][guide] acompaña al hub en el proyecto consumidor. Explica la
+La [guía operativa][guide] acompaña al hub en el proyecto de destino. Explica la
 preparación de las herramientas, las bases offline, el informe y el triaje,
 además de las pruebas manuales de autorización, aislamiento de datos, entradas y
 abuso.

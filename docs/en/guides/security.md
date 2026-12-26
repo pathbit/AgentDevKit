@@ -11,7 +11,7 @@ The kit installs skills, rules, commands and profiles for reviewing security.
 The scanners require explicit preparation; no audit or application starts
 in the background just because the instruction files were installed.
 
-The [operational guide][guide] comes with the hub in the consuming project. It
+The [operational guide][guide] comes with the hub in the target project. It
 explains tool preparation, offline databases, the report and triage, as well as
 the manual tests of authorization, data isolation, inputs and abuse.
 

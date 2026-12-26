@@ -168,7 +168,7 @@ native copy; the cases in which the change is blocked are in
 (in Portuguese).
 
 The full generator stays in the npm package. It does not copy `bin/`, `src/`,
-`scripts/release/` or the product's tests to the project that receives the kit.
+`scripts/release/` or the product's tests to the target project.
 Installing the kit does not start an application or install every tool.
 `init`, `sync` and `update` keep recovery data in `.pbai4devs/.local/`
 and do not create the `.agent-tests/` folder.

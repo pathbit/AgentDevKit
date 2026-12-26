@@ -1,5 +1,6 @@
 ---
 description: Diagnóstico, conflitos, backups e recuperação do AgentDevKit.
+language: pt-BR
 ---
 
 # Solução de problemas

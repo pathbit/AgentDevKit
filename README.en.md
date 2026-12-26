@@ -1,4 +1,4 @@
-# Pathbit AI - AgentDevKit
+# PathBit AI - AgentDevKit
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 · [Package on npmjs][npm-package] · [GitHub releases][github-releases]
@@ -99,4 +99,4 @@ your project's own license and files.
 
 ---
 
-Developed with ❤️ by [Pathbit](https://www.pathbit.com.br/)
+Developed with ❤️ by [PathBit](https://www.pathbit.com.br/)

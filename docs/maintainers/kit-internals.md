@@ -20,8 +20,8 @@ e retirar referências cuja propriedade foi registrada.
 `managed-toml-parser.mjs` usa `smol-toml.cjs` para validar o documento antes
 de localizar o prompt e reconhecer seu bloco gerenciado. O bundle é
 [smol-toml 1.9.1](https://github.com/squirrelchat/smol-toml),
-distribuído com `smol-toml.LICENSE` (BSD-3-Clause), sem dependência do projeto
-consumidor. A retirada de um bloco pode reserializar o valor do prompt TOML.
+distribuído com `smol-toml.LICENSE` (BSD-3-Clause), sem dependência do
+projeto-alvo. A retirada de um bloco pode reserializar o valor do prompt TOML.
 
 `gitignore.mjs` detecta regras conflitantes e coordena a migração local.
 `legacy-exclude.mjs` reconhece o bloco exato da versão 0.0.21 com uma única

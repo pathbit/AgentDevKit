@@ -1,5 +1,6 @@
 ---
 description: Ferramentas e skills de segurança locais e open source.
+language: pt-BR
 ---
 
 # Referências de segurança

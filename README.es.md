@@ -1,4 +1,4 @@
-# Pathbit AI - AgentDevKit
+# PathBit AI - AgentDevKit
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 · [Paquete en npmjs][npm-package] · [Versiones en GitHub][github-releases]
@@ -65,7 +65,7 @@ Consulta [Contribuir](CONTRIBUTING.md) y la
 
 ---
 
-## Contributing and Branch Protection
+## Contribución y protección de ramas
 
 Envía el pull request de tu fork a `main`. Consulta la
 [guía de contribución](CONTRIBUTING.md) para ejecutar las verificaciones antes
@@ -76,7 +76,7 @@ de enviarlo.
 
 ---
 
-## 📄 License
+## 📄 Licencia
 
 Distribuido bajo la [licencia MIT](LICENSE).
 La instalación incluye la licencia del kit en `.pbai4devs/LICENSE` y conserva
@@ -100,4 +100,4 @@ la licencia y los archivos propios de tu proyecto.
 
 ---
 
-Developed with ❤️ by [Pathbit](https://www.pathbit.com.br/)
+Developed with ❤️ by [PathBit](https://www.pathbit.com.br/)

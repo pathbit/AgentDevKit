@@ -1,5 +1,6 @@
 ---
 description: Compare abordagens de planejamento, entrega e contexto para agentes de código.
+language: pt-BR
 ---
 
 # Comparar ferramentas para desenvolvimento com agentes

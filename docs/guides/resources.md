@@ -1,5 +1,6 @@
 ---
 description: Tipos de recursos, fontes compartilhadas e ciclo de manutenção.
+language: pt-BR
 ---
 
 # Recursos compartilhados

@@ -42,7 +42,7 @@ pequenos apontamentos para o hub, sem symlinks.
 
 O `LICENSE` da raiz do pacote é a fonte canônica da licença MIT do kit.
 `init` e `update` copiam seus bytes para `.pbai4devs/LICENSE`; a licença da raiz
-do projeto consumidor permanece intacta. Alterações na licença gerenciada
+do projeto-alvo permanece intacta. Alterações na licença gerenciada
 seguem a mesma proteção de conflitos e backup dos demais arquivos do hub.
 
 A escolha salva determina as derivações. Atualizações e sincronizações não
@@ -122,7 +122,7 @@ versão no registro e testa `--version`, `init`, `doctor` e `sync --check` via
 `npm exec`, em projeto temporário com cache novo.
 Os comandos sugeridos pela CLI e pelas notas usam o nome e a versão do pacote.
 O modo manual de pacote permite publicar uma tag existente sem alterar sua
-release. A instalação do consumidor é validada sem token ou configuração
+release. A instalação no projeto-alvo é validada sem token ou configuração
 de autenticação, conforme [pacote npm](../maintainers/packages.md).
 
 Testes comprovam arquivos e operações executadas. O carregamento em um

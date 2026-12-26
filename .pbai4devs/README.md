@@ -43,7 +43,7 @@ têm apontamentos nas ferramentas. A origem é agrupada; os destinos usam o
 layout registrado. Veja a [compatibilidade](COMPATIBILIDADE.md) dos clientes.
 Recursos auxiliares e guias ficam exclusivamente em `.pbai4devs`.
 A licença do kit fica em `LICENSE` dentro deste hub após `init` ou `update`.
-Ela vem do pacote e não substitui a licença do projeto consumidor.
+Ela vem do pacote e não substitui a licença do projeto-alvo.
 Testes das suas automações ficam em `scripts/<nome>/tests/`; guarde resultados
 em diretório ignorado pelo projeto ou temporário fora do repositório.
 O `.gitignore` desta pasta controla somente sua árvore; o kit preserva ignores,

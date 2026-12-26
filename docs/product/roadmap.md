@@ -168,7 +168,7 @@ Provas em projetos e clientes:
   versão, recurso carregado, resultado e evidência. Distinguir estrutura,
   descoberta e execução real; registrar bloqueios e casos não aplicáveis.
   Combinações de seleção não substituem provas de execução em cada cliente.
-- [ ] Manter as evidências da instalação `0.0.21` em projeto consumidor
+- [ ] Manter as evidências da instalação `0.0.21` em projeto-alvo
   separadas das alterações futuras do kit; antes de nova aplicação, conferir
   novamente arquivos existentes, índice e `.gitignore` do projeto. Localizar e
   tornar consultável o relatório dessa instalação sem expor dados privados.

@@ -1,5 +1,6 @@
 ---
 description: Comandos, opções e respostas do AgentDevKit.
+language: pt-BR
 ---
 
 # Referência da CLI

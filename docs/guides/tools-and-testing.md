@@ -1,5 +1,6 @@
 ---
 description: Preparo das ferramentas e escolha de verificações reais.
+language: pt-BR
 ---
 
 # Ferramentas e testes
@@ -68,8 +69,8 @@ automações compartilhadas; `npm run check` valida as fontes. Os perfis de
 
 Os testes do produto ficam em `tests/`, na raiz. Os testes compartilhados
 ficam em `scripts/<nome>/tests/` dentro do hub e não são instalados nos
-projetos. Em uma aplicação atendida, o código de testes segue os diretórios
-acordados para aquele projeto.
+projetos. No projeto-alvo, o código de testes segue os diretórios acordados
+para ele.
 
 A [matriz de maturidade][matrix] usa oito projetos sintéticos. Ela comprova
 contratos do kit; não aprova um produto real nem certifica todos os aplicativos.

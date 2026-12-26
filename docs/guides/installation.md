@@ -1,5 +1,6 @@
 ---
 description: Instalação do AgentDevKit e geração local dos agentes.
+language: pt-BR
 ---
 
 # Instalação
@@ -163,7 +164,7 @@ nativa da plataforma; os casos em que a alteração é bloqueada estão em
 [garantias e limites](../maintainers/limits.md#acls-e-atributos-estendidos).
 
 O gerador completo permanece no pacote npm. Ele não copia `bin/`, `src/`,
-`scripts/release/` ou os testes do produto para o projeto atendido.
+`scripts/release/` ou os testes do produto para o projeto-alvo.
 Instalar o kit não inicia uma aplicação nem instala todas as ferramentas.
 `init`, `sync` e `update` guardam dados de recuperação em `.pbai4devs/.local/`
 e não criam a pasta `.agent-tests/`.
