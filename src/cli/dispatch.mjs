@@ -40,7 +40,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
   const promptOutput = errorOutput.isTTY ? errorOutput : output;
   const separator = argv.indexOf('--'), globalArgs = separator < 0 ? argv : argv.slice(0, separator);
   let options = { json: globalArgs.includes('--json'), markdown: globalArgs.includes('document') && globalArgs.includes('--markdown') };
-  let language = normalizeLanguage(globalArgs[globalArgs.indexOf('--lang') + 1]) || 'pt', target = resolve(context.cwd || process.cwd()), clients = ['none'], operationUncertain = false, removalBeforePlan = [], project = null;
+  let language = normalizeLanguage(globalArgs[globalArgs.indexOf('--lang') + 1]) || 'pt', target = resolve(context.cwd || process.cwd()), clients = ['none'], operationUncertain = false, removalBeforePlan = [], project = null, projectLanguage;
   const preparePlan = input => {
     operationUncertain = true;
     const plan = planInstallation(input);
@@ -76,8 +76,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       project = readProjectConfig(target);
     }
     language = project?.language || options.language || normalizeLanguage(previous?.language) || 'pt';
-    // sync saves --lang: what doctor and mcp compare or suggest keeps the language of the project.
-    const projectLanguage = project?.language || normalizeLanguage(previous?.language) || language;
+    // sync and update save --lang: what is compared or suggested keeps the language of the project.
+    projectLanguage = project?.language || normalizeLanguage(previous?.language) || language;
     clients = project?.clients ?? options.clients ?? (previous ? previous.clients ?? ['all'] : ['none']);
     if (project) {
       const installation = ['init', 'sync', 'update'].includes(options.command);
@@ -320,7 +320,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }
     }
     if (!result.next.length && !['plugins', 'mcp'].includes(options.command)) result.next = operationalNext(result, options, { installed, planCanApply, projectLanguage })
-      || getNextSteps({ command: options.command, language, target, installed, intent: options.intent });
+      || getNextSteps({ command: options.command, language, projectLanguage, target, installed, intent: options.intent });
     if (recovery?.movedFrom) (result.warnings ||= []).push(movedProjectWarning(language, recovery));
     print(result, options, output); return exitCode;
   } catch (error) {
@@ -350,7 +350,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (typeof error.syncPath === 'string') result.error.path = error.syncPath;
       result.next = ['init', 'update'].includes(options.command) && result.error.path
         ? [{ label: text(language, 'reviewSyncSource'), stage: 'revisao' }]
-        : [{ label: text(language, 'reviewUpdate'), command: nextCommand('update --dry-run', target, language), stage: 'revisao' }];
+        : [{ label: text(language, 'reviewUpdate'), command: nextCommand('update --dry-run', target, projectLanguage ?? language), stage: 'revisao' }];
     } else if (!code.startsWith('E_MCP_') && code !== 'E_MISSING' && (options.command === 'doctor' || options.command === 'sync' && options.check)) {
       result.warnings = [claudeInspectionWarning(language)];
     }

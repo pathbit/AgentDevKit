@@ -224,7 +224,7 @@ test("the managed block line follows the project language and still recognises t
 
 test("doctor --lang changes the language of the answer, not what is compared", t => {
   const root = fixture(t); write(root, 'AGENTS.md', '# Regras da equipe\n');
-  cli(root, ['init', '--agents', 'claude']);
+  cli(root, ['init', '--agents', 'claude,codex']);
   const doctor = cli(root, ['doctor', '--lang', 'en']);
   assert.equal(doctor.language, 'en'); assert.deepEqual(doctor.issues, []);
   // sync saves --lang, so what doctor and mcp suggest keeps the language of the project.
@@ -233,6 +233,14 @@ test("doctor --lang changes the language of the answer, not what is compared", t
   keeps(cli(root, ['mcp', 'add', 'docs', '--url', 'https://example.test/mcp', '--lang', 'en']), 'sync --dry-run');
   rmSync(join(root, '.claude/commands/verificar-agentes.md'));
   keeps(cli(root, ['doctor', '--lang', 'es'], 1), 'sync --dry-run --json');
+  // update saves --lang too: a document without its skill and an outdated synchronization script suggest it.
+  rmSync(join(root, '.pbai4devs/skills/projeto/documentar-legado/SKILL.md'));
+  keeps(cli(root, ['document', '--lang', 'en']), 'update');
+  const script = '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+  write(root, script, read(root, script).replace('// agentdevkit-manifest: selective-clients-v1\n', ''));
+  const outdated = cli(root, ['sync', '--check', '--lang', 'en'], 1);
+  assert.equal(outdated.error.code, 'E_UPGRADE');
+  keeps(outdated, 'update --dry-run');
 });
 
 test("installation in empty Git preserves README, license, index and evidence of visibility", t => {

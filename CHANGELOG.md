@@ -24,6 +24,8 @@ description: Alterações verificáveis por versão do AgentDevKit.
   Antes falhava com `E_UPGRADE` ou `E_OPERATION`.
 - A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
   projeto, e `doctor --lang` muda só o idioma da resposta.
+- Os comandos sugeridos que gravam o idioma (`sync` e `update`) usam o idioma
+  do projeto, não o de `--lang` em `doctor`, `document` ou `mcp`.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é
   opcional e só muda o próximo passo indicado.
 - `sync --check` lista os caminhos que mudariam, como `--dry-run`.

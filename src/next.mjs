@@ -165,7 +165,7 @@ function runReferences(report) {
   return [...readmes.slice(0, 2), ...(launchFiles.length ? launchFiles : ordered(report.sources)).slice(0, 4)];
 }
 
-export function getNextSteps({ command, target, language = 'pt', installed, possiblePartial = false, platform = process.platform, intent }) {
+export function getNextSteps({ command, target, language = 'pt', projectLanguage = language, installed, possiblePartial = false, platform = process.platform, intent }) {
   target = resolve(target || '.');
   const text = messages[language] || messages.pt;
   if (command === 'error' && possiblePartial) return [{ label: text.partial, instruction: text.partialInstruction, stage: 'revisao' }];
@@ -177,7 +177,8 @@ export function getNextSteps({ command, target, language = 'pt', installed, poss
     if (command !== 'document') return [{ label: text.document, command: cli('document'), ...skill, stage: 'documentacao' }];
     if (skillAvailable) return [{ label: text.documentReview, ...skill, stage: 'documentacao' }];
     return [installed
-      ? { label: text.documentUpdate, command: cli('update'), stage: 'instalacao' }
+      // update saves --lang, so this suggestion keeps the language of the project.
+      ? { label: text.documentUpdate, command: nextCommand('update', target, projectLanguage, platform), stage: 'instalacao' }
       : { label: text.install, command: cli('init --purpose document'), stage: 'instalacao' }];
   }
   if (!installed) return [{ label: text.install, command: cli('init'), stage: 'instalacao' }];
