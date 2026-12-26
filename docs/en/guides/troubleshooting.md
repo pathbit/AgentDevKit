@@ -163,9 +163,11 @@ customization.
 
 The `preserved` field gives the observed reason. `claude-metadata-unverified`
 asks you to review the reference and its metadata; it does not prove ownership
-or that the rule is active. It can appear when you re-enable Claude, because
-some rules are preserved when the client is deselected: check with
-`agents add claude --dry-run --json` and compare with the sources in the hub.
+or that the rule is active. It can appear when you re-enable Claude: rules
+preserved on deselection are recognised if unchanged, but edited ones, or ones
+left by a version older than 0.0.46, are reported. Check with
+`agents add claude --dry-run --json` and compare with the sources in the hub; a
+reference moved out of `.claude/rules/` is created again.
 `existing-reference-satisfied` indicates an identical reference that the kit
 still has not adopted. For legacy rules in `.claude/rules/`, compare the content
 and the activation scope with the reported source and see whether the file has

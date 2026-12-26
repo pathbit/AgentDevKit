@@ -18,7 +18,10 @@ export function loadState(root, { rawClients = false } = {}) {
       if (!rawClients) state.clients = clients;
     } catch { fail('E_STATE', 'Invalid client selection in AgentDevKit state.'); }
   }
-  for (const [path, digest] of [...Object.entries(state.files), ...Object.entries(state.blocks)]) {
+  // `retained` records the Claude rules kept while Claude is not selected.
+  if (state.retained !== undefined && (!state.retained || typeof state.retained !== 'object' || Array.isArray(state.retained)
+    || Object.keys(state.retained).some(path => !path.startsWith('.claude/rules/')))) fail('E_STATE', 'Invalid retained rule state.');
+  for (const [path, digest] of [...Object.entries(state.files), ...Object.entries(state.blocks), ...Object.entries(state.retained ?? {})]) {
     safePath(root, path);
     if (!allowedManaged(path) || !/^[a-f0-9]{64}$/.test(digest)) fail('E_STATE', `Invalid managed state entry: ${path}`);
   }
@@ -97,7 +100,7 @@ export function reconcileStateBytes(original, previous, next) {
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]))
     : Array.isArray(value) ? value.map(canonical) : value;
   let result = original;
-  for (const key of ['schemaVersion', 'version', 'language', 'clients', 'files', 'blocks', 'local']) {
+  for (const key of ['schemaVersion', 'version', 'language', 'clients', 'files', 'blocks', 'retained', 'local']) {
     if (JSON.stringify(canonical(previous?.[key])) !== JSON.stringify(canonical(next[key]))) result = replaceJsonMember(result, key, next[key]);
   }
   return result;

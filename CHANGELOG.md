@@ -14,6 +14,9 @@ description: Alterações verificáveis por versão do AgentDevKit.
   de `tests/` para `assets/`.
 - O pacote npm não leva mais `docs/`; os links dos READMEs e do
   `CONTRIBUTING.md` dele apontam para o GitHub.
+- Selecionar o Claude de novo depois de desmarcá-lo volta a funcionar quando
+  as regras preservadas em `.claude/rules/` continuam iguais: o estado mantém
+  o registro delas em `retained`.
 - A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
   projeto, e `doctor --lang` muda só o idioma da resposta.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é

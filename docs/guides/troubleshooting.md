@@ -162,9 +162,11 @@ recursos do pacote invocado e pode conflitar com essa personalização.
 
 O campo `preserved` detalha o motivo observado. `claude-metadata-unverified`
 pede revisão da referência e de seus metadados; não comprova propriedade nem que
-a regra esteja ativa. Ele pode aparecer ao reativar Claude, porque algumas
-regras são preservadas quando o cliente é desmarcado: confira com
-`agents add claude --dry-run --json` e compare com as fontes no hub.
+a regra esteja ativa. Ele pode aparecer ao reativar Claude: as regras
+preservadas na desmarcação são reconhecidas se continuarem iguais, mas as
+editadas, ou deixadas por uma versão anterior à 0.0.46, são relatadas. Confira
+com `agents add claude --dry-run --json` e compare com as fontes no hub; uma
+referência movida para fora de `.claude/rules/` é criada de novo.
 `existing-reference-satisfied` indica uma referência idêntica que continua sem
 adoção pelo kit. Para regras legadas em `.claude/rules/`, compare o conteúdo e o
 escopo de ativação com a origem indicada e veja se o arquivo tem conteúdo

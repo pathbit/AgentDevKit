@@ -3,13 +3,13 @@ import { canonicalEntrypoint } from '../../.pbai4devs/scripts/lib/managed-conten
 import { packageInfo, statePath } from '../config.mjs';
 import { hash, fail, stat, safePath, read } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
-import { blockDigest } from './ownership.mjs';
+import { allowedManaged, blockDigest } from './ownership.mjs';
 import { actualStatePath, replaceJsonMember, reconcileStateBytes } from './state.mjs';
 
 export function planStateRecords({
   target, desired, mode, language, bundled, previous, installedState, clients, local,
   versioned, sourceVersion,
-  selected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
+  selected, claudeSelected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
   migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
@@ -23,6 +23,11 @@ export function planStateRecords({
     if (block) manifest.blocks[path] = block;
     else manifest.files[path] = hash(content);
   }
+  // Claude rules stay on disk when Claude is deselected. Keep their records
+  // so that selecting it again recognises the unchanged ones.
+  const retained = claudeSelected ? [] : Object.entries({ ...previous?.retained, ...previous?.files })
+    .filter(([path]) => path.startsWith('.claude/rules/') && !desired.has(path) && allowedManaged(path));
+  if (retained.length) manifest.retained = Object.fromEntries(retained);
   for (const [path, { reason }] of preserved) {
     if (reason === 'zcode-agent-preserved' && installedState?.blocks?.[path] && !removedBlocks.includes(path)) {
       manifest.blocks[path] = installedState.blocks[path];
@@ -45,7 +50,8 @@ export function planStateRecords({
       return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
     };
     if (installedState.schemaVersion === manifest.schemaVersion && installedState.version === manifest.version && installedState.language === manifest.language
-      && JSON.stringify(installedState.clients) === JSON.stringify(manifest.clients) && same(files, manifest.files) && same(blocks, manifest.blocks)) stateContent = read(target, statePath);
+      && JSON.stringify(installedState.clients) === JSON.stringify(manifest.clients) && same(files, manifest.files) && same(blocks, manifest.blocks)
+      && same(installedState.retained ?? {}, manifest.retained ?? {})) stateContent = read(target, statePath);
   }
   desired.set(statePath, stateContent);
   const derivedPath = actualStatePath(target).replace(/agentdevkit\.json$/, 'derived.json');

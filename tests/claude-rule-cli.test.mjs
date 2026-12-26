@@ -375,6 +375,37 @@ test("selection preserves replaced old rule, mode and index and keeps diagnosis 
   assert.equal(read(root, alt).toString(), pointer); assert.deepEqual(protectedGit(root), before);
 });
 
+test("selecting Claude again recognises the rules kept while it was unselected", { timeout: 300000 }, t => {
+  const root = fixture(t); init(root);
+  const statePath = '.pbai4devs/state/agentdevkit.json';
+  const installed = () => JSON.parse(read(root, statePath));
+  const rules = Object.keys(installed().files).filter(path => path.startsWith('.claude/rules/'));
+  assert.ok(rules.length > 1);
+  const bytes = rules.map(path => read(root, path)), before = protectedGit(root);
+  for (const args of [['agents', 'none'], ['update']]) {
+    const result = cli(root, ...args);
+    assert.equal(result.status, 0, JSON.stringify(result.body));
+    assert.ok(rules.every(path => !installed().files[path] && installed().retained?.[path]), args.join(' '));
+  }
+  const edited = rules[0], human = Buffer.concat([bytes[0], Buffer.from('\nAlteração humana.\n')]);
+  put(root, edited, human);
+  const refused = cli(root, 'agents', 'claude');
+  assert.equal(refused.status, 1, JSON.stringify(refused.body));
+  assert.deepEqual(refused.body.conflicts, [edited]);
+  assert.deepEqual(read(root, edited), human);
+  put(root, edited, bytes[0]);
+  const again = cli(root, 'agents', 'claude');
+  assert.equal(again.status, 0, JSON.stringify(again.body));
+  assert.ok(rules.every(path => installed().files[path]));
+  assert.equal(installed().retained, undefined);
+  assert.deepEqual(rules.map(path => read(root, path)), bytes);
+  assert.equal(cli(root, 'doctor').status, 0);
+  assert.deepEqual(protectedGit(root), before);
+  const state = installed();
+  put(root, statePath, `${JSON.stringify({ ...state, retained: { 'human.txt': sha(read(root, 'human.txt')) } })}\n`);
+  assert.equal(cli(root, 'doctor').body.error?.code, 'E_STATE');
+});
+
 test("selection detects preserved rule symlink preserving the target", t => {
   const root = fixture(t); init(root);
   const external = mkdtempSync(join(tmpdir(), 'adk-claude-external-'));

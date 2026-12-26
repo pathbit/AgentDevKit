@@ -105,6 +105,8 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   }
   if (!selected.length) fail('E_CLIENTS_RETIRED', 'Choose a supported client with update --agents after reviewing the plan.');
   const active = resolveAdapters(selected);
+  // Rules kept while Claude was not selected count as installed again.
+  if (previous?.retained && active.roots.includes('.claude')) previous = { ...previous, files: { ...previous.retained, ...previous.files } };
   const changingClients = clients !== undefined || mode === 'agents' || versioned && JSON.stringify(installedState?.clients) !== JSON.stringify(selected);
   const ownedEntrypoints = new Set(), mixedPaths = new Set(), satisfiedReferences = new Set(), nativeInputs = new Map();
   const observeNative = (path, content) => {
@@ -292,7 +294,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     const { manifest, derivedPath, derivedBytes } = planStateRecords({
       target, desired, mode, language, bundled, previous, installedState, clients, local: localHub,
       versioned, sourceVersion: sourceLock?.version ?? previous?.version ?? packageInfo.version,
-      selected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
+      selected, claudeSelected: active.roots.includes('.claude'), migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
       migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative,
     });
     if (versioned && mode === 'update') {
