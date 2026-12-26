@@ -30,7 +30,7 @@ a execução. Sem atalho no cliente, abra o arquivo pelo caminho.
 | Precisa provar uma mudança | Siga `verificar-trabalho`; mudança web exige teste no navegador. Validação e revisão cobrem falhas e cenários adversariais, não só o caminho de sucesso. |
 | Mudou acesso, dados, entradas ou dependências | Use `revisar-seguranca`. |
 | Após qualquer implementação | Conclua [revisar-entrega][revisao]: documentação afetada, prova por critério e [revisor](agents/revisor/AGENT.md) independente. O relatório fica em `.agent-tests/`; antes de gravar, confirme com `git check-ignore .agent-tests/x` que a pasta está ignorada. Achado ou prova pendente impede concluir. |
-| Ao fechar uma etapa | Explique a próxima e reúna as perguntas dela com `proximos-passos`, no idioma pedido em `AGENTS.md` (padrão: português). Atualize fatos e links afetados; sem impacto, registre a justificativa. |
+| Ao fechar uma etapa | Explique a próxima e reúna as perguntas dela com `proximos-passos`, no idioma do projeto que essa skill indica. Atualize fatos e links afetados; sem impacto, registre a justificativa. |
 | Só o kit está sendo configurado | Mantenha apenas os modelos. Os documentos reais nascem de perguntas e respostas quando o projeto começar e evoluem, com o README, pelos [modelos da fase](templates/README.md). |
 | Há tarefas independentes | Use subagentes disponíveis e autorizados: dê a cada um contexto, dependências, arquivos exclusivos de escrita e provas esperadas; integre e confira no agente principal. Escolha os [perfis](agents/README.md) pela necessidade, sem impor tecnologia. |
 | Antes de repassar a próxima ação | Confira a etapa pendente e suas evidências com `proximos-passos`; sem como verificar, informe a lacuna e inspecione. |
