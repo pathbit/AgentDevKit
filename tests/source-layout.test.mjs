@@ -168,6 +168,38 @@ test("the kit's test suites are not installed, and update removes the ones an ea
   assert.equal(cli(root, ['doctor']).ok, true);
 });
 
+test("the managed block line follows the project language and still recognises the Portuguese one", t => {
+  const root = fixture(t);
+  const block = line => `<!-- BEGIN AGENTDEVKIT -->\n${line}\n<!-- END AGENTDEVKIT -->`;
+  const entry = block('Read and follow [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).');
+  const earlier = block('Leia e siga [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).');
+  const command = '.claude/commands/verificar-agentes.md';
+  write(root, 'AGENTS.md', '# Team rules\n'); write(root, command, '# Our command\n');
+  cli(root, ['init', '--agents', 'claude', '--lang', 'en']);
+  assert.ok(read(root, 'AGENTS.md').includes(entry), read(root, 'AGENTS.md'));
+  assert.ok(read(root, command).includes(block('Read and follow [source](../../.pbai4devs/commands/verificar-agentes/COMMAND.md).')), read(root, command));
+  // The installed script writes the same lines.
+  const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
+  assert.equal(script.status, 0, script.stdout + script.stderr);
+  // An installation by an earlier version wrote the Portuguese line: the update translates its own block...
+  const state = JSON.parse(read(root, statePath)); state.blocks['AGENTS.md'] = hash(earlier);
+  write(root, statePath, JSON.stringify(state, null, 2) + '\n'); write(root, 'AGENTS.md', `# Team rules\n\n${earlier}\n`);
+  cli(root, ['update']);
+  assert.ok(read(root, 'AGENTS.md').includes(entry));
+  // ...and the installed script keeps, without refusing it, a kit line that is not in the saved state.
+  const unrecorded = JSON.parse(read(root, statePath)); delete unrecorded.blocks['AGENTS.md'];
+  write(root, statePath, JSON.stringify(unrecorded, null, 2) + '\n'); write(root, 'AGENTS.md', `# Team rules\n\n${earlier}\n`);
+  const kept = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
+  assert.equal(kept.status, 0, kept.stdout + kept.stderr);
+});
+
+test("doctor --lang changes the language of the answer, not what is compared", t => {
+  const root = fixture(t); write(root, 'AGENTS.md', '# Regras da equipe\n');
+  cli(root, ['init', '--agents', 'claude']);
+  const doctor = cli(root, ['doctor', '--lang', 'en']);
+  assert.equal(doctor.language, 'en'); assert.deepEqual(doctor.issues, []);
+});
+
 test("installation in empty Git preserves README, license, index and evidence of visibility", t => {
   const root = fixture(t), readme = '# Produto existente\n', license = 'Licença do produto\r\n';
   write(root, 'README.md', readme); write(root, 'LICENSE', license);

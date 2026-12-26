@@ -111,7 +111,7 @@ export function planEntrypointOutputs({
         continue;
       }
       if (current && (previousBlockHash || currentHash !== previousHash)) {
-        const merged = mergeManagedContent(current, entrypointReference(root, canonical), { expectedHash: previousBlockHash });
+        const merged = mergeManagedContent(current, entrypointReference(root, canonical, projectConfig?.language ?? installed?.language), { expectedHash: previousBlockHash });
         if (!previousBlockHash && previousHash !== currentHash && extractManagedBlock(current)) {
           remember(name, 'existing-managed-block'); continue;
         }

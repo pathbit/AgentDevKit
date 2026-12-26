@@ -276,7 +276,7 @@ kit puede añadir una referencia delimitada:
 
 ```markdown
 <!-- BEGIN AGENTDEVKIT -->
-Leia e siga [origem](caminho/para/.pbai4devs/recurso.md).
+Lee y sigue [origen](ruta/a/.pbai4devs/recurso.md).
 <!-- END AGENTDEVKIT -->
 ```
 

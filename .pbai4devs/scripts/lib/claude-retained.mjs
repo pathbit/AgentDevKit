@@ -74,7 +74,7 @@ export function resemblesClaudeReference(target, text) {
 // The marker can signal a rule reference, even inside an example.
 // Treat unknown syntax conservatively when ownership or activation is unclear.
 export function mayReferenceClaudeRule(_target, text) {
-  if (!/\[origem\]/i.test(text)) return false;
+  if (!/\[(?:origem|source|origen)\]/i.test(text)) return false;
   try { return /\.pbai4devs\/rules\//i.test(decodeURIComponent(text)); }
   catch { return true; }
 }

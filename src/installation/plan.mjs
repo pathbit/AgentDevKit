@@ -235,7 +235,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       const knownLegacy = current && previous?.blocks[name] && current.toString('utf8') === entryContent(null, template.toString('utf8'), previous.language, canonical);
       if (!current || knownFile || knownLegacy) { write(stage, name, content); ownedEntrypoints.add(name); }
       else {
-        const body = entrypointReference(target, canonical);
+        const body = entrypointReference(target, canonical, language);
         const merged = mergeManagedContent(current, body, { expectedHash: blockHash(name) });
         write(stage, name, merged.text); mixedPaths.add(name); recordPreserved(name, 'existing-file-extended');
       }
@@ -287,7 +287,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
       synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
       stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
-      blockHash, stagedHuman, satisfiedReferences, mixedPaths,
+      blockHash, stagedHuman, satisfiedReferences, mixedPaths, language,
     });
     const { manifest, derivedPath, derivedBytes } = planStateRecords({
       target, desired, mode, language, bundled, previous, installedState, clients, local: localHub,

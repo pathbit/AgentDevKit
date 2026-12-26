@@ -10,7 +10,7 @@ import { adapterManifest, adapterRoots, adapters, resolveAdapters } from '../lib
 import { planMcpSync } from '../lib/mcp-sync.mjs';
 import { stageMcpRegistrations } from '../lib/mcp-native.mjs';
 import { mayReferenceClaudeRule, resemblesClaudeReference, scanRetainedClaude } from '../lib/claude-retained.mjs';
-import { canonicalEntrypoint, extractManagedBlock, mergeManagedContent, nativeZcodeAgent, stripManagedContent } from '../lib/managed-content.mjs';
+import { canonicalEntrypoint, extractManagedBlock, localizeReference, mergeManagedContent, nativeZcodeAgent, stripManagedContent } from '../lib/managed-content.mjs';
 import { stripTomlContent } from '../lib/managed-toml.mjs';
 import { mergeGitignore, validateIgnoreClients, renderClientIgnore, isGeneratedOutput, planLocalIgnore, checkLocalIgnore, assertLocalIgnoreUnchanged, planUntrack, isBlockingLocalIgnore, ignoreBegin, ignoreEnd } from '../lib/gitignore.mjs';
 import { stateDirectory } from '../lib/state-path.mjs';
@@ -490,7 +490,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       conflicts.add(target); protectedConflicts.add(target);
       expected.set(target, current); continue;
     }
-    const merged = mixed ? mergeManagedContent(current, inclusion, { expectedHash: priorBlocks[target] }) : null;
+    const merged = mixed ? mergeManagedContent(current, localizeReference(inclusion, projectConfig?.language ?? installed?.language), { expectedHash: priorBlocks[target] }) : null;
     if (current && !stagedLineEndingCandidates.has(target) && !priorBlocks[target]
       && priorFiles[target] !== createHash('sha256').update(current).digest('hex') && extractManagedBlock(current)) {
       remember(target, 'existing-managed-block'); expected.set(target, current); continue;

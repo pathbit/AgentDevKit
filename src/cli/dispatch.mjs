@@ -132,7 +132,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       const found = inspect(target, { project });
       if (found.installed && clients.length) {
         let plan;
-        try { plan = preparePlan({ target, language, mode: 'sync' }); }
+        // --lang only translates the answer: compare against the language the project was installed with.
+        try { plan = preparePlan({ target, language: normalizeLanguage(previous?.language) || language, mode: 'sync' }); }
         catch (error) {
           if (!found.issues.length) throw error;
           // Preserve a stable error category without exposing file contents or paths.

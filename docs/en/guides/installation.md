@@ -274,7 +274,7 @@ resources, the kit may add a delimited reference:
 
 ```markdown
 <!-- BEGIN AGENTDEVKIT -->
-Leia e siga [origem](caminho/para/.pbai4devs/recurso.md).
+Read and follow [source](path/to/.pbai4devs/resource.md).
 <!-- END AGENTDEVKIT -->
 ```
 

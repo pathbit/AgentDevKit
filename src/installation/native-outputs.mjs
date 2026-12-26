@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { canMigrateClaudeReference, isLegacyExact } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
-import { canonicalEntrypoint, mergeManagedContent, nativeZcodeAgent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
+import { canonicalEntrypoint, localizeReference, mergeManagedContent, nativeZcodeAgent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { hash, fail, read, sameBytes } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
 import { nativeMarkdown, blockDigest } from './ownership.mjs';
@@ -9,7 +9,7 @@ export function reconcileNativeOutputs({
   target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
   synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
   stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
-  blockHash, stagedHuman, satisfiedReferences, mixedPaths,
+  blockHash, stagedHuman, satisfiedReferences, mixedPaths, language,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, removedBlocks, removedFiles } = derived;
@@ -122,7 +122,7 @@ export function reconcileNativeOutputs({
     const source = content.toString('utf8'), marker = '<!-- gerado: sincronizar-agentes -->';
     const index = source.indexOf(marker);
     if (index < 0) fail('E_TEMPLATE', `Missing reference marker: ${path}`);
-    const body = source.slice(index + marker.length).trim();
+    const body = localizeReference(source.slice(index + marker.length).trim(), language);
     const merged = mergeManagedContent(current, body, { expectedHash: blockHash(path) });
     desired.set(path, Buffer.from(merged.text)); mixedPaths.add(path); recordPreserved(path, 'existing-file-extended');
   }
