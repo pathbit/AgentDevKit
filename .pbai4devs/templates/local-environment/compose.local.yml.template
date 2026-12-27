@@ -1,16 +1,16 @@
-# MODELO: configure imagem, comandos e servicos antes de usar.
-name: ${COMPOSE_PROJECT_NAME:?Defina COMPOSE_PROJECT_NAME}
+# TEMPLATE: set the image, commands and services before use.
+name: ${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME}
 services:
   app:
-    image: ${APP_IMAGE:?Defina APP_IMAGE com uma versao}
+    image: ${APP_IMAGE:?Set APP_IMAGE to an image with a version}
     init: true
     ports:
-      - "127.0.0.1:${APP_PORT:?Defina uma porta livre}:${APP_CONTAINER_PORT:?Defina a porta do container}"
+      - "127.0.0.1:${APP_PORT:?Set a free port}:${APP_CONTAINER_PORT:?Set the container port}"
     healthcheck:
-      # Em imagens sem shell, substitua por ["CMD", "programa", "argumento"].
-      test: ["CMD-SHELL", "${APP_HEALTHCHECK:?Defina uma verificacao real de saude}"]
+      # For images without a shell, replace with ["CMD", "program", "argument"].
+      test: ["CMD-SHELL", "${APP_HEALTHCHECK:?Set a real health check}"]
       interval: 10s
       timeout: 5s
       retries: 10
-# Acrescente build/Dockerfile, volumes e banco/cache/filas conforme o projeto.
-# Traefik e opcional: configure hosts distintos e remova publicacoes redundantes.
+# Add build/Dockerfile, volumes and database/cache/queues as the project needs.
+# Traefik is optional: set distinct hosts and remove redundant published ports.

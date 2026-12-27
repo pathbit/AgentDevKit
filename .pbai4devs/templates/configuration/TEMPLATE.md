@@ -1,17 +1,17 @@
 ---
-description: Registro da preparação e configuração do projeto.
-preparacao: pendente
-configuracao_tecnica: pendente
-ambiente_local:
+description: Record of the project preparation and configuration.
+preparation: pending
+technical_setup: pending
+local_environment:
   compose: infra/compose/compose.local.yml
-  porta: null
+  port: null
   host: null
-  ferramentas: .pbai4devs/tools/
-documentos:
+  tools: .pbai4devs/tools/
+documents:
   readme: null
-  contribuicao: null
+  contributing: null
   changelog: null
-  seguranca: null
+  security: null
   adrs: null
   prd: null
   ux_ui: null
@@ -19,34 +19,35 @@ documentos:
   roadmap: null
   releases: null
   specs: null
-  tarefas: null
+  tasks: null
 ---
 
-# Configuração do projeto
+# Project configuration
 
-## Documentos existentes
+## Existing documents
 
-- Inventário e leitura inicial: a registrar antes de criar documentos.
-- Caminhos e papéis reaproveitados: a definir; não impor novos nomes.
-- Lacunas e complementos acordados: a definir, preservando o conteúdo anterior.
+- Inventory and first reading: to be recorded before creating documents.
+- Reused paths and roles: TBD; do not impose new names.
+- Agreed gaps and additions: TBD, preserving the earlier content.
 
-## Preparação
+## Preparation
 
-- Evidências e pendências: a definir.
-- README da raiz e entradas dos agentes: a conferir; descreva a fase atual.
+- Evidence and pending items: TBD.
+- Root README and agent entry files: to be checked; describe the current phase.
 
-## Configuração técnica
+## Technical setup
 
-- SO/arquitetura, versões e ferramentas obtidas: a definir.
-- Serviços, imagens/versões, portas e volumes: a definir.
-- Estrutura obrigatória e comandos Makefile: a conferir pelo modelo de ambiente.
-- Build, saúde, testes e prova funcional: a definir.
-- Evidências e pendências: a definir.
+- OS/architecture, versions and tools obtained: TBD.
+- Services, images/versions, ports and volumes: TBD.
+- Required structure and Makefile commands: to be checked against the
+  environment template.
+- Build, health, tests and functional proof: TBD.
+- Evidence and pending items: TBD.
 
-## Manutenção da documentação
+## Documentation maintenance
 
-Registre os caminhos dos documentos criados na fase apropriada. README e
-configurações acompanham o projeto; produto/design precedem specs. Exemplos
-de ambiente, contribuição, operação e segurança refletem contratos existentes.
-Artefatos ainda não aplicáveis ficam pendentes ou justificados, sem conteúdo
-de produto inventado durante a preparação.
+Record the paths of the documents created in the appropriate phase. The README
+and configuration files follow the project; product and design come before
+specs. Environment, contribution, operation and security examples reflect
+existing contracts. Artifacts that do not apply yet stay pending or justified,
+with no product content made up during preparation.

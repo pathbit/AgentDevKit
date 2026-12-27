@@ -1,26 +1,27 @@
 ---
-description: Funcionamento do projeto e descoberta dos recursos dos agentes.
-status: modelo
+description: How the project works and how to find the agent resources.
+status: template
 ---
 
-# Guia de agentes
+# Agent guide
 
-## Projeto
+## Project
 
-[Propósito, fase, estrutura e pontos de entrada conhecidos. Atualize conforme
-produto, arquitetura e comandos de desenvolvimento forem definidos.]
+[Known purpose, phase, structure and entry points. Update as product,
+architecture and development commands are defined.]
 
-## Recursos compartilhados
+## Shared resources
 
-A origem fica em `.pbai4devs/`: skills, comandos, agentes e regras têm seus
-índices e apontamentos próprios. Liste as skills/grupos existentes e indique
-`.pbai4devs/INSTRUCTIONS.md` para ordem e pré-requisitos.
-Skills externas são referências do catálogo `.pbai4devs/external-skills/README.md`;
-downloads locais não pertencem aos espelhos.
+The source is in `.pbai4devs/`: skills, commands, agents and rules each have
+their own indexes and pointers. List the existing skills/groups and point to
+`.pbai4devs/INSTRUCTIONS.md` for order and prerequisites.
+External skills are references in the catalog
+`.pbai4devs/external-skills/README.md`; local downloads do not belong in the
+mirrors.
 
-## Trabalho no repositório
+## Working in the repository
 
-[Indique comandos reais e os documentos de produto/arquitetura vigentes.]
-Consulte as regras e skills correspondentes à tarefa; mantenha detalhes do
-fluxo na origem de cada recurso. Quando Claude estiver selecionado, a entrada
-`CLAUDE.md` aponta para `AGENTS.md`.
+[State the real commands and the current product/architecture documents.]
+Consult the rules and skills that match the task; keep workflow details in the
+source of each resource. When Claude is selected, the `CLAUDE.md` entry file
+points to `AGENTS.md`.

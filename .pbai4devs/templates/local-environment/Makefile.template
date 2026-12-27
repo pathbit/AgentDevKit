@@ -1,4 +1,4 @@
-# MODELO: preencha os comandos da stack; valores ausentes falham.
+# TEMPLATE: fill in the stack commands; missing values fail.
 COMPOSE_FILE ?= infra/compose/compose.local.yml
 COMPOSE = docker compose -f $(COMPOSE_FILE)
 BUILD_COMMAND ?=
@@ -22,7 +22,7 @@ doctor:
 	$(DOCTOR_COMMANDS)
 
 setup:
-	$(if $(strip $(SETUP_COMMAND)),,$(error Defina SETUP_COMMAND com o preparo real do projeto))
+	$(if $(strip $(SETUP_COMMAND)),,$(error Set SETUP_COMMAND to the real setup of the project))
 	$(SETUP_COMMAND)
 	$(DOCTOR_COMMANDS)
 
@@ -36,13 +36,13 @@ logs:
 	$(COMPOSE) logs --follow --tail=100
 
 test:
-	$(if $(strip $(TEST_COMMAND)),,$(error Defina TEST_COMMAND com os testes reais))
+	$(if $(strip $(TEST_COMMAND)),,$(error Set TEST_COMMAND to the real tests))
 	$(TEST_COMMAND)
 
 lint:
-	$(if $(strip $(LINT_COMMAND)),,$(error Defina LINT_COMMAND com o lint real))
+	$(if $(strip $(LINT_COMMAND)),,$(error Set LINT_COMMAND to the real lint command))
 	$(LINT_COMMAND)
 
 build:
-	$(if $(strip $(BUILD_COMMAND)),,$(error Defina BUILD_COMMAND com o build real))
+	$(if $(strip $(BUILD_COMMAND)),,$(error Set BUILD_COMMAND to the real build))
 	$(BUILD_COMMAND)

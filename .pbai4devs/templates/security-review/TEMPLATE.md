@@ -1,33 +1,34 @@
 ---
-description: Modelo de contexto, ameaças, achados e provas de segurança.
-status: modelo
+description: Template for security context, threats, findings and proof.
+status: template
 ---
 
-# Revisão de segurança
+# Security review
 
-Preencha com fatos do escopo autorizado. Resultados e rascunhos ficam em
-`.agent-tests/security/`; combine o destino de documentação permanente.
-Este modelo complementa o relatório JSON dos scanners, sem substituir suas provas.
+Fill it in with facts from the authorized scope. Results and drafts stay in
+`.agent-tests/security/`; agree on where permanent documentation goes.
+This template complements the scanners' JSON report without replacing their
+proof.
 
-## Contexto
+## Context
 
-Alvo, alteração, ambiente, ativos, atores, operações e fronteiras de confiança.
-Registre fontes, hipóteses e dúvidas; não preencha lacunas com suposições.
+Target, change, environment, assets, actors, operations and trust boundaries.
+Record sources, hypotheses and questions; do not fill gaps with assumptions.
 
-## Ameaças e controles
+## Threats and controls
 
-| Ameaça | Pré-condição | Impacto | Controle existente | Teste necessário |
+| Threat | Precondition | Impact | Existing control | Required test |
 | --- | --- | --- | --- | --- |
-| A definir | A confirmar | A confirmar | Evidência | Resultado esperado |
+| TBD | To be confirmed | To be confirmed | Evidence | Expected result |
 
-## Achados
+## Findings
 
-| ID | Local | Evidência sem segredo | Confiança | Estado | Próxima ação |
+| ID | Location | Evidence without secrets | Confidence | Status | Next action |
 | --- | --- | --- | --- | --- | --- |
-| SEC-001 | Arquivo/linha | Evidência | A avaliar | A triar | Responsável |
+| SEC-001 | File/line | Evidence | To be assessed | To be triaged | Owner |
 
-## Validação
+## Validation
 
-Critério, comando ou cenário, resultado, caminho da prova e limitações.
-Separe o que passou, falhou, não se aplica e não foi executado.
-Registre revisão independente e risco residual antes de concluir.
+Criterion, command or scenario, result, proof path and limitations.
+Separate what passed, failed, does not apply and was not run.
+Record the independent review and the residual risk before finishing.

@@ -1,48 +1,48 @@
 ---
-description: Perguntas e arquivos-base do ambiente após decidir a stack.
-status: modelo
+description: Environment questions and base files once the stack is decided.
+status: template
 ---
 
-# Ambiente local
+# Local environment
 
-Preencha com as respostas e arquivos existentes. Este modelo não aprova
-tecnologia nem inicia o produto; copie os arquivos-base apenas na configuração
-técnica autorizada e substitua todos os parâmetros antes de executar.
+Fill it in with the existing answers and files. This template does not approve
+technology or start the product; copy the base files only during the authorized
+technical setup, and replace every parameter before running.
 
-## Perguntas iniciais
+## Initial questions
 
-| Tema | O que esclarecer |
+| Topic | What to clarify |
 | --- | --- |
-| Objetivo | Projeto novo, desenvolver existente ou reparar qual erro? |
-| Máquina | SO/arquitetura, Docker/Compose, recursos e restrições disponíveis? |
-| Aplicação | Linguagem/runtime, versões, gerenciador, lockfiles e Dockerfile? |
-| Serviços | Banco e versão, cache, filas, integrações e serviços externos? |
-| Acesso | Porta desejada, aplicações/hosts e necessidade de Traefik? |
-| Dados | Credenciais, volumes existentes, migrações e dados que preservar? |
-| Verificação | Comandos de build/test/lint, saúde e fluxo real a provar? |
+| Goal | New project, develop an existing one, or fix which error? |
+| Machine | OS/architecture, Docker/Compose, available resources and restrictions? |
+| Application | Language/runtime, versions, package manager, lockfiles and Dockerfile? |
+| Services | Database and version, cache, queues, integrations and external services? |
+| Access | Desired port, applications/hosts and need for Traefik? |
+| Data | Credentials, existing volumes, migrations and data to preserve? |
+| Verification | Build/test/lint commands, health and the real flow to prove? |
 
-Se a porta for desconhecida, escolha uma livre após verificar conflitos e
-registre a decisão. Segredos ficam fora do Git; exemplos contêm só nomes e
-valores fictícios. Imagens e versões seguem decisões da stack.
+If the port is unknown, choose a free one after checking for conflicts and
+record the decision. Secrets stay out of Git; examples contain only names and
+made-up values. Images and versions follow the stack decisions.
 
-## Arquivos-base
+## Base files
 
-- [Compose](compose.local.yml.template): copie para
+- [Compose](compose.local.yml.template): copy it to
   `infra/compose/compose.local.yml`;
-  defina imagem/build, porta, healthcheck e os serviços necessários.
-- [Makefile](Makefile.template): copie para `Makefile`; configure os comandos
-  de build/test/lint/saúde da stack, preservando alvos existentes.
-- [Dockerignore](dockerignore.template): copie para `.dockerignore` e adapte
-  ao contexto de build; mantenha código, fixtures e manifests necessários.
+  set the image/build, port, healthcheck and the required services.
+- [Makefile](Makefile.template): copy it to `Makefile`; configure the stack's
+  build/test/lint/health commands, preserving existing targets.
+- [Dockerignore](dockerignore.template): copy it to `.dockerignore` and adapt it
+  to the build context; keep the code, fixtures and manifests you need.
 
-A [regra de ambiente](../../rules/local-environment/RULE.md) define a estrutura
-obrigatória e o uso seguro de Docker/Traefik. Nenhum destes modelos substitui
-um Dockerfile real ou verifica o produto sem build e execução.
+The [environment rule](../../rules/local-environment/RULE.md) defines the
+required structure and the safe use of Docker/Traefik. None of these templates
+replaces a real Dockerfile or verifies the product without a build and a run.
 
-O Makefile usa [`up --wait`][up]
-para aguardar saúde. O Compose usa
-[variáveis obrigatórias][variaveis]
-para impedir execução com parâmetros essenciais ausentes.
+The Makefile uses [`up --wait`][up]
+to wait for health. Compose uses
+[required variables][variables]
+to prevent runs with essential parameters missing.
 
 [up]: https://docs.docker.com/reference/cli/docker/compose/up/
-[variaveis]: https://docs.docker.com/reference/compose-file/interpolation/
+[variables]: https://docs.docker.com/reference/compose-file/interpolation/

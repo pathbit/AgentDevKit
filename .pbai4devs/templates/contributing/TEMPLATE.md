@@ -1,23 +1,23 @@
 ---
-description: Fluxo de contribuição com comandos e regras verificáveis.
-status: modelo
+description: Contribution workflow with verifiable commands and rules.
+status: template
 ---
 
-# Contribuir
+# Contributing
 
-## Preparar o ambiente
+## Prepare the environment
 
-[Pré-requisitos e comandos de setup já definidos e verificados.]
+[Setup prerequisites and commands that are already defined and verified.]
 
-## Fazer uma alteração
+## Make a change
 
-[Fluxo de branch, escopo, convenções do projeto e tratamento de dúvidas.]
+[Branch workflow, scope, project conventions and how questions are handled.]
 
-## Validar e entregar
+## Validate and deliver
 
-[Comandos de testes/lint/build aplicáveis, atualização da documentação e
-revisão de entrega antes do commit/merge. Indique onde consultar os critérios.]
+[Applicable test/lint/build commands, documentation updates and delivery review
+before commit/merge. Say where to find the criteria.]
 
-## Pedir ajuda
+## Ask for help
 
-[Canais existentes e informações necessárias para reportar um problema.]
+[Existing channels and the information needed to report a problem.]

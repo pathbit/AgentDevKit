@@ -1,30 +1,31 @@
 ---
-description: Levantamento factual de um sistema em uso.
-status: rascunho
+description: Factual survey of a system in use.
+status: draft
 ---
 
-# Levantamento do sistema existente
+# Existing system survey
 
-## Escopo
+## Scope
 
-[Objetivo, repositório, módulos e fluxos incluídos. Indique limites da leitura.]
+[Goal, repository, modules and flows included. State the limits of the reading.]
 
-## Evidências observadas
+## Observed evidence
 
-| Item | Localização | Observação |
+| Item | Location | Observation |
 | --- | --- | --- |
-| [Item] | [Arquivo, linha ou símbolo] | [O que foi verificado] |
+| [Item] | [File, line or symbol] | [What was checked] |
 
-## Comportamentos
+## Behavior
 
-| Fluxo | Afirmação | Situação | Fonte ou verificação |
+| Flow | Claim | Status | Source or verification |
 | --- | --- | --- | --- |
-| [Entrada e efeito] | [Afirmação] | [Fato ou inferência] | [Fonte ou teste] |
+| [Input and effect] | [Claim] | [Fact or inference] | [Source or test] |
 
-## Lacunas
+## Gaps
 
-[Liste dúvidas, cobertura pendente e a evidência que pode confirmar cada item.]
+[List questions, pending coverage and the evidence that can confirm each item.]
 
-## Revisão
+## Review
 
-[Registre documentos complementados, provas executadas e revisão pendente.]
+[Record the documents that were supplemented, the proofs that were run and the
+pending review.]

@@ -1,27 +1,27 @@
 ---
-description: Plano do incremento antes de alterar sua implementação.
-status: modelo
+description: Plan for the increment before changing its implementation.
+status: template
 spec: null
 ---
 
-# Plano de implementação
+# Implementation plan
 
-## Escopo e dúvidas
+## Scope and questions
 
-[Spec/referência, critérios AC-001, dependências e respostas necessárias antes
-de implementar. Declare limites e o que não faz parte desta entrega.]
+[Spec/reference, AC-001 criteria, dependencies and answers needed before
+implementing. State the limits and what is not part of this delivery.]
 
-## Passos
+## Steps
 
-| Passo | Arquivos/contratos | Critérios | Verificação |
+| Step | Files/contracts | Criteria | Verification |
 | --- | --- | --- | --- |
-| A definir | A definir | AC-001 | A definir |
+| TBD | TBD | AC-001 | TBD |
 
-## Documentação e entrega
+## Documentation and delivery
 
-[Documentos afetados, riscos/reversão e pré-requisitos de validação. Reutilize
-as matrizes da spec e o relatório de revisão; não replique status manualmente.]
+[Affected documents, risks/rollback and validation prerequisites. Reuse the spec
+matrices and the review report; do not replicate status by hand.]
 
-## Aprovação
+## Approval
 
-[Decisão do usuário e mudanças de escopo que exigem revisar este plano.]
+[User decision and scope changes that require reviewing this plan.]

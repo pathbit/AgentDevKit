@@ -1,42 +1,41 @@
 ---
-description: Apresentação e uso do projeto, atualizados conforme sua fase.
-status: modelo
-fase: preparacao
+description: Project overview and usage, updated as its phase changes.
+status: template
+fase: preparation
 ---
 
-# Nome do projeto
+# Project name
 
-[Propósito e público conhecidos; na preparação, indique o que ainda falta.]
+[Known purpose and audience; during preparation, say what is still missing.]
 
-## Estado
+## Status
 
-[Fase atual, funcionalidades disponíveis e limites; vincule os documentos
-existentes. Evolua este resumo após PRD, design, configuração e entregas.]
+[Current phase, available features and limits; link the existing documents.
+Update this summary after the PRD, design, setup and deliveries.]
 
-## Pré-requisitos
+## Prerequisites
 
-[Liste o que a pessoa precisa instalar antes de começar. Inclua as versões
-mínimas verificadas, links oficiais de download e de configuração por sistema
-quando necessário. Indique em qual modo cada ferramenta é obrigatória e
-quais ferramentas são opcionais. Se a stack ainda estiver em definição,
-registre os pré-requisitos já conhecidos.]
+[List what a person needs to install before starting. Include the verified
+minimum versions and, when needed, official download links and per-system setup
+links. State in which mode each tool is required and which tools are optional.
+If the stack is still being defined, record the prerequisites already known.]
 
-## Começar
+## Getting started
 
-[Configuração e comandos reais verificados. Antes da definição técnica,
-explique a próxima etapa.]
+[Verified real configuration and commands. Before the technical definition,
+explain the next step.]
 
-## Estrutura e documentação
+## Structure and documentation
 
-[Pastas relevantes, pontos de entrada e documentos vigentes. Indique
-`AGENTS.md` para agentes e `CONTRIBUTING.md` para o fluxo de contribuição.]
+[Relevant folders, entry points and current documents. Point to `AGENTS.md` for
+agents and `CONTRIBUTING.md` for the contribution workflow.]
 
-## Verificar e operar
+## Verify and operate
 
-[Testes, comportamento esperado, limitações e procedimentos que já funcionam.
-Inclua instalação/uso público e compatibilidade quando houver uma release.]
+[Tests, expected behavior, limitations and procedures that already work. Include
+public installation/use and compatibility when there is a release.]
 
-## Próximos passos
+## Next steps
 
-[Próxima ação e pré-requisitos reais para a fase atual; consulte a regra
+[Next action and real prerequisites for the current phase; see the rule
 `.pbai4devs/rules/next-steps/RULE.md`.]

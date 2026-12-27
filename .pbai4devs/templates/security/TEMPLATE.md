@@ -1,22 +1,23 @@
 ---
-description: Política de segurança condicionada a produto e suporte definidos.
-status: modelo
+description: Security policy that depends on a defined product and support.
+status: template
 ---
 
-# Segurança
+# Security
 
-## Versões atendidas
+## Supported versions
 
-[Versões e escopo de suporte realmente assumidos pela equipe.]
+[Versions and support scope that the team has actually committed to.]
 
-## Relatar uma vulnerabilidade
+## Report a vulnerability
 
-[Canal privado existente, confirmado pelo responsável, e informações úteis.
-Não invente endereço, programa de recompensas ou prazo de resposta.]
+[Existing private channel, confirmed by the person responsible, and useful
+information. Do not make up an address, a reward program or a response
+deadline.]
 
-## Tratamento
+## Handling
 
-[Expectativas que a equipe consegue cumprir e orientações de divulgação.]
+[Expectations that the team can meet and disclosure guidance.]
 
-[Crie a política real quando houver produto distribuído e suporte definido.
-Enquanto isso, registre sua não aplicação ou a pendência na revisão.]
+[Create the real policy once there is a distributed product and defined support.
+Until then, record in the review that it does not apply or that it is pending.]

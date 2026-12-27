@@ -1,22 +1,22 @@
 ---
-description: Modelos dos arquivos de configuração compartilhados da raiz.
-status: modelo
+description: Templates for the shared configuration files at the root.
+status: template
 ---
 
-# Configuração da raiz
+# Root configuration
 
-Copie apenas na fase de configuração e preserve decisões existentes:
+Copy them only during the configuration phase, and preserve existing decisions:
 
-| Modelo | Destino | Ajustar quando |
+| Template | Destination | Adjust when |
 | --- | --- | --- |
-| [EditorConfig][editor] | `.editorconfig` | Formatação mudar. |
-| [Atributos Git][atributos] | `.gitattributes` | Texto/binário mudar. |
-| [Ambiente](env.example.template) | `.env.example` | Configuração mudar. |
+| [EditorConfig][editor] | `.editorconfig` | Formatting changes. |
+| [Git attributes][attributes] | `.gitattributes` | Text/binary handling changes. |
+| [Environment](env.example.template) | `.env.example` | Configuration changes. |
 
-Use o [gitignore](../gitignore/TEMPLATE.md) e o
-[ambiente local](../local-environment/TEMPLATE.md) para os demais arquivos.
-Versione exemplos sem credenciais; documente variáveis, obrigatoriedade e
-valores padrão reais. Teste que o setup funciona a partir do exemplo.
+Use the [gitignore](../gitignore/TEMPLATE.md) and the
+[local environment](../local-environment/TEMPLATE.md) for the other files.
+Version examples without credentials; document variables, whether they are
+required and their real default values. Test that setup works from the example.
 
 [editor]: editorconfig.template
-[atributos]: gitattributes.template
+[attributes]: gitattributes.template

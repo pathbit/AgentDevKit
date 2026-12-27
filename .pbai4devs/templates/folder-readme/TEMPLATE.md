@@ -1,16 +1,17 @@
 ---
-description: Finalidade e entradas de uma pasta de documentação ou projeto.
-status: modelo
+description: Purpose and entry points of a documentation or project folder.
+status: template
 ---
 
-# Nome da pasta
+# Folder name
 
-[Finalidade, público e quando consultar este conteúdo.]
+[Purpose, audience and when to consult this content.]
 
-## Conteúdo
+## Contents
 
-[Liste apenas os documentos ou pontos de entrada relevantes que existem.]
+[List only the relevant documents or entry points that exist.]
 
-## Manutenção
+## Maintenance
 
-[Informe a origem das informações e que mudanças exigem atualizar esta pasta.]
+[State where the information comes from and which changes require updating this
+folder.]

@@ -1,17 +1,17 @@
 ---
-description: Modelo conciso de um comando como caso de uso.
-status: modelo
+description: Concise template for a command as a use case.
+status: template
 ---
 
-# Nome do comando
+# Command name
 
-Entrada: argumentos, valores padrão e o que perguntar quando faltar informação.
-Pré-requisitos: documentos, runtimes ou ferramentas necessários.
+Input: arguments, default values and what to ask when information is missing.
+Prerequisites: required documents, runtimes or tools.
 
-Indique a skill responsável e os scripts ou ferramentas existentes, com links.
-Especifique a ordem, argumentos e efeitos. Use `run-script` para selecionar
-scripts `.mjs` em Node.js 24+; referencie entradas e saídas sem copiar código.
+Name the responsible skill and the existing scripts or tools, with links.
+Specify the order, arguments and effects. Use `run-script` to select `.mjs`
+scripts on Node.js 24+; refer to inputs and outputs without copying code.
 
-Saída: resultado verificável, destino dos artefatos e tratamento das falhas.
-Se houver próxima etapa, indique quando segui-la, quem recebe o resultado e
-o que precisa ser encaminhado.
+Output: verifiable result, where the artifacts go and how failures are handled.
+If there is a next step, say when to follow it, who receives the result and what
+must be passed on.
