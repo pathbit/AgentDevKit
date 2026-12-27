@@ -452,7 +452,7 @@ test("matrix refuses alias Claude managed for an explicit reading rule", { skip:
     const result = await command(file, args, cwd, env);
     if (file !== process.execPath || args[0] !== cli || args[1] !== 'init' || result.status !== 0) return result;
     const alias = '.claude/rules/alias/RULE.md';
-    const content = readFileSync(join(cwd, '.claude/rules/quality/RULE.md'), 'utf8').replace('/qualidade/RULE.md', '/git/RULE.md');
+    const content = readFileSync(join(cwd, '.claude/rules/quality/RULE.md'), 'utf8').replace('/quality/RULE.md', '/git/RULE.md');
     put(join(cwd, alias), content);
     const stateFile = join(cwd, '.pbai4devs/state/agentdevkit.json'), state = JSON.parse(readFileSync(stateFile, 'utf8'));
     state.files[alias] = createHash('sha256').update(content).digest('hex');
