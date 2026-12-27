@@ -19,8 +19,12 @@ export function stateDirectory(root) {
   return legacy ? '.pbai4devs/estado' : '.pbai4devs/state';
 }
 
-// The estado/ folder only exists in installations made by earlier versions, and its file keeps its name.
+// Installations made by earlier versions keep configuracao/ESTADO.md, also after estado/ moves to state/.
 export function stateFile(root) {
   const directory = stateDirectory(root);
-  return directory === '.pbai4devs/estado' ? `${directory}/configuracao/ESTADO.md` : `${directory}/configuration/STATE.md`;
+  const earlier = `${directory}/configuracao/ESTADO.md`;
+  if (directory === '.pbai4devs/estado') return earlier;
+  try { lstatSync(join(root, earlier)); return earlier; }
+  catch (error) { if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error; }
+  return `${directory}/configuration/STATE.md`;
 }
