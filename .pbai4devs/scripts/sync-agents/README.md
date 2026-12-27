@@ -42,7 +42,7 @@ On macOS, a backup destination with an inherited ACL or an inconclusive query is
 refused before the copy. The empty folder is reported for review; the inspection
 does not guarantee privacy against concurrent changes and does not cover other
 systems.
-Git queries disable inherited tracking only in subprocesses, without changing
+Git queries disable inherited tracing only in subprocesses, without changing
 the user's configuration. Reads may still update file system access metadata.
 The [agentic command](../../commands/sync/COMMAND.md) uses the CLI. Run
 `sync --dry-run --json`, apply `sync`, and verify with `sync --check`. The
