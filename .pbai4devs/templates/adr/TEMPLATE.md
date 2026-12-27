@@ -1,8 +1,8 @@
 ---
 description: Record of an architectural decision and its consequences.
 status: template
-decisao: proposed
-substitui: null
+decision: proposed
+supersedes: null
 ---
 
 # ADR — Identifier and title

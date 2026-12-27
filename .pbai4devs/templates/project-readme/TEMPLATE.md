@@ -1,7 +1,7 @@
 ---
 description: Project overview and usage, updated as its phase changes.
 status: template
-fase: preparation
+phase: preparation
 ---
 
 # Project name
