@@ -1,46 +1,48 @@
 ---
-description: Atualiza ou confere os apontamentos compartilhados dos agentes.
+description: Updates or checks the agents' shared pointers.
 ---
 
-# Sincronizar
+# Sync
 
-Entrada: `sync` da CLI usa as fontes locais e não implica `--force`;
-`update` usa as fontes da versão do pacote executado. Pré-requisito: Node.js 24+.
+Input: the CLI `sync` uses the local sources and does not imply `--force`;
+`update` uses the sources from the version of the package you run.
+Prerequisite: Node.js 24+.
 
-Siga [sync-agents](../../skills/project/sync-agents/SKILL.md):
-revise o plano da CLI, aplique e confira. A reconstrução repara
-apontamentos e remove saídas obsoletas cuja propriedade do kit foi comprovada.
-Recursos adicionais, configurações, pastas e links humanos são preservados,
-inclusive em colisões de nomes. O backup local não substitui o histórico Git.
-Após reparar, execute também `--check`. Se a CLI não estiver no PATH, use a
-versão indicada em `.pbai4devs/state/agentdevkit.json`. Acrescente
-`sync --dry-run`, `sync` ou `sync --check` ao comando abaixo.
+Follow [sync-agents](../../skills/project/sync-agents/SKILL.md):
+review the CLI plan, apply it, and check. Rebuilding repairs
+pointers and removes obsolete outputs that are proven to belong to the kit.
+Additional resources, settings, folders, and human links are preserved,
+including on name collisions. The local backup does not replace Git history.
+After you repair, also run `--check`. If the CLI is not on PATH, use the
+version recorded in `.pbai4devs/state/agentdevkit.json`. Add
+`sync --dry-run`, `sync`, or `sync --check` to the command below.
 
 ```sh
-npx --yes --ignore-scripts --package=@pathbit/agentdevkit@VERSAO agentdevkit
+npx --yes --ignore-scripts --package=@pathbit/agentdevkit@VERSION agentdevkit
 ```
 
-O script direto usa o manifesto existente e não inclui automaticamente novos
-YAMLs nativos. Respeite os clientes selecionados. Para mudar a seleção salva,
-use `agentdevkit agents <lista>`; sincronizar não ativa todos os clientes.
+The direct script uses the existing manifest and does not automatically include
+new native YAML files. Respect the selected clients. To change the saved
+selection, use `agentdevkit agents <list>`; syncing does not enable all clients.
 
-Saída: apontamentos atualizados ou divergências encontradas. Templates,
-scripts, ferramentas, estado, testes, documentos e guias ficam fora dos espelhos.
+Output: updated pointers or the differences found. Templates,
+scripts, tools, state, tests, documents, and guides stay out of the mirrors.
 
-## Migrar comandos do Copilot
+## Migrate Copilot commands
 
-O formato legado `formato|.github|commands|prompt` gera skills de comando
-acionadas manualmente em `.github/skills/<nome>/SKILL.md`. Em um manifesto
-mantido pelo projeto, substitua esse formato por
-`formato|.github|commands|command-skill`.
+The legacy format `format|.github|commands|prompt` (`formato|...` in a manifest
+from an earlier version) generates command skills, triggered manually, in
+`.github/skills/<name>/SKILL.md`. In a manifest maintained by the project,
+replace this format with `format|.github|commands|command-skill`.
 
-Se a sincronização recusar um mapeamento explícito `nativo|.github/prompts/...`,
-confira a que comando ele aponta. Mantenha a fonte do comando em
-`.pbai4devs/commands/`, use o formato `command-skill` e retire do manifesto
-somente a linha de mapeamento substituída.
+If synchronization refuses an explicit `native|.github/prompts/...` mapping
+(`nativo|...` in a manifest from an earlier version), check which command it
+points to. Keep the command source in `.pbai4devs/commands/`, use the
+`command-skill` format, and remove from the manifest only the mapping line you
+replaced.
 
-Antes de aplicar, confira `preserved` na saída de `sync --dry-run --json`.
-Prompts próprios ou editados permanecem no projeto e podem manter visível o
-aviso de migração do VS Code. Confira os caminhos indicados antes de movê-los.
-Após aplicar, execute `sync --check` e invoque o comando no Copilot com o
-projeto aberto.
+Before you apply, check `preserved` in the output of `sync --dry-run --json`.
+Your own or edited prompts stay in the project and may keep the VS Code
+migration notice visible. Check the paths shown before you move them.
+After you apply, run `sync --check` and invoke the command in Copilot with the
+project open.

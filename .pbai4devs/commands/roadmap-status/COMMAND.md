@@ -1,12 +1,12 @@
 ---
-description: "Comando para consultar o status do roadmap."
+description: "Command to check the roadmap status."
 ---
 
-# Status do roadmap
+# Roadmap status
 
-Entrada: nenhuma. Pré-requisito: configuração com o caminho do roadmap.
+Input: none. Prerequisite: configuration with the roadmap path.
 
-Use [manage-roadmap](../../skills/specs/manage-roadmap/SKILL.md) em modo
-somente leitura. Se faltar planejamento, informe a próxima etapa do fluxo.
+Use [manage-roadmap](../../skills/specs/manage-roadmap/SKILL.md) in
+read-only mode. If planning is missing, report the next step in the flow.
 
-Saída: status das releases e specs, pendências e próxima entrega.
+Output: status of releases and specs, open items, and the next delivery.

@@ -1,18 +1,18 @@
 ---
-description: Mantém documentos e exemplos coerentes com uma alteração verificada.
+description: Keeps documents and examples consistent with a verified change.
 ---
 
-# Atualizar documentação
+# Update documentation
 
-Entrada: mudança, evidências e documentos relacionados.
-Acione o [documenter](../../agents/documenter/AGENT.md) com a
-[skill](../../skills/project/update-documentation/SKILL.md) correspondente.
+Input: the change, evidence, and related documents.
+Invoke the [documenter](../../agents/documenter/AGENT.md) with the
+matching [skill](../../skills/project/update-documentation/SKILL.md).
 
-Ele inventaria e lê o material, propõe complementos por caminho, atualiza
-somente fatos confirmados e verifica links e exemplos. Scripts passam por
+It inventories and reads the material, proposes additions for each path, updates
+only confirmed facts, and verifies links and examples. Scripts go through
 [run-script](../../skills/project/run-script/SKILL.md).
 
-Saída: decisões por documento, diff e provas locais para o agente principal.
-Se já houver entrega ou revisão em andamento, devolva o resultado a esse
-fluxo. Para uma tarefa avulsa de documentação, use o
-[gate de entrega](../review-delivery/COMMAND.md) para a revisão independente.
+Output: decisions for each document, diff, and local proof for the main agent.
+If a delivery or review is already in progress, return the result to that
+flow. For a standalone documentation task, use the
+[delivery gate](../review-delivery/COMMAND.md) for the independent review.

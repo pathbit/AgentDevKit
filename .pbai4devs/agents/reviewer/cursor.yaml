@@ -1,5 +1,5 @@
 ---
 name: reviewer
-description: Revisa alterações e critérios de aceite em modo de leitura.
+description: Reviews changes and acceptance criteria in read-only mode.
 readonly: true
 ---

@@ -1,24 +1,25 @@
 ---
-description: Reúne dúvidas e produz um plano verificável para a entrega.
+description: Gathers questions and produces a verifiable plan for the delivery.
 ---
 
-# Planejar entrega
+# Plan delivery
 
-Entrada: objetivo ou caminho da spec, restrições e decisões existentes.
-Sem esse contexto, reúna as perguntas antes de propor implementação.
+Input: the goal or spec path, constraints, and existing decisions.
+Without this context, gather the questions before you propose an implementation.
 
-Acione o [planner](../../agents/planner/AGENT.md). Ele usa
-[next-steps](../../skills/project/next-steps/SKILL.md) para reconhecer
-a fase e encaminhar às skills de produto, design ou spec. Em projeto existente,
-leia os documentos reais antes de usar templates.
+Invoke the [planner](../../agents/planner/AGENT.md). It uses
+[next-steps](../../skills/project/next-steps/SKILL.md) to identify
+the phase and route the work to the product, design, or spec skills. In an
+existing project, read the real documents before you use templates.
 
-Quando o escopo justificar, consulte o [architect](../../agents/architect/AGENT.md)
-para fronteiras, alternativas, riscos e decisões de design. Identifique tarefas
-independentes, dependências, responsáveis por arquivos e provas necessárias;
-inclua backend, frontend, QA, segurança e performance quando aplicáveis.
-Planeje subagentes conforme a capacidade do cliente, sem antecipar fases do produto.
+When the scope justifies it, consult the
+[architect](../../agents/architect/AGENT.md) about boundaries, alternatives,
+risks, and design decisions. Identify independent tasks, dependencies, file
+owners, and required proof; include backend, frontend, QA, security, and
+performance when applicable. Plan subagents according to the client's
+capability, without jumping ahead to later product phases.
 
-Saída: escopo, dúvidas, tarefas, dependências, arquivos e provas por critério.
-Encaminhe ao agente principal para obter as aprovações pendentes. Com a spec
-e o plano aprovados, entregue-os com os aceites a
+Output: scope, questions, tasks, dependencies, files, and proof for each
+criterion. Send it to the main agent to get the pending approvals. Once the spec
+and the plan are approved, hand them over with the acceptance criteria to
 [implement-delivery](../implement-delivery/COMMAND.md).

@@ -1,5 +1,5 @@
 ---
 name: performance-analyst
-description: Mede desempenho e investiga regressões com cargas e evidências comparáveis.
+description: Measures performance and investigates regressions with comparable workloads and evidence.
 readonly: false
 ---

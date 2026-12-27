@@ -1,33 +1,34 @@
 ---
 trigger: always_on
-description: Padrões de testes, evidências e Markdown do projeto.
+description: Project standards for tests, evidence, and Markdown.
 ---
 
-# Qualidade
+# Quality
 
-Versione código de testes e fixtures em `tests/`; testes da infraestrutura de
-agentes ficam em `.pbai4devs/scripts/<nome>/tests/`. Não versione
-resultados, relatórios, capturas ou artefatos temporários: use `.agent-tests/`,
-diretórios ignorados ou uma pasta temporária fora do repositório. Informe as
-verificações necessárias que não puder executar.
+Version test code and fixtures in `tests/`; tests of the agent infrastructure
+live in `.pbai4devs/scripts/<name>/tests/`. Do not version
+results, reports, screenshots, or temporary artifacts: use `.agent-tests/`,
+ignored directories, or a temporary folder outside the repository. Report any
+required checks you cannot run.
 
-Use `verify-work` para provar as mudanças. Alterações web exigem testar
-o fluxo real no navegador; desktop exige abrir e testar a aplicação. Código
-revisado, build ou fixture isolada não substituem essa prova funcional.
+Use `verify-work` to prove changes. Web changes require testing
+the real flow in the browser; desktop requires opening and testing the
+application. Reviewed code, a build, or an isolated fixture does not replace
+this functional proof.
 
-Comece novos arquivos Markdown com frontmatter YAML adequado ao tipo e título
-H1; preserve os metadados exigidos pela ferramenta. Em documentos humanos
-existentes, mantenha o formato e o conteúdo: não os reformate apenas para
-impor esse padrão.
+Start new Markdown files with YAML frontmatter suited to the type and an
+H1 title; preserve the metadata the tool requires. In existing human
+documents, keep the format and content: do not reformat them just to
+impose this standard.
 
-O `.gitignore` da raiz pertence ao projeto e não é alterado pelo kit. O
-[modelo de gitignore](../../templates/gitignore/TEMPLATE.md) é opcional para
-regras do projeto. `.pbai4devs/.gitignore` controla o hub; o gerador protege
-os derivados externos no Git local. Sem Git, essa proteção fica pendente até
-`git init` e sincronização, antes de adicionar arquivos ao índice.
-Confira com Git tanto os arquivos permitidos quanto os artefatos ignorados.
-Scripts compartilhados devem ser versionados; resultados locais, ignorados.
-Ignore o conteúdo baixado de tools, preservando `TOOL.json`, scripts próprios
-e guias. Não esconda scripts, fixtures ou templates por nome genérico ou
-extensão. Qualquer arquivo ou pasta `.playwright*` fica ignorado, em qualquer
-caixa, inclusive `.playwright-mcp`.
+The root `.gitignore` belongs to the project and the kit does not change it. The
+[gitignore template](../../templates/gitignore/TEMPLATE.md) is optional for
+project rules. `.pbai4devs/.gitignore` controls the hub; the generator protects
+the derived files outside it in local Git. Without Git, this protection
+stays pending until `git init` and synchronization, before you add files to the
+index. Use Git to check both the allowed files and the ignored artifacts.
+Shared scripts must be versioned; local results must be ignored.
+Ignore downloaded tool content while keeping `TOOL.json`, the tools' own
+scripts, and guides. Do not hide scripts, fixtures, or templates through generic
+names or extensions. Any file or folder named `.playwright*` is ignored, in any
+letter case, including `.playwright-mcp`.

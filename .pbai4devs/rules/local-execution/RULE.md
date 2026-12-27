@@ -1,20 +1,21 @@
 ---
 trigger: always_on
-description: Mantém análises locais, ferramentas abertas e evidências sem segredos.
+description: Keeps analysis local, tools open source, and evidence free of secrets.
 ---
 
-# Execução local
+# Local execution
 
-Nos fluxos de segurança, use ferramentas open source que executem localmente,
-sem conta, licença paga ou serviço remoto obrigatório. Baixar binários e bases
-públicas é uma preparação explícita; analisar código é uma operação separada.
+In security flows, use open source tools that run locally,
+with no mandatory account, paid license, or remote service. Downloading binaries
+and public databases is an explicit preparation step; analyzing code is a
+separate operation.
 
-Não envie fontes, inventários ou credenciais a APIs de scanners. Desative
-telemetria e consultas remotas pelo modo documentado. Se uma ferramenta ou base
-faltar, registre a pendência; não troque silenciosamente por uma análise cloud.
+Do not send sources, inventories, or credentials to scanner APIs. Turn off
+telemetry and remote lookups as documented. If a tool or database
+is missing, record the open item; do not silently switch to a cloud analysis.
 
-Restrinja testes ao projeto e ambiente autorizados. Preserve configurações,
-conteúdo humano e limites do cliente. Relatórios ocultam segredos e ficam em
-`.agent-tests/`; binários e caches ficam nas pastas locais ignoradas.
-O cliente/modelo de IA tem sua própria política de dados: mantenha valores
-secretos fora do contexto e use referências redigidas na conversa.
+Limit tests to the authorized project and environment. Preserve settings,
+human content, and client limits. Reports hide secrets and stay in
+`.agent-tests/`; binaries and caches stay in the ignored local folders.
+The AI client or model has its own data policy: keep secret values
+out of the context and use redacted references in the conversation.

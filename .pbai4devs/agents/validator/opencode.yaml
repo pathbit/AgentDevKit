@@ -1,5 +1,5 @@
 ---
-description: Executa verificações reais e registra provas por critério de aceite.
+description: Runs real checks and records proof for each acceptance criterion.
 mode: subagent
 permissions:
   - action: "*"

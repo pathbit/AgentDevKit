@@ -1,46 +1,48 @@
 ---
-description: Revisa documentação, critérios e provas antes de commit ou merge.
+description: Reviews documentation, criteria, and proof before commit or merge.
 ---
 
-# Revisar entrega
+# Review delivery
 
-Obrigatório após qualquer implementação, com ou sem spec. Exige mudança
-pronta, Node.js 24+ e `.agent-tests/` ignorado no Git e fora do índice; se
-faltar a regra, use o [modelo de ignore][ignore]. Sem spec (documentação ou
-ajuste avulso autorizado), defina critérios próprios como AC-001 e registre o
-motivo. Funcionalidade nova segue o fluxo de spec aprovada.
+Required after any implementation, with or without a spec. It requires a
+finished change, Node.js 24+, and `.agent-tests/` ignored by Git and not in the
+index; if the ignore rule is missing, use the [ignore template][ignore]. Without
+a spec (documentation or an authorized one-off change), define your own criteria,
+such as AC-001, and record the reason. New features follow the approved-spec
+flow.
 
-1. Reúna o diff, as decisões de documentação e as provas por critério. Para
-   lacunas, use [update-documentation][documentacao] e
+1. Gather the diff, documentation decisions, and proof for each criterion. To
+   fill gaps, use [update-documentation][documentation] and
    [verify-work](../../skills/project/verify-work/SKILL.md).
-2. Gere o relatório com o [script](../../scripts/review-delivery/README.md):
-   `prepare --id <referencia>`, com `--spec`, `--scope` e `--output` quando
-   aplicáveis. Se a coleta automática recusar o repositório, repita com
-   `--scope <caminhos>`.
-3. Complete o JSON conforme o [modelo](../../templates/delivery-review/TEMPLATE.md),
-   com provas reais e decisões de documentação justificadas.
-4. Acione o [reviewer](../../agents/reviewer/AGENT.md), ou outra pessoa ou
-   agente independente, em leitura, sobre o mesmo snapshot. Peça que conteste
-   premissas e procure regressões, falhas e lacunas nas provas. Registre os
-   achados com evidência e localização e aplique os pertinentes. Se algum
-   arquivo mudar, gere novo snapshot, repita as verificações afetadas e
-   revise de novo.
-5. Registre `review.status: approved` só depois de ler a resposta real do
-   revisor: o script não confere quem aprovou
-   (`reviewVerification: "not-verified"`). Sem revisão independente
-   disponível, com erro de delegação ou sem resposta, informe a limitação e
-   mantenha a revisão pendente.
-6. Execute `seal <relatorio>` e depois `check <relatorio>`. Falha, critério
-   sem prova ou revisão pendente bloqueiam commit e merge.
-7. Antes do commit, execute `check-commit <relatorio> [outros-relatorios...]`
-   e repita se o índice ou os arquivos mudarem. Antes de um merge
-   fast-forward, na origem, execute `check-merge --destino
-   refs/heads/<destino> <relatorio> [outros-relatorios...]` e confirme os
-   hashes retornados antes de integrar.
+2. Generate the report with the [script](../../scripts/review-delivery/README.md):
+   `prepare --id <reference>`, with `--spec`, `--scope`, and `--output` when
+   applicable. If automatic collection refuses the repository, run it again with
+   `--scope <paths>`.
+3. Complete the JSON according to the
+   [template](../../templates/delivery-review/TEMPLATE.md), with real proof and
+   justified documentation decisions.
+4. Invoke the [reviewer](../../agents/reviewer/AGENT.md), or another independent
+   person or agent, in read-only mode, on the same snapshot. Ask them to
+   challenge assumptions and look for regressions, failures, and gaps in the
+   proof. Record the findings with evidence and location, and apply the relevant
+   ones. If any file changes, generate a new snapshot, repeat the affected
+   checks, and review again.
+5. Record `review.status: approved` only after you read the reviewer's actual
+   response: the script does not check who approved
+   (`reviewVerification: "not-verified"`). If no independent review is
+   available, delegation fails, or there is no response, report the limitation
+   and keep the review pending.
+6. Run `seal <report>` and then `check <report>`. A failure, a criterion
+   without proof, or a pending review blocks commit and merge.
+7. Before commit, run `check-commit <report> [other-reports...]` and run it
+   again if the index or the files change. Before a fast-forward merge, on the
+   source branch, run `check-merge --target-branch
+   refs/heads/<branch> <report> [other-reports...]` and confirm the returned
+   hashes before you integrate.
 
-Saída: resultado por critério, pendências e o caminho do único `revisao.json`
-em `.agent-tests/<referencia>/<execucao>/`. Não edite `baseline.json` nem
-`seal.json`.
+Output: the result for each criterion, open items, and the path of the single
+`review.json` in `.agent-tests/<reference>/<execution>/`. Do not edit
+`baseline.json` or `seal.json`.
 
-[documentacao]: ../../skills/project/update-documentation/SKILL.md
+[documentation]: ../../skills/project/update-documentation/SKILL.md
 [ignore]: ../../templates/gitignore/TEMPLATE.md

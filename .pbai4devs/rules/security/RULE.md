@@ -1,19 +1,20 @@
 ---
 trigger: always_on
-description: Preserva controles de acesso, dados e entradas durante alterações.
+description: Preserves access, data, and input controls during changes.
 ---
 
-# Segurança
+# Security
 
-Ao tocar autenticação, permissões, dados, entradas ou dependências, use
+When you touch authentication, permissions, data, inputs, or dependencies, use
 [review-security](../../skills/security/review-security/SKILL.md).
-Decisões de acesso pertencem ao servidor e ao recurso, não apenas à interface.
-Revise RLS/policies em PostgreSQL e Security Rules em Firebase conforme a stack.
+Access decisions belong to the server and the resource, not only to the
+interface. Review RLS/policies in PostgreSQL and Security Rules in Firebase,
+according to the stack.
 
-Valide entradas, use consultas parametrizadas e codifique saídas pelo contexto.
-Uploads e limites de abuso exigem regras próprias. Não trate toda chave pública
-como segredo nem exponha credenciais reais em código, bundles, logs ou provas.
+Validate inputs, use parameterized queries, and encode output for its context.
+Uploads and abuse limits need their own rules. Do not treat every public key
+as a secret, and do not expose real credentials in code, bundles, logs, or proof.
 
-Scanners indicam sinais; não substituem análise e testes de autorização.
-Não suprima achados sem triagem, não desative controles para fazer testes passar
-e não declare segurança para um cenário não executado.
+Scanners point to signals; they do not replace analysis and authorization tests.
+Do not suppress findings without triage, do not disable controls to make tests
+pass, and do not claim security for a scenario that was not run.

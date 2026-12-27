@@ -1,5 +1,5 @@
 ---
 name: planner
-description: Esclarece o pedido e entrega um plano verificável sem implementar.
+description: Clarifies the request and delivers a verifiable plan without implementing it.
 readonly: true
 ---

@@ -1,5 +1,5 @@
 ---
-description: Mede desempenho e investiga regressões com cargas e evidências comparáveis.
+description: Measures performance and investigates regressions with comparable workloads and evidence.
 mode: subagent
 permission:
   edit: deny

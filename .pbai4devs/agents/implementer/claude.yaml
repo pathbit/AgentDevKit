@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implementa o escopo aprovado e entrega código, testes e evidências.
+description: Implements the approved scope and delivers code, tests, and evidence.
 tools: Read, Grep, Glob, Bash, Edit, Write
 skills: [implement-spec]
 ---

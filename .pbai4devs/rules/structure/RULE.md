@@ -1,33 +1,34 @@
 ---
 trigger: always_on
-description: Organização, concisão e sincronização dos recursos compartilhados.
+description: Organization, conciseness, and synchronization of shared resources.
 ---
 
-# Estrutura
+# Structure
 
-Use a skill específica ou `create-resource`. Reutilize antes de criar. Mantenha
-uma origem por recurso, uma pasta por nome e um arquivo principal por tipo.
-Escreva instruções curtas; carregue detalhes opcionais só quando necessários.
+Use the resource's specific skill or `create-resource`. Reuse before you create.
+Keep one source per resource, one folder per name, and one main file per type.
+Write short instructions; load optional details only when needed.
 
-Após criar, alterar, renomear ou remover recursos do hub, execute
-`sync-agents` e seu `--check`. Registre clientes agênticos nos templates
-em `.pbai4devs/templates/clients/`, sem tratar tools como destinos.
-Documentos de produto fora do hub seguem seus próprios índices; alterá-los
-não exige sincronizar os agentes. Os espelhos contêm metadados e apontamentos.
-Espelhe apenas os principais `SKILL.md`, `AGENT.md`, `COMMAND.md` e `RULE.md`.
-Não replique templates, scripts, tools, estado, testes, docs ou guias.
-Repare com `--force` quando necessário: os destinos gerenciados podem ser
-sobrescritos e limpos; preserve a origem e os arquivos nativos fora desse escopo.
-Cada pasta de primeiro nível de `.pbai4devs` tem um README curto sobre seu uso.
-Cada pasta criada em `docs/`, incluindo ancestrais necessários, tem um README
-conciso sobre finalidade e público; preserve os arquivos existentes.
-Guias `README.md` e `INSTRUCTIONS.md` ficam só em `.pbai4devs`, sem espelhamento.
-Automações seguem `run-script`: identifique SO, runtimes e conectores;
-reutilize scripts e ferramentas instaladas antes de gerar código na conversa.
-Enquanto configurar os agentes, mantenha os documentos de produto como modelos.
-Testes compartilhados ficam junto de cada script em `tests/`; testes do
-próprio AgentDevKit ficam em `tests/`, na raiz. Em tools, versione fontes;
-downloads e registros ficam em `<nome>/.local/`, cache em `.cache/`, launchers em
-`bin/`. Não duplique o instalador nem espelhe esses recursos nas ferramentas.
-Mantenha os derivados locais e ignorados pelo sincronizador. Novas fontes
-precisam continuar versionáveis; confira o resultado com Git.
+After you create, change, rename, or remove hub resources, run
+`sync-agents` and its `--check`. Register agentic clients in the templates
+in `.pbai4devs/templates/clients/`, without treating tools as targets.
+Product documents outside the hub follow their own indexes; changing them
+does not require syncing the agents. Mirrors contain metadata and pointers.
+Mirror only the main `SKILL.md`, `AGENT.md`, `COMMAND.md`, and `RULE.md` files.
+Do not replicate templates, scripts, tools, state, tests, docs, or guides.
+Repair with `--force` when needed: managed targets may be
+overwritten and cleared; preserve the source and native files outside this scope.
+Each first-level folder of `.pbai4devs` has a short README about its use.
+Each folder created in `docs/`, including required parent folders, has a concise
+README about its purpose and audience; preserve existing files.
+The `README.md` and `INSTRUCTIONS.md` guides stay only in `.pbai4devs`, without
+mirroring.
+Automations follow `run-script`: identify the OS, runtimes, and connectors;
+reuse installed scripts and tools before you generate code in the conversation.
+While you configure the agents, keep the product documents as templates.
+Shared tests live next to each script in `tests/`; tests of
+AgentDevKit itself live in `tests/`, at the root. In tools, version the sources;
+downloads and records live in `<name>/.local/`, cache in `.cache/`, launchers in
+`bin/`. Do not duplicate the installer or mirror these resources into the client
+tools. Keep derived files local and ignored by the synchronizer. New sources
+must remain versionable; check the result with Git.

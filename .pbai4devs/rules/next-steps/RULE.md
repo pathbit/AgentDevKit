@@ -1,14 +1,14 @@
 ---
 trigger: always_on
-description: Mantém os próximos passos explícitos após cada etapa do trabalho.
+description: Keeps the next steps explicit after each stage of the work.
 ---
 
-# Próximos passos
+# Next steps
 
-Conclua respostas sobre trabalho com resultado, pendências e próxima ação
-aplicável, usando o idioma escolhido no projeto. No chat ou tela, termine com
-**[ Próximo passo ]** e a ação/comando; use **[ Next step ]** em inglês ou
-**[ Próximo paso ]** em espanhol. Use a skill
-[next-steps](../../skills/project/next-steps/SKILL.md) quando precisar
-determinar a fase ou seus pré-requisitos. Não repita etapas concluídas nem
-confunda instalação de instruções com aprovação de produto ou execução de testes.
+End answers about work with the result, the open items, and the next applicable
+action, in the language chosen for the project. In chat or on screen, end with
+**[ Next step ]** and the action/command; use **[ Próximo passo ]** in
+Portuguese or **[ Próximo paso ]** in Spanish. Use the
+[next-steps](../../skills/project/next-steps/SKILL.md) skill when you need to
+determine the phase or its prerequisites. Do not repeat completed steps, and do
+not mistake installing instructions for approving the product or running tests.

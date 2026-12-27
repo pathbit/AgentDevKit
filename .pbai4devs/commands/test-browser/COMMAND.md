@@ -1,16 +1,18 @@
 ---
-description: Verifica um fluxo web real com ferramentas de navegador disponíveis.
+description: Verifies a real web flow with the available browser tools.
 ---
 
-# Testar no navegador
+# Test in the browser
 
-Entrada: URL, ações e resultado esperado. Pré-requisitos: aplicação acessível,
-dados de teste e ferramenta de navegador disponível. Reúna o que faltar.
+Input: URL, actions, and expected result. Prerequisites: a reachable
+application, test data, and an available browser tool. Gather whatever is
+missing.
 
-Siga [verify-work](../../skills/project/verify-work/SKILL.md)
-para o fluxo web. Use os testes do projeto, agent-browser ou o
-[executor Playwright](../../scripts/test-browser/REFERENCE.md), conforme
-as ferramentas disponíveis. O executor MCP não é um programa Node.
+Follow [verify-work](../../skills/project/verify-work/SKILL.md)
+for the web flow. Use the project's tests, agent-browser, or the
+[Playwright runner](../../scripts/test-browser/REFERENCE.md), depending on
+the tools available. The MCP runner is not a Node program.
 
-Saída: asserções, console/rede, viewports e resultado por critério; relatórios
-e capturas em `.agent-tests/`. Fixtures da infraestrutura não provam o produto.
+Output: assertions, console/network, viewports, and the result for each
+criterion; reports and screenshots in `.agent-tests/`. Infrastructure fixtures
+do not prove the product.

@@ -1,24 +1,24 @@
 ---
-description: Identifica o ambiente local e a estrutura do projeto sem alterações.
+description: Identifies the local environment and project structure without changes.
 ---
 
-# Diagnosticar
+# Diagnose
 
-Entrada: projeto atual. Com Node.js 24+ disponível, execute diretamente
-[diagnose-environment](../../scripts/diagnose-environment/) e
-[inspect-project](../../scripts/inspect-project/), sem `--check`:
+Input: the current project. With Node.js 24+ available, run
+[diagnose-environment](../../scripts/diagnose-environment/) and
+[inspect-project](../../scripts/inspect-project/) directly, without `--check`:
 
 ```sh
 node .pbai4devs/scripts/diagnose-environment/SCRIPT.mjs
 node .pbai4devs/scripts/inspect-project/SCRIPT.mjs
 ```
 
-Se rede não for permitida e o contexto Docker não estiver comprovado como
-local, passe `--no-docker-probe` ao diagnóstico. Se falta runtime, informe
-o pré-requisito. A consulta só inspeciona e não inicia a aplicação.
-Interprete a disponibilidade informada; saída zero não aprova dependências
-ausentes ou ferramentas ainda não verificadas.
+If network access is not allowed and the Docker context is not proven to be
+local, pass `--no-docker-probe` to the diagnosis. If a runtime is missing, report
+the prerequisite. This step only inspects and does not start the application.
+Interpret the reported availability; a zero exit code does not approve missing
+dependencies or tools that are not yet verified.
 
-Saída: tipo de projeto, SO, ferramentas disponíveis e pendências. Resuma os
-resultados; salve relatórios em `.agent-tests/` quando necessários. Use
-[prepare-dev](../prepare-dev/COMMAND.md) se o pedido incluir reparo ou preparo.
+Output: project type, OS, available tools, and open items. Summarize the
+results; save reports in `.agent-tests/` when needed. Use
+[prepare-dev](../prepare-dev/COMMAND.md) if the request includes repair or setup.

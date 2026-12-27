@@ -1,22 +1,24 @@
 ---
-description: Verifica dependências usando bases locais de vulnerabilidades.
+description: Checks dependencies against local vulnerability databases.
 ---
 
-# Verificar dependências
+# Check dependencies
 
-Entrada: projeto e seus manifests/lockfiles. Se faltar base dos ecossistemas
-presentes, registre a lacuna. Downloads solicitados seguem
+Input: the project and its manifests/lockfiles. If a database for the ecosystems
+present is missing, record the gap. Requested downloads follow
 [prepare-security](../prepare-security/COMMAND.md).
-Confira os [pré-requisitos de coleta](../audit-security/COMMAND.md)
-e execute o script offline:
+Check the [collection prerequisites](../audit-security/COMMAND.md)
+and run the script offline:
 
 ```console
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs run --checks dependencies
 ```
 
-Leia os retornos e a cobertura no [guia do script](../../scripts/audit-security/README.md).
-Para triagem, use [review-security](../../skills/security/review-security/SKILL.md)
-com o relatório e o escopo de dependências.
-Sem base adequada ou pacote reconhecido, não declare dependências aprovadas.
-Triagem considera versão, alcance e mitigação. Não execute `audit fix --force`
-nem atualize tudo automaticamente; proponha a menor correção verificável.
+Read the return codes and coverage in the
+[script guide](../../scripts/audit-security/README.md).
+For triage, use [review-security](../../skills/security/review-security/SKILL.md)
+with the report and the dependency scope.
+Without a suitable database or a recognized package, do not declare dependencies
+approved. Triage considers version, reachability, and mitigation. Do not run
+`audit fix --force` or update everything automatically; propose the smallest
+verifiable fix.

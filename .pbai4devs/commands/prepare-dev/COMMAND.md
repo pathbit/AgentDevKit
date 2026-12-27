@@ -1,15 +1,15 @@
 ---
-description: Prepara ou repara o ambiente de desenvolvimento de um projeto existente.
+description: Prepares or repairs the development environment of an existing project.
 ---
 
-# Preparar desenvolvimento
+# Prepare development
 
-Entrada: objetivo ou erro observado, se houver. Pré-requisito: projeto existente.
+Input: the goal or the observed error, if any. Prerequisite: an existing project.
 
-Comece pelo [diagnóstico](../diagnose/COMMAND.md), ou reutilize o inventário
-se ele ainda representar o ambiente. Passe o resultado para
-[prepare-dev](../../skills/project/prepare-dev/SKILL.md). Reúna dúvidas antes
-de alterações e use os scripts e ferramentas indicados pela skill.
+Start with the [diagnosis](../diagnose/COMMAND.md), or reuse the inventory
+if it still reflects the environment. Pass the result to
+[prepare-dev](../../skills/project/prepare-dev/SKILL.md). Gather questions
+before making changes and use the scripts and tools the skill names.
 
-Saída: ambiente verificado, comandos de execução, URL e pendências; evidências
-locais em `.agent-tests/`. Não reinicie o planejamento de produto.
+Output: verified environment, run commands, URL, and open items; local
+evidence in `.agent-tests/`. Do not restart product planning.

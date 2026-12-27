@@ -1,18 +1,18 @@
 ---
 trigger: always_on
-description: Documentação e revisão fazem parte de toda entrega implementada.
+description: Documentation and review are part of every implemented delivery.
 ---
 
-# Documentação da entrega
+# Delivery documentation
 
-Antes de criar, organizar ou alterar documentação, use `update-documentation`:
-inventarie e leia o que já existe. Reutilize caminhos e formatos;
-complemente lacunas sem apagar, mover ou substituir arquivos por templates.
-Em instruções existentes dos agentes, acrescente somente a referência do kit;
-preserve texto, nomes e metadados humanos, inclusive em colisões de nomes.
+Before you create, organize, or change documentation, use
+`update-documentation`: inventory and read what already exists. Reuse paths and
+formats; fill gaps without deleting, moving, or replacing files with templates.
+In existing agent instructions, add only the kit reference;
+preserve human text, names, and metadata, including on name collisions.
 
-Após implementar, siga `update-documentation` e o comando `review-delivery`
-antes de commit ou merge. Use os modelos da fase atual; registre decisões sem
-impacto com justificativa e resolva os achados da revisão independente.
-Uma mudança sem spec também precisa de critérios e evidências verificáveis;
-isso não dispensa os pré-requisitos para implementar funcionalidades.
+After you implement, follow `update-documentation` and the `review-delivery`
+command before commit or merge. Use the templates of the current phase; record
+no-impact decisions with a justification and resolve the findings of the
+independent review. A change without a spec also needs verifiable criteria and
+evidence; this does not waive the prerequisites for implementing features.

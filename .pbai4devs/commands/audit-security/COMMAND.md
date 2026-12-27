@@ -1,31 +1,32 @@
 ---
-description: Executa scanners offline e encaminha sinais para triagem contextual.
+description: Runs offline scanners and sends their signals to contextual triage.
 ---
 
-# Auditar segurança
+# Audit security
 
-Entrada: projeto-alvo, escopo e eventual relatório existente. Por padrão,
-use o projeto atual e os três checks. Reutilize um relatório se ele cobrir o
-mesmo estado, escopo e checks. A coleta requer Node.js 24+, um repositório
-Git e `.agent-tests/security/` ignorada e fora do índice. Confira os
-[pré-requisitos do script local](../../scripts/audit-security/README.md)
-antes de executar:
+Input: target project, scope, and an existing report, if any. By default,
+use the current project and all three checks. Reuse a report if it covers the
+same state, scope, and checks. Collection requires Node.js 24+, a Git
+repository, and `.agent-tests/security/` ignored and not in the index. Check the
+[local script prerequisites](../../scripts/audit-security/README.md)
+before you run it:
 
 ```console
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs run --checks secrets,dependencies,sast
 ```
 
-Acrescente `--target` somente para um caminho autorizado dentro do projeto.
-Leia o estado de
-cada check, inclusive com retorno `0` sem achados ou `1` com achados. Retorno
-`2` indica execução inválida ou cobertura incompleta. Ferramenta ou base
-ausente vira pendência. Downloads usam o comando separado
-[prepare-security](../prepare-security/COMMAND.md) quando solicitados.
+Add `--target` only for an authorized path inside the project.
+Read the status of
+each check, even with return code `0` (no findings) or `1` (findings). Return
+code `2` means an invalid run or incomplete coverage. A missing tool or database
+becomes an open item. Downloads use the separate
+[prepare-security](../prepare-security/COMMAND.md) command when requested.
 
-Saída: relatório sem valores secretos em
-`.agent-tests/security/<execucao>/report.json`. Acione o
-[auditor](../../agents/security-auditor/AGENT.md) com o escopo, o resultado da
-coleta e o caminho do relatório, se gerado. O auditor aplica
-[review-security](../../skills/security/review-security/SKILL.md), aproveita
-as provas recebidas e devolve o diagnóstico e a cobertura pendente. Se faltar
-o perfil, o agente principal lê a skill e faz a triagem no escopo autorizado.
+Output: a report without secret values in
+`.agent-tests/security/<execution>/report.json`. Invoke the
+[auditor](../../agents/security-auditor/AGENT.md) with the scope, the collection
+result, and the report path, if one was generated. The auditor applies
+[review-security](../../skills/security/review-security/SKILL.md), reuses
+the proof received, and returns the diagnosis and the pending coverage. If the
+profile is missing, the main agent reads the skill and triages within the
+authorized scope.

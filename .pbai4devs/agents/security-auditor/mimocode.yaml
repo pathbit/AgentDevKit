@@ -1,5 +1,5 @@
 ---
-description: Revisa riscos, interpreta scanners locais e valida controles de segurança.
+description: Reviews risks, interprets local scanners, and validates security controls.
 mode: subagent
 permission:
   edit: deny

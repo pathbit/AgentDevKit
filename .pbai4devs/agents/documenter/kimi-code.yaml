@@ -1,5 +1,5 @@
 ---
 name: documenter
-description: Documenta sistemas em uso e mantém textos e exemplos coerentes com as evidências.
+description: Documents systems in use and keeps text and examples consistent with the evidence.
 tools: [Read, Grep, Glob, Bash, Edit, Write]
 ---

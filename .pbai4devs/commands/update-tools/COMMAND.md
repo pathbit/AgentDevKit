@@ -1,18 +1,18 @@
 ---
-description: Atualiza as ferramentas locais dos agentes para a plataforma atual.
+description: Updates the agents' local tools for the current platform.
 ---
 
-# Atualizar ferramentas
+# Update tools
 
-Entrada: `base`, `all`, grupo ou nome do
-[índice de ferramentas](../../tools/README.md); padrão: `base`.
-Pré-requisitos: Node.js 24+ com npm e acesso ao registro oficial.
+Input: `base`, `all`, a group, or a name from the
+[tool index](../../tools/README.md); default: `base`.
+Prerequisites: Node.js 24+ with npm and access to the official registry.
 
-Siga [prepare-tools](../../skills/project/prepare-tools/SKILL.md).
-Use o [gerenciador do hub](../../scripts/prepare-tools/README.md) com
-`update <seleção>`; depois, confira a mesma seleção com `check`. Para uma
-ferramenta, também pode chamar
-`node <pasta-da-ferramenta>/SCRIPT.mjs` com `update` e `check`.
+Follow [prepare-tools](../../skills/project/prepare-tools/SKILL.md).
+Use the [hub manager](../../scripts/prepare-tools/README.md) with
+`update <selection>`; then check the same selection with `check`. For one
+tool, you can also call
+`node <tool-folder>/SCRIPT.mjs` with `update` and `check`.
 
-Saída: versões, plataforma, alterações e falhas. Instalações ficam somente em
-`.pbai4devs/tools/<nome>/.local/`; preserve a versão anterior em caso de falha.
+Output: versions, platform, changes, and failures. Installations stay only in
+`.pbai4devs/tools/<name>/.local/`; keep the previous version if something fails.

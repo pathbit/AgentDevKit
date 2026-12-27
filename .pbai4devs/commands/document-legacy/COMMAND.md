@@ -1,23 +1,23 @@
 ---
-description: Encaminha o levantamento de um sistema existente e sua documentação.
+description: Routes the survey of an existing system and its documentation.
 ---
 
-# Documentar um sistema existente
+# Document an existing system
 
-Receba o objetivo, o repositório e os fluxos ou módulos relevantes. Esclareça
-somente dúvidas que mudem o escopo. Comece pelo inventário local com
-`agentdevkit document --json` ou pela saída de rascunho com
+Receive the goal, the repository, and the relevant flows or modules. Clarify
+only questions that change the scope. Start with the local inventory from
+`agentdevkit document --json`, or with the draft output from
 `agentdevkit document --markdown`.
 
-Acione o [documenter][perfil] com a [skill document-legacy][skill]. Passe o
-inventário e os documentos existentes. Para um pedido de leitura, devolva o
-levantamento e suas limitações na resposta. Quando o pedido incluir edição,
-complete os documentos autorizados e verifique os links e as evidências.
+Invoke the [documenter][profile] with the [document-legacy skill][skill]. Pass the
+inventory and the existing documents. For a read-only request, return the
+survey and its limitations in your answer. When the request includes editing,
+complete the authorized documents and verify the links and evidence.
 
-Entregue ao responsável o levantamento em rascunho, as referências por fluxo,
-as lacunas e, se houver mudanças, o diff e as provas para
-[review-delivery][revisao].
+Give the person responsible the draft survey, the references for each flow,
+the gaps, and, if anything changed, the diff and the proof for
+[review-delivery][review].
 
-[perfil]: ../../agents/documenter/AGENT.md
+[profile]: ../../agents/documenter/AGENT.md
 [skill]: ../../skills/project/document-legacy/SKILL.md
-[revisao]: ../review-delivery/COMMAND.md
+[review]: ../review-delivery/COMMAND.md

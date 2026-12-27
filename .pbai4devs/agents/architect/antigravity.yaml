@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Analisa decisões de arquitetura, contratos, riscos e impactos do escopo.
+description: Analyzes architecture decisions, contracts, risks, and the impact of the scope.
 tools: [view_file, grep_search]
 mainAgent: false
 subagent: true

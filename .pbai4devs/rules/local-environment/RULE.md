@@ -1,41 +1,42 @@
 ---
 trigger: always_on
-description: Estrutura mínima e ambiente local dos projetos com Docker Compose.
+description: Minimum structure and local environment for projects with Docker Compose.
 ---
 
-# Ambiente local
+# Local environment
 
-Na configuração técnica de projetos novos, mantenha `.pbai4devs/` e gere apenas
-os clientes selecionados. Configure `.vscode/` quando esse editor for adotado.
-Para a aplicação, crie `src/`, `tests/` e `infra/compose/compose.local.yml`.
-São obrigatórios `.gitignore`, `.gitattributes`, `.editorconfig`,
-`.dockerignore`, `Makefile` e `README.md`; `scripts/` é opcional para automações
-da aplicação. Em projetos existentes, preserve a organização até uma
-padronização autorizada e siga os comandos da stack em uso.
+In the technical setup of new projects, keep `.pbai4devs/` and generate only
+the selected clients. Configure `.vscode/` when that editor is adopted.
+For the application, create `src/`, `tests/`, and
+`infra/compose/compose.local.yml`. These files are required: `.gitignore`,
+`.gitattributes`, `.editorconfig`, `.dockerignore`, `Makefile`, and
+`README.md`; `scripts/` is optional for application automations. In existing
+projects, keep the organization until standardization is authorized, and follow
+the commands of the stack in use.
 
-Use Docker Compose em projetos novos e nos existentes que já o adotam.
-Esclareça serviços e versões,
-bancos, cache, filas, integrações, recursos, segredos, portas e dados existentes.
-Pergunte a porta de entrada; se o usuário não souber, escolha uma livre e
-registre-a. Publique somente o necessário em localhost, com healthchecks e
-persistência explícita. Preserve volumes; não execute `down -v` como rotina.
+Use Docker Compose in new projects and in existing ones that already use it.
+Clarify services and versions,
+databases, cache, queues, integrations, resources, secrets, ports, and existing
+data. Ask for the entry port; if the user does not know, choose a free one and
+record it. Publish only what is needed on localhost, with healthchecks and
+explicit persistence. Preserve volumes; do not run `down -v` as a routine.
 
-Traefik é opcional para compartilhar a porta de entrada entre aplicações com
-hosts distintos. Use configuração de arquivo ou proxy restrito para descoberta;
-não exponha dashboard nem acesso irrestrito ao socket Docker.
+Traefik is optional, for sharing the entry port among applications with
+different hosts. Use file configuration or a restricted proxy for discovery;
+do not expose the dashboard or unrestricted access to the Docker socket.
 
-Quando o Makefile fizer parte da configuração técnica, ele deve oferecer
+When the Makefile is part of the technical setup, it must offer
 `help`, `doctor`, `setup`, `up`, `down`, `logs`,
-`test`, `lint` e `build`, com comandos reais da stack. Etapas ainda indefinidas
-devem falhar com mensagem útil; não simule sucesso. Documente os comandos,
-dependências e URL/porta no README; valide a saúde e a configuração do Compose
-quando aplicável.
-Antes de existir aplicação, valide o runtime, o Compose e os serviços de
-infraestrutura necessários. Build, saúde e fluxo da aplicação inexistente
-permanecem pendentes; não crie código de negócio para simular essas provas. Se
-uma dependência obrigatória estiver indisponível, mantenha a configuração
-pendente e registre o impedimento. Após a implementação, prove a aplicação.
+`test`, `lint`, and `build`, with the real commands of the stack. Steps not yet
+defined must fail with a useful message; do not simulate success. Document the
+commands, dependencies, and URL/port in the README; validate health and the
+Compose configuration when applicable.
+Before there is an application, validate the runtime, Compose, and the required
+infrastructure services. Build, health, and flows of an application that does
+not exist yet stay pending; do not write business code to simulate that proof. If
+a required dependency is unavailable, keep the configuration
+pending and record the blocker. After implementation, prove the application.
 
-Use o [modelo de ambiente](../../templates/local-environment/TEMPLATE.md) para
-perguntas e arquivos-base. Versões da aplicação seguem as decisões do projeto;
-atualização de ferramentas locais não atualiza bancos ou dependências da stack.
+Use the [environment template](../../templates/local-environment/TEMPLATE.md) for
+questions and base files. Application versions follow the project's decisions;
+updating local tools does not update databases or stack dependencies.

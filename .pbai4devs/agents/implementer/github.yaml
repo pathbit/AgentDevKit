@@ -1,5 +1,5 @@
 ---
 name: implementer
-description: Implementa o escopo aprovado e entrega código, testes e evidências.
+description: Implements the approved scope and delivers code, tests, and evidence.
 tools: [read, search, execute, edit]
 ---

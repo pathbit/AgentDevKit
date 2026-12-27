@@ -1,5 +1,5 @@
 ---
-description: Implementa e verifica a interface aprovada e seus fluxos reais.
+description: Implements and verifies the approved interface and its real flows.
 mode: subagent
 permission:
   edit: ask

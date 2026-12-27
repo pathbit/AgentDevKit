@@ -1,12 +1,12 @@
 ---
-description: Mostra a próxima ação útil conforme o estado e as pendências do projeto.
+description: Shows the next useful action based on the project's state and open items.
 ---
 
-# Próximos passos
+# Next steps
 
 Use [next-steps](../../skills/project/next-steps/SKILL.md).
-Com a CLI disponível, use `agentdevkit next --target .` para consultar
-o estado. Escolha `--intent run` para rodar um projeto existente ou
-`--intent product` para planejar produto ou funcionalidade.
-Confira a skill indicada e informe a próxima ação e a pendência que a impede,
-quando houver.
+With the CLI available, use `agentdevkit next --target .` to check
+the status. Choose `--intent run` to run an existing project or
+`--intent product` to plan a product or feature.
+Check the suggested skill and report the next action and the open item that
+blocks it, if there is one.

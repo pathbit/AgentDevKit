@@ -1,28 +1,29 @@
 ---
-description: Executa provas da entrega e prepara a revisão independente.
+description: Produces proof for the delivery and prepares the independent review.
 ---
 
-# Validar entrega
+# Validate delivery
 
-Entrada: critérios, diff, provas existentes, ambiente e instruções de execução.
-Se faltar aplicação ou ferramenta, registre os critérios afetados e prossiga
-com as provas viáveis.
+Input: criteria, diff, existing proof, environment, and run instructions.
+If an application or tool is missing, record the affected criteria and continue
+with the proof that is feasible.
 
-Acione o [validator](../../agents/validator/AGENT.md) com
+Invoke the [validator](../../agents/validator/AGENT.md) with
 [verify-work](../../skills/project/verify-work/SKILL.md).
-Ele usa [run-script](../../skills/project/run-script/SKILL.md) e as
-verificações reais definidas no projeto. Não há comando universal de testes.
+It uses [run-script](../../skills/project/run-script/SKILL.md) and the
+real checks defined in the project. There is no universal test command.
 
-Conforme o risco, envolva [QA](../../agents/qa-engineer/AGENT.md),
-[segurança](../../agents/security-auditor/AGENT.md) e
-[performance](../../agents/performance-analyst/AGENT.md). Cubra casos de sucesso,
-limite e falha, permissões e integração quando aplicáveis. Para backend, exercite
-contratos e dados; para interface, teste fluxos reais no navegador ou desktop.
-Em performance, registre ambiente, carga, métricas e comparação com a meta.
-Não invente metas nem marque como aprovado o que não foi executado.
+Depending on the risk, involve [QA](../../agents/qa-engineer/AGENT.md),
+[security](../../agents/security-auditor/AGENT.md), and
+[performance](../../agents/performance-analyst/AGENT.md). Cover success,
+boundary, and failure cases, permissions, and integration when applicable. For
+backend, exercise contracts and data; for interfaces, test real flows in the
+browser or on desktop. For performance, record environment, load, metrics, and
+the comparison with the target. Do not make up targets or mark as approved
+anything that was not run.
 
-Saída: resultado por critério, comandos e provas em `.agent-tests/`. Código de
-teste e fixtures são versionáveis. O validador devolve falhas ao implementador
-e entrega as provas ao agente principal. Com os critérios comprovados, siga
-[review-delivery](../review-delivery/COMMAND.md) para fechar documentação,
-revisão independente e gate.
+Output: the result for each criterion, commands, and proof in `.agent-tests/`.
+Test code and fixtures can be versioned. The validator returns failures to the
+implementer and hands the proof to the main agent. Once the criteria are proven,
+follow [review-delivery](../review-delivery/COMMAND.md) to close out documentation,
+independent review, and the gate.

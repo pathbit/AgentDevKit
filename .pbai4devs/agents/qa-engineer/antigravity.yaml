@@ -1,6 +1,6 @@
 ---
 name: qa-engineer
-description: Planeja e executa validações funcionais e adversariais com evidências.
+description: Plans and runs functional and adversarial validations with evidence.
 tools: [view_file, grep_search, run_command]
 mainAgent: false
 subagent: true

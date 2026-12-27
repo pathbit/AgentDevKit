@@ -1,5 +1,5 @@
 ---
-description: Implementa o escopo aprovado e entrega código, testes e evidências.
+description: Implements the approved scope and delivers code, tests, and evidence.
 mode: subagent
 permissions:
   - action: edit
