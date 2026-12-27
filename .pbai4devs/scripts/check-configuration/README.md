@@ -1,26 +1,26 @@
 ---
-description: Confere os indicadores registrados antes da implementação.
+description: Checks the indicators recorded before implementation.
 ---
 
-# Verificar configuração
+# Check configuration
 
 ```sh
 node .pbai4devs/scripts/check-configuration/SCRIPT.mjs
 ```
 
-Para consultar apenas a preparação antes da spec, acrescente `--preparacao`.
-Nesse modo, configuração técnica pendente não bloqueia a consulta.
+To check only the preparation before the spec, add `--preparation`.
+In this mode, pending technical setup does not block the check.
 
-Somente leitura: sem a opção, retorna `1` se o estado estiver ausente,
-inacessível, ambíguo ou com preparação ou configuração pendente. Retorna `0` e
-`verificar-evidencias` quando ambos os indicadores registram `concluido`. Com
-`--preparacao`, o mesmo resultado exige apenas o indicador de preparação.
-Para evitar ambiguidades, recusa chaves complexas e tags, âncoras, aliases ou
-mesclagens no topo do cabeçalho. Links simbólicos detectados são recusados;
-a leitura não é uma trava
-atômica contra mudanças simultâneas de caminhos.
-Não valida o YAML inteiro, a infraestrutura ou as provas; confira-os antes de
-escrever. O comando não bloqueia alterações de quem ignore seu resultado.
+Read-only: without the option, it returns `1` if the state is missing,
+inaccessible, ambiguous, or has pending preparation or setup. It returns `0` and
+`check-evidence` when both indicators record `done`. With `--preparation`, the
+same result requires only the preparation indicator.
+To avoid ambiguity, it refuses complex keys and tags, anchors, aliases, or
+merges at the top level of the header. Detected symbolic links are refused; the
+read is not an atomic lock against simultaneous path changes.
+It does not validate the whole YAML, the infrastructure, or the proof; check
+them before writing. The command does not block changes made by someone who
+ignores its result.
 
-O estado legado é reconhecido sem migração; estados em conflito são recusados.
-Erros de uso retornam `2`.
+The legacy state is recognized without migration; conflicting states are
+refused. Usage errors return `2`.

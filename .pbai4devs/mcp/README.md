@@ -1,29 +1,29 @@
 ---
-description: Configuração de servidores MCP por projeto e sincronização por cliente.
+description: Per-project MCP server configuration and per-client synchronization.
 ---
 
-# MCP no projeto
+# MCP in the project
 
-## Começar no diretório do projeto
+## Start in the project directory
 
-Abra o terminal na raiz do workspace. Se o kit ainda não estiver instalado
-no projeto, rode `init` com a versão que você vai usar para MCP. A CLI grava
-as declarações em `.pbai4devs/mcp/servers.json`, inclusive quando o
-executável `agentdevkit` foi instalado globalmente. O arquivo tem
-`schemaVersion: 1` e um objeto `servers` indexado pelo ID de cada servidor.
-Você também pode editar esse JSON diretamente.
+Open the terminal at the workspace root. If the kit is not yet installed in the
+project, run `init` with the version you are going to use for MCP. The CLI
+writes the declarations to `.pbai4devs/mcp/servers.json`, even when the
+`agentdevkit` executable was installed globally. The file has
+`schemaVersion: 1` and a `servers` object indexed by each server ID.
+You can also edit this JSON directly.
 
-Use `@latest` quando a versão publicada já listar `mcp` na ajuda. Para
-reproduzir o fluxo, use o número de uma versão compatível no lugar de
-`latest`. Para experimentar antes da publicação, passe ao `npx` o caminho
-do tarball candidato. Substitua o caminho de exemplo pelo arquivo recebido.
+Use `@latest` when the published version already lists `mcp` in its help. To
+reproduce the flow, use the number of a compatible version instead of
+`latest`. To try it before publication, pass the path of the candidate tarball
+to `npx`. Replace the example path with the file you received.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest --help
-npx --yes --package="/caminho/agentdevkit-candidate.tgz" -- agentdevkit mcp list
+npx --yes --package="/path/agentdevkit-candidate.tgz" -- agentdevkit mcp list
 ```
 
-Com `npx`, adicione o servidor e confira o plano antes de sincronizar.
+With `npx`, add the server and check the plan before synchronizing.
 
 ```console
 npx --yes @pathbit/agentdevkit@latest mcp add openai-docs --url https://developers.openai.com/mcp
@@ -33,19 +33,19 @@ npx --yes @pathbit/agentdevkit@latest sync
 npx --yes @pathbit/agentdevkit@latest sync --check
 ```
 
-Se você já tem `agentdevkit` no `PATH`, pode rodar o mesmo fluxo com
-`agentdevkit mcp add …`, `agentdevkit mcp list` e `agentdevkit sync`.
-Em qualquer modo, `mcp set` substitui a declaração de um ID existente
-e `mcp remove` retira a declaração. Rode `sync` depois de cada alteração
-que quiser aplicar e `sync --check` para verificar se há pendências.
-Para usar `npx` nos exemplos seguintes, troque `agentdevkit` por
-`npx --yes @pathbit/agentdevkit@latest` ou pela chamada com seu tarball.
+If you already have `agentdevkit` in your `PATH`, you can run the same flow with
+`agentdevkit mcp add …`, `agentdevkit mcp list`, and `agentdevkit sync`.
+In either mode, `mcp set` replaces the declaration of an existing ID, and
+`mcp remove` removes the declaration. Run `sync` after each change you want to
+apply, and `sync --check` to see whether anything is pending.
+To use `npx` in the following examples, replace `agentdevkit` with
+`npx --yes @pathbit/agentdevkit@latest` or with the call that uses your tarball.
 
-## Declarar um servidor local ou autenticado
+## Declare a local or authenticated server
 
-Se o seu projeto já tem um servidor MCP por stdio, coloque o comando e
-os argumentos depois de `--`. Use `--from` para importar uma definição
-JSON, por exemplo, ao substituir a declaração de `project-tools`.
+If your project already has a stdio MCP server, put the command and the
+arguments after `--`. Use `--from` to import a JSON definition, for example
+when replacing the `project-tools` declaration.
 
 ```console
 agentdevkit mcp add project-tools -- node ./scripts/mcp-server.mjs
@@ -56,9 +56,9 @@ agentdevkit sync
 agentdevkit sync --check
 ```
 
-Por exemplo, para um servidor HTTP que usa um token e um projeto com
-Codex selecionado, salve esta definição em `project-mcp.json` com a URL
-do seu servidor. Forneça `MCP_TOKEN` no ambiente do cliente.
+For example, for an HTTP server that uses a token, in a project with Codex
+selected, save this definition in `project-mcp.json` with the URL of your
+server. Provide `MCP_TOKEN` in the client environment.
 
 ```json
 {
@@ -71,45 +71,44 @@ do seu servidor. Forneça `MCP_TOKEN` no ambiente do cliente.
 }
 ```
 
-Uma declaração HTTP usa `type: "http"` com `url`. Uma declaração stdio
-usa `type: "stdio"` com `command` e aceita `args` e `env`. O campo
-opcional `clients` restringe a projeção aos IDs indicados entre os
-clientes selecionados no projeto. Consulte `sync` ou `doctor` para
-conferir quais campos e filtros de ferramentas são compatíveis.
+An HTTP declaration uses `type: "http"` with `url`. A stdio declaration uses
+`type: "stdio"` with `command` and accepts `args` and `env`. The optional
+`clients` field restricts the mapping to the listed IDs among the clients
+selected in the project. Run `sync` or `doctor` to check which fields and tool
+filters are compatible.
 
-## Trabalhar em outro workspace
+## Work in another workspace
 
-Passe `--target` em cada comando quando o terminal estiver em outra pasta.
-O caminho de `--from` é relativo ao diretório do terminal, e as opções do
-AgentDevKit para um servidor stdio ficam antes de `--`.
+Pass `--target` in each command when the terminal is in another folder. The
+`--from` path is relative to the terminal directory, and AgentDevKit options for
+a stdio server go before `--`.
 
 ```console
-agentdevkit mcp list --target "../outro-projeto"
-agentdevkit mcp add project-tools --target "../outro-projeto" -- node ./scripts/mcp-server.mjs
-agentdevkit sync --target "../outro-projeto"
-agentdevkit sync --check --target "../outro-projeto"
+agentdevkit mcp list --target "../other-project"
+agentdevkit mcp add project-tools --target "../other-project" -- node ./scripts/mcp-server.mjs
+agentdevkit sync --target "../other-project"
+agentdevkit sync --check --target "../other-project"
 ```
 
-## Onde a sincronização grava
+## Where sync writes
 
-O manifesto, os arquivos nativos e o estado de sincronização ficam no
-workspace escolhido. Quando o Claude Code ou o OpenCode 2 está instalado
-e aceita registrar a declaração no escopo de projeto, o kit pode usar
-o comando nativo `claude mcp add-json --scope project` ou `opencode mcp add`
-em um diretório temporário privado. Só as entradas verificadas são
-aplicadas junto com as demais mudanças do workspace. Se o cliente estiver
-ausente, for incompatível ou tiver apenas um comando global, o kit usa
-o arquivo nativo do projeto. `sync --dry-run` e `sync --check` consultam
-o plano sem chamar os clientes nativos.
+The manifest, the native files, and the synchronization state stay in the chosen
+workspace. When Claude Code or OpenCode 2 is installed and accepts registering
+the declaration at project scope, the kit can use the native command
+`claude mcp add-json --scope project` or `opencode mcp add` in a private
+temporary directory. Only verified entries are applied together with the other
+workspace changes. If the client is missing, incompatible, or has only a global
+command, the kit uses the native project file. `sync --dry-run` and
+`sync --check` read the plan without calling the native clients.
 
-Codex lê `.codex/config.toml`, Claude lê `.mcp.json`, e o Copilot CLI
-lê `.mcp.json` quando presente ou `.github/mcp.json` nos demais projetos.
-O sync aponta conflitos se a raiz ocultaria entradas próprias do Copilot
-ou impediria aplicar o escopo e os filtros declarados.
-VS Code usa `.vscode/mcp.json` para MCPs do editor, e OpenCode 2 lê
-`mcp.servers` em `opencode.json(c)`. A sincronização preserva as
-configurações existentes e registra as entradas gerenciadas em
-`.pbai4devs/mcp/managed.local.json`. O cliente decide a confiança no projeto
-e cuida do início do servidor, da autenticação e das chamadas MCP.
+Codex reads `.codex/config.toml`, Claude reads `.mcp.json`, and Copilot CLI
+reads `.mcp.json` when present, or `.github/mcp.json` in other projects.
+Sync reports conflicts if the root file would hide Copilot's own entries or
+would prevent applying the declared scope and filters.
+VS Code uses `.vscode/mcp.json` for the editor's MCPs, and OpenCode 2 reads
+`mcp.servers` in `opencode.json(c)`. Synchronization preserves existing settings
+and records the managed entries in `.pbai4devs/mcp/managed.local.json`. The
+client decides whether to trust the project and takes care of server startup,
+authentication, and MCP calls.
 
-[Compatibilidade](../COMPATIBILITY.md)
+[Compatibility](../COMPATIBILITY.md)

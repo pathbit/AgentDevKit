@@ -1,12 +1,12 @@
 ---
-description: Instala e verifica skills externas do catálogo revisado.
+description: Installs and checks external skills from the reviewed catalog.
 ---
 
-# Gerenciar skills externas
+# Manage external skills
 
-Use Node.js 24+ e prepare o CLI com
-`node .pbai4devs/tools/skills/SCRIPT.mjs install`. Os comandos aceitam um ID do
-[catálogo](../../external-skills/CATALOG.json):
+Use Node.js 24+ and set up the CLI with
+`node .pbai4devs/tools/skills/SCRIPT.mjs install`. The commands take an ID from
+the [catalog](../../external-skills/CATALOG.json):
 
 ```console
 node .pbai4devs/scripts/manage-external-skills/SCRIPT.mjs list
@@ -16,19 +16,21 @@ node .pbai4devs/scripts/manage-external-skills/SCRIPT.mjs check cloudflare-web-p
 node .pbai4devs/scripts/manage-external-skills/SCRIPT.mjs read cloudflare-web-perf
 ```
 
-`list`, `check` e `read` não acessam a rede. `discover` lista a origem fixada
-usando o CLI oficial. `install` reutiliza a cópia verificada; `update <id>`
-aplica o pin revisado do catálogo ou restaura conteúdo local alterado. Revise
-origem, licença e instruções antes de mudar uma entrada para `reviewed`.
+`list`, `check`, and `read` do not access the network. `discover` lists the
+pinned source using the official CLI. `install` reuses the verified copy;
+`update <id>` applies the reviewed pin from the catalog or restores locally
+changed content. Review origin, license, and instructions before changing an
+entry to `reviewed`.
 
-Na CLI do kit instalado, prepare o pré-requisito com
-`agentdevkit plugins install skills`. Use `plugins info <id>` para consultar
-a origem e a revisão, e `plugins install <id>` ou `plugins check <id>`
-para operar sobre a entrada revisada. Entradas candidatas servem à avaliação.
+In the CLI of the installed kit, set up the prerequisite with
+`agentdevkit plugins install skills`. Use `plugins info <id>` to see the origin
+and review status, and `plugins install <id>` or `plugins check <id>` to work on
+the reviewed entry. Candidate entries are for evaluation.
 
-Downloads usam `skills add` com `--agent universal --copy --yes`, em pasta
-isolada. O gerenciador confere origem, SHA, caminho e conteúdo; preserva a
-instalação anterior quando o preparo falha. Ele não chama `skills update`,
-não executa scripts da skill e não altera o catálogo nem os espelhos.
-A subpasta `.agents/skills` dentro do download é o formato do CLI universal;
-ela permanece no cache de `.pbai4devs`, sem ocupar o espelho `.agents` do projeto.
+Downloads use `skills add` with `--agent universal --copy --yes`, in an isolated
+folder. The manager checks origin, SHA, path, and content; it preserves the
+previous installation when setup fails. It does not call `skills update`, does
+not run skill scripts, and does not change the catalog or the mirrors.
+The `.agents/skills` subfolder inside the download is the format of the
+universal CLI; it stays in the `.pbai4devs` cache and does not occupy the
+project's `.agents` mirror.

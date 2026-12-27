@@ -1,48 +1,50 @@
 ---
-description: Instalação, atualização e execução das ferramentas locais.
+description: Installation, update, and execution of local tools.
 ---
 
-# Preparar ferramentas
+# Prepare tools
 
-O [catálogo](../../tools/README.md) é descoberto pelos arquivos `TOOL.json`.
+The [catalog](../../tools/README.md) is discovered from the `TOOL.json` files.
 
-## Primeiro uso
+## First use
 
-Peça ao agente `install-tools`. Ele segue o
-[preparo automático](BOOTSTRAP.md): verifica Node/npm, instala o runtime local
-quando necessário e continua sozinho até a validação das ferramentas.
-O inicializador JavaScript aceita Node 18+ e prepara Node 24+ localmente.
-Sem Node/npm, o agente usa o gerenciador do SO antes de executar o kit.
-Não há mudança permanente no PATH nem scripts Bash ou PowerShell.
+Ask the agent for `install-tools`. It follows the
+[automatic setup](BOOTSTRAP.md): checks Node/npm, installs the local runtime
+when needed, and continues on its own until the tools are validated.
+The JavaScript launcher accepts Node 18+ and prepares Node 24+ locally.
+Without Node/npm, the agent uses the OS package manager before running the kit.
+There is no permanent change to PATH and there are no Bash or PowerShell
+scripts.
 
-Se Node 24+ com npm já estiver disponível, também pode executar diretamente:
+If Node 24+ with npm is already available, you can also run it directly:
 
 ```sh
 node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs setup
 ```
 
-`setup` reutiliza instalações saudáveis e executa `check` para cada ferramenta.
-Aceita `base`, grupo ou nome; sem seleção, usa `all`. Incompatibilidades na
-seleção geral são informadas como não aplicáveis; pedir uma delas pelo nome
-falha. Falhas de instalação/verificação são relatadas e retornam código 1.
-Uma chamada que o script não consegue ler (ação desconhecida, nome ausente ou
-argumento a mais) retorna código 64 sem executar nada; pela CLI, `tools`
-responde `E_ARGS` com código 2. `run <nome>` devolve o código da ferramenta.
-A seleção `all` omite ferramentas com `optIn: true`. Use `setup workflow`
-para preparar o grupo opcional ou `install <nome>` para um item.
-Sem npm funcional, o preparo para antes de alterar as ferramentas.
-Ao mover o hub, preserve suas pastas `.local` e `.cache`; `setup` reutiliza os
-pacotes e cria os atalhos locais ausentes com imports relativos. Se um
-arquivo ocupar o destino com conteúdo diferente, a ação informa o caminho
-e preserva o arquivo.
+`setup` reuses healthy installations and runs `check` for each tool.
+It accepts `base`, a group, or a name; without a selection, it uses `all`.
+Incompatibilities in the general selection are reported as not applicable;
+asking for one of them by name fails. Installation and verification failures are
+reported and return code 1.
+A call that the script cannot parse (unknown action, missing name, or an extra
+argument) returns code 64 without running anything; through the CLI, `tools`
+responds `E_ARGS` with code 2. `run <name>` returns the tool's code.
+The `all` selection omits tools with `optIn: true`. Use `setup workflow` to
+prepare the optional group, or `install <name>` for one item.
+Without a working npm, setup stops before changing the tools.
+When you move the hub, preserve its `.local` and `.cache` folders; `setup`
+reuses the packages and creates the missing local launchers with relative
+imports. If a file with different content occupies the destination, the action
+reports the path and preserves the file.
 
-## Operações individuais
+## Individual operations
 
-Com runtime disponível, execute a ação diretamente. Se ele faltar, use
+With a runtime available, run the action directly. If it is missing, use
 `node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --runtime-only`
-e reutilize o caminho retornado; esse modo não instala ferramentas.
+and reuse the returned path; this mode does not install tools.
 
-Na raiz do repositório:
+At the repository root:
 
 ```sh
 node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs list
@@ -52,29 +54,28 @@ node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs check all
 node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs unlock skills
 ```
 
-`info <nome>` mostra configuração e estado. `check <nome>` executa a
-sondagem da instalação existente, e `run <nome> [argumentos]` chama a ferramenta.
-Sem ação, há ajuda. Cada ferramenta tem uma única entrada
-`SCRIPT.mjs`, executada com Node em qualquer sistema.
-Na CLI do kit instalado, `plugins install <id>` e `plugins check <id>`
-também usam esse gerenciador para uma ferramenta por vez.
+`info <name>` shows configuration and state. `check <name>` probes the existing
+installation, and `run <name> [arguments]` calls the tool.
+Without an action, help is shown. Each tool has a single `SCRIPT.mjs` entry
+point, run with Node on any system.
+In the CLI of the installed kit, `plugins install <id>` and `plugins check <id>`
+also use this manager, one tool at a time.
 
-`unlock <nome>` recupera somente um lock local com PID comprovadamente morto.
-Locks ativos, de outro host ou sem metadados verificáveis são preservados.
-Não aceita grupos. Um lock ausente não cria arquivos.
+`unlock <name>` recovers only a local lock whose PID is proven dead.
+Active locks, locks from another host, and locks without verifiable metadata are
+preserved. It does not accept groups. A missing lock creates no files.
 
-O requisito comum é Node.js 24+ com npm. O gerenciador usa o Node atual.
-Pacotes npm usam o registro oficial com scripts de instalação desativados.
-Scanners nativos usam assets oficiais do GitHub com versão e SHA-256 revisados.
-`update` segue `latest` no npm e o pin do catálogo nos scanners nativos.
-Os dois caminhos conferem integridade antes de executar e preservam a versão
-anterior se a atualização falhar.
-Permissões de binários POSIX são aplicadas somente aos caminhos declarados
-em `executables` no `TOOL.json`, antes do probe.
-Atualizações usam staging e preservam a versão anterior em caso de falha.
-Atalhos locais recusam diretórios e arquivos simbólicos antes de escrever.
-O preparo valida os CLIs. Navegador, permissões desktop e FFmpeg dependem da
-tarefa; ele não inicia aplicações nem concede permissões automaticamente.
-No grupo `security`, a base OSV também é separada do CLI. Use o comando
-[prepare-security](../../commands/prepare-security/COMMAND.md) para orientar
-instalação, atualização explícita dos dados e análise offline.
+The common requirement is Node.js 24+ with npm. The manager uses the current
+Node. npm packages come from the official registry, with install scripts
+disabled. Native scanners use official GitHub assets with a reviewed version and
+SHA-256. `update` follows `latest` on npm and the catalog pin for the native
+scanners. Both paths check integrity before running.
+POSIX binary permissions are applied only to the paths declared in
+`executables` in `TOOL.json`, before the probe.
+Updates use staging and preserve the previous version if they fail.
+Local launchers refuse directories and symbolic files before writing.
+Setup validates the CLIs. Browser, desktop permissions, and FFmpeg depend on the
+task; setup does not start applications or grant permissions automatically.
+In the `security` group, the OSV database is also separate from the CLI. Use the
+[prepare-security](../../commands/prepare-security/COMMAND.md) command to guide
+installation, explicit data updates, and offline analysis.

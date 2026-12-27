@@ -1,75 +1,77 @@
 ---
-description: Clientes suportados, o que cada um descobre sozinho e limites que mudam o resultado.
+description: Supported clients, what each one discovers on its own, and limits that change the result.
 ---
 
-# Compatibilidade
+# Compatibility
 
-Os recursos ficam em `.pbai4devs`; cada cliente selecionado recebe arquivos
-curtos que apontam para eles. O cliente só descobre sozinho o que está marcado
-"sim"; nos demais casos, abra o arquivo em `.pbai4devs` pelo caminho.
+The resources live in `.pbai4devs`; each selected client receives short files
+that point to them. A client discovers on its own only what is marked "yes"; in
+all other cases, open the file in `.pbai4devs` by its path.
 
-| Cliente | ID (alias) | Pasta no projeto | Skills | Perfis | Comandos | Regras |
+| Client | ID (alias) | Project folder | Skills | Profiles | Commands | Rules |
 | --- | --- | --- | --- | --- | --- | --- |
-| Codex | `codex` | `.agents/skills`, `.codex` | sim | não: subagente nativo é TOML | não | não |
-| Claude | `claude` (`claude-code`) | `.claude` | sim | sim | sim | sim: `always_on`; `glob` exige `paths` em `claude.yaml` |
-| Cursor | `cursor` | `.cursor` | sim | sim | sim | sim (`.mdc`) |
-| Copilot | `copilot` (`vscode`) | `.github` | sim | sim (`.agent.md`) | sim, como skill de uso manual | sim: `always_on` e `glob` em `instructions/` |
-| OpenCode V2 | `opencode` | `.opencode` | sim | sim | sim | não |
-| Antigravity | `antigravity` | `.agents` | sim | sim | não | sim |
-| ZCode | `zcode` | `.zcode` | sim | sim | sim | não |
-| Kimi Code | `kimi` (`kimi-code`) | `.kimi-code` | sim | sim | não: exige plugin | não |
-| MiniMax Code | `minimax` | `.minimax` | sim | não | não | não |
-| MiMo Code | `mimo` (`xiaomi`) | `.mimocode` | sim | sim | sim | não |
-| DeepSeek Harness | `deepseek` | `.dsh` | sim | não | não | não |
+| Codex | `codex` | `.agents/skills`, `.codex` | yes | no: the native subagent is TOML | no | no |
+| Claude | `claude` (`claude-code`) | `.claude` | yes | yes | yes | yes: `always_on`; `glob` requires `paths` in `claude.yaml` |
+| Cursor | `cursor` | `.cursor` | yes | yes | yes | yes (`.mdc`) |
+| Copilot | `copilot` (`vscode`) | `.github` | yes | yes (`.agent.md`) | yes, as a skill for manual use | yes: `always_on` and `glob` in `instructions/` |
+| OpenCode V2 | `opencode` | `.opencode` | yes | yes | yes | no |
+| Antigravity | `antigravity` | `.agents` | yes | yes | no | yes |
+| ZCode | `zcode` | `.zcode` | yes | yes | yes | no |
+| Kimi Code | `kimi` (`kimi-code`) | `.kimi-code` | yes | yes | no: requires a plugin | no |
+| MiniMax Code | `minimax` | `.minimax` | yes | no | no | no |
+| MiMo Code | `mimo` (`xiaomi`) | `.mimocode` | yes | yes | yes | no |
+| DeepSeek Harness | `deepseek` | `.dsh` | yes | no | no | no |
 
-## Escolher clientes
+## Choose clients
 
-Na instalação, `init --agents codex,claude`; depois, `agents`,
-`agents add <ids>`, `agents remove <ids>` ou `agents <lista>`. `all` seleciona
-todos; `none`, o padrão, instala só `.pbai4devs` e `AGENTS.md`. Nomes de
-pastas não são IDs. `update` e `sync` reutilizam a seleção salva, e uma pasta
-compartilhada permanece enquanto algum cliente selecionado precisar dela.
+At installation, use `init --agents codex,claude`; later, use `agents`,
+`agents add <ids>`, `agents remove <ids>`, or `agents <list>`. `all` selects
+every client; `none`, the default, installs only `.pbai4devs` and `AGENTS.md`.
+Folder names are not IDs. `update` and `sync` reuse the saved selection, and a
+shared folder stays while any selected client needs it.
 
-## Limites que mudam o resultado
+## Limits that change the result
 
-- Carregar o arquivo curto do cliente não comprova a leitura da origem.
-  Quando uma regra ou um perfil precisa valer, abra o arquivo em `.pbai4devs`.
-- Regras `manual` e `model_decision` não têm ativação automática comprovada
-  em Claude e Copilot: ficam para leitura explícita (no Copilot, em
+- Loading the client's short file does not prove that the source was read. When
+  a rule or a profile must apply, open the file in `.pbai4devs`.
+- `manual` and `model_decision` rules have no proven automatic activation in
+  Claude and Copilot: they are left for explicit reading (in Copilot, in
   `.github/rules`).
-- Claude: se skill e comando têm o mesmo nome (`update-documentation`,
-  `document-legacy`, `prepare-dev`, `next-steps`), a barra chama a
-  skill; para o comando, abra o `COMMAND.md`. No Copilot, o comando homônimo
-  vira `/command-<nome>`.
-- Copilot: o kit escreve só em `.github` do projeto. `~/.copilot` e
-  `.github/copilot/` pertencem ao usuário; `.vscode` é opcional. Use skills,
-  não `.prompt.md`, para rotinas invocáveis. Para manter fora do Git os
-  arquivos gerados em `.github`, use as [regras abaixo](#copilot-e-git).
-- Copilot CLI também lê `.agents/skills`, `.claude/skills` e `.claude/rules`,
-  e o Cursor lê skills das pastas de outros clientes: com vários clientes
-  selecionados, o mesmo recurso pode chegar por duas rotas; a lista do
-  editor mostra os nomes repetidos.
-- Ao agrupar skills: OpenCode percorre até seis níveis; em Kimi, uma pasta que
-  já tem `SKILL.md` não serve de categoria; Claude, Copilot, MiniMax, ZCode e
-  DeepSeek usam `skills/<nome>`, sem subpastas.
-- O YAML do cliente ao lado da fonte (`cursor.yaml`, `claude.yaml` etc.)
-  prevalece sobre o `trigger`. Um arquivo da equipe no destino só é
-  complementado se o front matter for idêntico a esse YAML (no Copilot,
-  `applyTo` e, se houver, `description` literais entre aspas); escopo
-  diferente ou ambíguo bloqueia a sincronização.
-- O kit só remove um arquivo de cliente quando comprova que o gerou e que
-  ninguém o editou. Se o arquivo estiver no índice Git, a operação bloqueia;
-  se foi editado, ele permanece, pode continuar ativo e exige revisão manual.
-- Formato documentado não é execução comprovada: teste descoberta, invocação
-  e resultado no cliente antes de declarar a integração pronta. No Copilot
-  CLI, se a versão oferecer, `copilot skill list` e `copilot instruction list`
-  na raiz do repositório mostram o que foi descoberto.
+- Claude: when a skill and a command have the same name (`update-documentation`,
+  `document-legacy`, `prepare-dev`, `next-steps`), the slash command runs the
+  skill; for the command, open its `COMMAND.md`. In Copilot, the command with
+  the same name becomes `/command-<name>`.
+- Copilot: the kit writes only to the project's `.github`. `~/.copilot` and
+  `.github/copilot/` belong to the user; `.vscode` is optional. Use skills, not
+  `.prompt.md`, for invocable routines. To keep the generated files in `.github`
+  out of Git, use the [rules below](#copilot-and-git).
+- Copilot CLI also reads `.agents/skills`, `.claude/skills`, and
+  `.claude/rules`, and Cursor reads skills from other clients' folders: with
+  several clients selected, the same resource can arrive through two routes; the
+  editor's list shows the repeated names.
+- When grouping skills: OpenCode searches up to six levels deep; in Kimi, a
+  folder that already has a `SKILL.md` cannot serve as a category; Claude,
+  Copilot, MiniMax, ZCode, and DeepSeek use `skills/<name>`, with no
+  subfolders.
+- The client YAML next to the source (`cursor.yaml`, `claude.yaml`, etc.) takes
+  precedence over `trigger`. A team file at the destination is only supplemented
+  if its front matter is identical to that YAML (in Copilot, `applyTo` and, if
+  present, `description` as quoted literals); a different or ambiguous scope
+  blocks synchronization.
+- The kit removes a client file only when it can prove that it generated the
+  file and that nobody edited it. If the file is in the Git index, the operation
+  is blocked; if it was edited, it stays, may remain active, and requires manual
+  review.
+- A documented format is not proven execution: test discovery, invocation, and
+  result in the client before declaring the integration ready. In Copilot CLI,
+  if the version offers them, `copilot skill list` and
+  `copilot instruction list` at the repository root show what was discovered.
 
-## Copilot e Git
+## Copilot and Git
 
-Versione as fontes em `.pbai4devs`. Para manter locais os arquivos do Copilot,
-ponha estas regras no `.gitignore` da raiz. O restante de `.github` (workflows,
-Actions, templates e `CODEOWNERS`) continua versionado.
+Version the sources in `.pbai4devs`. To keep the Copilot files local, put these
+rules in the root `.gitignore`. The rest of `.github` (workflows, Actions,
+templates, and `CODEOWNERS`) stays versioned.
 
 ```gitignore
 /.github/skills/
@@ -82,15 +84,15 @@ Actions, templates e `CODEOWNERS`) continua versionado.
 /.github/copilot-instructions.md
 ```
 
-## Migrar pastas legadas
+## Migrate legacy folders
 
-Instalação anterior à `0.0.36` que usava só o Gemini CLI: simule
-`agentdevkit update --agents antigravity --dry-run`; se preferir, use o ID de
-outro cliente listado em `agentdevkit agents`, ou `none`. `update` conserva os
-demais clientes selecionados; `antigravity-legacy` e `kimi-legacy` viram
-`antigravity` e `kimi`. O kit lê `.agent`, `.kimi` e `.gemini` apenas para
-reconhecer instalações antigas: retira o que comprova ter gerado e preserva o
-restante, inclusive arquivos com divergência no índice Git.
+For an installation older than `0.0.36` that used only Gemini CLI: preview with
+`agentdevkit update --agents antigravity --dry-run`; if you prefer, use the ID
+of another client listed by `agentdevkit agents`, or `none`. `update` keeps the
+other selected clients; `antigravity-legacy` and `kimi-legacy` become
+`antigravity` and `kimi`. The kit reads `.agent`, `.kimi`, and `.gemini` only
+to recognize old installations: it removes what it can prove it generated and
+preserves the rest, including files that diverge from the Git index.
 
-Fontes oficiais por cliente: campo `sources` de
+Official sources for each client: the `sources` field in
 `templates/clients/ADAPTERS.json`.

@@ -1,86 +1,89 @@
 ---
-description: Gera catálogos e apontamentos a partir da origem compartilhada.
+description: Generates catalogs and pointers from the shared source.
 ---
 
-# Sincronizar agentes
+# Sync agents
 
 ```sh
 node .pbai4devs/scripts/sync-agents/SCRIPT.mjs --check
 node .pbai4devs/scripts/sync-agents/SCRIPT.mjs --force
 ```
 
-`--check` só confere e mostra até dez caminhos em conflito. A execução normal
-atualiza os recursos. `--force` pode salvar backup em
-`.pbai4devs/.local/sync-backup.<id>` antes de reparar caminhos gerenciados.
-Conflitos protegidos continuam bloqueados.
-O sync direto usa o mesmo diário da CLI para registrar a operação e proteger
-o estágio temporário. Se houver uma pendência, pare os processos que escrevem
-no projeto e consulte `npx @pathbit/agentdevkit recovery --json` na raiz
-do projeto. Use o registro do projeto e a versão da CLI que iniciou a operação.
-Conserve uma cópia dos arquivos atuais e compare as alterações com o backup
-disponível. Depois de revisar a operação pendente, consulte a geração e o ID
-novamente e execute `npx @pathbit/agentdevkit recovery resolve <geração> <id>`.
-Em seguida, execute `npx @pathbit/agentdevkit doctor` e confira o plano com
-`npx @pathbit/agentdevkit sync --dry-run --json`. Um diário inválido exige
-revisar suas evidências e bloqueia a resolução.
-O script recusa atualizar ou remover um arquivo quando identifica mais de um
-hardlink ou não consegue verificar uma contagem válida. Isso pode bloquear a
-operação em sistemas de arquivos que não fornecem a contagem. A conferência não
-impede alterações concorrentes após a leitura;
-interrompa outros processos antes de sincronizar.
-O `--check` informa hardlinks e contagens não verificadas nos caminhos que
-planeja alterar; a situação pode mudar antes da aplicação.
-Em atualizações no macOS e Linux, o estágio copia os metadados nativos
-suportados e verifica a cópia antes da publicação. No macOS, ACLs que negam
-escrita, flags de proteção ou consultas inconclusivas bloqueiam a operação;
-ACLs legíveis e xattrs são preservados quando a verificação nativa passa.
-Remoções com metadados que seriam perdidos continuam bloqueadas. ACLs de
-diretórios e alterações concorrentes após a verificação não são cobertas.
-Um caminho informado após falha pode conter dados parciais ou de outra origem;
-preserve-o e revise antes de qualquer recuperação.
-No macOS, um destino de backup com ACL herdada ou consulta inconclusiva é
-recusado antes da cópia. A pasta vazia é informada para revisão; a inspeção não
-garante privacidade contra alterações concorrentes nem cobre outros sistemas.
-As consultas Git desativam rastreamentos herdados somente nos subprocessos, sem
-alterar a configuração do usuário. Leituras ainda podem atualizar metadados
-de acesso do sistema de arquivos.
-O [comando agêntico](../../commands/sync/COMMAND.md) usa a CLI. Consulte
-`sync --dry-run --json`, aplique `sync` e confira `sync --check`. O script
-direto também recompõe o manifesto quando o projeto tem uma configuração
-versionada. Em instalações legadas, seu `--check` usa o manifesto existente.
-Recursos nativos compatíveis podem receber um bloco curto com a referência ao
-hub. O estado guarda o hash do bloco e permite edições externas. Um bloco
-alterado permanece protegido mesmo com `--force`. Links humanos continuam
-opacos. Um subagente próprio em `.zcode/agents/<nome>.md` é preservado por
-inteiro quando ocupa o caminho que o kit usaria.
-Instalações legadas do Gemini CLI podem ter uma contribuição do kit no
-`prompt` TOML. O sincronizador reconhece seu formato na migração.
-O sync direto recusa linhas do manifesto que apontam para `.gemini`, inclusive
-em configurações manuais. Em instalações antigas, revise o plano de
-`agentdevkit update` conforme a [migração de clientes][migration].
-Arquivos próprios da equipe permanecem no projeto.
+`--check` only verifies and shows up to ten conflicting paths. A normal run
+updates the resources. `--force` can save a backup in
+`.pbai4devs/.local/sync-backup.<id>` before repairing managed paths.
+Protected conflicts stay blocked.
+Direct sync uses the same journal as the CLI to record the operation and protect
+the temporary stage. If something is pending, stop the processes that write to
+the project and run `npx @pathbit/agentdevkit recovery --json` at the project
+root. Use the project's record and the CLI version that started the operation.
+Keep a copy of the current files and compare the changes with the available
+backup. After reviewing the pending operation, look up the generation and the ID
+again and run
+`npx @pathbit/agentdevkit recovery resolve <generation> <id>`.
+Then run `npx @pathbit/agentdevkit doctor` and check the plan with
+`npx @pathbit/agentdevkit sync --dry-run --json`. An invalid journal requires
+reviewing its evidence and blocks resolution.
+The script refuses to update or remove a file when it finds more than one
+hardlink or cannot verify a valid count. This can block the operation on file
+systems that do not provide the count. The check does not prevent concurrent
+changes after reading; stop other processes before syncing.
+`--check` reports hardlinks and unverified counts on the paths it plans to
+change; the situation may change before the changes are applied.
+On updates in macOS and Linux, the stage copies the supported native metadata
+and verifies the copy before publication. On macOS, ACLs that deny writing,
+protection flags, or inconclusive queries block the operation; readable ACLs and
+xattrs are preserved when the native verification passes. Removals that would
+lose metadata stay blocked. Directory ACLs and concurrent changes after the
+verification are not covered.
+A path reported after a failure may contain partial data or data from another
+origin; preserve it and review it before any recovery.
+On macOS, a backup destination with an inherited ACL or an inconclusive query is
+refused before the copy. The empty folder is reported for review; the inspection
+does not guarantee privacy against concurrent changes and does not cover other
+systems.
+Git queries disable inherited tracking only in subprocesses, without changing
+the user's configuration. Reads may still update file system access metadata.
+The [agentic command](../../commands/sync/COMMAND.md) uses the CLI. Run
+`sync --dry-run --json`, apply `sync`, and verify with `sync --check`. The
+direct script also rebuilds the manifest when the project has a versioned
+configuration. In legacy installations, its `--check` uses the existing
+manifest.
+Compatible native resources can receive a short block with a reference to the
+hub. The state stores the hash of the block and allows outside edits. A modified
+block stays protected even with `--force`. Human-made links remain opaque. A
+subagent of your own at `.zcode/agents/<name>.md` is preserved in full when it
+occupies the path the kit would use.
+Legacy Gemini CLI installations may have a kit contribution in the TOML
+`prompt`. The synchronizer recognizes its format during migration.
+Direct sync refuses manifest rows that point to `.gemini`, including in manual
+configurations. In old installations, review the plan of `agentdevkit update`
+as described in [client migration][migration].
+The team's own files stay in the project.
 
-Metadados vêm da fonte ou do YAML nativo declarado no manifesto. Regras exigem
-`trigger` válido; `glob` exige `globs`. Origens nativas precisam pertencer ao
-catálogo; resultados, caches e pastas temporárias não entram nos índices.
-O tratamento dos gatilhos do Copilot e a migração conservadora de instruções
-antigas estão descritos em [Compatibilidade](../../COMPATIBILITY.md).
+Metadata comes from the source or from the native YAML declared in the manifest.
+Rules require a valid `trigger`; `glob` requires `globs`. Native sources must
+belong to the catalog; results, caches, and temporary folders do not enter the
+indexes.
+How Copilot triggers are handled and the conservative migration of old
+instructions are described in [Compatibility](../../COMPATIBILITY.md).
 
-`espelhos.conf` define `agente|pasta|layout`, pode ajustar cada tipo com
-`formato|pasta|tipo|formato` e registrar `descoberta|.agents|antigravity`.
-`agrupado` preserva a árvore; `plano` retira categorias; `arquivo` preserva
-categorias e usa `nome.md`. `mdc`, `instrucoes`, `prompt` e `agente` produzem as
-extensões nativas; `nenhum` desativa a derivação do tipo na rota indicada.
-Com `agents none`, o manifesto mantém apenas o catálogo do hub e as
-instruções comuns. Sem Antigravity na seleção, o Codex usa `.agents`
-apenas para skills.
-`fallback|destino|origem|skills` usa o destino para cada skill cuja rota de
-origem estiver obstruída. A descoberta gera os três manifestos JSON do Antigravity.
-Veja os motivos e limites em [Compatibilidade](../../COMPATIBILITY.md).
+`mirrors.conf` defines `agent|folder|layout`, can adjust each type with
+`format|folder|type|format`, and can record `discovery|.agents|antigravity`.
+`grouped` preserves the tree; `flat` drops the categories; `file` preserves the
+categories and uses `name.md`. `mdc`, `instructions`, `prompt`, and
+`agent-file` produce the native extensions; `none` disables derivation of the
+type on the given route.
+With `agents none`, the manifest keeps only the hub catalog and the common
+instructions. Without Antigravity in the selection, Codex uses `.agents` only
+for skills.
+`fallback|target|source|skills` uses the target for each skill whose source
+route is blocked. Discovery generates the three Antigravity JSON manifests.
+See the reasons and limits in [Compatibility](../../COMPATIBILITY.md).
 
-## Seleção de clientes
+## Client selection
 
-Em um clone com a pasta de recursos versionada, registre a seleção em
+In a clone with the resource folder versioned, record the selection in
 `.pbai4devs/project.json`.
 
 ```json
@@ -91,46 +94,44 @@ Em um clone com a pasta de recursos versionada, registre a seleção em
 }
 ```
 
-Execute `node .pbai4devs/scripts/sync-agents/SCRIPT.mjs` na raiz.
-O script lê os clientes do arquivo compartilhado e gera os apontamentos com
-Node e os recursos locais do projeto. A seleção pode ser reaplicada em um
-clone limpo com `--check` para conferir e a execução normal para aplicar.
-Para mudar os clientes da equipe, edite o arquivo compartilhado. A nova
-seleção retira apontamentos obsoletos de autoria comprovada e preserva os
-arquivos humanos de entrada.
+Run `node .pbai4devs/scripts/sync-agents/SCRIPT.mjs` at the root.
+The script reads the clients from the shared file and generates the pointers
+with Node and the project's local resources. The selection can be reapplied in a
+clean clone, with `--check` to verify and a normal run to apply it.
+To change the team's clients, edit the shared file. The new selection removes
+obsolete pointers of proven authorship and preserves human-written entry files.
 
-Em instalações com seleção local, use `agentdevkit agents <lista>` para trocar
-a seleção, ou `agents add <id>` e `agents remove <id>` para ajustá-la. O
-manifesto gerado acompanha essas operações da CLI. Sem `espelhos.conf`,
-o sincronizador gera a política de `templates/clients/ADAPTERS.json` a
-partir da seleção salva. Um estado legado sem seleção usa `all`. Um
-projeto sem configuração compartilhada, manifesto e estado instalado gera
-apenas os recursos comuns.
-Em instalações antigas, use `agentdevkit update` para revisar a migração
-do manifesto Antigravity ou a retirada dos apontamentos legados do Kimi.
+In installations with a local selection, use `agentdevkit agents <list>` to
+replace the selection, or `agents add <id>` and `agents remove <id>` to adjust
+it. The generated manifest follows these CLI operations. Without
+`mirrors.conf`, the synchronizer generates the policy of
+`templates/clients/ADAPTERS.json` from the saved selection. A legacy state
+without a selection uses `all`. A project with no shared configuration,
+manifest, or installed state generates only the common resources.
+In old installations, use `agentdevkit update` to review the migration of the
+Antigravity manifest or the removal of the legacy Kimi pointers.
 
-O sync direto preserva as regras humanas de ignore e o índice Git. O bloco
-legado da versão 0.0.21 em `.git/info/exclude` pode ser migrado quando houver
-prova de autoria e uma única worktree. O original fica em
+Direct sync preserves human-written ignore rules and the Git index. The legacy
+block from version 0.0.21 in `.git/info/exclude` can be migrated when there is
+proof of authorship and a single worktree. The original stays in
 `.git/info/agentdevkit-ignore-migrations/`.
-Apontamentos e artefatos podem ficar visíveis; confira o status antes de
-adicionar arquivos. O diagnóstico informa arquivos privados expostos e blocos
-antigos no exclude que ainda possam afetar outras worktrees.
-Entradas novas usam os templates; hashes em `state/derived.json` permitem
-atualizar arquivos gerados e blocos separadamente, preservando alterações humanas.
-Uma referência CRLF já equivalente à saída esperada pode ser mantida intacta,
-sem bloco duplicado ou adoção de propriedade. Se houver divergência com um
-registro derivado, o check direto informa o conflito e a API pode retornar
-`line-ending-diverged`. A normalização não autoriza sobrescrita.
-`--check` somente verifica; não altera o índice. Regras Claude remanescentes
-após desmarcar o cliente geram aviso e falha no check, pois ainda podem estar
-ativas. Confira-as antes de removê-las. Um link, erro ou limite de varredura
-também deixa o escopo não verificado. Possíveis links em exemplos Markdown
-podem gerar aviso conservador; o arquivo não é adotado por isso.
-Apontamentos obsoletos podem ser removidos quando a propriedade é comprovada;
-arquivos e pastas próprios, inclusive os adicionais dentro do mesmo recurso,
-devem permanecer.
-O estado derivado registra remoções comprovadas para reconciliá-las no próximo
-`update`; campos adicionais existentes no estado são preservados.
+Pointers and artifacts may be visible; check the status before adding files. The
+diagnosis reports exposed private files and old blocks in the exclude file that
+may still affect other worktrees.
+New entry files use the templates; hashes in `state/derived.json` allow updating
+generated files and blocks separately, preserving human changes.
+A CRLF reference that already matches the expected output can be kept intact,
+without a duplicate block or adoption of ownership. If it diverges from a
+derived record, the direct check reports the conflict and the API may return
+`line-ending-diverged`. Normalization does not authorize overwriting.
+`--check` only verifies; it does not change the index. Claude rules that remain
+after the client is deselected cause a warning and a check failure, because they
+may still be active. Check them before removing them. A link, an error, or a
+scan limit also leaves the scope unverified. Possible links in Markdown examples
+may cause a conservative warning; the file is not adopted because of that.
+Obsolete pointers can be removed when ownership is proven; your own files and
+folders, including additional ones inside the same resource, must stay.
+The derived state records proven removals to reconcile them in the next
+`update`; additional fields already in the state are preserved.
 
-[migration]: ../../COMPATIBILITY.md#migrar-pastas-legadas
+[migration]: ../../COMPATIBILITY.md#migrate-legacy-folders

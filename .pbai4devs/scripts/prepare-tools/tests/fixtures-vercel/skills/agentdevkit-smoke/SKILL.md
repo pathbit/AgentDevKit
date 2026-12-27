@@ -1,8 +1,8 @@
 ---
 name: agentdevkit-smoke
-description: Fixture local para verificar descoberta sem instalar skills.
+description: Local fixture to verify discovery without installing skills.
 ---
 
-# AgentDevKit smoke local
+# AgentDevKit local smoke
 
-Use apenas para testar a descoberta local da CLI skills.
+Use it only to test local discovery by the skills CLI.

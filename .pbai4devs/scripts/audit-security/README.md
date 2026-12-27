@@ -1,11 +1,11 @@
 ---
-description: Analise local de segredos, dependencias e padroes de codigo.
+description: Local analysis of secrets, dependencies, and code patterns.
 ---
 
-# Auditar segurança
+# Audit security
 
-Requer Node.js 24+ e ferramentas preparadas com `setup security` no gerenciador.
-O comando nunca instala ferramentas e não envia fontes para serviços remotos.
+Requires Node.js 24+ and tools prepared with `setup security` in the manager.
+The command never installs tools and never sends sources to remote services.
 
 ```console
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs check
@@ -14,55 +14,58 @@ node .pbai4devs/scripts/audit-security/SCRIPT.mjs run
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs run --checks secrets,sast
 ```
 
-`run` usa um snapshot de texto sem seguir links. Exclui binários, diretórios
-gerados e configurações que poderiam suprimir achados. O relatório registra
-as exclusões. `--target` restringe a uma pasta dentro do projeto;
-`--include-history` acrescenta o histórico Git ao check de segredos e exige
-que o destino seja a raiz desse repositório. Pastas `dist/` e `build/` também
-são lidas; um bundle de texto não fica oculto por ser um artefato de build.
-`examples/generated/` é excluído somente quando uma regra em `.gitignore`
-idêntico ao blob do índice a ignora e o índice não contém caminhos da pasta.
-Ignore global, `info/exclude` e regras apenas no working tree não a excluem.
-Selecionar a pasta diretamente com `--target` também a analisa.
+`run` uses a text snapshot without following links. It excludes binaries,
+generated directories, and settings that could suppress findings. The report
+records the exclusions. `--target` restricts the run to a folder inside the
+project; `--include-history` adds the Git history to the secrets check and
+requires the target to be the root of that repository. `dist/` and `build/`
+folders are also read; a text bundle is not hidden just because it is a build
+artifact.
+`examples/generated/` is excluded only when a rule in a `.gitignore` identical
+to the index blob ignores it and the index holds no paths from the folder.
+Global ignore, `info/exclude`, and rules present only in the working tree do not
+exclude it. Selecting the folder directly with `--target` also analyzes it.
 
-`update-data` baixa somente bases públicas do OSV por HTTPS, sem analisar ou
-enviar o projeto. As bases ficam no cache local do scanner, com tamanho,
-data e SHA-256 de integridade local. Esse hash não é assinatura do publicador.
-Antes da promoção, valida ZIP/ZIP64, limites, CRC e os registros JSON OSV.
-Atualizações preservam a base anterior se o download ou a promoção falhar.
+`update-data` downloads only public OSV databases over HTTPS, without analyzing
+or sending the project. The databases stay in the scanner's local cache, with
+size, date, and a SHA-256 for local integrity. That hash is not a publisher
+signature. Before promotion, it validates ZIP/ZIP64, limits, CRC, and the OSV
+JSON records. Updates preserve the previous database if the download or the
+promotion fails.
 
-As análises usam Gitleaks, OSV com `--offline` e Opengrep com regras JS/TS locais.
-As regras próprias detectam entradas HTTP em `eval`, shell e consultas SQL,
-além de TLS desativado; exigem triagem de contexto, não comprovam exploração.
-O OSV exige bases locais dos ecossistemas detectados. Falta de ferramenta,
-base ou erro de parsing gera estado incompleto, nunca aprovação.
+The analyses use Gitleaks, OSV with `--offline`, and Opengrep with local JS/TS
+rules. The kit's own rules detect HTTP input in `eval`, shell, and SQL queries,
+as well as disabled TLS; they require context triage and do not prove
+exploitation. OSV requires local databases for the detected ecosystems. A
+missing tool or database, or a parsing error, produces an incomplete state,
+never approval.
 
-| Saída | Significado |
+| Exit code | Meaning |
 | --- | --- |
-| `0` | Checks concluídos sem achados; itens não aplicáveis ficam explícitos. |
-| `1` | Achados para triagem. |
-| `2` | Execução inválida, interrompida ou incompleta. |
+| `0` | Checks completed without findings; non-applicable items are explicit. |
+| `1` | Findings to triage. |
+| `2` | Invalid, interrupted, or incomplete run. |
 
-Resultados redigidos ficam em `.agent-tests/security/<execução>/report.json`.
-Não incluem código, matches ou valores de segredos. JSON bruto e snapshots
-temporários são removidos. Um destino `--output` precisa ser novo, ignorado
-pelo Git e estar sob `.agent-tests/`. A pasta de trabalho
-`.agent-tests/security/` também precisa estar ignorada. A auditoria recusa
-redirecionamentos Git e caminhos que possam conflitar com o índice; ela não
-altera a configuração Git; desativa `fsmonitor` nas consultas e no ambiente
-fornecido aos scanners.
-Ao detectar troca da pasta de trabalho, a auditoria interrompe a limpeza e
-preserva o conteúdo encontrado. A verificação e a remoção não são atômicas;
-evite alterar essa pasta durante a execução.
+Redacted results are in `.agent-tests/security/<execution>/report.json`.
+They do not include code, matches, or secret values. Raw JSON and temporary
+snapshots are removed. An `--output` destination must be new, ignored by Git,
+and under `.agent-tests/`. The `.agent-tests/security/` working folder must also
+be ignored. The audit refuses Git redirects and paths that could conflict with
+the index; it does not change the Git configuration; it disables `fsmonitor` in
+its queries and in the environment given to the scanners.
+When it detects that the working folder was swapped, the audit stops the cleanup
+and preserves the content it found. Verification and removal are not atomic;
+avoid changing that folder during the run.
 
-O snapshot aceita até 20 mil arquivos, 10 MiB por arquivo e 256 MiB no total.
-Uma base OSV pode ter até 512 MiB; ultrapassar os limites torna a execução
-incompleta. A validação aceita até um milhão de entradas ZIP, 16 MiB por
-registro e 2 GiB descompactados. Reduza `--target` quando necessário.
-Ao terminar, reenumera o escopo: inclusão, remoção, mudança de tipo, modo ou
-conteúdo durante a análise invalidam a aprovação.
+The snapshot accepts up to 20 thousand files, 10 MiB per file, and 256 MiB in
+total. An OSV database can be up to 512 MiB; exceeding the limits makes the run
+incomplete. Validation accepts up to one million ZIP entries, 16 MiB per
+record, and 2 GiB uncompressed. Narrow `--target` when necessary.
+When it finishes, it enumerates the scope again: adding or removing files, or
+changing type, mode, or content during the analysis, invalidates the approval.
 
-Scanners não validam autorização por objeto/tenant, RLS ou Firebase Rules.
-Complete o fluxo pela skill [review-security][skill] e seus testes negativos.
+Scanners do not validate authorization per object or tenant, RLS, or Firebase
+Rules. Complete the flow with the [review-security][skill] skill and its
+negative tests.
 
 [skill]: ../../skills/security/review-security/SKILL.md

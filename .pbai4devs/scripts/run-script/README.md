@@ -1,74 +1,77 @@
 ---
-description: Executor comum dos scripts Node do projeto.
+description: Common runner for the project's Node scripts.
 ---
 
-# Executar script
+# Run a script
 
-Use Node 24+ com uma pasta ou arquivo do repositório. Nomes curtos são
-procurados primeiro na raiz do projeto. Para chamar uma automação do kit,
-passe o caminho explícito em `.pbai4devs/scripts/`. O comando funciona nos
-três SOs:
+Use Node 24+ with a folder or file from the repository. Short names are looked
+up first in the project root. To call a kit automation, pass the explicit path
+under `.pbai4devs/scripts/`. The command works on all three OSs:
 
 ```console
 cd .pbai4devs/scripts/prepare-tools
-node BOOTSTRAP.mjs --executar --plan .pbai4devs/scripts/prepare-tools/SCRIPT.mjs
-node BOOTSTRAP.mjs --executar .pbai4devs/scripts/prepare-tools list
+node BOOTSTRAP.mjs --execute --plan .pbai4devs/scripts/prepare-tools/SCRIPT.mjs
+node BOOTSTRAP.mjs --execute .pbai4devs/scripts/prepare-tools list
 cd ../../..
 ```
 
-`--executar` prepara Node/npm, diagnostica e só então chama o seletor. Falha
-no diagnóstico interrompe a operação, inclusive se houver configuração de
-ferramenta inválida sem relação com o alvo; inspecione a falha. Diagnóstico com
-sucesso indica inventário concluído, não que todas as dependências do alvo estão
-prontas. Com `--no-install`, o bootstrap usa o runtime atual, o primeiro Node
-do PATH ou o cache, desde que compatível, sem baixar ou instalar o runtime.
-Essa opção não restringe rede nem
-instalações pelo diagnóstico ou script filho. O plano também não baixa, instala
-nem diagnostica, e usa as mesmas opções de runtime.
-O alvo, seus argumentos e o código de saída são preservados.
-Na saída padrão, `--executar` reúne o caminho do runtime, o diagnóstico, o
-cabeçalho do seletor e a saída do alvo; ela não é um JSON único nem uma saída
-bruta do alvo. O seletor direto também inclui seu próprio cabeçalho.
+`--execute` prepares Node/npm, diagnoses, and only then calls the selector. A
+failed diagnosis stops the operation, even if the cause is an invalid tool
+configuration unrelated to the target; inspect the failure. A successful
+diagnosis means that the inventory finished, not that all the target's
+dependencies are ready. With `--no-install`, the bootstrap uses the current
+runtime, the first Node in PATH, or the cache, as long as it is compatible,
+without downloading or installing the runtime.
+This option does not restrict network access or installations made by the
+diagnosis or the child script. The plan also does not download, install, or
+diagnose, and it uses the same runtime options.
+The target, its arguments, and the exit code are preserved.
+On standard output, `--execute` combines the runtime path, the diagnosis, the
+selector header, and the output of the target; it is neither a single JSON nor
+the raw output of the target. The direct selector also includes its own header.
 
-Use `--raw` antes do nome do script para enviar ao stderr os metadados e o
-diagnóstico do kit, mantendo a saída do alvo em stdout:
+Use `--raw` before the script name to send the kit's metadata and diagnosis to
+stderr, keeping the output of the target on stdout:
 
 ```sh
 node .pbai4devs/scripts/run-script/SCRIPT.mjs --raw .pbai4devs/scripts/inspect-project/SCRIPT.mjs
 cd .pbai4devs/scripts/prepare-tools
-node BOOTSTRAP.mjs --executar --raw .pbai4devs/scripts/inspect-project/SCRIPT.mjs
+node BOOTSTRAP.mjs --execute --raw .pbai4devs/scripts/inspect-project/SCRIPT.mjs
 cd ../../..
 ```
 
-Nesse modo, runtime, plano, diagnóstico e cabeçalho vão a stderr, junto dos
-erros do alvo; stderr pode conter formatos misturados. Sem outras saídas do
-ambiente, `--raw --plan` e `--raw --help` deixam stdout vazio e mostram o plano
-ou ajuda em stderr.
-Opções depois do nome pertencem ao alvo, inclusive `--raw` e `--plan`.
+In this mode, runtime, plan, diagnosis, and header go to stderr, along with the
+errors of the target; stderr may contain mixed formats. Without other output
+from the environment, `--raw --plan` and `--raw --help` leave stdout empty and
+show the plan or help on stderr.
+Options after the name belong to the target, including `--raw` and `--plan`.
 
-Preloads ou instrumentação do ambiente, como `NODE_OPTIONS`, podem escrever em
-stdout antes de o kit processar `--raw`, inclusive em plano ou ajuda, ou
-interferir na identificação do runtime. Para processar bytes estritos, controle
-esse ambiente; o kit preserva `NODE_OPTIONS` e não o remove automaticamente.
+Preloads or instrumentation in the environment, such as `NODE_OPTIONS`, can
+write to stdout before the kit processes `--raw`, even in a plan or help, or
+interfere with identifying the runtime. To process strict bytes, control that
+environment; the kit preserves `NODE_OPTIONS` and does not remove it
+automatically.
 
-Com Node 24+ já disponível, o seletor pode ser chamado diretamente:
+With Node 24+ already available, the selector can be called directly:
 
 ```console
 node .pbai4devs/scripts/run-script/SCRIPT.mjs --plan .pbai4devs/scripts/prepare-tools/SCRIPT.mjs
 node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs list
 ```
 
-`--plan` mostra o arquivo sem executá-lo. Os argumentos e o código de saída
-são preservados; falhas não tentam outro runtime. Scripts shell/Python e links
-simbólicos são recusados. Arquivos `.js`/`.cjs` existentes usam o mesmo Node.
+`--plan` shows the file without running it. The arguments and the exit code are
+preserved; failures do not try another runtime. Shell/Python scripts and
+symbolic links are refused. Existing `.js`/`.cjs` files use the same Node.
 
-Com Node 18+, o [bootstrap JavaScript](../prepare-tools/BOOTSTRAP.md)
-aceita `--runtime-only` e prepara Node 24+ antes da operação solicitada.
-Sem Node/npm, o agente instala primeiro o runtime pelo mecanismo do SO.
-O modo padrão do bootstrap prepara também as ferramentas; reserve-o ao setup.
+With Node 18+, the [JavaScript bootstrap](../prepare-tools/BOOTSTRAP.md)
+accepts `--runtime-only` and prepares Node 24+ before the requested operation.
+Without Node/npm, the agent first installs the runtime through the operating
+system. The default mode of the bootstrap also prepares the tools; reserve it
+for setup.
 
-`test-browser` mantém o executor Playwright indicado em `SCRIPT.conf`;
-sem `--plan`, retorna 69 para o agente usar o conector, sem executar o arquivo.
-Quando presente, `SCRIPT.conf` exige uma única entrada `executor=node` ou
-`executor=playwright-mcp`; comentários `#` são permitidos. Configurações vazias,
-desconhecidas ou duplicadas falham antes de executar qualquer script.
+`test-browser` keeps the Playwright executor set in `SCRIPT.conf`; without
+`--plan`, it returns 69 so that the agent uses the connector, without running
+the file.
+When present, `SCRIPT.conf` requires a single `executor=node` or
+`executor=playwright-mcp` entry; `#` comments are allowed. Empty, unknown, or
+duplicated settings fail before any script runs.

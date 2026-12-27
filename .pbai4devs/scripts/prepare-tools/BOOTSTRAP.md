@@ -1,47 +1,48 @@
 ---
-description: Recuperação de Node.js por JavaScript sem instalação global.
+description: Node.js recovery through JavaScript without a global installation.
 ---
 
-# Preparar o runtime
+# Prepare the runtime
 
-O inicializador usa Node.js 18+ para preparar Node.js 24+ e npm locais.
-No Windows, ele seleciona uma versão com a correção de remoção em caminhos
-Unicode. Use Node.js LTS 24.13.1+ ou 26+. Se o próprio processo do bootstrap
-for de uma versão afetada, ele pode usar um runtime compatível no cache.
-Caso contrário, atualize o Node pelo gerenciador do sistema.
-Se Node/npm estiverem totalmente ausentes, o agente deve instalá-los pelo
-gerenciador do sistema operacional antes de executar JavaScript ou npx.
+The launcher uses Node.js 18+ to prepare a local Node.js 24+ and npm.
+On Windows, it selects a version with the fix for removal in Unicode paths. Use
+Node.js LTS 24.13.1+ or 26+. If the bootstrap process itself runs on an
+affected version, it can use a compatible runtime from the cache. Otherwise,
+update Node with the system package manager.
+If Node/npm are completely missing, the agent must install them with the
+operating system's package manager before running JavaScript or npx.
 
-Com Node disponível, execute na raiz do projeto:
+With Node available, run at the project root:
 
 ```text
 node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --runtime-only
 ```
 
-O modo `--runtime-only` imprime `node=<caminho absoluto>` sem instalar
-ferramentas. Sem opções, continua com `setup`; aceita grupo ou nome.
-Para preparar o runtime, diagnosticar e executar um script em sequência, veja
-[`--executar`](../run-script/README.md). O plano e `--no-install` não
-baixam o runtime; não restringem efeitos dos processos que forem executados.
+`--runtime-only` mode prints `node=<absolute path>` without installing tools.
+Without options, it continues with `setup`; it accepts a group or a name.
+To prepare the runtime, diagnose, and run a script in sequence, see
+[`--execute`](../run-script/README.md). The plan and `--no-install` do not
+download the runtime; they do not restrict the effects of the processes that
+run.
 
-O fluxo reutiliza um runtime saudável ou o cache local. Se necessário, baixa
-Node 24 de `nodejs.org`, verifica SHA-256 e extrai usando `tar` nativo.
-Windows usa ZIP; macOS/Linux usam tar.gz. Não há scripts Bash ou PowerShell,
-mudança permanente de PATH ou instalação global neste fluxo.
+The flow reuses a healthy runtime or the local cache. If needed, it downloads
+Node 24 from `nodejs.org`, verifies SHA-256, and extracts it with the native
+`tar`. Windows uses ZIP; macOS/Linux use tar.gz. This flow has no Bash or
+PowerShell scripts, permanent PATH change, or global installation.
 
-Os probes preservam `NODE_OPTIONS`. Quando essa variável está preenchida,
-isolam sua resposta do stdout comum. Preloads assíncronos e npm personalizado
-que dependa de detalhes internos do Node ainda podem impedir a verificação.
-Respostas ambíguas são recusadas sem baixar um runtime;
-`--raw` não isola a saída de preloads.
+The probes preserve `NODE_OPTIONS`. When that variable is set, they isolate
+their answer from the normal stdout. Asynchronous preloads and a custom npm that
+depends on Node internals can still prevent verification.
+Ambiguous answers are refused without downloading a runtime;
+`--raw` does not isolate the output of preloads.
 
-O cache fica em `.pbai4devs/tools/.cache/runtime/`. Falhas de download,
-integridade ou validação preservam o runtime anterior. Arquivos e links fora
-da distribuição são recusados. `tar` deve estar disponível no sistema.
+The cache is in `.pbai4devs/tools/.cache/runtime/`. Failures in download,
+integrity, or validation preserve the previous runtime. Files and links outside
+the distribution are refused. `tar` must be available on the system.
 
-Navegadores, permissões desktop e FFmpeg dependem da tarefa e não são
-instalados ou ativados por este inicializador.
+Browsers, desktop permissions, and FFmpeg depend on the task and are not
+installed or enabled by this launcher.
 
-Fonte: [distribuições oficiais do Node.js][node].
+Source: [official Node.js distributions][node].
 
 [node]: https://nodejs.org/dist/latest-v24.x/

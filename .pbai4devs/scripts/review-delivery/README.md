@@ -1,63 +1,61 @@
 ---
-description: Verificação dos documentos, da revisão e das evidências da entrega.
+description: Verification of the documents, review, and evidence of a delivery.
 ---
 
-# Revisar entrega
+# Review delivery
 
-Referência do script. A sequência de uso está no
-[comando](../../commands/review-delivery/COMMAND.md) e os campos do relatório,
-no [modelo](../../templates/delivery-review/TEMPLATE.md).
+Script reference. The usage sequence is in the
+[command](../../commands/review-delivery/COMMAND.md) and the report fields are
+in the [template](../../templates/delivery-review/TEMPLATE.md).
 
 ```sh
-node .pbai4devs/scripts/review-delivery/SCRIPT.mjs prepare --id minha-mudanca
+node .pbai4devs/scripts/review-delivery/SCRIPT.mjs prepare --id my-change
 ```
 
 ## `prepare`
 
-- `--spec caminho/SPEC.md` extrai os critérios `AC-001` da spec.
-- `--scope arquivo` limita a revisão; sem ele, o snapshot reúne as alterações
-  Git.
-- `--document arquivo` inclui PRD, design e outros documentos.
-- README, AGENTS, CLAUDE e GEMINI versionáveis na raiz entram na revisão,
-  mesmo sem alterações. Saídas locais ignoradas fora do índice não são
-  documentos obrigatórios; documentos rastreados continuam cobertos mesmo
-  quando uma regra de ignore corresponde ao nome.
-- A coleta automática bloqueia submódulos, índice esparso, flags que ocultam
-  mudanças e filtros Git aplicados; use `--scope` quando o escopo for
-  conhecido. Índice dividido e clone parcial são recusados em qualquer modo.
-- As consultas Git desativam o fsmonitor só no subprocesso; nenhuma
-  configuração é alterada.
-- O relatório fica em `.agent-tests/<id>/<execução>/`, com o escopo
-  preservado em `baseline.json`.
+- `--spec path/SPEC.md` extracts the `AC-001` criteria from the spec.
+- `--scope file` limits the review; without it, the snapshot collects the Git
+  changes.
+- `--document file` includes a PRD, design, and other documents.
+- Versionable README, AGENTS, CLAUDE, and GEMINI files at the root are part of
+  the review, even without changes. Ignored local outputs outside the index are
+  not required documents; tracked documents remain covered even when an ignore
+  rule matches their name.
+- Automatic collection blocks submodules, sparse index, flags that hide
+  changes, and applied Git filters; use `--scope` when the scope is known. Split
+  index and partial clone are refused in any mode.
+- Git queries disable fsmonitor only in the subprocess; no configuration is
+  changed.
+- The report is in `.agent-tests/<id>/<execution>/`, with the scope preserved
+  in `baseline.json`.
 
-## `seal` e `check`
+## `seal` and `check`
 
-- `seal <caminho/revisao.json>` registra os hashes do relatório e das provas
-  em `seal.json`.
-- `check <caminho/revisao.json>` valida somente o escopo dos relatórios.
-  Recusa resultados pendentes, evidências ausentes ou versionadas e arquivos
-  alterados depois da revisão.
-- Mudanças posteriores exigem nova execução, preservando as evidências
-  anteriores.
-- Uma deleção staged com arquivo ainda presente e ignorado é registrada como
-  `indexAction: untrack`. O snapshot preserva seu hash físico; alterações no
-  arquivo, no ignore ou nessa ação do índice invalidam a revisão. Diferenças
-  entre índice e conteúdo testado continuam bloqueadas, inclusive com
+- `seal <path/review.json>` records the hashes of the report and of the proof
+  in `seal.json`.
+- `check <path/review.json>` validates only the scope of the reports. It
+  refuses pending results, missing or versioned evidence, and files changed
+  after the review.
+- Later changes require a new run, preserving the earlier evidence.
+- A staged deletion of a file that is still present and ignored is recorded as
+  `indexAction: untrack`. The snapshot preserves its physical hash; changes to
+  the file, to the ignore rule, or to that index action invalidate the review.
+  Differences between the index and the tested content stay blocked, even with
   `--scope`.
-- As saídas bem-sucedidas trazem `reviewVerification: "not-verified"`: o
-  script confere o registro, não autentica o revisor nem confirma que a
-  revisão ocorreu. A revisão semântica continua com o revisor.
+- Successful outputs carry `reviewVerification: "not-verified"`: the script
+  checks the record; it does not authenticate the reviewer or confirm that the
+  review happened. The semantic review stays with the reviewer.
 
-## `check-commit` e `check-merge`
+## `check-commit` and `check-merge`
 
-- `check-commit <relatorio> [outros-relatorios...]`: a união das revisões
-  seladas deve cobrir todos os arquivos preparados, inclusive as duas pontas
-  de renomeações. Aceita somente arquivos regulares com modo Git `100644` e
-  compara os bytes preparados aos revisados; normalizações por filtros ou CRLF
-  que mudem os bytes são bloqueadas. Cada blob preparado está limitado a
-  64 MiB. Não é atômico.
-- `check-merge --destino refs/heads/<branch> <relatorio>
-  [outros-relatorios...]`, na origem, antes de um merge fast-forward: compara
-  o commit e todo o diff com as revisões seladas. Bloqueia históricos
-  divergentes, links, submódulos, arquivos executáveis e operações Git acima
-  de 64 MiB.
+- `check-commit <report> [other-reports...]`: the union of the sealed reviews
+  must cover all staged files, including both ends of renames. It accepts only
+  regular files with Git mode `100644` and compares the staged bytes with the
+  reviewed ones; normalizations by filters or CRLF that change the bytes are
+  blocked. Each staged blob is limited to 64 MiB. It is not atomic.
+- `check-merge --target-branch refs/heads/<branch> <report>
+  [other-reports...]`, on the source side, before a fast-forward merge: compares
+  the commit and the whole diff with the sealed reviews. It blocks diverged
+  histories, links, submodules, executable files, and Git operations over
+  64 MiB.
