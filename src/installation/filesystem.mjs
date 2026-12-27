@@ -4,6 +4,7 @@ import { types as utilTypes } from 'node:util';
 import { lstatSync, realpathSync, existsSync, readdirSync, chmodSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { nativePathBoundary } from '../../.pbai4devs/scripts/lib/native-paths.mjs';
 import { isGeneratedOutput } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
+import { legacyFiles } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
 
 export const hash = value => createHash('sha256').update(value).digest('hex');
 export const sameBytes = (left, right) => left === null ? right === null : Boolean(right && left.equals(right));
@@ -115,8 +116,9 @@ export function nativeOutputBoundary(root, path, ownedPaths) {
 export function resourceAllowed(path, directory = false) {
   const parts = path.split('/');
   const folders = new Set(['agents', 'commands', 'external-skills', 'mcp', 'rules', 'scripts', 'skills', 'templates', 'tools', 'state']);
-  // COMPATIBILIDADE.md is the earlier name, still listed by the source lock of existing projects.
-  const files = new Set(['README.md', 'INSTRUCTIONS.md', 'COMPATIBILITY.md', 'COMPATIBILIDADE.md', 'LICENSE', '.gitignore']);
+  // Earlier names of top level files stay allowed: the source lock of existing projects still lists them.
+  const earlier = Object.keys(legacyFiles).filter(name => !name.includes('/'));
+  const files = new Set(['README.md', 'INSTRUCTIONS.md', 'COMPATIBILITY.md', 'LICENSE', '.gitignore', ...earlier]);
   if (!folders.has(parts[0]) && !(parts.length === 1 && files.has(parts[0]))) return false;
   if (parts[0] === 'state') return directory && parts.length === 1 || path === 'state/README.md';
   if (parts[0] === 'mcp') return directory && parts.length === 1 || path === 'mcp/README.md';
