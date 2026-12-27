@@ -1,6 +1,12 @@
 import { lstatSync, opendirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { nativePathBoundary } from './native-paths.mjs';
+import { legacyMarkers, legacyReference } from './legacy-names.mjs';
+
+// The generated marker and pointer, as written now and by earlier versions.
+const markerLine = new RegExp(`^ {0,3}(?:<!-- generated: sync-agents -->|${legacyMarkers.markdown})[ \\t]*$`);
+const pointerLine = new RegExp(`^ {0,3}(?:(?:Read and follow|Read) \\[source\\]|(?:${legacyReference.follow}|${legacyReference.read}) \\[${legacyReference.label}\\])`
+  + '\\(([^)]+)\\)\\.(?:[ \\t]+.*)?$');
 
 // It doesn't guarantee atomicity against rival exchange of ancestors.
 export function scanRetainedClaude(root) {
@@ -59,8 +65,8 @@ export function resemblesClaudeReference(target, text) {
     if (opening && (opening[2][0] !== '`' || !opening[3].includes('`'))) {
       fence = { marker: opening[2], indent: Math.max(3, opening[1].length) }; continue;
     }
-    if (/^ {0,3}<!-- gerado: sincronizar-agentes -->[ \t]*$/.test(line)) marker = true;
-    const match = line.match(/^ {0,3}Leia(?: e siga)? \[origem\]\(([^)]+)\)\.(?:[ \t]+.*)?$/);
+    if (markerLine.test(line)) marker = true;
+    const match = line.match(pointerLine);
     if (match) {
       try {
         const resolved = posix.normalize(posix.join(posix.dirname(target), decodeURIComponent(match[1])));

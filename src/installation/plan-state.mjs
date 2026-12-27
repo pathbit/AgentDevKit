@@ -1,5 +1,7 @@
 import { gitPathsOverlap } from '../../.pbai4devs/scripts/lib/git-environment.mjs';
 import { canonicalEntrypoint } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
+import { adapterManifestPath } from '../../.pbai4devs/scripts/lib/adapter-manifest.mjs';
+import { legacyManifest } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
 import { packageInfo, statePath } from '../config.mjs';
 import { hash, fail, stat, safePath, read } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
@@ -10,7 +12,7 @@ export function planStateRecords({
   target, desired, mode, language, bundled, previous, installedState, clients, local,
   versioned, sourceVersion,
   selected, claudeSelected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
-  migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative,
+  migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative, retiredClaude,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, config: derivedConfig, removedBlocks, removedFiles } = derived;
@@ -27,7 +29,7 @@ export function planStateRecords({
   // Claude rules stay on disk when Claude is deselected. Keep their records
   // so that selecting it again recognises the unchanged ones.
   const retained = claudeSelected ? [] : Object.entries({ ...previous?.retained, ...previous?.files })
-    .filter(([path]) => path.startsWith('.claude/rules/') && !desired.has(path) && allowedManaged(path));
+    .filter(([path]) => path.startsWith('.claude/rules/') && !desired.has(path) && !retiredClaude.has(path) && allowedManaged(path));
   if (retained.length) manifest.retained = Object.fromEntries(retained);
   for (const [path, { reason }] of preserved) {
     if (reason === 'zcode-agent-preserved' && installedState?.blocks?.[path] && !removedBlocks.includes(path)) {
@@ -138,8 +140,8 @@ export function planStateRecords({
     }
   }
   if (nextDerivedBytes && derivedConfig) {
-    const finalState = JSON.parse(stateContent), path = '.pbai4devs/espelhos.conf', content = desired.get(path);
-    if (content && finalState.files[path] === hash(content)) {
+    const finalState = JSON.parse(stateContent);
+    if ([adapterManifestPath, legacyManifest.path].some(path => desired.has(path) && finalState.files[path] === hash(desired.get(path)))) {
       observeNative(derivedPath, derivedBytes);
       nextDerivedBytes = replaceJsonMember(nextDerivedBytes, 'config', undefined);
     }

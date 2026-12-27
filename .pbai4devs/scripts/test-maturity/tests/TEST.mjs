@@ -536,7 +536,7 @@ test("explicitly ignored tmp without changing index or ignoring human", t => {
   const [example] = prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false });
   assert.equal(example.root, join(target, SCENARIOS[0].id));
   assert.deepEqual(readFileSync(join(root, '.git/index')), index); assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
-  assert.equal(git('check-ignore', '--no-index', '--', 'tmp/run/somente-agentes/README.md').trim(), 'tmp/run/somente-agentes/README.md');
+  assert.equal(git('check-ignore', '--no-index', '--', 'tmp/run/agents-only/README.md').trim(), 'tmp/run/agents-only/README.md');
   git('add', '-A'); assert.equal(git('ls-files', '--', 'tmp/run').trim(), '');
 });
 
@@ -573,7 +573,7 @@ test("creates absent ancestors of ignored tmp without touching human content or 
   const beforeIndex = readFileSync(join(root, '.git/index')), beforeIgnore = readFileSync(join(root, '.gitignore'));
   const [example] = prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false });
   assert.equal(example.root, join(target, SCENARIOS[0].id));
-  assert.equal(git('check-ignore', '--no-index', '--', 'tmp/examples/run/somente-agentes/README.md').trim(), 'tmp/examples/run/somente-agentes/README.md');
+  assert.equal(git('check-ignore', '--no-index', '--', 'tmp/examples/run/agents-only/README.md').trim(), 'tmp/examples/run/agents-only/README.md');
   assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'staged humano\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), beforeIndex); assert.deepEqual(readFileSync(join(root, '.gitignore')), beforeIgnore);
 });
@@ -939,14 +939,14 @@ test("preserves existing examples at source and accepts new destinations outside
   const { root, put, space, outputs } = fixture(t);
   const options = { sourceRoot: root, scenarios: [SCENARIOS[0]], initializeGit: false };
   put('examples/generated/.gitignore', '!README.md\n');
-  put('examples/generated/.maturity-suite.json', '{"owner":"testar-maturidade"}\n');
-  put('examples/generated/somente-agentes/.maturity-case.json', '{"owner":"testar-maturidade","id":"somente-agentes"}\n');
-  put('examples/generated/somente-agentes/anotacao.txt', 'Conteúdo humano anterior.\n');
+  put('examples/generated/.maturity-suite.json', '{"owner":"test-maturity"}\n');
+  put('examples/generated/agents-only/.maturity-case.json', '{"owner":"test-maturity","id":"agents-only"}\n');
+  put('examples/generated/agents-only/anotacao.txt', 'Conteúdo humano anterior.\n');
   put('examples/generated/REPORT.json', '{"resultado":"anterior"}\n');
   const [generated] = prepareExamples(options);
   assert.equal(dirname(dirname(generated.root)), space);
   assert.equal(readFileSync(join(root, 'examples/generated/.gitignore'), 'utf8'), '!README.md\n');
-  assert.equal(readFileSync(join(root, 'examples/generated/somente-agentes/anotacao.txt'), 'utf8'), 'Conteúdo humano anterior.\n');
+  assert.equal(readFileSync(join(root, 'examples/generated/agents-only/anotacao.txt'), 'utf8'), 'Conteúdo humano anterior.\n');
   assert.equal(readFileSync(join(root, 'examples/generated/REPORT.json'), 'utf8'), '{"resultado":"anterior"}\n');
   for (const target of ['caso-novo', 'cases']) {
     const outputRoot = join(outputs, target);
@@ -1289,7 +1289,7 @@ test("archive overwritten files even when client is not selected", t => {
   put('.pbai4devs/espelhos.conf', 'agente|.codex|plano\n');
   const files = ['.vscode/settings.json', '.github/workflows/legacy.yml'];
   for (const path of files) put(path, `Conteúdo de equipe: ${path}\r\n`);
-  const [example] = prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS.find(item => item.id === 'legado')], initializeGit: false });
+  const [example] = prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS.find(item => item.id === 'legacy')], initializeGit: false });
   for (const path of files) {
     const saved = example.copied.overriddenSnapshots.filter(item => item.source === path);
     assert.equal(saved.length, 1, path);
@@ -1305,7 +1305,7 @@ test("Unselected client file with symbolic ancestor is refused", t => {
   rmSync(join(root, '.vscode'), { recursive: true });
   try { symlinkSync(outside, join(root, '.vscode'), 'dir'); }
   catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Links simbólicos indisponíveis.'); return; } throw error; }
-  assert.throws(() => prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS.find(item => item.id === 'legado')], initializeGit: false }), /link/i);
+  assert.throws(() => prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS.find(item => item.id === 'legacy')], initializeGit: false }), /link/i);
   assert.equal(readFileSync(join(outside, 'settings.json'), 'utf8'), 'Conteúdo externo.\n');
 });
 
@@ -1314,7 +1314,7 @@ test("source files replaced by fixtures have byte a byte copies", t => {
   const files = ['README.md', 'Makefile', '.dockerignore', '.env.example', '.pbai4devs/state/README.md', '.pbai4devs/state/configuration/STATE.md', '.vscode/settings.json', '.github/workflows/legacy.yml'];
   const contents = Object.fromEntries(files.map(file => [file, `Conteúdo humano sintético: ${file}\r\n`]));
   for (const [file, content] of Object.entries(contents)) put(file, content);
-  const cases = [SCENARIOS.find(item => item.id === 'app-configurada'), SCENARIOS.find(item => item.id === 'legado')];
+  const cases = [SCENARIOS.find(item => item.id === 'configured-app'), SCENARIOS.find(item => item.id === 'legacy')];
   const examples = prepareExamples({ sourceRoot: root, scenarios: cases, initializeGit: false });
   for (const example of examples) {
     for (const { source, snapshot } of example.copied.overriddenSnapshots) {
@@ -1322,7 +1322,7 @@ test("source files replaced by fixtures have byte a byte copies", t => {
       assert.equal(readFileSync(join(root, source), 'utf8'), contents[source], source);
     }
     for (const path of ['README.md', 'Makefile', '.pbai4devs/state/README.md', '.pbai4devs/state/configuration/STATE.md']) assert.ok(example.copied.overriddenSnapshots.some(item => item.source === path), path);
-    const expected = example.id === 'legado' ? ['.vscode/settings.json', '.github/workflows/legacy.yml'] : ['.dockerignore', '.env.example'];
+    const expected = example.id === 'legacy' ? ['.vscode/settings.json', '.github/workflows/legacy.yml'] : ['.dockerignore', '.env.example'];
     for (const path of expected) assert.ok(example.copied.overriddenSnapshots.some(item => item.source === path), path);
   }
 });
@@ -1352,7 +1352,7 @@ test("eight copies exercise the six levels and preserve layouts legado/monorepo"
     assert.equal(report.maturity.level, example.expected, example.id);
     assert.equal(report.contract.complete, example.complete, example.id);
   }
-  const legacy = examples.find(example => example.id === 'legado');
+  const legacy = examples.find(example => example.id === 'legacy');
   assert.ok(existsSync(join(legacy.root, 'legacy/server.mjs')));
   assert.match(readFileSync(join(legacy.root, 'package.json'), 'utf8'), /dev:old/);
   const monorepo = examples.find(example => example.id === 'monorepo');
@@ -1371,7 +1371,7 @@ test("configured scenarios complete missing fixtures without changing source or 
   rmSync(join(root, '.gitattributes'));
   rmSync(join(root, '.editorconfig'));
   put('.gitignore', source['.gitignore']);
-  const scenarios = SCENARIOS.filter(example => ['app-configurada', 'manutencao', 'app-inicial'].includes(example.id));
+  const scenarios = SCENARIOS.filter(example => ['configured-app', 'maintenance', 'initial-app'].includes(example.id));
   const examples = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'parcial'), scenarios, initializeGit: false });
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), source['.gitignore']);
   for (const file of ['.gitattributes', '.editorconfig']) assert.equal(existsSync(join(root, file)), false, file);
@@ -1389,7 +1389,7 @@ test("configured scenarios complete missing fixtures without changing source or 
   }
   // Retest with every file absent, as in the released npm tarball.
   rmSync(join(root, '.gitignore'));
-  const configured = scenarios.find(example => example.id === 'app-configurada');
+  const configured = scenarios.find(example => example.id === 'configured-app');
   const missing = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'ausentes'), scenarios: [configured], initializeGit: false })[0];
   for (const file of files) {
     assert.equal(existsSync(join(root, file)), false, file);
@@ -1405,7 +1405,7 @@ test("configured scenarios complete missing fixtures without changing source or 
 
 test("fixtures standard, legacy and monorepo perform HTTP real and close", t => {
   const { root, outputRoot } = fixture(t);
-  const scenarios = SCENARIOS.filter(example => ['app-inicial', 'legado', 'monorepo'].includes(example.id));
+  const scenarios = SCENARIOS.filter(example => ['initial-app', 'legacy', 'monorepo'].includes(example.id));
   const examples = prepareExamples({ sourceRoot: root, outputRoot, scenarios, initializeGit: false });
   for (const example of examples) {
     const environment = { ...process.env }; delete environment.NODE_TEST_CONTEXT;

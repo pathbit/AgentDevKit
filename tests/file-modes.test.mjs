@@ -486,7 +486,7 @@ for (const shape of ['erro', 'agregado']) test(`CLI JSON encaminha caminho de ba
   const result = JSON.parse(text), directories = fs.readdirSync(parent);
   assert.equal(result.ok, false); assert.equal(result.error.code, 'EIO'); assert.equal(directories.length, 1);
   assert.ok(result.error.preservedPaths.includes(`.pbai4devs/.local/agentdevkit/backups/${directories[0]}`));
-  assert.ok(result.next.some(item => item.stage === 'revisao'));
+  assert.ok(result.next.some(item => item.stage === 'review'));
   assert.match(result.next[0].instruction, /backups may be incomplete/i);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.git/config')), config);
@@ -506,7 +506,7 @@ for (const format of ['json', 'humano']) test(`CLI não promete ausência de alt
   assert.equal(injected, true); assert.notEqual(exit, 0);
   assert.match(output, /project state needs review/i);
   assert.doesNotMatch(output, /no files were changed|try again|run agentdevkit update/i);
-  if (format === 'json') { const result = JSON.parse(output); assert.equal(result.error.code, 'E_GIT'); assert.equal(result.next[0].stage, 'revisao'); }
+  if (format === 'json') { const result = JSON.parse(output); assert.equal(result.error.code, 'E_GIT'); assert.equal(result.next[0].stage, 'review'); }
   else assert.match(output, /\(E_GIT\)/);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });

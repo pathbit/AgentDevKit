@@ -48,14 +48,14 @@ test("synchronises representative selection in project without ancestral Git rep
 test('writer e deterministico e nao executa a sincronizacao', t => {
   const root = fixture(t);
   const result = writeAdapterManifest(root);
-  assert.deepEqual(result.changed, ['.pbai4devs/espelhos.conf']);
+  assert.deepEqual(result.changed, ['.pbai4devs/mirrors.conf']);
   assert.deepEqual(result.roots, resolveAdapters().roots);
   assert.equal(existsSync(join(root, '.agents')), false);
-  const first = read(root, '.pbai4devs/espelhos.conf');
+  const first = read(root, '.pbai4devs/mirrors.conf');
   assert.deepEqual(writeAdapterManifest(root).changed, []);
-  assert.equal(read(root, '.pbai4devs/espelhos.conf'), first);
-  assert.ok(first.includes('nativo|.claude/agents/reviewer.md|'));
-  assert.ok(!first.includes('nativo|.zcode/agents/'));
+  assert.equal(read(root, '.pbai4devs/mirrors.conf'), first);
+  assert.ok(first.includes('native|.claude/agents/reviewer.md|'));
+  assert.ok(!first.includes('native|.zcode/agents/'));
   assert.doesNotMatch(first, /\|\.(?:agent|kimi)(?:[|/]|$)/m);
 });
 
@@ -105,13 +105,13 @@ test("migrate ZCode agents to native files without changing index or edited refe
 
   assert.throws(() => normalizeClients('.zcode'), /Cliente desconhecido/);
   assert.deepEqual(writeAdapterManifest(root, { clients: 'ZCODE' }).clients, ['zcode']);
-  assert.ok(read(root, config).includes(`nativo|${native}|.pbai4devs/agents/reviewer/AGENT.md|${sidecar}`));
+  assert.ok(read(root, '.pbai4devs/mirrors.conf').includes(`native|${native}|.pbai4devs/agents/reviewer/AGENT.md|${sidecar}`));
   assert.equal(synchronize(options).exitCode, 0);
   assert.ok(!existsSync(join(root, old)));
   assert.equal(read(root, edited), human);
   const generated = read(root, native);
   assert.match(generated, /^tools: \[Read, Grep, Glob\]$/m);
-  assert.match(generated, /\[origem\]\(\.\.\/\.\.\/\.pbai4devs\/agents\/reviewer\/AGENT\.md\)/);
+  assert.match(generated, /\[source\]\(\.\.\/\.\.\/\.pbai4devs\/agents\/reviewer\/AGENT\.md\)/);
   assert.equal(synchronize({ ...options, check: true }).exitCode, 0);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
@@ -152,19 +152,19 @@ test("Git rule on Cursor uses relevance and keeps bytes of fixture index", t => 
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
   const source = read(root, rule), generated = read(root, '.cursor/rules/git.mdc');
   assert.match(source, /^trigger: model_decision$/m);
-  assert.match(generated, /^description: Regras ao consultar, preparar, integrar ou publicar alterações Git, incluindo índice e autoria\.$/m);
+  assert.match(generated, /^description: Rules for inspecting, preparing, integrating, or publishing Git changes, including the index and authorship\.$/m);
   assert.match(generated, /^alwaysApply: false$/m);
   assert.doesNotMatch(generated, /^globs:/m);
-  const link = generated.match(/Leia e siga \[origem\]\(([^)]+)\)\./);
+  const link = generated.match(/Read and follow \[source\]\(([^)]+)\)\./);
   assert.ok(link);
   assert.equal(resolve(dirname(join(root, '.cursor/rules/git.mdc')), link[1]), join(root, rule));
-  assert.match(source, /Autor e committer devem ser o usuário, nunca um agente/);
-  assert.match(source, /não adicione coautoria/);
-  assert.match(source, /não execute a consulta e informe a limitação/);
-  assert.match(source, /Se a identidade do usuário não estiver clara, pergunte/);
-  assert.match(source, /Não altere a\s+configuração Git nem reescreva autores humanos existentes/);
-  assert.match(source, /Agentes de código\s+jamais assinam commits por GPG, SSH ou trailer/);
-  assert.match(source, /assinatura criptográfica\s+for exigida, o responsável humano deve realizá-la/);
+  assert.match(source, /Author and committer must be the user, never an agent/);
+  assert.match(source, /do not add co-authorship/);
+  assert.match(source, /do not\s+run the query and report the limitation/);
+  assert.match(source, /If the user's identity is unclear, ask/);
+  assert.match(source, /Do not change the\s+Git configuration or rewrite existing human authors/);
+  assert.match(source, /Coding agents\s+never sign commits with GPG, SSH, or a trailer/);
+  assert.match(source, /cryptographic signature\s+is required, the responsible human must sign/);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
@@ -204,7 +204,7 @@ test("implementer Claude declares skill preload and keeps notes to the sources",
   for (const wrapper of [generated, generatedSkill]) {
     const body = wrapper.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
       .replace(/^# .+$/m, '').replace(/^<!--.*-->$/gm, '').trim();
-    assert.match(body, /^Leia e siga \[origem\]\([^\n]+\)\.$/);
+    assert.match(body, /^Read and follow \[source\]\([^\n]+\)\.$/);
   }
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, check: true, output() {} }).exitCode, 0);
 });
@@ -272,11 +272,11 @@ test('cada selecao filtra todos os tipos de linha e sincroniza somente suas raiz
     const result = writeAdapterManifest(root, { clients: client });
     assert.deepEqual(result.clients, [id]);
     assert.deepEqual(result.roots, roots);
-    const manifest = read(root, '.pbai4devs/espelhos.conf');
+    const manifest = read(root, '.pbai4devs/mirrors.conf');
     assert.equal(manifest, adapterManifest(root, { clients: client }));
     for (const row of manifest.split('\n').filter(row => row && !row.startsWith('#'))) {
       const [kind, target] = row.split('|');
-      assert.ok(['agente', 'formato', 'fallback', 'descoberta', 'nativo', 'gitignore'].includes(kind));
+      assert.ok(['agent', 'format', 'fallback', 'discovery', 'native', 'gitignore'].includes(kind));
       assert.ok(roots.includes(target.split('/')[0]), `${client}: ${row}`);
     }
     assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
@@ -295,11 +295,11 @@ test('selecao combinada deduplica dependencias e mantem metadados nativos', t =>
   const result = writeAdapterManifest(root, { clients: ['vscode', 'codex', 'antigravity', 'claude-code'] });
   assert.deepEqual(result.clients, ['antigravity', 'claude', 'codex', 'copilot']);
   assert.deepEqual(result.roots, ['.agents', '.claude', '.codex', '.github', '.vscode']);
-  const manifest = read(root, '.pbai4devs/espelhos.conf');
-  assert.equal(manifest.split('\n').filter(row => row === 'agente|.agents|agrupado').length, 1);
-  assert.match(manifest, /nativo\|\.claude\/agents\/reviewer\.md\|/);
-  assert.match(manifest, /nativo\|\.github\/agents\/reviewer\.agent\.md\|/);
-  assert.match(manifest, /descoberta\|\.agents\|antigravity/);
+  const manifest = read(root, '.pbai4devs/mirrors.conf');
+  assert.equal(manifest.split('\n').filter(row => row === 'agent|.agents|grouped').length, 1);
+  assert.match(manifest, /native\|\.claude\/agents\/reviewer\.md\|/);
+  assert.match(manifest, /native\|\.github\/agents\/reviewer\.agent\.md\|/);
+  assert.match(manifest, /discovery\|\.agents\|antigravity/);
   assert.doesNotMatch(manifest, /\.gemini/);
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
   assert.match(read(root, '.claude/agents/reviewer.md'), /tools: Read, Grep/);
@@ -330,12 +330,12 @@ test("change selection preserves previous files and does not recreate deleted ro
 test("selection invalidates failure before changing manifest or creating folders", t => {
   const root = fixture(t);
   writeAdapterManifest(root, { clients: 'claude' });
-  const original = read(root, '.pbai4devs/espelhos.conf');
+  const original = read(root, '.pbai4devs/mirrors.conf');
   const entries = readdirSync(root);
   for (const clients of [null, {}, [], '', ' ', ',', 'missing', ['all', 'codex'], ['vscode', 'all'], ['claude', 1]]) {
     assert.throws(() => normalizeClients(clients));
     assert.throws(() => writeAdapterManifest(root, { clients }));
-    assert.equal(read(root, '.pbai4devs/espelhos.conf'), original);
+    assert.equal(read(root, '.pbai4devs/mirrors.conf'), original);
     assert.deepEqual(readdirSync(root), entries);
   }
 });
@@ -344,7 +344,7 @@ test('writer recusa symlink e nao toca destino externo', t => {
   const root = fixture(t);
   const outside = join(root, 'outside.conf');
   writeFileSync(outside, 'preserve\n');
-  symlinkSync(outside, join(root, '.pbai4devs/espelhos.conf'));
+  symlinkSync(outside, join(root, '.pbai4devs/mirrors.conf'));
   assert.throws(() => writeAdapterManifest(root), /simbolico/);
   assert.equal(readFileSync(outside, 'utf8'), 'preserve\n');
 });

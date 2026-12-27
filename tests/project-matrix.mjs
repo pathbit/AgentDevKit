@@ -398,10 +398,10 @@ function inspectClaudeOmission(root, entry, state, humanPaths, outcome) {
   if (Object.hasOwn(state.files, target) || Object.hasOwn(state.blocks || {}, target)) {
     throw Error(`Regra Claude omitida ainda consta no estado: ${target}.`);
   }
-  const manifest = readProvenanceFile(join(root, '.pbai4devs/espelhos.conf')).toString('utf8').split(/\r?\n/);
+  const manifest = readProvenanceFile(join(root, '.pbai4devs/mirrors.conf')).toString('utf8').split(/\r?\n/);
   const nativeAlias = manifest.some(line => {
     const [kind, destination, source] = line.split('|').map(part => part.trim());
-    return kind === 'nativo' && destination?.startsWith('.claude/rules/') && (destination === target || source === entry.path);
+    return kind === 'native' && destination?.startsWith('.claude/rules/') && (destination === target || source === entry.path);
   });
   if (nativeAlias) throw Error(`Regra Claude omitida ainda consta no manifesto: ${target}.`);
   const origins = claudeRuleOrigins(root, state);

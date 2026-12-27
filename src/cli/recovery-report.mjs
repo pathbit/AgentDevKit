@@ -31,8 +31,8 @@ export function recoveryReport(options, target, recovery, previous, configuratio
     ...(previous ? { clients: previous.clients ?? ['all'] } : {}),
     ok: true, message: '', next: [],
   };
-  const review = { label: text(language, 'recoveryReview'), stage: 'revisao' };
-  const verify = { label: text(language, 'recoveryVerify'), stage: 'verificacao' };
+  const review = { label: text(language, 'recoveryReview'), stage: 'review' };
+  const verify = { label: text(language, 'recoveryVerify'), stage: 'verification' };
   const journalCode = recovery.status === 'pending' ? 'E_RECOVERY_PENDING' : recovery.status === 'invalid' ? 'E_RECOVERY_STORE' : configurationError?.code || 'E_STATE';
   result.next = [recovery.status === 'ready' && configurationStatus !== 'unreadable' ? verify : review];
   if (effect === 'resolution') {

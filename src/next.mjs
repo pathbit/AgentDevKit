@@ -96,8 +96,8 @@ const messages = {
 };
 
 const productStages = {
-  configure: 'preparacao', prd: 'prd', ux: 'ux', design: 'design',
-  roadmap: 'roadmap', spec: 'spec', implement: 'implementacao', inspect: 'inspecao',
+  configure: 'preparation', prd: 'prd', ux: 'ux', design: 'design',
+  roadmap: 'roadmap', spec: 'spec', implement: 'implementation', inspect: 'inspection',
 };
 
 function quote(value, platform) {
@@ -125,12 +125,12 @@ function workflow(report, intent) {
     return ['inspect', null];
   }
   if (intent === 'product') {
-    if (!state.configuration.present || state.configuration.preparacao === 'pendente') return ['configure', 'configure-project'];
-    if (state.configuration.preparacao !== 'concluido') return ['inspect', null];
+    if (!state.configuration.present || state.configuration.preparation === 'pending') return ['configure', 'configure-project'];
+    if (state.configuration.preparation !== 'done') return ['inspect', null];
     for (const [name, accepted, key, skill] of [
-      ['prd', ['aprovado'], 'prd', 'create-prd'],
-      ['ux_ui', ['aprovado', 'nao-aplicavel'], 'ux', 'create-ux-ui'],
-      ['design', ['aprovado'], 'design', 'create-design-doc'],
+      ['prd', ['approved'], 'prd', 'create-prd'],
+      ['ux_ui', ['approved', 'not-applicable'], 'ux', 'create-ux-ui'],
+      ['design', ['approved'], 'design', 'create-design-doc'],
     ]) {
       const document = state.planning[name];
       if (!document.path || !document.present || !document.status) return ['inspect', null];
@@ -138,18 +138,18 @@ function workflow(report, intent) {
     }
   }
   if (intent !== 'product' && app && (!state.configuration.present || !state.planning.ready)) return ['prepare', 'prepare-dev'];
-  if (state.configuration.preparacao !== 'concluido') return app ? ['prepare', 'prepare-dev'] : ['configure', 'configure-project'];
-  if (state.planning.prd.status !== 'aprovado') return ['prd', 'create-prd'];
-  if (!['aprovado', 'nao-aplicavel'].includes(state.planning.ux_ui.status)) return ['ux', 'create-ux-ui'];
-  if (state.planning.design.status !== 'aprovado') return ['design', 'create-design-doc'];
-  if (state.level === 'manutencao' || !state.releasesComplete) return ['roadmap', 'manage-roadmap'];
-  if (intent !== 'product' && app && state.configuration.configuracao_tecnica === 'concluido' && !report.contract.complete) return ['prepare', 'prepare-dev'];
+  if (state.configuration.preparation !== 'done') return app ? ['prepare', 'prepare-dev'] : ['configure', 'configure-project'];
+  if (state.planning.prd.status !== 'approved') return ['prd', 'create-prd'];
+  if (!['approved', 'not-applicable'].includes(state.planning.ux_ui.status)) return ['ux', 'create-ux-ui'];
+  if (state.planning.design.status !== 'approved') return ['design', 'create-design-doc'];
+  if (state.level === 'maintenance' || !state.releasesComplete) return ['roadmap', 'manage-roadmap'];
+  if (intent !== 'product' && app && state.configuration.technicalSetup === 'done' && !report.contract.complete) return ['prepare', 'prepare-dev'];
   const { roadmap, specs } = state.planning;
-  if (!roadmap?.present || !['planejado', 'aprovado'].includes(roadmap.status) || !specs?.path || !specs.complete || specs.items.length > 1) return ['roadmap', 'manage-roadmap'];
+  if (!roadmap?.present || !['planned', 'approved'].includes(roadmap.status) || !specs?.path || !specs.complete || specs.items.length > 1) return ['roadmap', 'manage-roadmap'];
   if (!specs.items.length) return ['spec', 'create-spec'];
   const [spec] = specs.items;
   if (!spec.linked || !['open', 'in-progress'].includes(spec.roadmapState) || !spec.status) return ['roadmap', 'manage-roadmap'];
-  if (spec.status !== 'aprovado') return ['spec', 'create-spec'];
+  if (spec.status !== 'approved') return ['spec', 'create-spec'];
   return ['implement', 'implement-spec'];
 }
 
@@ -168,21 +168,21 @@ function runReferences(report) {
 export function getNextSteps({ command, target, language = 'pt', projectLanguage = language, installed, possiblePartial = false, platform = process.platform, intent }) {
   target = resolve(target || '.');
   const text = messages[language] || messages.pt;
-  if (command === 'error' && possiblePartial) return [{ label: text.partial, instruction: text.partialInstruction, stage: 'revisao' }];
+  if (command === 'error' && possiblePartial) return [{ label: text.partial, instruction: text.partialInstruction, stage: 'review' }];
   const cli = action => nextCommand(action, target, language, platform);
-  if (command === 'document-error') return [{ label: text.review, command: cli('document'), stage: 'revisao' }];
+  if (command === 'document-error') return [{ label: text.review, command: cli('document'), stage: 'review' }];
   if (command === 'document' || intent === 'document') {
     const skillAvailable = installed && hasLegacyDocumentationSkill(target);
     const skill = skillAvailable ? { skill: 'document-legacy' } : {};
-    if (command !== 'document') return [{ label: text.document, command: cli('document'), ...skill, stage: 'documentacao' }];
-    if (skillAvailable) return [{ label: text.documentReview, ...skill, stage: 'documentacao' }];
+    if (command !== 'document') return [{ label: text.document, command: cli('document'), ...skill, stage: 'documentation' }];
+    if (skillAvailable) return [{ label: text.documentReview, ...skill, stage: 'documentation' }];
     return [installed
       // update saves --lang, so this suggestion keeps the language of the project.
-      ? { label: text.documentUpdate, command: nextCommand('update', target, projectLanguage, platform), stage: 'instalacao' }
-      : { label: text.install, command: cli('init --purpose document'), stage: 'instalacao' }];
+      ? { label: text.documentUpdate, command: nextCommand('update', target, projectLanguage, platform), stage: 'installation' }
+      : { label: text.install, command: cli('init --purpose document'), stage: 'installation' }];
   }
-  if (!installed) return [{ label: text.install, command: cli('init'), stage: 'instalacao' }];
-  const verification = { label: text.verify, command: cli('doctor'), stage: 'verificacao' };
+  if (!installed) return [{ label: text.install, command: cli('init'), stage: 'installation' }];
+  const verification = { label: text.verify, command: cli('doctor'), stage: 'verification' };
   let report;
   try { report = inspectProject(target); }
   catch {
@@ -218,42 +218,42 @@ export function getNextSteps({ command, target, language = 'pt', projectLanguage
 export function operationalNext(result, options, { installed, planCanApply, projectLanguage }) {
   const { command, language, target, ok } = result;
   const strings = messages[language];
-  const step = (key, action, stage = 'verificacao', commandLanguage = language) => [{
+  const step = (key, action, stage = 'verification', commandLanguage = language) => [{
     label: strings[key], command: nextCommand(action, target, commandLanguage, process.platform, options.local === true), stage,
   }];
   if (result.clients?.length === 0 && command === 'agents') {
-    return [{ label: strings.preview, instruction: result.message, stage: 'revisao' }];
+    return [{ label: strings.preview, instruction: result.message, stage: 'review' }];
   }
   if (result.error?.code === 'E_CLIENTS_RETIRED' || result.clients?.length === 0 && command === 'doctor') {
-    return [{ label: cliText(language, 'clientsAvailable'), command: nextCommand('agents', target, language), stage: 'revisao' }];
+    return [{ label: cliText(language, 'clientsAvailable'), command: nextCommand('agents', target, language), stage: 'review' }];
   }
   const selection = options.clients ? ` --agents ${options.clients.join(',')}` : '';
   if (command === 'doctor' && installed) {
     // Without Git the check has nothing more to inspect, so the next step is the workflow.
-    if (ok) return result.localIgnore?.status === 'no-git' ? step('next', 'next', 'fluxo') : step('check', 'sync --check', 'verificacao', projectLanguage);
-    return step('preview', 'sync --dry-run --json', 'revisao', projectLanguage);
+    if (ok) return result.localIgnore?.status === 'no-git' ? step('next', 'next', 'workflow') : step('check', 'sync --check', 'verification', projectLanguage);
+    return step('preview', 'sync --dry-run --json', 'review', projectLanguage);
   }
   if (options.check) {
-    if (ok) return step('next', 'next', 'fluxo');
-    if (planCanApply && result.plan.length && !options.force) return step('preview', `sync --dry-run --json${selection}`, 'revisao');
+    if (ok) return step('next', 'next', 'workflow');
+    if (planCanApply && result.plan.length && !options.force) return step('preview', `sync --dry-run --json${selection}`, 'review');
   }
   if (options.dryRun && !options.check && ok && !options.force) {
-    if (installed && !result.plan.length) return step('next', 'next', 'fluxo');
+    if (installed && !result.plan.length) return step('next', 'next', 'workflow');
     const purpose = options.purpose ? ` --purpose ${options.purpose}` : '';
     const local = options.local ? ' --local' : '';
     const yes = command === 'init' ? ' --yes' : '';
     const action = command === 'agents' && options.positionals?.length === 2
       ? `agents ${options.positionals[0]} ${options.clients.join(',')}` : `${command}${selection}`;
-    return step('apply', `${action}${purpose}${local}${yes}`, 'aplicacao');
+    return step('apply', `${action}${purpose}${local}${yes}`, 'apply');
   }
   if (options.check || options.dryRun) {
-    return [{ label: strings.review, stage: 'revisao' }];
+    return [{ label: strings.review, stage: 'review' }];
   }
   if (command === 'init' && options.purpose) {
     const verification = step('verify', 'doctor');
     if (options.purpose === 'agents') return verification;
     const key = options.purpose === 'document' ? 'document' : 'next';
-    return [...step(key, `next --intent ${options.purpose}`, 'fluxo'), ...verification];
+    return [...step(key, `next --intent ${options.purpose}`, 'workflow'), ...verification];
   }
   return null;
 }
@@ -300,6 +300,6 @@ export function integrationNext({ target, language }, intent) {
   return {
     label: messages[language].integrations,
     command: nextCommand(intent ? `next --integrations --intent ${intent}` : 'next --integrations', target, language),
-    stage: 'contexto',
+    stage: 'context',
   };
 }

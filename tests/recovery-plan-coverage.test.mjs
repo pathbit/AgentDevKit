@@ -554,8 +554,8 @@ test("description of sync effects covers creation, update and removal observed",
   fs.rmSync(join(root, '.pbai4devs/skills/antigo'), { recursive: true });
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Atualizada.\n---\n\n# Demo\n');
   put(root, '.pbai4devs/skills/novo/SKILL.md', '---\nname: novo\ndescription: Criada.\n---\n\n# Novo\n');
-  const configFile = join(root, '.pbai4devs/espelhos.conf');
-  fs.appendFileSync(configFile, `nativo|${trickyParent}/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n`);
+  const configFile = join(root, '.pbai4devs/mirrors.conf');
+  fs.appendFileSync(configFile, `native|${trickyParent}/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n`);
   put(root, '.claude/settings.json', '{"equipe":true}\n'); put(root, '.gitignore', '# humano\n');
   git(root, 'add', '--', '.claude/settings.json', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index')), config = fs.readFileSync(join(root, '.git/config'));

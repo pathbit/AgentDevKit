@@ -1,9 +1,9 @@
 ---
-description: Entrada dos agentes para os recursos compartilhados do projeto.
+description: Entry point for agents to the project's shared resources.
 ---
 
-# Instruções para agentes
+# Agent instructions
 
-Os recursos compartilhados dos agentes ficam em `.pbai4devs`.
-Leia `.pbai4devs/INSTRUCTIONS.md` para a ordem de trabalho e os pré-requisitos.
-Use o `README.md` do projeto para seu contexto.
+The shared agent resources live in `.pbai4devs`.
+Read `.pbai4devs/INSTRUCTIONS.md` for the work order and the prerequisites.
+Use the project's `README.md` for its context.

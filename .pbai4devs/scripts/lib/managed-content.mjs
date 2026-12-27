@@ -25,12 +25,13 @@ export function resolveEntrypoint(root, canonical) {
 const referenceWords = { pt: ['Leia e siga', 'origem'], en: ['Read and follow', 'source'], es: ['Lee y sigue', 'origen'] };
 const translate = (text, [read, source], [toRead, toSource]) => text
   .replace(new RegExp(`^${read} `, 'gm'), `${toRead} `).replaceAll(`[${source}](`, `[${toSource}](`);
-export const localizeReference = (text, language) => translate(text, referenceWords.pt, referenceWords[language] ?? referenceWords.pt);
-const portugueseReference = text => Object.values(referenceWords).reduce((value, words) => translate(value, words, referenceWords.pt), text);
+// Generated text is written in English; a saved line may be in any of the installation languages.
+const englishReference = text => Object.values(referenceWords).reduce((value, words) => translate(value, words, referenceWords.en), text);
+export const localizeReference = (text, language) => translate(englishReference(text), referenceWords.en, referenceWords[language] ?? referenceWords.pt);
 
 export function entrypointReference(root, path, language) {
   const canonical = canonicalEntrypoint(path);
-  if (canonical === 'AGENTS.md') return localizeReference('Leia e siga [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).', language);
+  if (canonical === 'AGENTS.md') return localizeReference('Read and follow [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).', language);
   if (canonical === 'CLAUDE.md') return `@${resolveEntrypoint(root, 'AGENTS.md')}`;
   if (canonical === 'GEMINI.md') return `@./${resolveEntrypoint(root, 'AGENTS.md')}`;
   fail(`Entrada desconhecida: ${path}`);
@@ -92,7 +93,7 @@ export function mergeManagedContent(value, body, { expectedHash, eolMode } = {})
   if (!content || content.includes(managedBegin) || content.includes(managedEnd)) fail('Referencia AgentDevKit invalida.');
   const block = `${managedBegin}${eol}${content}${eol}${managedEnd}`;
   // Without a saved hash, the same line in another language is still the kit's own block.
-  if (current.block !== null && (expectedHash ? digest(current.block) !== expectedHash : portugueseReference(current.block) !== portugueseReference(block))) fail('Bloco AgentDevKit alterado; conteudo preservado.');
+  if (current.block !== null && (expectedHash ? digest(current.block) !== expectedHash : englishReference(current.block) !== englishReference(block))) fail('Bloco AgentDevKit alterado; conteudo preservado.');
   if (current.fence && current.block === null) fail('Bloco de codigo Markdown nao fechado; conteudo preservado.');
   const separator = !current.text || current.text.endsWith(eol + eol) ? '' : /[\r\n]$/.test(current.text) ? eol : eol + eol;
   const text = current.block === null ? `${current.text}${separator}${block}${eol}`

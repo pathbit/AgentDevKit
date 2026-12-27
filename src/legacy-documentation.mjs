@@ -1,15 +1,22 @@
 import { lstatSync } from 'node:fs';
 import { inspectProject } from '../.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
+import { legacyNames } from '../.pbai4devs/scripts/lib/legacy-names.mjs';
 import { safePath } from './install.mjs';
 
 const maxEvidence = 24;
 const safeRelative = value => typeof value === 'string' && value.length <= 512
   && !/[\\:\p{Cc}\p{Cf}]/u.test(value) && value.split('/').every(part => part && part !== '.' && part !== '..');
 
+const earlierName = (names, current) => Object.keys(names).find(name => names[name] === current);
+// A project installed by an earlier version still has the skill under its earlier folders.
+const skillPaths = [['project', 'document-legacy'], [earlierName(legacyNames.skillCategories, 'project'), earlierName(legacyNames.skills, 'document-legacy')]]
+  .map(([category, skill]) => `.pbai4devs/skills/${category}/${skill}/SKILL.md`);
+
 export function hasLegacyDocumentationSkill(target) {
-  try {
-    return lstatSync(safePath(target, '.pbai4devs/skills/project/document-legacy/SKILL.md')).isFile();
-  } catch { return false; }
+  return skillPaths.some(path => {
+    try { return lstatSync(safePath(target, path)).isFile(); }
+    catch { return false; }
+  });
 }
 
 export function legacyDocumentation(target) {
@@ -36,7 +43,7 @@ export function legacyDocumentation(target) {
   const coverage = {
     inventoryComplete: !project.scan.truncated && project.warnings.length === 0,
     documentationComplete: project.documentation.scan.complete,
-    applicationDetected: project.mode === 'aplicacao-detectada',
+    applicationDetected: project.mode === 'application-detected',
     sampledFields: [...new Set(sampledFields)],
   };
   const gaps = ['behavior-unverified'];
@@ -44,7 +51,7 @@ export function legacyDocumentation(target) {
   if (!documents.length) gaps.push('no-documents');
   if (!coverage.inventoryComplete) gaps.push('inventory-incomplete');
   if (!coverage.documentationComplete) gaps.push('documentation-incomplete');
-  return { status: 'rascunho', evidence, coverage, gaps };
+  return { status: 'draft', evidence, coverage, gaps };
 }
 
 const words = {

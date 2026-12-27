@@ -237,7 +237,7 @@ test("truncated diagnosis in sync preserves stage even without path list", { tim
   let stage, sentinel;
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); if (stage) fs.rmSync(stage, { recursive: true, force: true }); });
   t.mock.method(fs, 'readFileSync', (path, ...args) => {
-    if (!sentinel && planningStage(path) && path.endsWith(`${sep}espelhos.conf`)) {
+    if (!sentinel && planningStage(path) && path.endsWith(`${sep}mirrors.conf`)) {
       stage = planningStage(path); sentinel = join(stage, 'sentinela.txt');
       fs.writeFileSync(sentinel, 'preservar\n', { flag: 'wx' });
       throw Object.assign(new Error('diagnóstico sintético incompleto'), { code: 'EIO', diagnosticsTruncated: true });

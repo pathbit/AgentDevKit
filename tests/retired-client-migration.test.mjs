@@ -47,7 +47,7 @@ test("direct sync guides the old generated manifest update", { timeout: 120000 }
   const root = fixture(t);
   cli(root, ['init', '--agents', 'codex']);
   const { generated } = legacyState(root, ['gemini']);
-  const manifest = '.pbai4devs/espelhos.conf';
+  const manifest = '.pbai4devs/mirrors.conf';
   const old = '# Gerado por AgentDevKit; sincronizacao instalada.\nagente|.gemini|agrupado\n';
   put(root, manifest, old);
   const direct = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
@@ -66,7 +66,7 @@ test("direct sync guides the old generated manifest update", { timeout: 120000 }
 test("direct sync of current non-reactive Gemini installation in manual manifest", { timeout: 120000 }, t => {
   const root = fixture(t);
   cli(root, ['init', '--agents', 'codex']);
-  const manifest = '.pbai4devs/espelhos.conf';
+  const manifest = '.pbai4devs/mirrors.conf';
   const script = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
   for (const custom of ['agente|.gemini|agrupado\n', 'agente|.Gemini|agrupado\n', 'agente|.codex|agrupado\ngitignore|.Gemini\n']) {
     put(root, manifest, custom);
@@ -116,7 +116,7 @@ for (const clients of [['gemini'], ['codex', 'gemini']]) {
     assert.equal(read(root, mixed), restored);
     assert.equal(read(root, antigravityConfig), config);
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
-    assert.doesNotMatch(read(root, '.pbai4devs/espelhos.conf'), /\.gemini/);
+    assert.doesNotMatch(read(root, '.pbai4devs/mirrors.conf'), /\.gemini/);
     cli(root, ['sync', '--check']);
   });
 }

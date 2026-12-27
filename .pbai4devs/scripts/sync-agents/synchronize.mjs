@@ -7,6 +7,8 @@ import { buildCatalog } from '../lib/catalog.mjs';
 import { planClaudeRule, serializeClaudePaths } from '../lib/claude-rule-scope.mjs';
 import { canMigrateClaudeReference, isLegacyExact, legacyClaudeGitSource } from '../lib/claude-legacy-exact.mjs';
 import { adapterManifest, adapterRoots, adapters, resolveAdapters } from '../lib/adapters.mjs';
+import { adapterManifestPath, currentManifest, earlierManifest, isEarlierHub } from '../lib/adapter-manifest.mjs';
+import { legacyManifest, legacyMarkers, legacyNames, legacyReference } from '../lib/legacy-names.mjs';
 import { planMcpSync } from '../lib/mcp-sync.mjs';
 import { stageMcpRegistrations } from '../lib/mcp-native.mjs';
 import { mayReferenceClaudeRule, resemblesClaudeReference, scanRetainedClaude } from '../lib/claude-retained.mjs';
@@ -62,11 +64,17 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   }
   const workspace = openSyncWorkspace(root, force && !check && !privateStage);
   const { absolute, safe, firstFileStats, captureInput } = workspace;
-  const config = '.pbai4devs/espelhos.conf';
-  const configExists = stat(safe(config));
-  const configBytes = configExists ? readFileSync(absolute(config)) : null;
+  // A hub installed by an earlier version keeps the manifest and the wording its own scripts read.
+  const earlierHub = isEarlierHub(path => Boolean(stat(absolute(path))?.isFile()));
+  const config = earlierHub ? legacyManifest.path : adapterManifestPath;
+  const stale = !earlierHub && stat(safe(legacyManifest.path)) ? legacyManifest.path : null;
+  // Until the current manifest is written, the one saved by an earlier version is read.
+  const savedPath = stale && !stat(safe(config)) ? stale : config;
+  const configExists = stat(safe(savedPath));
+  const configBytes = configExists ? readFileSync(absolute(savedPath)) : null;
   const savedConfig = configBytes && normalize(configBytes.toString('utf8'));
-  captureInput(config, configBytes);
+  const manifestInputs = savedPath === config ? [[config, configBytes]] : [[savedPath, configBytes], [config, null]];
+  for (const [path, bytes] of manifestInputs) captureInput(path, bytes);
   // The installation planner supplies its own rendered manifest to the private stage.
   const useProjectConfig = !privateStage || !configExists;
   const projectBytes = useProjectConfig ? readProjectConfigBytes(root) : null;
@@ -79,7 +87,11 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     fail(migrateClients);
   }
   const selection = projectConfig ? { ...installed, clients: projectConfig.clients } : installed;
-  const configText = !projectConfig && configExists ? savedConfig : adapterManifest(root, { clients: selection ? selection.clients : ['none'] });
+  const generatedManifest = () => {
+    const text = adapterManifest(root, { clients: selection ? selection.clients : ['none'] });
+    return earlierHub ? earlierManifest(text) : text;
+  };
+  const configText = !projectConfig && configExists ? savedConfig : generatedManifest();
   const rows = configText.split('\n');
   const entryRegistry = `${stateRoot}/derived.json`;
   const registryBytes = stat(safe(entryRegistry)) ? readFileSync(absolute(entryRegistry)) : null;
@@ -140,7 +152,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     migratedClaude.add(target);
     claudeMigrationInputs.set(stateFile, installedBytes);
     claudeMigrationInputs.set(entryRegistry, registryBytes);
-    claudeMigrationInputs.set(config, configBytes);
+    for (const [path, bytes] of manifestInputs) claudeMigrationInputs.set(path, bytes);
     if (useProjectConfig) claudeMigrationInputs.set(projectConfigPath, projectBytes);
     for (const [path, expected] of claudeRuleInputs.get(target)) {
       const previous = claudeMigrationInputs.get(path);
@@ -162,7 +174,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     }
     if (mcp && !projectConfig) {
       const selectionInputs = [[stateFile, installedBytes]];
-      if (!afterWrites || !manifestWrite) selectionInputs.push([config, configBytes]);
+      if (!afterWrites || !manifestWrite) selectionInputs.push(...manifestInputs);
       assertClaudeMigrationInputs(selectionInputs);
     }
     assertFallbackChecks();
@@ -201,6 +213,9 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     }
   }
   const expected = new Map();
+  const wording = earlierHub
+    ? { marker: legacyMarkers.markdown, follow: legacyReference.follow, label: legacyReference.label }
+    : { marker, follow: 'Read and follow', label: 'source' };
   const stagedLineEndingCandidates = new Set();
   // Preserving a human file does not reverse an earlier ownership tombstone.
   const preservedHumanFiles = new Set();
@@ -379,7 +394,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       const legacyTitle = sourceText.match(/^# [^\r\n]+$/m)?.[0];
       const legacyGenerated = legacyName && legacyTitle && !metadata && claudeRule.trigger === 'always_on'
         && source === `.pbai4devs/rules/${legacyName}/RULE.md`
-        ? Buffer.from(`---\ndescription: ${JSON.stringify(claudeRule.description)}\n---\n\n${legacyTitle}\n\n${marker}\nLeia e siga [origem](${link(target, source)}).\n`) : null;
+        ? Buffer.from(`---\ndescription: ${JSON.stringify(claudeRule.description)}\n---\n\n${legacyTitle}\n\n${wording.marker}\n${wording.follow} [${wording.label}](${link(target, source)}).\n`) : null;
       if (legacyGenerated && targetBytes && isLegacyExact(ruleSourceBytes, targetBytes, legacyGenerated, legacyName)
         && !installed?.files?.[target] && !installed?.blocks?.[target]
         && !previousEntries.files?.[target] && !previousEntries.blocks?.[target]
@@ -444,14 +459,14 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     const title = sourceText.match(/^# .+$/m)?.[0];
     if (!title) fail(`Titulo ausente: ${source}`);
     const ruleInclusion = /^\.(?:agents|agent)\/rules\//.test(target);
-    const inclusion = ruleInclusion ? `@[origem](${link(target, source)})` : `Leia e siga [origem](${link(target, source)}).`;
+    const inclusion = ruleInclusion ? `@[${wording.label}](${link(target, source)})` : `${wording.follow} [${wording.label}](${link(target, source)}).`;
     const current = mixed ? targetBytes : null;
     // Compare the complete native frontmatter; differing mixed files keep the
     // existing merge behavior.
     const rule = !metadata && target.startsWith('.github/instructions/') && target.endsWith('.instructions.md') ? rules.get(source) : null;
     const exactFrontmatter = rule && ['always_on', 'glob'].includes(rule.trigger)
       ? `---\napplyTo: ${JSON.stringify(rule.trigger === 'glob' ? rule.globs : '**')}\n---\n` : frontmatter;
-    const exactGenerated = `${exactFrontmatter}\n${title}\n\n${marker}\n${inclusion}\n`;
+    const exactGenerated = `${exactFrontmatter}\n${title}\n\n${wording.marker}\n${inclusion}\n`;
     if (current && stagedLineEndingCandidates.has(target) && normalize(current.toString('utf8')) === exactGenerated) {
       captureInput(target, current); preservedHumanFiles.add(target);
       remember(target, 'existing-reference-satisfied'); expected.set(target, current); continue;
@@ -495,7 +510,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       && priorFiles[target] !== createHash('sha256').update(current).digest('hex') && extractManagedBlock(current)) {
       remember(target, 'existing-managed-block'); expected.set(target, current); continue;
     }
-    const content = merged ? merged.text : `${frontmatter}\n${title}\n\n${marker}\n${inclusion}\n`;
+    const content = merged ? merged.text : `${frontmatter}\n${title}\n\n${wording.marker}\n${inclusion}\n`;
     if (target.startsWith('.claude/rules/') && info?.isFile() && !targetBytes.equals(Buffer.from(content))) {
       if (!canMigrateClaude(target, targetBytes, Buffer.from(content))) {
         remember(target, 'claude-metadata-unverified'); conflicts.add(target); protectedConflicts.add(target);
@@ -509,6 +524,17 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     expected.set(target, content);
     if (!info?.isFile() || readFileSync(absolute(target), 'utf8') !== content) changed.push(target);
   }
+  // The pointer of a rule that was renamed, still byte for byte as the kit recorded it.
+  function renamedRuleMirror(file) {
+    const name = /^\.claude\/rules\/([a-z0-9-]+)\/RULE\.md$/.exec(file)?.[1];
+    if (!name || !Object.hasOwn(legacyNames.rules, name) || rules.has(`.pbai4devs/rules/${name}/RULE.md`)
+      || !rules.has(`.pbai4devs/rules/${legacyNames.rules[name]}/RULE.md`)) return null;
+    if (installed?.blocks?.[file] || previousEntries.blocks?.[file] || removedBlocks.has(file) || Object.hasOwn(removedFiles, file)) return null;
+    const info = stat(safe(file));
+    if (!info?.isFile() || info.size > 1024 * 1024) return null;
+    const bytes = readFileSync(absolute(file));
+    return priorFiles[file] === createHash('sha256').update(bytes).digest('hex') ? bytes : null;
+  }
   if (agents.has('.claude')) {
     // Claude carries rules even in ignored directories like .local/.cache.
     // Scan limit or error blocks the writing and maintains the provenance.
@@ -521,6 +547,13 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
         remember(file, item.reason); claudeScopeBoundaries.add(file); continue;
       }
       if (expected.has(file) || retiredClaude.has(file)) continue;
+      const replaced = renamedRuleMirror(file);
+      if (replaced) {
+        captureInput(file, replaced);
+        retiredClaude.add(file);
+        remove.add(file);
+        continue;
+      }
       if (!ownedPaths.has(file)) {
         const info = stat(safe(file));
         if (!info?.isFile() || info.size > 1024 * 1024) { claudeScopeBoundaries.add(file); continue; }
@@ -563,7 +596,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       directories(scope);
     }
     for (const file of scan(agent, { markdownOnly: true, prune: true })) {
-      if (protectedPath(file) || expected.has(file) || priorBlocks[file] || !read(absolute(file)).includes(marker)) continue;
+      if (protectedPath(file) || expected.has(file) || priorBlocks[file] || ![marker, legacyMarkers.markdown].some(value => read(absolute(file)).includes(value))) continue;
       if (referenceFile(file)) planRemove(file);
       else remember(file, 'edited-generated-file');
     }
@@ -609,20 +642,37 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     remember(target, 'existing-file-extended');
   }
   const omittedRows = new Set([...legacy, ...missing.map(native => native.index)]);
-  const finalConfig = rows.filter((row, index) => !omittedRows.has(index)).join('\n').replace(/\n*$/, '\n');
-  const configChanged = savedConfig !== finalConfig;
-  const configHash = configBytes && createHash('sha256').update(configBytes).digest('hex');
-  const configKnown = configExists && [installed?.files?.[config], previousEntries.config].some(hash => hash && hash === configHash);
+  const keptRows = rows.filter((row, index) => !omittedRows.has(index)).join('\n').replace(/\n*$/, '\n');
+  const manifestKnown = (path, bytes) => {
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    return [installed?.files?.[path], previousEntries.config].some(value => value && value === hash);
+  };
+  const configKnown = Boolean(configExists) && manifestKnown(savedPath, configBytes);
+  // A manifest that was never recorded is the project's own: it stays in use, under its name and words.
+  const keptSaved = savedPath !== config && !configKnown && !projectConfig;
+  const manifestPath = keptSaved ? savedPath : config;
+  const finalConfig = earlierHub || keptSaved ? keptRows : currentManifest(keptRows);
+  const replacesSaved = savedPath !== manifestPath;
+  const configChanged = replacesSaved || savedConfig !== finalConfig;
   if (configExists && !configKnown) {
-    remember(config, 'existing-configuration');
-    if (configChanged && !projectConfig) { conflicts.add(config); protectedConflicts.add(config); }
+    remember(savedPath, 'existing-configuration');
+    if (configChanged && !projectConfig) { conflicts.add(savedPath); protectedConflicts.add(savedPath); }
   }
-  const manifestWrite = configChanged && (!projectConfig || !configExists || configKnown) ? [config, finalConfig] : null;
+  const manifestWrite = configChanged && (!projectConfig || !configExists || replacesSaved || configKnown) ? [manifestPath, finalConfig] : null;
+  // The earlier manifest leaves once the current one stands, if it is still the one the kit wrote.
+  if (stale && !keptSaved) {
+    const bytes = readFileSync(absolute(stale));
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (manifestKnown(stale, bytes) && !planUntrack(root, { [stale]: digest }).paths.length) {
+      captureInput(stale, bytes);
+      remove.add(stale);
+    } else remember(stale, 'existing-configuration');
+  }
   const next = { schemaVersion: 1, entries: nextEntries };
   if (Object.keys(discoveryOutputs).length) next.outputs = discoveryOutputs;
   if (Object.keys(catalogOutputs).length) next.catalogs = catalogOutputs;
   const nextConfigHash = createHash('sha256').update(finalConfig).digest('hex');
-  if ((!configExists || configKnown) && installed?.files?.[config] !== nextConfigHash) next.config = nextConfigHash;
+  if ((!configExists || configKnown) && installed?.files?.[manifestPath] !== nextConfigHash) next.config = nextConfigHash;
   if (Object.keys(generatedFiles).length) next.files = generatedFiles;
   const derivedBlocks = Object.fromEntries(Object.entries(managedBlocks).filter(([path, hash]) => installed?.blocks?.[path] !== hash || Object.hasOwn(previousEntries.blocks ?? {}, path)));
   for (const [path, digest] of Object.entries(previousEntries.blocks ?? {})) {
@@ -636,7 +686,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   if (Object.keys(effectiveRemovedFiles).length) next.removedFiles = Object.fromEntries(Object.entries(effectiveRemovedFiles).sort(([a], [b]) => compare(a, b)));
   const registryContent = derivedContent(registryBytes, previousEntries, next);
   if (recordDerivedState && (Object.keys(nextEntries).length || Object.keys(discoveryOutputs).length || Object.keys(catalogOutputs).length || next.config || Object.keys(generatedFiles).length || Object.keys(derivedBlocks).length || removedBlocks.size || Object.keys(effectiveRemovedFiles).length || stat(safe(entryRegistry))) && (!stat(safe(entryRegistry)) || readFileSync(absolute(entryRegistry), 'utf8') !== registryContent)) registries.set(entryRegistry, registryContent);
-  const ownedOutputs = sorted([...targets, ...built.outputs.keys(), '.pbai4devs/espelhos.conf', ...rootEntries.keys(), ...(recordDerivedState && (stat(safe(entryRegistry)) || registries.has(entryRegistry)) ? [entryRegistry] : []),
+  const ownedOutputs = sorted([...targets, ...built.outputs.keys(), manifestPath, ...rootEntries.keys(), ...(recordDerivedState && (stat(safe(entryRegistry)) || registries.has(entryRegistry)) ? [entryRegistry] : []),
     ...[...discoveries].flatMap(agent => ['skills', 'rules', 'agents'].map(kind => `${agent}/${kind}.json`)),
     ...[...ignoreTemplates.keys()].filter(target => {
       if (target === '.pbai4devs/.gitignore') return false;

@@ -15,7 +15,7 @@ function fixture(t) {
     const destination = join(root, file); mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, content);
   };
-  for (const file of ['lib/runtime.mjs', 'lib/state-path.mjs', 'lib/script-config.mjs', 'run-script/SCRIPT.mjs', 'check-configuration/SCRIPT.mjs']) {
+  for (const file of ['lib/runtime.mjs', 'lib/state-path.mjs', 'lib/script-config.mjs', 'lib/legacy-names.mjs', 'run-script/SCRIPT.mjs', 'check-configuration/SCRIPT.mjs']) {
     const destination = join(root, '.pbai4devs/scripts', file);
     mkdirSync(dirname(destination), { recursive: true });
     copyFileSync(join(projectRoot, '.pbai4devs/scripts', file), destination);
@@ -30,16 +30,16 @@ function fixture(t) {
   return { root, state, write, run };
 }
 
-const document = (preparation, configuration) => `---\npreparacao: ${preparation}\nconfiguracao_tecnica: ${configuration}\ndocumentos:\n  prd: docs/PRD.md\n---\n\n# Estado\n`;
+const document = (preparation, configuration) => `---\npreparation: ${preparation}\ntechnical_setup: ${configuration}\ndocuments:\n  prd: docs/PRD.md\n---\n\n# Estado\n`;
 
 test("blocks before code when the state is missing or pending", t => {
   const { root, state, run } = fixture(t);
-  assert.deepEqual(run().report.motivo, 'estado-ausente');
+  assert.deepEqual(run().report.reason, 'state-missing');
   assert.equal(run().status, 1);
-  for (const [preparation, configuration] of [['pendente', 'pendente'], ['concluido', 'pendente'], ['pendente', 'concluido']]) {
+  for (const [preparation, configuration] of [['pending', 'pending'], ['done', 'pending'], ['pending', 'done']]) {
     state(document(preparation, configuration));
     const result = run(); assert.equal(result.status, 1);
-    assert.equal(result.report.motivo, 'configuracao-pendente');
+    assert.equal(result.report.reason, 'configuration-pending');
     assert.equal(existsSync(join(root, 'src')), false);
   }
 });
@@ -47,40 +47,40 @@ test("blocks before code when the state is missing or pending", t => {
 test("accepts the actual model and maintains application evidence as separate verification", t => {
   const { root, state, run } = fixture(t);
   const template = readFileSync(join(projectRoot, '.pbai4devs/templates/configuration/TEMPLATE.md'), 'utf8');
-  state(template); assert.equal(run().report.motivo, 'configuracao-pendente');
-  state(template.replace('preparacao: pendente', 'preparacao: concluido')
-    .replace('configuracao_tecnica: pendente', 'configuracao_tecnica: concluido'));
-  assert.equal(run().report.status, 'verificar-evidencias');
+  state(template); assert.equal(run().report.reason, 'configuration-pending');
+  state(template.replace('preparation: pending', 'preparation: done')
+    .replace('technical_setup: pending', 'technical_setup: done'));
+  assert.equal(run().report.status, 'check-evidence');
   assert.equal(existsSync(join(root, 'src')), false);
 });
 
 test("consultation only preparation without requiring early technical configuration", t => {
   const { root, state, run, write } = fixture(t);
-  assert.equal(run('--preparacao').report.motivo, 'estado-ausente');
-  state(document('pendente', 'concluido'));
-  assert.equal(run('--preparacao').report.motivo, 'preparacao-pendente');
-  state(document('concluido', 'pendente'));
+  assert.equal(run('--preparation').report.reason, 'state-missing');
+  state(document('pending', 'done'));
+  assert.equal(run('--preparation').report.reason, 'preparation-pending');
+  state(document('done', 'pending'));
   write('.gitignore', 'node_modules/\n'); write('AGENTS.md', '# Humano\n');
   assert.equal(spawnSync('git', ['init', '--quiet', root]).status, 0);
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'AGENTS.md']).status, 0);
   const paths = ['.git/index', '.gitignore', 'AGENTS.md', '.pbai4devs/state/configuration/STATE.md'];
   const before = paths.map(path => readFileSync(join(root, path)));
-  const result = run('--preparacao');
+  const result = run('--preparation');
   assert.equal(result.status, 0);
-  assert.equal(result.report.status, 'verificar-evidencias');
-  assert.match(result.report.limite, /não comprova evidências/);
-  assert.equal(run().report.motivo, 'configuracao-pendente');
+  assert.equal(result.report.status, 'check-evidence');
+  assert.match(result.report.limit, /não comprova evidências/);
+  assert.equal(run().report.reason, 'configuration-pending');
   assert.deepEqual(paths.map(path => readFileSync(join(root, path))), before);
-  state('---\npreparacao: concluido\n---\n\n# Estado\n');
-  assert.equal(run('--preparacao').report.status, 'verificar-evidencias');
-  assert.equal(run().report.motivo, 'estado-invalido');
-  state('---\npreparacao: concluido\npreparacao: pendente\n---\n\n# Estado\n');
-  assert.equal(run('--preparacao').report.motivo, 'estado-invalido');
+  state('---\npreparation: done\n---\n\n# Estado\n');
+  assert.equal(run('--preparation').report.status, 'check-evidence');
+  assert.equal(run().report.reason, 'state-invalid');
+  state('---\npreparation: done\npreparation: pending\n---\n\n# Estado\n');
+  assert.equal(run('--preparation').report.reason, 'state-invalid');
 });
 
 test("completed indicators require further review of evidence and do not change Git", t => {
   const { root, state, write, run } = fixture(t);
-  state(document('"concluido" # aprovado', "'concluido'"));
+  state(document('"done" # aprovado', "'done'"));
   write('.gitignore', 'node_modules/\n'); write('AGENTS.md', '# Instruções humanas\n');
   assert.equal(spawnSync('git', ['init', '--quiet', root]).status, 0);
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'AGENTS.md']).status, 0);
@@ -88,8 +88,8 @@ test("completed indicators require further review of evidence and do not change 
   const statePath = join(root, '.pbai4devs/state/configuration/STATE.md');
   const original = readFileSync(statePath), ignore = readFileSync(join(root, '.gitignore'));
   const result = run(); assert.equal(result.status, 0);
-  assert.equal(result.report.status, 'verificar-evidencias');
-  assert.match(result.report.limite, /não comprova evidências/);
+  assert.equal(result.report.status, 'check-evidence');
+  assert.match(result.report.limit, /não comprova evidências/);
   assert.deepEqual(readFileSync(statePath), original);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
@@ -100,78 +100,98 @@ test("refuses missing, unknown, duplicated indicators and does not expose values
   const { state, run } = fixture(t);
   const secret = 'SENSITIVE_VALUE_47849';
   for (const value of [
-    'preparacao: concluido',
-    'preparacao: concluido\nconfiguracao_tecnica: ausente',
-    'preparacao: concluido\npreparacao: pendente\nconfiguracao_tecnica: concluido',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\n"configuracao_tecnica": pendente',
-    "'preparacao': concluido\npreparacao: pendente\nconfiguracao_tecnica: concluido",
-    'preparacao: concluido\n"prepara\\u0063ao": pendente\nconfiguracao_tecnica: concluido',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\n!!str configuracao_tecnica: pendente',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\npadrao: &base { configuracao_tecnica: pendente }',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\npadrao: *base',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\npadrao: !!str valor',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\n<<: *base',
-    'preparacao: concluido\nconfiguracao_tecnica: concluido\n? configuracao_tecnica\n: pendente',
-    `preparacao: concluido\nconfiguracao_tecnica: ${secret}`,
-    'preparacao: concluido\nconfiguracao_tecnica: true',
+    'preparation: done',
+    'preparation: done\ntechnical_setup: ausente',
+    'preparation: done\npreparation: pending\ntechnical_setup: done',
+    'preparation: done\ntechnical_setup: done\n"technical_setup": pending',
+    "'preparation': done\npreparation: pending\ntechnical_setup: done",
+    'preparation: done\n"prepara\\u0074ion": pending\ntechnical_setup: done',
+    'preparation: done\ntechnical_setup: done\n!!str technical_setup: pending',
+    'preparation: done\ntechnical_setup: done\npadrao: &base { technical_setup: pending }',
+    'preparation: done\ntechnical_setup: done\npadrao: *base',
+    'preparation: done\ntechnical_setup: done\npadrao: !!str valor',
+    'preparation: done\ntechnical_setup: done\n<<: *base',
+    'preparation: done\ntechnical_setup: done\n? technical_setup\n: pending',
+    `preparation: done\ntechnical_setup: ${secret}`,
+    'preparation: done\ntechnical_setup: true',
   ]) {
     state(`---\n${value}\n---\n# Estado\n`);
     const result = run(); assert.equal(result.status, 1);
-    assert.equal(result.report.motivo, 'estado-invalido');
+    assert.equal(result.report.reason, 'state-invalid');
     assert.ok(!result.stdout.includes(secret)); assert.ok(!result.stderr.includes(secret));
   }
-  state('preparacao: concluido\nconfiguracao_tecnica: concluido\n');
-  assert.equal(run().report.motivo, 'estado-invalido');
-  state('---\n"preparacao": concluido\n\'configuracao_tecnica\': concluido\n---\n# Estado\n');
-  assert.equal(run().report.status, 'verificar-evidencias');
+  state('preparation: done\ntechnical_setup: done\n');
+  assert.equal(run().report.reason, 'state-invalid');
+  state('---\n"preparation": done\n\'technical_setup\': done\n---\n# Estado\n');
+  assert.equal(run().report.status, 'check-evidence');
 });
 
 test("accepts legacy status and refuses coexistence of state trees", t => {
   const { state, run } = fixture(t);
-  state(document('concluido', 'concluido'), 'estado');
-  assert.equal(run().report.status, 'verificar-evidencias');
-  state(document('concluido', 'concluido'));
+  state(document('done', 'done'), 'estado');
+  assert.equal(run().report.status, 'check-evidence');
+  state(document('done', 'done'));
   const result = run(); assert.equal(result.status, 1);
-  assert.equal(result.report.motivo, 'estado-inacessivel-ou-inseguro');
+  assert.equal(result.report.reason, 'state-inaccessible-or-unsafe');
+});
+
+test("reads the keys, values and flag of earlier versions and never rewrites the file", t => {
+  const { root, state, write, run } = fixture(t);
+  const earlier = '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n\n# Estado\n';
+  const current = join(root, '.pbai4devs/state/configuration/STATE.md');
+  state(earlier);
+  assert.equal(run().report.reason, 'configuration-pending');
+  const preparation = run('--preparacao');
+  assert.equal(preparation.status, 0);
+  assert.deepEqual(preparation.report.state, { preparation: 'done', technicalSetup: 'pending' });
+  assert.equal(readFileSync(current, 'utf8'), earlier);
+  state('---\npreparacao: concluido\npreparation: done\nconfiguracao_tecnica: concluido\n---\n');
+  assert.equal(run().report.reason, 'state-invalid');
+  // ESTADO.md stays in use where it exists, and a second state file beside it is a conflict.
+  unlinkSync(current);
+  write('.pbai4devs/state/configuracao/ESTADO.md', earlier.replace('pendente', 'concluido'));
+  assert.equal(run().report.status, 'check-evidence');
+  state(document('done', 'done'));
+  assert.equal(run().report.reason, 'state-inaccessible-or-unsafe');
 });
 
 test("does not follow human link in file or status folder", t => {
   const { root, state, run } = fixture(t);
   const outside = join(root, 'fora'); mkdirSync(outside);
-  const target = join(outside, 'STATE.md'); writeFileSync(target, document('concluido', 'concluido'));
+  const target = join(outside, 'STATE.md'); writeFileSync(target, document('done', 'done'));
   const directory = join(root, '.pbai4devs/state/configuration'); mkdirSync(directory, { recursive: true });
   try { symlinkSync(target, join(directory, 'STATE.md')); }
   catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('Sem permissão para links.'); return; } throw error; }
-  assert.equal(run().report.motivo, 'estado-inseguro');
-  assert.equal(readFileSync(target, 'utf8'), document('concluido', 'concluido'));
+  assert.equal(run().report.reason, 'state-unsafe');
+  assert.equal(readFileSync(target, 'utf8'), document('done', 'done'));
   unlinkSync(join(directory, 'STATE.md')); rmdirSync(directory);
   symlinkSync(outside, directory, process.platform === 'win32' ? 'junction' : 'dir');
-  assert.equal(run().report.motivo, 'estado-inseguro');
-  assert.equal(readFileSync(target, 'utf8'), document('concluido', 'concluido'));
+  assert.equal(run().report.reason, 'state-unsafe');
+  assert.equal(readFileSync(target, 'utf8'), document('done', 'done'));
 });
 
 test("requires Node and rejects extra arguments without reading another project", t => {
   const { root, run } = fixture(t);
   const result = run('--root', root); assert.equal(result.status, 2);
-  assert.match(result.stderr, /\[--preparacao\]/);
-  assert.equal(verifyConfiguration(root).status, 'bloqueado');
+  assert.match(result.stderr, /\[--preparation\]/);
+  assert.equal(verifyConfiguration(root).status, 'blocked');
 });
 
 test("script selector propagates lock and requires evidence review", t => {
   const { root, state } = fixture(t);
   const selector = join(root, '.pbai4devs/scripts/run-script/SCRIPT.mjs');
   const execute = () => spawnSync(process.execPath, [selector, 'check-configuration'], { cwd: root, encoding: 'utf8' });
-  state(document('concluido', 'pendente'));
+  state(document('done', 'pending'));
   const pending = execute(); assert.ifError(pending.error); assert.equal(pending.status, 1);
-  assert.match(pending.stdout, /"motivo":"configuracao-pendente"/);
-  const preparation = spawnSync(process.execPath, [selector, 'check-configuration', '--preparacao'], { cwd: root, encoding: 'utf8' });
+  assert.match(pending.stdout, /"reason":"configuration-pending"/);
+  const preparation = spawnSync(process.execPath, [selector, 'check-configuration', '--preparation'], { cwd: root, encoding: 'utf8' });
   assert.ifError(preparation.error); assert.equal(preparation.status, 0);
-  assert.match(preparation.stdout, /"status":"verificar-evidencias"/);
-  const raw = spawnSync(process.execPath, [selector, '--raw', 'check-configuration', '--preparacao'], { cwd: root, encoding: 'utf8' });
+  assert.match(preparation.stdout, /"status":"check-evidence"/);
+  const raw = spawnSync(process.execPath, [selector, '--raw', 'check-configuration', '--preparation'], { cwd: root, encoding: 'utf8' });
   assert.ifError(raw.error); assert.equal(raw.status, 0);
-  assert.equal(JSON.parse(raw.stdout).status, 'verificar-evidencias');
+  assert.equal(JSON.parse(raw.stdout).status, 'check-evidence');
   assert.match(raw.stderr, /runtime=node/);
-  state(document('concluido', 'concluido'));
+  state(document('done', 'done'));
   const recorded = execute(); assert.ifError(recorded.error); assert.equal(recorded.status, 0);
-  assert.match(recorded.stdout, /"status":"verificar-evidencias"/);
+  assert.match(recorded.stdout, /"status":"check-evidence"/);
 });

@@ -30,7 +30,7 @@ function assertNoLegacyReferences(value) {
   let documents = false;
   for (const line of header.split('\n')) {
     const top = line.match(/^([a-z_]+):\s*(.*)$/);
-    if (top) documents = top[1] === 'documentos';
+    if (top) documents = ['documentos', 'documents'].includes(top[1]);
     const nested = !top && documents ? line.match(/^  ([a-z_]+):\s*(.*)$/) : null;
     const raw = (top?.[2] ?? nested?.[2])?.trim();
     if (!raw?.startsWith('"')) continue;

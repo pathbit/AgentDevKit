@@ -4,6 +4,7 @@ import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, open
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { isMain, projectRoot, requireNode } from '../lib/runtime.mjs';
+import { legacyFlags } from '../lib/legacy-names.mjs';
 
 const fail = message => { throw new Error(message); };
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -260,7 +261,7 @@ export function prepareReview({ root = projectRoot, id, execution = new Date().t
   for (const file of requiredDocs) if (localDocuments.has(file) && !tracked(root, file)) fail(`Documento deve ser versionavel: ${file}`);
   state = snapshot(root, scope.length ? 'scope' : 'git', [...state.files.map(file => file.path), ...requiredDocs], requiredDocs, reference);
   const prefix = `.agent-tests/${id}/${execution}`;
-  const file = artifact(root, output || `${prefix}/revisao.json`, prefix, false);
+  const file = artifact(root, output || `${prefix}/review.json`, prefix, false);
   const baselineFile = artifact(root, `${prefix}/baseline.json`, prefix, false);
   if (existsSync(join(root, file)) || existsSync(join(root, baselineFile))) fail(`Relatorio ja existe; preserve-o e use outra execucao: ${file}`);
   const baseline = { version: 1, reference: id, execution, spec: reference, snapshot: state, criteria };
@@ -463,14 +464,14 @@ export function sealReview(file, options) {
   return checkReview(file, options);
 }
 
-const usage = 'Uso: review-delivery prepare --id <slug> [--execution <slug>] [--spec <arquivo>] [--scope <arquivo>] [--document <arquivo>] [--output <artefato>]; seal|check <revisao.json>; check-commit <revisao.json> [...]; check-merge --destino refs/heads/<branch> <revisao.json> [...]';
+const usage = 'Uso: review-delivery prepare --id <slug> [--execution <slug>] [--spec <arquivo>] [--scope <arquivo>] [--document <arquivo>] [--output <artefato>]; seal|check <review.json>; check-commit <review.json> [...]; check-merge --target-branch refs/heads/<branch> <review.json> [...]';
 export function main(args = process.argv.slice(2)) {
   requireNode(); const [mode, ...rest] = args;
   if (!mode || ['--help', '-h'].includes(mode)) { console.log(usage); return 0; }
   if (mode === 'check' && rest.length === 1) { console.log(JSON.stringify(checkReview(rest[0]))); return 0; }
   if (mode === 'seal' && rest.length === 1) { console.log(JSON.stringify(sealReview(rest[0]))); return 0; }
   if (mode === 'check-commit' && rest.length) { console.log(JSON.stringify(checkCommit(rest))); return 0; }
-  if (mode === 'check-merge' && rest.length >= 3 && rest[0] === '--destino') { console.log(JSON.stringify(checkMerge(rest.slice(2), rest[1]))); return 0; }
+  if (mode === 'check-merge' && rest.length >= 3 && (legacyFlags[rest[0]] ?? rest[0]) === '--target-branch') { console.log(JSON.stringify(checkMerge(rest.slice(2), rest[1]))); return 0; }
   if (mode !== 'prepare') fail(usage);
   const options = { scope: [], documents: [] };
   const fields = { '--id': 'id', '--execution': 'execution', '--spec': 'spec', '--output': 'output' };

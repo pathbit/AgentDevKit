@@ -19,6 +19,9 @@ import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, movedProje
 import { print } from './output.mjs';
 import { recoverySummary, publishedOperation, recoveryReport } from './recovery-report.mjs';
 import { cancelledPrompt, canShowClientMenu, selectClientsFromMenu } from './client-menu.mjs';
+import { legacyNames } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
+
+const earlierTools = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'prepare-tools');
 
 async function askLine(input, output, question) {
   const prompt = createInterface({ input, output });
@@ -151,7 +154,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
               en: 'Preserve and review legacy directory metadata before migration.',
               es: 'Conserve y revise los metadatos del directorio anterior antes de migrar.',
             }[language];
-            result.next = [{ label, stage: 'revisao' }];
+            result.next = [{ label, stage: 'review' }];
           }
           if (!causeCode.startsWith('E_MCP_')) {
             found.issues.push({ code: 'claude-inspection-unverified', path: '.claude/rules', causeCode });
@@ -178,7 +181,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
                 en: ['Planning failed in a temporary stage.', 'Review the diagnostic; this failure does not prove project changes.'],
                 es: ['La planificación falló en un área temporal.', 'Revise el diagnóstico; este error no prueba cambios en el proyecto.'],
               })[language];
-              result.next = [{ label: instructions[0], instruction: instructions[1], stage: 'revisao' }];
+              result.next = [{ label: instructions[0], instruction: instructions[1], stage: 'review' }];
             } else result.next = getNextSteps({ command: 'error', language, target, possiblePartial: true, installed: true });
           }
         }
@@ -224,7 +227,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
         result.message = text(language, hints.length ? 'integrationsFound' : 'integrationsEmpty');
         if (installed) {
           const action = options.intent ? `next --intent ${options.intent}` : 'next';
-          result.next = [{ label: text(language, 'workflow'), command: nextCommand(action, target, language), stage: 'fluxo' }];
+          result.next = [{ label: text(language, 'workflow'), command: nextCommand(action, target, language), stage: 'workflow' }];
         }
       } else {
         result.message = options.intent === 'document' ? text(language, 'document')
@@ -244,7 +247,9 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }));
     } else if (options.command === 'tools') {
       if (!installed) throw Object.assign(new Error(text(language, 'missing')), { code: 'E_MISSING' });
-      const script = join(target, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs');
+      // A project installed by an earlier version keeps the script under its earlier folder until it is updated.
+      const paths = ['prepare-tools', earlierTools].map(folder => join(target, '.pbai4devs/scripts', folder, 'SCRIPT.mjs'));
+      const script = paths.find(path => existsSync(path)) ?? paths[0];
       operationUncertain = true;
       const child = spawnSync(process.execPath, [script, ...options.toolArgs], { cwd: target, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
       result.ok = !child.error && child.status === 0; result.message = text(language, 'tools');
@@ -340,7 +345,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (state.status !== 'ready' || code.startsWith('E_RECOVERY_') || error.recovery || operation) {
         result.recovery = recoverySummary(state);
         result.error.detail = result.message;
-        result.next = [...(possiblePartial ? result.next : []), { label: text(language, 'recoveryReview'), stage: 'revisao' }];
+        result.next = [...(possiblePartial ? result.next : []), { label: text(language, 'recoveryReview'), stage: 'review' }];
       }
     }
     if (removalBeforePlan.length) result.issues = removalBeforePlan.map(issue => ({ ...issue, observedBeforePlanFailure: true }));
@@ -349,8 +354,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     } else if (code === 'E_UPGRADE' && !possiblePartial) {
       if (typeof error.syncPath === 'string') result.error.path = error.syncPath;
       result.next = ['init', 'update'].includes(options.command) && result.error.path
-        ? [{ label: text(language, 'reviewSyncSource'), stage: 'revisao' }]
-        : [{ label: text(language, 'reviewUpdate'), command: nextCommand('update --dry-run', target, projectLanguage ?? language), stage: 'revisao' }];
+        ? [{ label: text(language, 'reviewSyncSource'), stage: 'review' }]
+        : [{ label: text(language, 'reviewUpdate'), command: nextCommand('update --dry-run', target, projectLanguage ?? language), stage: 'review' }];
     } else if (!code.startsWith('E_MCP_') && code !== 'E_MISSING' && (options.command === 'doctor' || options.command === 'sync' && options.check)) {
       result.warnings = [claudeInspectionWarning(language)];
     }

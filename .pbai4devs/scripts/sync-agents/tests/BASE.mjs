@@ -99,9 +99,9 @@ test("Single hub derives rules by inclusion and native metadata from Antigravity
   }
   for (const client of ['.agents', '.agent']) {
     assert.match(read(root, `${client}/agents/reviewer.md`), /mainAgent: false/);
-    assert.match(read(root, `${client}/rules/example.md`), /@\[origem\]\(\.\.\/\.\.\/\.pbai4devs\/rules\/example\/RULE\.md\)/);
+    assert.match(read(root, `${client}/rules/example.md`), /@\[source\]\(\.\.\/\.\.\/\.pbai4devs\/rules\/example\/RULE\.md\)/);
     assert.ok(isReference(read(root, `${client}/rules/example.md`)));
-    const target = read(root, `${client}/rules/example.md`).match(/@\[origem\]\(([^)]+)\)/)[1];
+    const target = read(root, `${client}/rules/example.md`).match(/@\[source\]\(([^)]+)\)/)[1];
     assert.ok(existsSync(resolve(root, client, 'rules', decodeURIComponent(target))));
   }
   const catalog = JSON.parse(read(root, '.pbai4devs/catalog.json'));
@@ -371,7 +371,7 @@ test('explicit legacy Copilot prompt mappings require review without modifying t
     'agente|.github|agrupado',
     'nativo|.github/prompts/check.prompt.md|.pbai4devs/commands/check/COMMAND.md',
   ].join('\n') + '\n');
-  const diagnostic = /Copilot legacy prompt mappings require review.*formato\|\.github\|commands\|command-skill/;
+  const diagnostic = /Copilot legacy prompt mappings require review.*format\|\.github\|commands\|command-skill/;
   rejected(root, { check: true }, diagnostic);
   rejected(root, {}, diagnostic);
   rejected(root, { force: true }, diagnostic);
@@ -379,11 +379,12 @@ test('explicit legacy Copilot prompt mappings require review without modifying t
 
 test("clean legate configuration provenly managed and registers new hash", t => {
   const root = fixture(t);
-  const path = '.pbai4devs/espelhos.conf';
-  write(root, path, read(root, path) + 'documento|manual\n');
-  recordOwned(root, [path]);
+  const earlier = '.pbai4devs/espelhos.conf', path = '.pbai4devs/mirrors.conf';
+  write(root, earlier, read(root, earlier) + 'documento|manual\n');
+  recordOwned(root, [earlier]);
   run(root);
-  assert.doesNotMatch(read(root, path), /documento\|/);
+  assert.equal(existsSync(join(root, earlier)), false);
+  assert.doesNotMatch(read(root, path), /documento\||document\|/);
   const derived = JSON.parse(read(root, '.pbai4devs/state/derived.json'));
   assert.equal(derived.config, createHash('sha256').update(readFileSync(join(root, path))).digest('hex'));
   assertCheckReadonly(root, {}, 0);
@@ -828,7 +829,7 @@ test("Copilot preserves scope glob and leaves manual and model decision in expli
   assert.match(read(root, '.github/instructions/escopo.instructions.md'), /applyTo: "src\/\*\*\/\*\.ts"/);
   for (const name of ['manual', 'decisao']) {
     assert.equal(existsSync(join(root, `.github/instructions/${name}.instructions.md`)), false);
-    assert.match(read(root, `.github/rules/${name}/RULE.md`), /Leia e siga \[origem\]/);
+    assert.match(read(root, `.github/rules/${name}/RULE.md`), /Read and follow \[source\]/);
     assert.ok(existsSync(join(root, `.agents/rules/${name}/RULE.md`)));
     assert.ok(existsSync(join(root, `.cursor/rules/${name}.mdc`)));
     assert.ok(resourceTargets(root, `.pbai4devs/rules/${name}/RULE.md`, 'rules').includes(`.github/rules/${name}/RULE.md`));

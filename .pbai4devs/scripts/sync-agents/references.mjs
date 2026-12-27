@@ -1,8 +1,15 @@
 import { posix } from 'node:path';
 import { fail, normalize } from './shared.mjs';
+import { legacyMarkers, legacyReference } from '../lib/legacy-names.mjs';
 
-export const marker = '<!-- gerado: sincronizar-agentes -->';
-export const tomlMarker = '# gerado: sincronizar-agentes';
+export const marker = '<!-- generated: sync-agents -->';
+export const tomlMarker = '# generated: sync-agents';
+// Files written by earlier versions carry their own marker and reference line.
+const markers = [marker, legacyMarkers.markdown], tomlMarkers = [tomlMarker, legacyMarkers.toml];
+const referenceLine = new RegExp(`^(?:(?:Read and follow|Read|${legacyReference.follow}|${legacyReference.read}) \\[[^\\]]+\\]\\([^)]*\\))`
+  + `(?: (?:when performing Git operations|${legacyReference.gitOperations}))?\\.$`);
+export const hasGeneratedMarker = text => text.split('\n').some(line => markers.includes(line))
+  || tomlMarkers.some(candidate => text.startsWith(candidate + '\n'));
 export const legacyCopilotPrompt = path => /^\.github\/prompts\/.+\.prompt\.md$/i.test(path);
 
 export function header(text) {
@@ -36,7 +43,7 @@ export function copilotApplyTo(text) {
 export function isReference(text) {
   let body = normalize(text);
   // Recognize retired Gemini CLI output for ownership checks during migration.
-  if (body.startsWith(tomlMarker + '\n')) {
+  if (tomlMarkers.some(candidate => body.startsWith(candidate + '\n'))) {
     const lines = body.trimEnd().split('\n');
     if (lines.length !== 3 || !lines[1].startsWith('description = ') || !lines[2].startsWith('prompt = ')) return false;
     try {
@@ -52,12 +59,12 @@ export function isReference(text) {
   let title = false;
   const action = [];
   for (const line of body.split('\n')) {
-    if (!line.trim() || line === marker) continue;
+    if (!line.trim() || markers.includes(line)) continue;
     if (!title && line.startsWith('# ')) { title = true; continue; }
     action.push(line);
   }
   const instruction = action.join(' ').replace(/\s+/g, ' ').replace(/\) \.$/, ').');
-  return title && (/^(Leia e siga|Leia) \[[^\]]+\]\([^)]*\)( ao realizar operações Git)?\.$/.test(instruction) || /^@\[[^\]\r\n]+\](?:\([^)]*\))?$/.test(instruction));
+  return title && (referenceLine.test(instruction) || /^@\[[^\]\r\n]+\](?:\([^)]*\))?$/.test(instruction));
 }
 
 export function link(target, source) {

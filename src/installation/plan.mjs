@@ -1,5 +1,8 @@
 import { types as utilTypes } from 'node:util';
 import { assertUnredirectedGitEnvironment, assertNoNestedGit, gitPathsOverlap } from '../../.pbai4devs/scripts/lib/git-environment.mjs';
+import { adapterManifestPath, isEarlierHub } from '../../.pbai4devs/scripts/lib/adapter-manifest.mjs';
+import { legacyManifest, legacyMarkers, legacyNames } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
+import { marker as generatedMarker, tomlMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { inspectLinuxXattr, inspectMacAcl, inspectMacXattrBlocker } from '../../.pbai4devs/scripts/lib/xattr-probe.mjs';
 import { fileOwnerIssue } from '../../.pbai4devs/scripts/lib/file-owner.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -33,6 +36,7 @@ import { reconcileNativeOutputs } from './native-outputs.mjs';
 import { isHubSource, mergeSourceOwnership, parseSourceLock, sourceLockPath, updatedSourceLock } from './source-lock.mjs';
 
 const hubIgnore = '.pbai4devs/.gitignore';
+const earlierSync = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'sync-agents');
 
 function keepHubLocal(stage) {
   const bytes = read(stage, hubIgnore);
@@ -76,7 +80,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       fail('E_PROJECT_CONFIG', `Edit ${projectConfigPath} and run sync.`);
     }
     // init reuses an installed hub; without its scripts it has to install them.
-    if (mode === 'init') mode = read(target, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs') ? 'sync' : 'update';
+    if (mode === 'init') mode = ['sync-agents', earlierSync].some(folder => read(target, `.pbai4devs/scripts/${folder}/SCRIPT.mjs`)) ? 'sync' : 'update';
     language = project.language;
     stageDependencies.set(projectConfigPath, hash(projectBytes));
     stageDependencies.set(sourceLockPath, lockBytes ? hash(lockBytes) : null);
@@ -126,7 +130,12 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   const removalDiagnostics = Object.keys(removedFiles).filter(path => !Object.hasOwn(installedState?.files ?? {}, path))
     .sort().map(path => ({ code: 'removed-file-unverified', path }));
   const unknownRemovedFiles = new Set(removalDiagnostics.map(item => item.path));
-  const derivedConfigFiles = derivedConfig ? { '.pbai4devs/espelhos.conf': derivedConfig } : {};
+  // The manifest a direct sync recorded may still have its earlier name.
+  const manifestPaths = [adapterManifestPath, legacyManifest.path];
+  const derivedConfigFiles = derivedConfig ? { [manifestPaths.find(path => {
+    const bytes = read(target, path);
+    return bytes && hash(bytes) === derivedConfig;
+  }) ?? adapterManifestPath]: derivedConfig } : {};
   if (previous) previous = { ...previous, files: Object.fromEntries(Object.entries(previous.files).filter(([path, digest]) => removedFiles[path] !== digest)) };
   const previousBlocks = Object.fromEntries(Object.entries(previous?.blocks || {}).filter(([path]) => !removedBlocks.includes(path)));
   const knownBlocks = { ...previousBlocks, ...derivedBlocks };
@@ -188,7 +197,8 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   };
   const owned = path => ownedPaths.includes(path);
   const generatedReference = content => Boolean(content && isReference(content.toString('utf8'))
-    && (content.toString('utf8').split(/\r?\n/).includes('<!-- gerado: sincronizar-agentes -->') || content.toString('utf8').startsWith('# gerado: sincronizar-agentes\n')));
+    && (content.toString('utf8').split(/\r?\n/).some(line => [generatedMarker, legacyMarkers.markdown].includes(line))
+      || [tomlMarker, legacyMarkers.toml].some(value => content.toString('utf8').startsWith(`${value}\n`))));
   const preserveNative = path => {
     if (!native(path)) return false;
     if (preserveTracked(path)) return true;
@@ -218,7 +228,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
         }, stageHandle, checkProjectReference);
       } catch (error) { stageSyncError = error; stageSyncFailed = true; throw error; }
     };
-    const { existing, bundled, supplied, internal, preservedHub, synchronized } = prepareInstallationStage({
+    const { existing, bundled, supplied, internal, preservedHub, synchronized, legacyLayout } = prepareInstallationStage({
       target, stage, mode, versioned, active, selected, previous, previousBlocks, derived,
       initialStatePath, initialDerivedPath, initialStateBytes, initialDerivedBytes, stageDependencies,
       stagedHuman, preserveNative, recordPreserved, observeNative, outputBlocked, synchronizeStage,
@@ -298,17 +308,55 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
       blockHash, stagedHuman, satisfiedReferences, mixedPaths, language,
     });
+    // Files moved to their current names and links rewritten in the project's files are planned
+    // one by one; neither becomes a kit record.
+    const { moves, occupied, rewritten } = legacyLayout;
+    const handled = new Set([...moves.flatMap(({ from, to }) => [from, to]), ...rewritten]);
+    const staged = path => Boolean(stat(safePath(stage, path)));
+    // The manifest an earlier version wrote leaves once the current one stands.
+    const staleManifest = !isEarlierHub(staged) && desired.has(adapterManifestPath) && stat(safePath(target, legacyManifest.path))?.isFile()
+      ? read(target, legacyManifest.path) : null;
+    if (staleManifest) handled.add(legacyManifest.path);
+    for (const path of handled) desired.delete(path);
+    // Claude pointers of renamed rules, still byte for byte as recorded, leave with their sources.
+    const retiredClaude = new Set(Object.keys({ ...previous?.retained, ...previous?.files, ...derivedFiles, ...derivedEntries }).filter(path => {
+      const name = /^\.claude\/rules\/([a-z0-9-]+)\/RULE\.md$/.exec(path)?.[1];
+      if (!name || !Object.hasOwn(legacyNames.rules, name) || desired.has(path) || knownBlocks[path]
+        || staged(`.pbai4devs/rules/${name}/RULE.md`) || !staged(`.pbai4devs/rules/${legacyNames.rules[name]}/RULE.md`)
+        || boundary(path) || !stat(safePath(target, path))?.isFile() || preserveTracked(path) || stagedContains(target, stagedHuman, path)) return false;
+      const digest = hash(read(target, path));
+      return [previous?.retained?.[path], previous?.files?.[path], derivedFiles[path], derivedEntries[path]].includes(digest);
+    }));
     const { manifest, derivedPath, derivedBytes } = planStateRecords({
       target, desired, mode, language, bundled, previous, installedState, clients, local: localHub,
       versioned, sourceVersion: sourceLock?.version ?? previous?.version ?? packageInfo.version,
       selected, claudeSelected: active.roots.includes('.claude'), migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
-      migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative,
+      migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative, retiredClaude,
     });
     if (versioned && mode === 'update') {
       const nextLock = updatedSourceLock(sourceLock, desired, bundled, new Set([...preservedHub, ...migratedHuman]));
       if (nextLock) desired.set(sourceLockPath, nextLock);
     }
     const changes = [], conflicts = projectionConflicts;
+    const removal = (path, current) => ({ path, action: 'remove', content: null, beforeHash: hash(current) });
+    for (const path of occupied) { conflicts.push(path); recordPreserved(path, 'earlier-name-occupied'); }
+    for (const { from, to } of moves) {
+      recordPreserved(to, 'moved-from-earlier-name');
+      changes.push(removal(from, read(target, from)),
+        { path: to, action: 'create', content: read(stage, to), beforeHash: null, mode: stat(safePath(target, from)).mode & 0o777 });
+    }
+    for (const path of rewritten) {
+      if (preserveTracked(path)) continue;
+      const current = read(target, path);
+      changes.push({ path, action: 'update', content: read(stage, path), beforeHash: hash(current) });
+    }
+    for (const path of retiredClaude) changes.push(removal(path, read(target, path)));
+    if (staleManifest) {
+      const path = legacyManifest.path;
+      if (stagedContains(target, stagedHuman, path)) recordPreserved(path, 'staged-content-differs');
+      else if (![previous?.files?.[path], derivedConfig].includes(hash(staleManifest))) { conflicts.push(path); recordPreserved(path, 'edited-managed-file'); }
+      else if (!preserveTracked(path)) changes.push(removal(path, staleManifest));
+    }
     const mcp = planMcpSync({
       read: path => {
         const boundary = outputBlocked(path);
@@ -329,7 +377,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       changes.push({ path, action: current ? 'update' : 'create', content, beforeHash: current ? hash(current) : null });
     }
     const aliasedEntrypoint = path => canonicalEntrypoint(path) && entryPaths.get(canonicalEntrypoint(path)) !== path;
-    const generatedInternal = new Set(['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json', '.pbai4devs/espelhos.conf']);
+    const generatedInternal = new Set(['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json', ...manifestPaths]);
     for (const [path, content] of desired) {
       const current = read(target, path);
       if (nativeInputs.has(path) && (nativeInputs.get(path) === null ? current !== null : !current?.equals(nativeInputs.get(path)))) fail('E_CHANGED', `File changed while planning: ${path}`);
@@ -353,9 +401,9 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       const migrated = migration?.files.find(item => item.target === path);
       changes.push({ path, action: current ? 'update' : 'create', content, beforeHash: current ? hash(current) : null, ...(migrated ? { mode: migrated.mode } : {}) });
     }
-    const retiredClaude = new Set();
     const wholeRecords = [previous?.files || {}, derivedEntries, derivedFiles];
     for (const path of new Set(wholeRecords.flatMap(record => Object.keys(record)))) if (!desired.has(path)) {
+      if (handled.has(path) || retiredClaude.has(path)) continue;
       if (preserveTracked(path) || versioned && mode === 'sync' && path.startsWith('.pbai4devs/')) continue;
       if (preserved.get(path)?.reason === 'zcode-agent-preserved') continue;
       if (path === '.gitignore' || path.endsWith('/.gitignore')) { if (read(target, path)) recordPreserved(path, 'existing-ignore'); continue; }
@@ -377,7 +425,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       if (migration && recordedPath.startsWith('.pbai4devs/estado/')) continue;
       const path = canonicalEntrypoint(recordedPath) ? entryPaths.get(canonicalEntrypoint(recordedPath)) : recordedPath;
       if (preserveTracked(path)) continue;
-      if (desired.has(path)) continue;
+      if (desired.has(path) || handled.has(path)) continue;
       if (changes.some(change => change.path === path)) continue;
       if (preserved.get(path)?.reason === 'zcode-agent-preserved') continue;
       if (legacyCopilotPrompt(path)) {
@@ -450,7 +498,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     // Unmarked customer rules are preserved without proving ownership.
     // As long as they exist, the active configuration is unknown and check/doctor
     // should continue to signal the risk, including after changing the selection.
-    const retainedClaude = active.roots.includes('.claude') ? [] : scanRetainedClaude(target);
+    const retainedClaude = active.roots.includes('.claude') ? [] : scanRetainedClaude(target).filter(item => !retiredClaude.has(item.path));
     const retainedClaudeRules = retainedClaude.map(item => item.path);
     if (active.roots.includes('.claude')) {
       for (const path of [...claudeScopeBoundaries, ...legacyClaudeUnverified]) retainedClaudeRules.push(path);
@@ -469,7 +517,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     retainedClaudeRules.sort();
     if (active.roots.includes('.claude')) for (const item of scanRetainedClaude(target)) {
       const full = item.path;
-      if (preserveTracked(full)) continue;
+      if (retiredClaude.has(full) || preserveTracked(full)) continue;
       if (item.reason === 'claude-scan-incomplete') {
         conflicts.push(full); recordPreserved(full, item.reason); continue;
       }

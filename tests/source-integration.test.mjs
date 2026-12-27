@@ -82,12 +82,15 @@ test("CLI recognizes direct synchronization catalogs and preserves existing igno
   assert.equal(runCli('update').ok, true);
   assert.equal(runCli('sync', '--check').ok, true);
   // Simulate a legacy version that legitimately registered this manifesto.
-  const config = '.pbai4devs/espelhos.conf', installed = '.pbai4devs/state/agentdevkit.json';
-  put(root, config, Buffer.concat([get(root, config), Buffer.from('documento|legado-comprovado\n')]));
+  const config = '.pbai4devs/mirrors.conf', earlier = '.pbai4devs/espelhos.conf', installed = '.pbai4devs/state/agentdevkit.json';
+  put(root, earlier, Buffer.concat([get(root, config), Buffer.from('documento|legado-comprovado\n')]));
+  rmSync(join(root, config));
   const previous = JSON.parse(get(root, installed));
-  previous.files[config] = digest(get(root, config));
+  delete previous.files[config];
+  previous.files[earlier] = digest(get(root, earlier));
   put(root, installed, JSON.stringify(previous, null, 2) + '\n');
   direct('manifesto legado');
+  assert.equal(fs.existsSync(join(root, earlier)), false);
   assert.doesNotMatch(get(root, config).toString('utf8'), /documento\|legado-comprovado/);
   assert.equal(JSON.parse(get(root, state)).config, digest(get(root, config)));
   assert.equal(runCli('doctor').ok, true);
@@ -131,7 +134,7 @@ test("inventory several specs in stable order without choosing ambiguous increme
   report = inspectProject(root).maturity.planning.specs;
   assert.equal(report.complete, true);
   assert.deepEqual(report.items.map(item => item.path), Array.from({ length: 26 }, (_, i) => `docs/specs/${String(i + 1).padStart(2, '0')}/SPEC.md`));
-  assert.ok(report.items.every(item => item.status === 'aprovado'));
+  assert.ok(report.items.every(item => item.status === 'approved'));
   assert.equal(next(), 'manage-roadmap');
 });
 

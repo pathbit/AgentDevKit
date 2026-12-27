@@ -5,7 +5,8 @@ import { nativePathBoundary } from '../lib/native-paths.mjs';
 import { canonicalEntrypoint } from '../lib/managed-content.mjs';
 import { isGeneratedOutput } from '../lib/gitignore.mjs';
 import { compare, fail, normalize, read, stat } from './shared.mjs';
-import { isReference, marker, tomlMarker } from './references.mjs';
+import { isReference, hasGeneratedMarker } from './references.mjs';
+import { currentManifestRow } from '../lib/adapter-manifest.mjs';
 
 export function openSyncWorkspace(root, recordFileStats) {
   const absolute = value => join(root, ...value.split('/'));
@@ -36,7 +37,7 @@ export function openSyncWorkspace(root, recordFileStats) {
 
 export function trackNativeOutputs(root, workspace, { rows, ownedPaths, priorFiles, outputBlocked }) {
   const { absolute, safe, captureInput } = workspace;
-  const nativeRoots = new Set(rows.map(row => row.split('|')).filter(([type]) => ['agente', 'gitignore'].includes(type)).map(([, target]) => target));
+  const nativeRoots = new Set(rows.map(row => currentManifestRow(row).split('|')).filter(([type]) => ['agent', 'gitignore'].includes(type)).map(([, target]) => target));
   const preserved = new Map();
   const remember = (path, reason = 'user-owned') => { preserved.set(path, { path, reason }); return true; };
   function preserveBoundary(value) {
@@ -71,8 +72,7 @@ export function trackNativeOutputs(root, workspace, { rows, ownedPaths, priorFil
     if (ownedPaths.has(value)) return true;
     const info = stat(safe(value));
     if (!info?.isFile() || info.size > 1024 * 1024) return false;
-    const text = read(safe(value));
-    return text.split('\n').includes(marker) || text.startsWith(tomlMarker + '\n');
+    return hasGeneratedMarker(read(safe(value)));
   }
   function preserveUnknown(value) {
     if (preserveBoundary(value)) return true;

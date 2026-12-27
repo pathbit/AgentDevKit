@@ -133,7 +133,7 @@ test("new selections create only the successors of the retired adapters", async 
     cli(root, ['init', '--agents', input]);
     for (const path of ['.agents', '.kimi-code']) assert.ok(existsSync(join(root, path)), path);
     for (const path of ['.agent', '.kimi']) assert.equal(existsSync(join(root, path)), false, path);
-    assert.doesNotMatch(read(root, '.pbai4devs/espelhos.conf'), /\|\.(?:agent|kimi)(?:[|/]|$)/m);
+    assert.doesNotMatch(read(root, '.pbai4devs/mirrors.conf'), /\|\.(?:agent|kimi)(?:[|/]|$)/m);
     assert.deepEqual(state(root).clients, selected);
   });
 });
@@ -145,7 +145,7 @@ test("update retires old own references and preserves human content and staged",
     const owned = ['.agent/skills/project/intacta/SKILL.md', '.kimi/skills/intacta/SKILL.md'];
     const edited = '.agent/skills/project/editada/SKILL.md', staged = '.kimi/skills/staged/SKILL.md';
     const human = ['.agent/skills/project/intacta/nota.md', '.kimi/skills/humana/SKILL.md'];
-    const manifest = '.pbai4devs/espelhos.conf';
+    const manifest = '.pbai4devs/mirrors.conf';
     const recorded = state(root);
     recorded.clients = saved;
     const original = '<!-- gerado: sincronizar-agentes -->\n';
@@ -650,7 +650,7 @@ test("Initial hub, incremental addition and synchronization respect the chosen c
 test("selective manifesto requires compatible runtime and preserves an old edited script", { timeout: 120000 }, t => {
   const root = fixture(t);
   const relative = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
-  const manifest = '.pbai4devs/espelhos.conf';
+  const manifest = '.pbai4devs/mirrors.conf';
   cli(root, ['init', '--agents', 'cursor']);
   const original = read(root, relative);
   const older = original.replace('// agentdevkit-manifest: selective-clients-v1\n', '');

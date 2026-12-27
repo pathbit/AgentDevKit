@@ -277,7 +277,7 @@ test("legacy reference in configuration blocks migration until adjusted without 
   const prd = JSON.parse(inspection.stdout).maturity.planning.prd;
   assert.equal(prd.path, newPrd);
   assert.equal(prd.present, true);
-  assert.equal(prd.status, 'aprovado');
+  assert.equal(prd.status, 'approved');
   assert.deepEqual(read(root, '.gitignore'), f.ignore);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });

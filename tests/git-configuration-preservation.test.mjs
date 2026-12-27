@@ -1195,7 +1195,7 @@ for (const entry of ['planejador', 'CLI JSON', 'doctor JSON', 'doctor humano']) 
   t.mock.method(fs, 'readFileSync', (path, ...args) => {
     // The synchronizer captures the config as bytes before it plans any
     // output writes. The preceding manifest writer reads it as UTF-8.
-    if (!injected && stage && path === join(stage, '.pbai4devs/espelhos.conf') && !args.length) {
+    if (!injected && stage && path === join(stage, '.pbai4devs/mirrors.conf') && !args.length) {
       injected = true;
       throw failure;
     }
@@ -1375,7 +1375,7 @@ test("Stage cleaning failure informs real temporary directory and preserves prim
   const index = readFileSync(join(root, '.git/index'));
   observePrivateStage(t, path => { stage = path; });
   t.mock.method(fs, 'readFileSync', (path, ...args) => {
-    if (stage && String(path).startsWith(stage + sep) && String(path).endsWith(`${sep}espelhos.conf`)) throw Object.assign(new Error('falha de leitura do estágio'), { code: 'EIO' });
+    if (stage && String(path).startsWith(stage + sep) && String(path).endsWith(`${sep}mirrors.conf`)) throw Object.assign(new Error('falha de leitura do estágio'), { code: 'EIO' });
     return originalRead(path, ...args);
   });
   t.mock.method(fs, 'rmSync', (path, ...args) => { if (path === stage) throw Object.assign(new Error('stage ocupado'), { code: 'EACCES' }); return remove(path, ...args); });
@@ -1466,7 +1466,7 @@ for (const format of ['json', 'humano']) test(`publicação incerta preserva e i
     const result = JSON.parse(output);
     assert.equal(result.error.code, 'EIO'); assert.ok(result.error.preservedPaths.includes(path));
     assert.equal(result.recovery.backup, pending.backup);
-    assert.ok(result.next.every(step => step.stage === 'revisao' && !step.command));
+    assert.ok(result.next.every(step => step.stage === 'review' && !step.command));
   } else {
     assert.ok(output.includes(path)); assert.ok(output.includes(JSON.stringify(pending.backup)));
     assert.match(output, /pode ter deixado/i);
@@ -1485,7 +1485,7 @@ for (const [language, wording] of [['pt', /pode ter deixado/i], ['en', /may have
   const result = JSON.parse(output);
   assert.equal(result.error.code, 'EIO'); assert.equal(result.recovery.status, 'pending');
   assert.ok(result.error.preservedPaths.includes(relative(root, published).split(sep).join('/')));
-  assert.ok(result.next.every(step => step.stage === 'revisao' && !step.command)); assert.match(result.next[0].label, wording);
+  assert.ok(result.next.every(step => step.stage === 'review' && !step.command)); assert.match(result.next[0].label, wording);
 });
 
 for (const format of ['api', 'json', 'humano']) test(`erro agregado preserva causa primária, arquivos e backup em ${format}`, { timeout: 120000 }, async t => {

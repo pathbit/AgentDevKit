@@ -7,6 +7,7 @@ import { requireNode } from './runtime.mjs';
 import { isGeneratedOutput } from './gitignore.mjs';
 import { gitPathsOverlap } from './git-environment.mjs';
 import { parseScriptConfig } from './script-config.mjs';
+import { legacyNames } from './legacy-names.mjs';
 
 const kinds = { skills: 'SKILL.md', agents: 'AGENT.md', commands: 'COMMAND.md', rules: 'RULE.md', templates: 'TEMPLATE.md' };
 const excluded = new Set(['.git', 'node_modules', '.local', '.cache', 'opencode-loop']);
@@ -180,8 +181,11 @@ export function buildCatalog(root, { captureRuleInputs = false, checkProjectRefe
   if (stat(scan.safe(externalFile))) {
     const external = validateExternalCatalog(scan.json(externalFile));
     for (const item of external.skills) {
-      const manager = '.pbai4devs/scripts/manage-external-skills/SCRIPT.mjs';
-      const actions = stat(scan.safe(manager))?.isFile() ? Object.fromEntries(['discover', 'install', 'check', 'update', 'read'].map(action => [action, { executor: 'node', argv: ['node', manager, action, item.id] }])) : null;
+      // A hub installed by an earlier version still has the manager under its earlier folder.
+      const earlier = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'manage-external-skills');
+      const manager = ['manage-external-skills', earlier].map(folder => `.pbai4devs/scripts/${folder}/SCRIPT.mjs`)
+        .find(path => stat(scan.safe(path))?.isFile());
+      const actions = manager ? Object.fromEntries(['discover', 'install', 'check', 'update', 'read'].map(action => [action, { executor: 'node', argv: ['node', manager, action, item.id] }])) : null;
       catalog.externalSkills.push({ id: item.id, name: item.name, description: item.use, path: externalFile, assets: [], repository: item.repository, commit: item.commit, upstreamPath: item.path, license: item.license, status: item.status, ...(actions ? { actions } : {}), ...(item.notes ? { notes: item.notes } : {}), ...(item.licenseSource ? { licenseSource: item.licenseSource } : {}) });
     }
   }

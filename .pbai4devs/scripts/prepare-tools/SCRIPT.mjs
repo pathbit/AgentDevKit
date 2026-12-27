@@ -119,6 +119,9 @@ export function toolWrapper(name) {
   return `#!/usr/bin/env node\nimport { main } from '../../scripts/prepare-tools/SCRIPT.mjs';\n\ntry { process.exitCode = await main(['--tool', ${JSON.stringify(name)}, ...process.argv.slice(2)]); }\ncatch (error) { console.error(error.message); process.exitCode = 1; }\n`;
 }
 
+// The pointer written by toolWrapper() before the script folder was renamed.
+export const earlierToolWrapper = name => toolWrapper(name).replace('/scripts/prepare-tools/', `/scripts/${earlierFolder}/`);
+
 function sourcePath(root, name) {
   const file = resolve(root, name); const child = relative(root, file);
   if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`)) fail(`Caminho fora da raiz: ${name}`);
@@ -152,7 +155,12 @@ export function loadCatalog(root = projectRoot) {
     const entry = validateToolConfig(item.name, json(file, 'TOOL.json'));
     const script = sourcePath(root, join('.pbai4devs/tools', item.name, entry.scripts.entry));
     if (!existsSync(script) || !lstatSync(script).isFile()) fail(`Script ausente ou invalido: ${item.name}/${entry.scripts.entry}`);
-    if (readFileSync(script, 'utf8').replace(/\r\n?/g, '\n') !== toolWrapper(item.name)) fail(`Apontamento de ferramenta divergente: ${item.name}; use toolWrapper(nome).`);
+    const written = readFileSync(script, 'utf8').replace(/\r\n?/g, '\n');
+    // The earlier pointer is valid only where the script it imports still exists, in a hub not updated yet.
+    if (written !== toolWrapper(item.name)
+      && !(written === earlierToolWrapper(item.name) && existsSync(join(root, '.pbai4devs/scripts', earlierFolder, 'SCRIPT.mjs')))) {
+      fail(`Apontamento de ferramenta divergente: ${item.name}; use toolWrapper(nome).`);
+    }
     catalog[item.name] = entry;
   }
   return catalog;

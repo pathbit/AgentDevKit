@@ -76,7 +76,7 @@ test("derivative reference edited is preserved and blocks direct sync and CLI, i
   const path = '.claude/skills/local-only/SKILL.md';
   const human = `${read(path)}\n# Política humana\n\nNão remova este texto.\n`;
   put(path, human);
-  const protectedPaths = [path, source, 'humano.txt', '.gitignore', '.git/index', '.git/config', '.git/info/exclude', '.pbai4devs/espelhos.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json'];
+  const protectedPaths = [path, source, 'humano.txt', '.gitignore', '.git/index', '.git/config', '.git/info/exclude', '.pbai4devs/mirrors.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json'];
   const before = new Map(protectedPaths.map(name => [name, readFileSync(join(root, name))]));
   const unchanged = () => { for (const [name, bytes] of before) assert.deepEqual(readFileSync(join(root, name)), bytes, name); };
   const check = synchronize({ root, check: true, output() {} });

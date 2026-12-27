@@ -475,7 +475,7 @@ test("Human fields of the main state preserve bytes during customer change and u
 test("identical catalogs and configuration are not adopted as managed", t => {
   const source = fixture(t);
   source.cli('init', '--agents', 'codex');
-  for (const name of ['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'espelhos.conf']) {
+  for (const name of ['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'mirrors.conf']) {
     const f = fixture(t), path = `.pbai4devs/${name}`, identical = source.read(path);
     f.put(path, identical);
     f.git('add', '-f', '--', '.gitignore', path);

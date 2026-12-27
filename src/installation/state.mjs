@@ -5,6 +5,8 @@ import { allowedManaged, nativeMarkdown, nativeToml, nativeManagedText, blockDig
 import { statePath, legacyStatePath } from '../config.mjs';
 import { canonicalEntrypoint } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
+import { adapterManifestPath } from '../../.pbai4devs/scripts/lib/adapter-manifest.mjs';
+import { legacyManifest } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
 
 export function loadState(root, { rawClients = false } = {}) {
   const content = read(root, actualStatePath(root)); if (content === null) return null;
@@ -177,7 +179,7 @@ export function inspect(target, { project = readProjectConfig(target) } = {}) {
       if (content) issues.push({ code: 'modified', path });
       continue;
     }
-    if (!content || hash(content) !== digest && hash(content) !== derived.outputs[path] && hash(content) !== derived.files[path] && hash(content) !== derived.entries[path] && hash(content) !== derived.catalogs[path] && !(path === '.pbai4devs/espelhos.conf' && hash(content) === derived.config)) issues.push({ code: content ? 'modified' : 'missing', path });
+    if (!content || hash(content) !== digest && hash(content) !== derived.outputs[path] && hash(content) !== derived.files[path] && hash(content) !== derived.entries[path] && hash(content) !== derived.catalogs[path] && !([adapterManifestPath, legacyManifest.path].includes(path) && hash(content) === derived.config)) issues.push({ code: content ? 'modified' : 'missing', path });
   }
   for (const [path, digest] of Object.entries({ ...state.blocks, ...derived.blocks })) {
     if (derived.removedBlocks.includes(path) && !Object.hasOwn(derived.blocks, path)) continue;

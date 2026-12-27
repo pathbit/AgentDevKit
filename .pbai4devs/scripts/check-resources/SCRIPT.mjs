@@ -9,6 +9,8 @@ import { isGeneratedOutput } from '../lib/gitignore.mjs';
 import { canonicalEntrypoint, extractManagedBlock, managedBlockDigest } from '../lib/managed-content.mjs';
 import { extractTomlManagedBlock, tomlManagedBlockDigest } from '../lib/managed-toml.mjs';
 import { stateDirectory } from '../lib/state-path.mjs';
+import { adapterManifestPath, currentManifestRow } from '../lib/adapter-manifest.mjs';
+import { legacyManifest } from '../lib/legacy-names.mjs';
 
 const fail = message => { throw new Error(message); };
 const normalize = value => value.split(sep).join('/');
@@ -81,12 +83,14 @@ function ownership(root) {
 
 export function registryRoots(root) {
   checkedStat(root, join(root, '.pbai4devs'));
-  const file = join(root, '.pbai4devs/espelhos.conf');
+  // A hub installed by an earlier version keeps its manifest until it is updated.
+  const current = join(root, adapterManifestPath);
+  const file = checkedStat(root, current) ? current : join(root, legacyManifest.path);
   checkedStat(root, file);
   const rows = readFileSync(file, 'utf8')
-    .split(/\r?\n/).filter(line => /^(?:agente|documento)\|/.test(line))
+    .split(/\r?\n/).map(currentManifestRow).filter(line => /^(?:agent|document)\|/.test(line))
     .map(line => line.split('|'));
-  return { agents: rows.filter(row => row[0] === 'agente').map(row => row[1]), paths: rows.map(row => row[1]) };
+  return { agents: rows.filter(row => row[0] === 'agent').map(row => row[1]), paths: rows.map(row => row[1]) };
 }
 
 function walk(root, location, files, { skipTools = true } = {}) {
@@ -334,7 +338,7 @@ export function verifyResources({ root = projectRoot, sourceOnly = false, synchr
   if (!sourceOnly) { synchronize(root); catalogCheck(root); }
   const registry = sourceOnly ? { agents: [], paths: [] } : registryRoots(root);
   const files = collectMarkdown(root, registry, { installed });
-  const virtualPaths = new Set(sourceOnly ? [...built.outputs.keys(), '.pbai4devs/espelhos.conf'] : []);
+  const virtualPaths = new Set(sourceOnly ? [...built.outputs.keys(), adapterManifestPath, legacyManifest.path] : []);
   checkMarkdown(root, files, { virtualPaths });
   if (sourceOnly) checkDocumentationLanguages(root, files);
   if (installed) checkManagedBlocks(root, installed.blocks);

@@ -12,7 +12,7 @@ export function sourceOnlyViolations(files, policy) {
   const roots = new Set(policy.adapters.flatMap(adapter => [adapter.root, ...(adapter.extraRoots || [])]).map(value => value.toLowerCase()));
   roots.delete('.github'); roots.delete('.vscode');
   const entries = new Set([...(policy.entrypoints || []), ...policy.adapters.flatMap(adapter => adapter.entrypoints || [])].map(value => value.toLowerCase()));
-  const outputs = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'espelhos.conf', 'estado/agentdevkit.json', 'estado/derived.json', 'state/agentdevkit.json', 'state/derived.json']);
+  const outputs = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'mirrors.conf', 'espelhos.conf', 'estado/agentdevkit.json', 'estado/derived.json', 'state/agentdevkit.json', 'state/derived.json']);
   const violations = [];
   for (const path of files) {
     const lower = path.toLowerCase(), parts = lower.split('/');

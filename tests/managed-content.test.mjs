@@ -63,12 +63,12 @@ test("sync da CLI incorporates agent sidecars created after installation", { tim
   assert.doesNotMatch(read(claude), /^tools:/m);
   assert.doesNotMatch(read(copilot), /^tools:/m);
   const preview = await cli(root, ['sync', '--dry-run']);
-  assert.ok(preview.plan.some(item => item.path === '.pbai4devs/espelhos.conf'));
+  assert.ok(preview.plan.some(item => item.path === '.pbai4devs/mirrors.conf'));
   await cli(root, ['sync']);
   assert.match(read(claude), /^tools: Read, Grep$/m);
   assert.match(read(copilot), /^tools: \[read, search\]$/m);
-  assert.match(read('.pbai4devs/espelhos.conf'), /nativo\|\.claude\/agents\/curador-notas\.md\|/);
-  assert.match(read('.pbai4devs/espelhos.conf'), /nativo\|\.github\/agents\/curador-notas\.agent\.md\|/);
+  assert.match(read('.pbai4devs/mirrors.conf'), /native\|\.claude\/agents\/curador-notas\.md\|/);
+  assert.match(read('.pbai4devs/mirrors.conf'), /native\|\.github\/agents\/curador-notas\.agent\.md\|/);
   await cli(root, ['sync', '--check']);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), exclude);

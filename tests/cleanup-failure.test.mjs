@@ -523,7 +523,7 @@ test("previous failure to valueless sync continues as cause after cleaning failu
   const read = fs.readFileSync, remove = fs.rmSync;
   let stage, injected = false, cleaned = false;
   t.mock.method(fs, 'readFileSync', (path, ...args) => {
-    const candidate = stageContaining(scratch, path, '.pbai4devs', 'espelhos.conf');
+    const candidate = stageContaining(scratch, path, '.pbai4devs', 'mirrors.conf');
     if (!injected && candidate && !new Error().stack.includes('synchronize')) {
       stage = candidate;
       injected = true; throw undefined;
@@ -559,7 +559,7 @@ for (const format of ['api', 'json']) {
     const read = fs.readFileSync;
     let stage, injected = false;
     t.mock.method(fs, 'readFileSync', (path, ...args) => {
-      const candidate = stageContaining(scratch, path, '.pbai4devs', 'espelhos.conf');
+      const candidate = stageContaining(scratch, path, '.pbai4devs', 'mirrors.conf');
       if (!injected && candidate && !new Error().stack.includes('synchronize')) {
         stage = candidate;
         injected = true; throw undefined;

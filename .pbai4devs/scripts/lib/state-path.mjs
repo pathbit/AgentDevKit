@@ -24,7 +24,13 @@ export function stateFile(root) {
   const directory = stateDirectory(root);
   const earlier = `${directory}/configuracao/ESTADO.md`;
   if (directory === '.pbai4devs/estado') return earlier;
-  try { lstatSync(join(root, earlier)); return earlier; }
-  catch (error) { if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error; }
-  return `${directory}/configuration/STATE.md`;
+  const current = `${directory}/configuration/STATE.md`;
+  const present = relative => {
+    try { lstatSync(join(root, relative)); return true; }
+    catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false; throw error; }
+  };
+  if (!present(earlier)) return current;
+  // The project's file keeps its earlier name; a second one beside it would split the decisions.
+  if (present(current)) throw new Error(`${earlier} and ${current} both exist; keep one and resolve the conflict.`);
+  return earlier;
 }

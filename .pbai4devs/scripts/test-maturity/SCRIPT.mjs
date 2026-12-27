@@ -12,12 +12,14 @@ import { resourcePath, synchronize } from '../sync-agents/SCRIPT.mjs';
 import { clientResourcePath } from '../lib/resource-path.mjs';
 import { buildCatalog } from '../lib/catalog.mjs';
 import { adapterManifest } from '../lib/adapters.mjs';
+import { adapterManifestPath, currentManifestRow } from '../lib/adapter-manifest.mjs';
+import { legacyManifest, legacyScenarios } from '../lib/legacy-names.mjs';
 import { stateDirectory, stateFile as configurationFile } from '../lib/state-path.mjs';
 import { nativePathBoundary } from '../lib/native-paths.mjs';
 import { listPackageHubFiles } from './package-source.mjs';
 
 const assets = join(dirname(fileURLToPath(import.meta.url)), 'assets');
-const owner = 'testar-maturidade';
+const owner = 'test-maturity';
 const marker = '.maturity-case.json';
 const suiteMarker = '.maturity-suite.json';
 const exampleOutputMarker = '.agentdevkit-example-output.json';
@@ -202,26 +204,27 @@ function assertIgnoredOutput(parent, sourceRoot, outputRoot, expectedTop) {
 }
 
 export const SCENARIOS = [
-  { id: 'somente-agentes', title: 'Somente agentes', expected: 'preparacao', complete: false, app: false, planning: 'none', note: 'Recursos compartilhados, sem produto ou aplicação.' },
-  { id: 'descoberta', title: 'Descoberta de produto', expected: 'descoberta', complete: false, app: false, planning: 'draft', note: 'PRD em rascunho; nenhuma stack é iniciada.' },
-  { id: 'planejado', title: 'Produto planejado', expected: 'planejado', complete: false, app: false, planning: 'ready', note: 'PRD/design aprovados no cenário e UX não aplicável; ainda sem código.' },
-  { id: 'app-inicial', title: 'Aplicação inicial', expected: 'implementacao', complete: false, app: true, planning: 'none', note: 'API funcional, mas contrato de estrutura incompleto.' },
-  { id: 'app-configurada', title: 'Aplicação configurada', expected: 'configurado', complete: true, app: true, planning: 'ready', configured: true, note: 'Estrutura e planejamento completos; testes reais de API.' },
-  { id: 'manutencao', title: 'Manutenção de aplicação', expected: 'manutencao', complete: true, app: true, planning: 'ready', configured: true, released: true, note: 'Aplicação configurada com release publicada sintética.' },
-  { id: 'legado', title: 'Aplicação legada', expected: 'implementacao', complete: false, app: true, planning: 'none', layout: 'legacy', note: 'Pastas, comandos e configurações antigas são preservados.' },
-  { id: 'monorepo', title: 'Monorepo com dois módulos', expected: 'implementacao', complete: false, app: true, planning: 'ready', layout: 'monorepo', note: 'Dois módulos e caminhos com espaços/acentos; sem impor src na raiz.' },
+  { id: 'agents-only', title: 'Somente agentes', expected: 'preparation', complete: false, app: false, planning: 'none', note: 'Recursos compartilhados, sem produto ou aplicação.' },
+  { id: 'discovery', title: 'Descoberta de produto', expected: 'discovery', complete: false, app: false, planning: 'draft', note: 'PRD em rascunho; nenhuma stack é iniciada.' },
+  { id: 'planned', title: 'Produto planejado', expected: 'planned', complete: false, app: false, planning: 'ready', note: 'PRD/design aprovados no cenário e UX não aplicável; ainda sem código.' },
+  { id: 'initial-app', title: 'Aplicação inicial', expected: 'implementation', complete: false, app: true, planning: 'none', note: 'API funcional, mas contrato de estrutura incompleto.' },
+  { id: 'configured-app', title: 'Aplicação configurada', expected: 'configured', complete: true, app: true, planning: 'ready', configured: true, note: 'Estrutura e planejamento completos; testes reais de API.' },
+  { id: 'maintenance', title: 'Manutenção de aplicação', expected: 'maintenance', complete: true, app: true, planning: 'ready', configured: true, released: true, note: 'Aplicação configurada com release publicada sintética.' },
+  { id: 'legacy', title: 'Aplicação legada', expected: 'implementation', complete: false, app: true, planning: 'none', layout: 'legacy', note: 'Pastas, comandos e configurações antigas são preservados.' },
+  { id: 'monorepo', title: 'Monorepo com dois módulos', expected: 'implementation', complete: false, app: true, planning: 'ready', layout: 'monorepo', note: 'Dois módulos e caminhos com espaços/acentos; sem impor src na raiz.' },
 ];
 
 function manifest(root) {
   const state = join(root, stateDirectory(root), 'agentdevkit.json');
-  const file = join(root, '.pbai4devs/espelhos.conf');
-  if (existsSync(file)) return readFileSync(file, 'utf8');
+  // A project installed by an earlier version keeps its manifest until it is updated.
+  const file = [adapterManifestPath, legacyManifest.path].map(path => join(root, path)).find(path => existsSync(path));
+  if (file) return readFileSync(file, 'utf8').replaceAll('\r\n', '\n').split('\n').map(currentManifestRow).join('\n');
   return adapterManifest(root, { clients: existsSync(state) ? json(state).clients : ['none'] });
 }
 
 export function registeredRoots(root) {
   const names = manifest(root).split(/\r?\n/)
-    .filter(line => /^(?:agente|gitignore)\|/.test(line)).map(line => line.split('|')[1]);
+    .filter(line => /^(?:agent|gitignore)\|/.test(line)).map(line => line.split('|')[1]);
   for (const name of names) if (!/^\.[a-z0-9][a-z0-9.-]*$/i.test(name) || ['.git', '.pbai4devs', '.agent-tests'].includes(name.toLowerCase())) fail(`Raiz de agente inválida: ${name}`);
   return [...new Set(names)];
 }
@@ -236,31 +239,31 @@ export function resourceTargets(root, source, kind = 'skills') {
   const rule = kind === 'rules' ? buildCatalog(root).catalog.rules.find(entry => entry.path === source) : undefined;
   for (const [type, fallback, primary, resource] of rows) {
     if (type !== 'fallback' || resource !== kind) continue;
-    const primaryRow = rows.find(([entry, target]) => entry === 'agente' && target === primary);
-    const fallbackRow = rows.find(([entry, target]) => entry === 'agente' && target === fallback);
+    const primaryRow = rows.find(([entry, target]) => entry === 'agent' && target === primary);
+    const fallbackRow = rows.find(([entry, target]) => entry === 'agent' && target === fallback);
     if (!primaryRow || !fallbackRow) fail(`Fallback sem cliente: ${fallback}`);
-    const primaryFormat = rows.find(([entry, target, scope]) => entry === 'formato' && target === primary && scope === kind)?.[3] || primaryRow[2] || 'agrupado';
+    const primaryFormat = rows.find(([entry, target, scope]) => entry === 'format' && target === primary && scope === kind)?.[3] || primaryRow[2] || 'grouped';
     const primaryTarget = `${primary}/${resourcePath(source, kind, primaryFormat)}`;
     const boundary = nativePathBoundary(root, primaryTarget, [], { preserveRootAliases: true });
     const info = boundary ? null : stat(join(root, primaryTarget));
     if (boundary || (info && !info.isFile())) {
       suppressed.add(primaryTarget);
-      targets.push(`${fallback}/${resourcePath(source, kind, fallbackRow[2] || 'agrupado')}`);
+      targets.push(`${fallback}/${resourcePath(source, kind, fallbackRow[2] || 'grouped')}`);
     }
   }
-  for (const [type, agent, layout = 'agrupado'] of rows) {
-    if (type !== 'agente') continue;
-    const override = rows.find(([entry, target, resource]) => entry === 'formato' && target === agent && resource === kind)?.[3];
-    if (override === 'nenhum') continue;
+  for (const [type, agent, layout = 'grouped'] of rows) {
+    if (type !== 'agent') continue;
+    const override = rows.find(([entry, target, resource]) => entry === 'format' && target === agent && resource === kind)?.[3];
+    if (override === 'none') continue;
     const format = override || layout;
     const defaultTarget = `${agent}/${resourcePath(source, kind, format)}`;
-    const explicitMetadata = rows.some(([entry, target, origin, metadata]) => entry === 'nativo' && target === defaultTarget && origin === source && metadata);
+    const explicitMetadata = rows.some(([entry, target, origin, metadata]) => entry === 'native' && target === defaultTarget && origin === source && metadata);
     const relativeTarget = clientResourcePath(source, kind, format, agent, rule, explicitMetadata);
     if (relativeTarget === null) continue;
     const target = `${agent}/${relativeTarget}`;
     if (!suppressed.has(target)) targets.push(target);
   }
-  for (const [type, target, origin] of rows) if (type === 'nativo' && origin === source) targets.push(target);
+  for (const [type, target, origin] of rows) if (type === 'native' && origin === source) targets.push(target);
   return [...new Set(targets)];
 }
 
@@ -376,27 +379,27 @@ function planning(root, scenario) {
   if (scenario.planning !== 'none') {
     for (const folder of ['docs', 'docs/produto', 'docs/design']) write(root, `${folder}/README.md`, document('Documentos do cenário', 'Entradas sintéticas para testar a classificação de maturidade.'));
     paths.prd = 'docs/produto/PRD.md';
-    write(root, paths.prd, document('Produto de exemplo', 'Problema e escopo sintéticos. Aprovação é dado de teste, não decisão humana.', `status: ${scenario.planning === 'ready' ? 'aprovado' : 'rascunho'}\n`));
+    write(root, paths.prd, document('Produto de exemplo', 'Problema e escopo sintéticos. Aprovação é dado de teste, não decisão humana.', `status: ${scenario.planning === 'ready' ? 'approved' : 'draft'}\n`));
     if (scenario.planning === 'ready') {
       paths.ux_ui = 'docs/produto/UX.md'; paths.design = 'docs/design/DESIGN.md';
-      write(root, paths.ux_ui, document('UX do cenário', 'API sem interface visual: não aplicação justificada apenas para o cenário.', 'status: nao-aplicavel\n'));
-      write(root, paths.design, document('Design do cenário', 'Node HTTP sem dependências. Decisão sintética para os testes.', 'status: aprovado\n'));
+      write(root, paths.ux_ui, document('UX do cenário', 'API sem interface visual: não aplicação justificada apenas para o cenário.', 'status: not-applicable\n'));
+      write(root, paths.design, document('Design do cenário', 'Node HTTP sem dependências. Decisão sintética para os testes.', 'status: approved\n'));
     }
   }
   if (scenario.released) {
     paths.releases = 'docs/releases';
     write(root, 'docs/releases/README.md', document('Releases de exemplo', 'Histórico sintético do cenário.'));
     write(root, 'docs/releases/1.0.0/README.md', document('Release 1.0.0', 'Documentos sintéticos desta versão.'));
-    write(root, 'docs/releases/1.0.0/RELEASE.md', document('Release 1.0.0', 'Publicação sintética para classificar a manutenção.', 'status: publicado\n'));
+    write(root, 'docs/releases/1.0.0/RELEASE.md', document('Release 1.0.0', 'Publicação sintética para classificar a manutenção.', 'status: published\n'));
   }
   if (scenario.configured) {
     paths.specs = 'docs/specs';
     write(root, 'docs/specs/README.md', document('Specs do cenário', 'Incrementos sintéticos aprovados apenas como dados de teste.'));
     write(root, 'docs/specs/http-api/README.md', document('API de exemplo', 'Spec e provas do incremento sintético.'));
-    write(root, 'docs/specs/http-api/SPEC.md', document('API HTTP do cenário', '## Critérios de aceite\n\n| Critério | Resultado |\n| --- | --- |\n| AC-001 | GET /health retorna HTTP 200 e status ok. |\n| AC-002 | POST /sum calcula valores e rejeita entrada inválida. |\n\n## Plano de verificação\n\nExecutar os testes Node da API e guardar o log em .agent-tests/.', 'status: aprovado\n'));
+    write(root, 'docs/specs/http-api/SPEC.md', document('API HTTP do cenário', '## Acceptance criteria\n\n| Critério | Resultado |\n| --- | --- |\n| AC-001 | GET /health retorna HTTP 200 e status ok. |\n| AC-002 | POST /sum calcula valores e rejeita entrada inválida. |\n\n## Plano de verificação\n\nExecutar os testes Node da API e guardar o log em .agent-tests/.', 'status: approved\n'));
   }
   const values = Object.entries(paths).map(([key, value]) => `  ${key}: ${value ?? 'null'}`).join('\n');
-  write(root, state, document('Configuração do cenário', 'Somente fixture; não certifica configuração nem aprovação de produção.', `preparacao: concluido\nconfiguracao_tecnica: ${scenario.configured ? 'concluido' : 'pendente'}\ndocumentos:\n${values}\n`));
+  write(root, state, document('Configuração do cenário', 'Somente fixture; não certifica configuração nem aprovação de produção.', `preparation: done\ntechnical_setup: ${scenario.configured ? 'done' : 'pending'}\ndocuments:\n${values}\n`));
 }
 
 function application(root, scenario) {
@@ -562,7 +565,7 @@ export function prepareExamples({ sourceRoot = projectRoot, outputRoot, scenario
     });
     guarded(destination, () => planning(destination, scenario));
     const app = guarded(destination, () => application(destination, scenario));
-    guarded(destination, () => write(destination, 'README.md', document(scenario.title, `${scenario.note}\n\nEste é um exemplo gerado, não um teste no projeto original. Estados de aprovação/publicação são dados de teste.\nRevisão do gate é simulação contratual, não revisão humana.\nCatálogos originais e arquivos substituídos pela fixture ficam em \`.agent-tests/test-maturity/\`; os catálogos operacionais são regenerados.\n\nOs scripts dos agentes foram copiados, sem pacotes ou credenciais conhecidas.\nO filtro não detecta segredos em conteúdo arbitrário.\n${app.tests.length ? `\nPara repetir os testes: \`${scenario.layout === 'legacy' ? 'npm run test:legacy' : 'npm test'}\`.\nO harness executa os testes Node diretamente, sem instalar dependências.\nO teste abre HTTP em porta efêmera e encerra o servidor.\n` : '\nNão há aplicação; a prova real exercita os scripts copiados.\n'}`, `fase: ${scenario.expected}\n`)));
+    guarded(destination, () => write(destination, 'README.md', document(scenario.title, `${scenario.note}\n\nEste é um exemplo gerado, não um teste no projeto original. Estados de aprovação/publicação são dados de teste.\nRevisão do gate é simulação contratual, não revisão humana.\nCatálogos originais e arquivos substituídos pela fixture ficam em \`.agent-tests/test-maturity/\`; os catálogos operacionais são regenerados.\n\nOs scripts dos agentes foram copiados, sem pacotes ou credenciais conhecidas.\nO filtro não detecta segredos em conteúdo arbitrário.\n${app.tests.length ? `\nPara repetir os testes: \`${scenario.layout === 'legacy' ? 'npm run test:legacy' : 'npm test'}\`.\nO harness executa os testes Node diretamente, sem instalar dependências.\nO teste abre HTTP em porta efêmera e encerra o servidor.\n` : '\nNão há aplicação; a prova real exercita os scripts copiados.\n'}`, `phase: ${scenario.expected}\n`)));
     guarded(destination, () => renderResources(destination));
     if (initializeGit) guarded(destination, () => gitInit(destination));
     examples.push({ ...scenario, root: destination, copied, application: app });
@@ -634,7 +637,7 @@ function resourceLifecycle(example, run) {
   const source = name => `${folder(name)}/SKILL.md`;
   const catalogPath = '.pbai4devs/catalog.json'; const registryPath = '.pbai4devs/skills.json';
   const before = { catalog: readFileSync(join(root, catalogPath), 'utf8'), registry: readFileSync(join(root, registryPath), 'utf8') };
-  const rows = readFileSync(join(root, '.pbai4devs/espelhos.conf'), 'utf8').split(/\r?\n/).filter(line => line.startsWith('agente|')).map(line => line.split('|'));
+  const rows = readFileSync(join(root, adapterManifestPath), 'utf8').split(/\r?\n/).filter(line => line.startsWith('agent|')).map(line => line.split('|'));
   const pointers = name => resourceTargets(root, source(name));
   const skill = (name, description) => `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n\nLIFECYCLE_SOURCE_ONLY\n`;
   const assertEntry = (name, description) => {
@@ -687,7 +690,7 @@ function reviewContract(example, run, proof) {
   write(example.root, evidence, readFileSync(join(example.root, proof.log)));
   for (const item of report.documentation) Object.assign(item, { decision: 'no-impact', reason: 'Documento de cenário sintético inspecionado para simulação contratual do gate.' });
   report.validation = example.application.criteria.map(criterion => ({ criterion, method: proof.method, prerequisite: 'Node.js 24+; somente fixtures locais, sem pacotes externos.', assertion: criterion === 'AC-001' ? (example.app ? 'GET /health retorna HTTP 200 e status ok.' : proof.assertion) : criterion === 'AC-002' ? 'POST /sum calcula 2+3 e rejeita entrada inválida.' : 'O módulo cálculo valida soma e cancelamento.', evidence: [evidence], status: 'passed' }));
-  report.review = { status: 'approved', reviewer: 'testar-maturidade:simulacao-contratual-sem-revisao-humana', findings: [] };
+  report.review = { status: 'approved', reviewer: 'test-maturity:contract-simulation-without-human-review', findings: [] };
   report.simulation = { kind: 'gate-contract-test', humanReview: false, productApproval: false };
   const save = () => write(example.root, reportFile, JSON.stringify(report, null, 2) + '\n');
   report.validation[0].status = 'failed'; save();
@@ -721,7 +724,7 @@ export function testExample(example) {
     const before = managedHashes(example.root, example.copied.roots);
     run(sync, [], 0, 'sync-idempotent');
     if (JSON.stringify(before) !== JSON.stringify(managedHashes(example.root, example.copied.roots))) fail('A segunda sincronização alterou os arquivos gerenciados.');
-    if (['somente-agentes', 'manutencao'].includes(example.id)) result.resourceLifecycle = resourceLifecycle(example, run);
+    if (['agents-only', 'maintenance'].includes(example.id)) result.resourceLifecycle = resourceLifecycle(example, run);
     const resourceCheck = run('.pbai4devs/scripts/check-resources/SCRIPT.mjs', [], 0, 'resources-check');
     if (!resourceCheck.output.includes('recursos=passed') || !resourceCheck.output.includes('markdownlint-cli2=missing')) fail('Verificação nativa/linter ausente não foi reportada como esperado.');
     result.resourceCheck = { status: 'passed', markdownlint: 'not-installed-expected', log: resourceCheck.log };
@@ -783,6 +786,7 @@ export function main(args = process.argv.slice(2)) {
     else if (flag === '--output' && outputRoot === undefined) outputRoot = value;
     else fail('Use --source-only, --case <id> e/ou --output <caminho-novo> uma única vez.');
   }
+  if (selected !== undefined && Object.hasOwn(legacyScenarios, selected)) selected = legacyScenarios[selected];
   if (selected !== undefined) { scenarios = SCENARIOS.filter(item => item.id === selected); if (!scenarios.length) fail('Cenário desconhecido.'); }
   if (mode === 'prepare') { const examples = prepareExamples({ scenarios, outputRoot, sourceOnly }); console.log(`prepared=${examples.length}\noutput=${dirname(examples[0].root)}`); return 0; }
   const result = runExamples({ scenarios, outputRoot, sourceOnly }); console.log(`output=${result.outputRoot}`);

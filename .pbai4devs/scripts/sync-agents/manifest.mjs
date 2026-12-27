@@ -2,11 +2,11 @@ import { posix } from 'node:path';
 import { adapters, resolveAdapters } from '../lib/adapters.mjs';
 import { clientResourcePath, resourcePath } from '../lib/resource-path.mjs';
 import { planClaudeRule } from '../lib/claude-rule-scope.mjs';
-import { adapterManifestHeader } from '../lib/adapter-manifest.mjs';
+import { currentManifestRow, isEmptyManifest, isGeneratedManifest } from '../lib/adapter-manifest.mjs';
 import { auxiliary, fail, read, stat, reserved, principals, sorted } from './shared.mjs';
 import { header, legacyCopilotPrompt } from './references.mjs';
 
-const layouts = new Set(['agrupado', 'plano', 'arquivo', 'mdc', 'instrucoes', 'prompt', 'command-skill', 'agente', 'nenhum']);
+const layouts = new Set(['grouped', 'flat', 'file', 'mdc', 'instructions', 'prompt', 'command-skill', 'agent-file', 'none']);
 export const migrateClients = 'Revise os clientes legados com agentdevkit update --dry-run e selecione clientes ativos com --agents.';
 
 export function parseManifest(rows, configText, { absolute, safe, preserveBoundary, preserveNativeType, installed, privateStage }) {
@@ -24,32 +24,33 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
     for (const known of ignoreRoots) if (known !== target && known.toLowerCase() === target.toLowerCase()) fail('Raizes de agentes diferem somente por maiusculas/minusculas.');
     ignoreRoots.add(target);
   }
-  for (const [index, row] of rows.entries()) {
+  for (const [index, saved] of rows.entries()) {
+    const row = currentManifestRow(saved);
     if (!row || row.startsWith('#')) continue;
     const fields = row.split('|');
     if (fields.length < 2 || fields.length > 4) fail('Campos invalidos no manifesto.');
     if (fields.slice(1).some(field => field.split('/')[0].toLowerCase() === '.gemini')) fail(migrateClients);
     const [type, target, source = '', metadata = ''] = fields;
     if (!preserveBoundary(target)) safe(target);
-    if (type === 'agente') {
+    if (type === 'agent') {
       if (fields.length > 3) fail(`Pasta de agente invalida: ${target}`);
       ignoreRoot(target);
-      const mode = source || 'agrupado';
-      if (!['agrupado', 'plano'].includes(mode)) fail(`Layout invalido: ${mode}`);
+      const mode = source || 'grouped';
+      if (!['grouped', 'flat'].includes(mode)) fail(`Layout invalido: ${mode}`);
       for (const known of agents.keys()) if (known !== target && known.toLowerCase() === target.toLowerCase()) fail('Raizes de agentes diferem somente por maiusculas/minusculas.');
       if (agents.has(target) && agents.get(target) !== mode) fail(`Layouts conflitantes: ${target}`);
       agents.set(target, mode);
-    } else if (type === 'formato') {
+    } else if (type === 'format') {
       if (fields.length !== 4 || !Object.hasOwn(principals, source) || !layouts.has(metadata)) fail(`Formato invalido: ${row}`);
-      if (source === 'skills' && !['agrupado', 'plano', 'nenhum'].includes(metadata)) fail(`Skills exigem formato agrupado, plano ou nenhum: ${row}`);
-      if ((metadata === 'mdc' || metadata === 'instrucoes') && source !== 'rules' || metadata === 'prompt' && source !== 'commands' || metadata === 'agente' && source !== 'agents') fail(`Formato incompativel com recurso: ${row}`);
+      if (source === 'skills' && !['grouped', 'flat', 'none'].includes(metadata)) fail(`Skills exigem formato grouped, flat ou none: ${row}`);
+      if ((metadata === 'mdc' || metadata === 'instructions') && source !== 'rules' || metadata === 'prompt' && source !== 'commands' || metadata === 'agent-file' && source !== 'agents') fail(`Formato incompativel com recurso: ${row}`);
       if (metadata === 'command-skill' && (target !== '.github' || source !== 'commands')) fail(`Command skills require the Copilot command layout: ${row}`);
       const key = `${target}/${source}`;
       if (formats.has(key)) fail(`Formato duplicado: ${key}`);
       // Older project manifests still use the prompt format. Treat it as
       // the current layout so direct sync cannot reintroduce legacy prompts.
       formats.set(key, target === '.github' && metadata === 'prompt' ? 'command-skill' : metadata);
-    } else if (type === 'descoberta') {
+    } else if (type === 'discovery') {
       if (fields.length !== 3 || target !== '.agents' || source !== 'antigravity' || discoveries.has(target)) fail(`Descoberta invalida: ${row}`);
       discoveries.add(target);
     } else if (type === 'fallback') {
@@ -58,10 +59,10 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
     } else if (type === 'gitignore') {
       if (fields.length !== 2) fail('gitignore aceita somente a pasta de destino.');
       ignoreRoot(target);
-    } else if (type === 'documento') legacy.push(index);
-    else if (type === 'nativo') {
+    } else if (type === 'document') legacy.push(index);
+    else if (type === 'native') {
       if (legacyCopilotPrompt(target)) {
-        fail('Copilot legacy prompt mappings require review. Use a command source under .pbai4devs/commands with formato|.github|commands|command-skill.');
+        fail('Copilot legacy prompt mappings require review. Use a command source under .pbai4devs/commands with format|.github|commands|command-skill.');
       }
       safe(source);
       if (metadata) {
@@ -76,12 +77,12 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
       natives.push({ target, source, metadata, index });
     } else fail(`Tipo invalido no manifesto: ${type}`);
   }
-  const generatedConfig = configText.startsWith('# Gerado por AgentDevKit;');
-  if (!agents.size && configText !== adapterManifestHeader) fail('Nenhum agente cadastrado; confira o manifesto.');
+  const generatedConfig = isGeneratedManifest(configText);
+  if (!agents.size && !isEmptyManifest(configText)) fail('Nenhum agente cadastrado; confira o manifesto.');
   if (!privateStage && installed?.clients) {
     const active = resolveAdapters(installed.clients, { stored: true });
     const invalidSkillRoot = active.skillRoots.some(root => agents.has(root) && (
-      discoveries.has(root) || Object.keys(principals).some(kind => kind !== 'skills' && formats.get(`${root}/${kind}`) !== 'nenhum')
+      discoveries.has(root) || Object.keys(principals).some(kind => kind !== 'skills' && formats.get(`${root}/${kind}`) !== 'none')
       || natives.some(({ target }) => target.startsWith(`${root}/`) && !target.startsWith(`${root}/skills/`))
     ));
     if ((generatedConfig || !active.roots.length) && (
@@ -91,7 +92,7 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
     }
   }
   for (const key of formats.keys()) if (!agents.has(key.split('/')[0])) fail(`Formato fora dos agentes: ${key}`);
-  for (const [target, source] of fallbacks) if (!agents.has(target) || !agents.has(source) || formats.get(`${target}/skills`) !== 'nenhum' || formats.get(`${source}/skills`) === 'nenhum') fail(`Fallback fora dos agentes: ${target}`);
+  for (const [target, source] of fallbacks) if (!agents.has(target) || !agents.has(source) || formats.get(`${target}/skills`) !== 'none' || formats.get(`${source}/skills`) === 'none') fail(`Fallback fora dos agentes: ${target}`);
   for (const root of discoveries) if (!agents.has(root)) fail(`Descoberta fora dos agentes: ${root}`);
   return { agents, formats, fallbacks, discoveries, ignoreRoots, natives, legacy };
 }
@@ -100,7 +101,7 @@ export function selectedEntrypoints({ agents, formats, fallbacks, discoveries },
   const skillProviders = new Set(fallbacks.values());
   const manifestClients = adapters.filter(({ root }) => agents.has(root) && (
     !skillProviders.has(root) || discoveries.has(root)
-    || Object.keys(principals).some(kind => kind !== 'skills' && formats.get(`${root}/${kind}`) !== 'nenhum')
+    || Object.keys(principals).some(kind => kind !== 'skills' && formats.get(`${root}/${kind}`) !== 'none')
   )).map(({ id }) => id);
   const clients = installed ? installed.clients : manifestClients.length ? manifestClients : ['none'];
   return resolveAdapters(clients, { stored: true }).entrypoints;
@@ -152,7 +153,7 @@ export function resolveNativeTargets({ agents, formats, fallbacks, natives }, bu
   for (const [source, kind] of sources) {
     for (const [agent, mode] of agents) {
       const format = formats.get(`${agent}/${kind}`) || mode;
-      if (format === 'nenhum') {
+      if (format === 'none') {
         const primary = kind === 'skills' && fallbacks.get(agent);
         if (!primary) continue;
         const primaryFormat = formats.get(`${primary}/${kind}`) || agents.get(primary);
@@ -171,7 +172,7 @@ export function resolveNativeTargets({ agents, formats, fallbacks, natives }, bu
         continue;
       }
       const target = `${agent}/${path}`;
-      if (legacyCopilotPrompt(target)) fail('Use formato|.github|commands|command-skill for Copilot commands.');
+      if (legacyCopilotPrompt(target)) fail('Use format|.github|commands|command-skill for Copilot commands.');
       if (format === 'command-skill') {
         const routed = commandSkillTarget(target, source);
         commandSkillTargets.push(routed);

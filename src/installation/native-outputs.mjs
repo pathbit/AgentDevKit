@@ -1,9 +1,17 @@
 import { posix } from 'node:path';
 import { canMigrateClaudeReference, isLegacyExact } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
+import { legacyMarkers, legacyReference } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
+import { marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { canonicalEntrypoint, localizeReference, mergeManagedContent, nativeZcodeAgent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { hash, fail, read, sameBytes } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
 import { nativeMarkdown, blockDigest } from './ownership.mjs';
+
+// A pointer written by an earlier version says the same thing with its own words.
+const followedReference = new RegExp(`(?:^|\\n)(?:Read and follow \\[source\\]|${legacyReference.follow} \\[${legacyReference.label}\\])\\(([^)\\r\\n]+)\\)\\.\\n?$`);
+const earlierWording = content => Buffer.from(content.toString('utf8').replace(generatedMarker, legacyMarkers.markdown)
+  .replace('Read and follow [source]', `${legacyReference.follow} [${legacyReference.label}]`)
+  .replace('@[source]', `@[${legacyReference.label}]`));
 
 export function reconcileNativeOutputs({
   target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
@@ -89,7 +97,7 @@ export function reconcileNativeOutputs({
       const text = current.toString('utf8'), normalized = Buffer.from(text.replaceAll('\r\n', '\n'));
       if (text.includes('\r\n') && Buffer.from(text).equals(current) && normalized.equals(content)
         && (!installedState?.files?.[path] || hash(normalized) === installedState.files[path])) {
-        const match = normalized.toString('utf8').match(/(?:^|\n)Leia e siga \[origem\]\(([^)\r\n]+)\)\.\n?$/);
+        const match = normalized.toString('utf8').match(followedReference);
         let sourcePath;
         try { if (match) sourcePath = posix.normalize(posix.join(posix.dirname(path), decodeURIComponent(match[1]))); } catch { /* Ambiguous references remain on the normal preservation path. */ }
         if (sourcePath && /^\.pbai4devs\/(?:skills|agents|commands|rules)\/.+\/(?:SKILL|AGENT|COMMAND|RULE)\.md$/.test(sourcePath)) {
@@ -105,7 +113,7 @@ export function reconcileNativeOutputs({
     // Exact bytes satisfy discovery without transferring ownership.
     if (!installedState?.files?.[path] && !installedState?.blocks?.[path]
       && !derivedFiles[path] && !derivedBlocks[path] && !derivedEntries[path] && !derivedOutputs[path] && !derivedCatalogs[path] && !removedBlocks.includes(path)
-      && !Object.hasOwn(removedFiles, path) && current.equals(content)) {
+      && !Object.hasOwn(removedFiles, path) && (current.equals(content) || current.equals(earlierWording(content)))) {
       recordPreserved(path, 'existing-reference-satisfied');
       satisfiedReferences.add(path); desired.delete(path); continue;
     }
@@ -119,9 +127,10 @@ export function reconcileNativeOutputs({
     if (versioned && !confirmedBlock) {
       recordPreserved(path, 'existing-file'); desired.delete(path); continue;
     }
-    const source = content.toString('utf8'), marker = '<!-- gerado: sincronizar-agentes -->';
+    const source = content.toString('utf8');
+    const marker = [generatedMarker, legacyMarkers.markdown].find(value => source.includes(value));
+    if (!marker) fail('E_TEMPLATE', `Missing reference marker: ${path}`);
     const index = source.indexOf(marker);
-    if (index < 0) fail('E_TEMPLATE', `Missing reference marker: ${path}`);
     const body = localizeReference(source.slice(index + marker.length).trim(), language);
     const merged = mergeManagedContent(current, body, { expectedHash: blockHash(path) });
     desired.set(path, Buffer.from(merged.text)); mixedPaths.add(path); recordPreserved(path, 'existing-file-extended');

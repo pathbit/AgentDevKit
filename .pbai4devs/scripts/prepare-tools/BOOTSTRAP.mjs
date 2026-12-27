@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { findExecutable, isSupportedNodeVersion, projectRoot, windowsNode24Minimum } from '../lib/runtime.mjs';
 import { npmCandidates } from '../lib/npm.mjs';
+import { legacyFlags } from '../lib/legacy-names.mjs';
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
 const stat = path => { try { return lstatSync(path); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
@@ -228,7 +229,7 @@ export async function ensureRuntime({ root = projectRoot, minimum = 24, node = p
 
 export async function main(args = process.argv.slice(2), options = {}) {
   const runtimeOnly = args[0] === '--runtime-only';
-  const execute = args[0] === '--executar';
+  const execute = (legacyFlags[args[0]] ?? args[0]) === '--execute';
   const selected = execute ? args.slice(1) : [];
   let plan = false, noInstall = false, raw = false;
   while (execute && ['--plan', '--no-install', '--raw'].includes(selected[0])) {
@@ -238,10 +239,10 @@ export async function main(args = process.argv.slice(2), options = {}) {
     selected.shift();
   }
   if (runtimeOnly && args.length !== 1) failure('--runtime-only nao aceita selecao ou outros argumentos.');
-  if (execute && !selected[0]) failure('Use --executar [--no-install] [--plan] [--raw] <nome-ou-caminho> [argumentos].');
+  if (execute && !selected[0]) failure('Use --execute [--no-install] [--plan] [--raw] <nome-ou-caminho> [argumentos].');
   if (!runtimeOnly && !execute && args.some(arg => arg.startsWith('-'))) failure('Use --runtime-only ou uma selecao de ferramentas.');
   if (execute && ['--help', '-h'].includes(selected[0])) {
-    (raw ? process.stderr : process.stdout).write('Uso: --executar [--no-install] [--plan] [--raw] <nome-ou-caminho> [argumentos]\n');
+    (raw ? process.stderr : process.stdout).write('Uso: --execute [--no-install] [--plan] [--raw] <nome-ou-caminho> [argumentos]\n');
     return 0;
   }
   if (execute) {

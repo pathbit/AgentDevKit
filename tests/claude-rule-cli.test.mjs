@@ -75,6 +75,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   const root = realpathSync.native(fixture(t)); init(root);
   const statePath = '.pbai4devs/state/agentdevkit.json';
   const oldGlobal = '.claude/rules/ambiente-local/RULE.md';
+  const renamed = '.claude/rules/local-environment/RULE.md';
   const modern = '.claude/rules/quality/RULE.md';
   const gitSource = '.pbai4devs/rules/git/RULE.md';
   const human = '.claude/rules/humano.md';
@@ -83,7 +84,8 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
     [legacy, publishedReference('git', 'model_decision', 'Aplique ao preparar, integrar ou publicar alterações Git.', 'Regras Git')],
     [modern, Buffer.from(read(root, modern).toString().replace(/^description: .+$/m, 'description: "Descrição da versão anterior."'))],
   ]);
-  const rendered = new Map([oldGlobal, modern].map(path => [path, read(root, path)]));
+  // The pointer of the renamed rule leaves; the one with the current name stays as installed.
+  const rendered = new Map([renamed, modern].map(path => [path, read(root, path)]));
   for (const [path, bytes] of rendered) assert.notDeepEqual(bytes, previous.get(path));
   const state = JSON.parse(read(root, statePath));
   for (const [path, bytes] of previous) { put(root, path, bytes); state.files[path] = sha(bytes); }
@@ -116,13 +118,14 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   if (route === 'CLI') {
     const result = cli(root, 'update');
     assert.equal(result.status, 0, JSON.stringify(result.body));
-    for (const path of rendered.keys()) assert.ok(result.body.plan.some(item => item.path === path && item.action === 'update'));
-    assert.ok(result.body.plan.some(item => item.path === legacy && item.action === 'remove'));
+    assert.ok(result.body.plan.some(item => item.path === modern && item.action === 'update'));
+    assert.ok(!result.body.plan.some(item => item.path === renamed));
+    for (const path of [oldGlobal, legacy]) assert.ok(result.body.plan.some(item => item.path === path && item.action === 'remove'));
     assert.equal(cli(root, 'sync', '--check').status, 0);
   } else {
     const preflight = direct({ check: true });
     assert.deepEqual(preflight.conflictPaths, []);
-    assert.equal(preflight.stale, 1);
+    assert.equal(preflight.stale, 2);
     assert.equal(direct({}).exitCode, 0);
     assert.equal(direct({ check: true }).exitCode, 0);
   }
@@ -130,6 +133,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   assert.deepEqual(read(root, human), originalHuman);
   assert.deepEqual(read(root, gitSource), originalSource);
   assert.equal(existsSync(join(root, legacy)), false);
+  assert.equal(existsSync(join(root, oldGlobal)), false);
   for (const [path, bytes] of rendered) assert.deepEqual(read(root, path), bytes);
 
   const recovery = inspectProjectRecovery(root);
@@ -148,7 +152,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   const { entries } = JSON.parse(manifest);
   for (const [path, bytes] of previous) {
     const item = entries.find(entry => entry.path === path);
-    assert.equal(item?.action, path === legacy ? 'remove' : 'update');
+    assert.equal(item?.action, path === modern ? 'update' : 'remove');
     assert.equal(item?.sha256, sha(bytes));
   }
 });
@@ -851,8 +855,8 @@ test('CLI e sync direto detectam legado oculto mesmo quando exclude humano o ign
   const source = '.pbai4devs/rules/demo/RULE.md', custom = '.claude/rules/.local/legacy.md', normal = '.claude/rules/demo/RULE.md';
   const rule = trigger => `---\nname: Demo\ndescription: Sintético\ntrigger: ${trigger}\n---\n\n# Demo\n`;
   put(root, source, rule('always_on'));
-  const configPath = '.pbai4devs/espelhos.conf', original = read(root, configPath).toString();
-  put(root, configPath, `${original}nativo|${custom}|${source}\n`);
+  const configPath = '.pbai4devs/mirrors.conf', original = read(root, configPath).toString();
+  put(root, configPath, `${original}native|${custom}|${source}\n`);
   assert.equal(synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} }).exitCode, 0);
   const prior = read(root, custom), identity = lstatSync(join(root, custom), { bigint: true });
   const statePath = '.pbai4devs/state/derived.json'; assert.ok(Object.hasOwn(JSON.parse(read(root, statePath)).files, custom));

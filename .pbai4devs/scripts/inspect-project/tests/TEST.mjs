@@ -36,10 +36,10 @@ test("inventory several specs in stable order", t => {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   };
-  file('.pbai4devs/state/configuration/STATE.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
-  for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: aprovado\n---\n');
-  file('docs/roadmap.md', '---\nstatus: aprovado\n---\n# Roadmap\n- [ ] [Primeira](specs/01/SPEC.md)\n');
-  const spec = number => file(`docs/specs/${String(number).padStart(2, '0')}/SPEC.md`, '---\nstatus: aprovado\n---\n# Spec\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\npreparation: done\ntechnical_setup: pending\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
+  for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: approved\n---\n');
+  file('docs/roadmap.md', '---\nstatus: approved\n---\n# Roadmap\n- [ ] [Primeira](specs/01/SPEC.md)\n');
+  const spec = number => file(`docs/specs/${String(number).padStart(2, '0')}/SPEC.md`, '---\nstatus: approved\n---\n# Spec\n');
   spec(1);
   spec(26);
   let report = inspectProject(root).maturity.planning.specs;
@@ -51,7 +51,7 @@ test("inventory several specs in stable order", t => {
   report = inspectProject(root).maturity.planning.specs;
   assert.equal(report.complete, true);
   assert.deepEqual(report.items.map(item => item.path), Array.from({ length: 26 }, (_, i) => `docs/specs/${String(i + 1).padStart(2, '0')}/SPEC.md`));
-  assert.ok(report.items.every(item => item.status === 'aprovado'));
+  assert.ok(report.items.every(item => item.status === 'approved'));
 });
 
 test("late changes in specs folder invalidate inventory", t => {
@@ -60,10 +60,10 @@ test("late changes in specs folder invalidate inventory", t => {
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-spec-race-')));
       t.after(() => rmSync(root, { recursive: true, force: true }));
       const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
-      file('.pbai4devs/state/configuration/STATE.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
-      for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: aprovado\n---\n');
-      file('docs/roadmap.md', '---\nstatus: aprovado\n---\n# Roadmap\n- [ ] [Spec](specs/01/SPEC.md)\n');
-      const content = '---\nstatus: aprovado\n---\n# Spec\n';
+      file('.pbai4devs/state/configuration/STATE.md', '---\npreparation: done\ntechnical_setup: pending\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
+      for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: approved\n---\n');
+      file('docs/roadmap.md', '---\nstatus: approved\n---\n# Roadmap\n- [ ] [Spec](specs/01/SPEC.md)\n');
+      const content = '---\nstatus: approved\n---\n# Spec\n';
       file('docs/specs/01/SPEC.md', content);
       if (mode === 'remove') file('docs/specs/02/SPEC.md', content);
       const original = fs.openSync; let changed = false, result;
@@ -90,7 +90,7 @@ test("aggregate limit of inputs discards partial inventory", t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-spec-entries-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
-  file('.pbai4devs/state/configuration/STATE.md', '---\ndocumentos:\n  specs: docs/specs\n---\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  specs: docs/specs\n---\n');
   for (let folder = 0; folder < 4; folder++) {
     file(`docs/specs/${folder}/SPEC.md`, '# Spec\n');
     for (let index = 0; index < 130; index++) file(`docs/specs/${folder}/nota-${index}.md`, '');
@@ -103,8 +103,8 @@ test("spec change already read invalidates inventory even with the same size", t
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-spec-content-race-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
-  file('.pbai4devs/state/configuration/STATE.md', '---\ndocumentos:\n  specs: docs/specs\n---\n');
-  const content = '---\nstatus: aprovado\n---\n# Spec\n';
+  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  specs: docs/specs\n---\n');
+  const content = '---\nstatus: approved\n---\n# Spec\n';
   for (const name of ['01', '02']) file(`docs/specs/${name}/SPEC.md`, content);
   const original = fs.openSync; let first, changed = false, specs;
   try {
@@ -112,7 +112,7 @@ test("spec change already read invalidates inventory even with the same size", t
       const name = String(args[0]);
       if (name.startsWith(join(root, 'docs/specs') + sep) && basename(name) === 'SPEC.md') {
         if (!first) first = name;
-        else if (name !== first && !changed) { changed = true; writeFileSync(first, content.replace('aprovado', 'rascunho')); }
+        else if (name !== first && !changed) { changed = true; writeFileSync(first, content.replace('approved', 'draft')); }
       }
       return original(...args);
     };
@@ -126,8 +126,8 @@ test('limite agregado de bytes permite o teto e recusa leitura parcial acima del
   const root = mkdtempSync(join(tmpdir(), 'adk-spec-bytes-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
-  file('.pbai4devs/state/configuration/STATE.md', '---\ndocumentos:\n  specs: docs/specs\n---\n');
-  const content = Buffer.alloc(1024 * 1024, 32); content.write('---\nstatus: aprovado\n---\n# Spec\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  specs: docs/specs\n---\n');
+  const content = Buffer.alloc(1024 * 1024, 32); content.write('---\nstatus: approved\n---\n# Spec\n');
   for (let index = 0; index < 16; index++) file(`docs/specs/${String(index).padStart(2, '0')}/SPEC.md`, content);
   let specs = inspectProject(root).maturity.planning.specs;
   assert.equal(specs.complete, true); assert.equal(specs.items.length, 16);
@@ -140,7 +140,7 @@ test("identifies repository without application and informs missing structure", 
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.report.mode, 'agentes-sem-aplicacao');
+  assert.equal(result.report.mode, 'agents-without-application');
   assert.ok(result.report.structure.missing.includes('Makefile'));
   assert.equal(run('--check').status, 1);
 });
@@ -151,13 +151,13 @@ test("ignores agents, dependencies, state and symbolic links", t => {
   file('node_modules/example/package.json', '{}');
   file('.git/package.json', '{}');
   file('.agent-tests/package.json', '{}');
-  assert.equal(run().report.mode, 'agentes-sem-aplicacao');
+  assert.equal(run().report.mode, 'agents-without-application');
   try { symlinkSync(join(projectRoot, 'README.md'), join(root, 'linked.py')); }
   catch (error) {
     if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
     t.diagnostic('Link simbólico indisponível sem permissão do Windows.');
   }
-  assert.equal(run().report.mode, 'agentes-sem-aplicacao');
+  assert.equal(run().report.mode, 'agents-without-application');
 });
 
 test('descobre linguagens e comandos sem expor valores nem executar Python', t => {
@@ -172,7 +172,7 @@ test('descobre linguagens e comandos sem expor valores nem executar Python', t =
   file('package.json', JSON.stringify({ scripts: { dev: `echo ${secret}`, test: 'exit 0' }, config: { token: secret } }));
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.report.mode, 'aplicacao-detectada');
+  assert.equal(result.report.mode, 'application-detected');
   assert.deepEqual(result.report.languages, ['javascript', 'python']);
   assert.ok(result.report.compose.includes('deploy/docker-compose.dev.yml'));
   assert.ok(result.report.structure.missing.includes('src'));
@@ -245,7 +245,7 @@ test("complete structure with selection none dispenses all client folders", t =>
   assert.equal(legacy.status, 1, 'Sem manifesto, vale a compatibilidade dos clientes ativos.');
   assert.ok(legacy.report.structure.missing.includes('.codex'));
   for (const retired of ['.agent', '.gemini']) assert.ok(!legacy.report.structure.missing.includes(retired));
-  file('.pbai4devs/espelhos.conf', adapterManifest(root, { clients: ['none'] }));
+  file('.pbai4devs/mirrors.conf', adapterManifest(root, { clients: ['none'] }));
   const result = run('--check');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.report.contract.complete, true);
@@ -274,22 +274,22 @@ test("rejects origins outside fixtures and unknown options", () => {
 
 test("classifies signs of maturity without confusing planning with working product", t => {
   const { directory, file, run } = fixture(t);
-  const state = stage => file('.pbai4devs/state/configuration/STATE.md', `---\npreparacao: concluido\nconfiguracao_tecnica: ${stage}\ndocumentos:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n---\n# Estado\n`);
-  assert.equal(run().report.maturity.level, 'preparacao');
-  state('pendente'); file('docs/PRD.md', '---\nstatus: rascunho\n---\n# PRD\n');
-  assert.equal(run().report.maturity.level, 'descoberta');
-  for (const name of ['PRD', 'DESIGN']) file(`docs/${name}.md`, `---\nstatus: aprovado\n---\n# ${name}\n`);
-  file('docs/UX.md', '---\nstatus: nao-aplicavel\n---\n# UX\n');
-  assert.equal(run().report.maturity.level, 'planejado');
+  const state = stage => file('.pbai4devs/state/configuration/STATE.md', `---\npreparation: done\ntechnical_setup: ${stage}\ndocuments:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n---\n# Estado\n`);
+  assert.equal(run().report.maturity.level, 'preparation');
+  state('pending'); file('docs/PRD.md', '---\nstatus: draft\n---\n# PRD\n');
+  assert.equal(run().report.maturity.level, 'discovery');
+  for (const name of ['PRD', 'DESIGN']) file(`docs/${name}.md`, `---\nstatus: approved\n---\n# ${name}\n`);
+  file('docs/UX.md', '---\nstatus: not-applicable\n---\n# UX\n');
+  assert.equal(run().report.maturity.level, 'planned');
   file('package.json', '{"scripts":{"test":"node --test"}}'); file('src/main.mjs', 'export const answer = 42;');
-  assert.equal(run().report.maturity.level, 'implementacao');
+  assert.equal(run().report.maturity.level, 'implementation');
   for (const name of ['.agents', '.agent', '.gemini', '.claude', '.codex', '.cursor', '.github', '.opencode', 'tests', 'infra']) directory(name);
   for (const name of ['.gitignore', '.gitattributes', '.editorconfig', '.dockerignore', 'README.md', 'Makefile']) file(name);
-  file('infra/compose/compose.local.yml', 'services: {}\n'); state('concluido');
-  assert.equal(run('--check').report.maturity.level, 'configurado');
-  file('docs/releases/v1/RELEASE.md', '---\nstatus: publicado\n---\n# Release\n');
+  file('infra/compose/compose.local.yml', 'services: {}\n'); state('done');
+  assert.equal(run('--check').report.maturity.level, 'configured');
+  file('docs/releases/v1/RELEASE.md', '---\nstatus: published\n---\n# Release\n');
   const result = run('--check'); assert.equal(result.status, 0);
-  assert.equal(result.report.maturity.level, 'manutencao');
+  assert.equal(result.report.maturity.level, 'maintenance');
   assert.equal(result.report.maturity.released, true);
   assert.match(result.report.maturity.limits[0], /nao substitui/);
 });
@@ -301,11 +301,30 @@ test("inspection reads legacy decisions and reports conflict between state folde
   const legacy = run();
   assert.equal(legacy.status, 0, legacy.stderr);
   assert.equal(legacy.report.maturity.configuration.present, true);
-  assert.equal(legacy.report.maturity.configuration.preparacao, 'concluido');
+  assert.equal(legacy.report.maturity.configuration.preparation, 'done');
   file('.pbai4devs/state/configuration/STATE.md', decisions);
   const conflict = run();
   assert.equal(conflict.status, 2);
   assert.match(JSON.parse(conflict.stderr).error, /coexistem/);
+});
+
+test("classifies a project that still uses the keys, values and manifest of earlier versions", t => {
+  const { directory, file, run } = fixture(t);
+  const state = '---\npreparacao: concluido\nconfiguracao_tecnica: concluido\ndocumentos:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n  contribuicao: CONTRIBUTING.md\n---\n# Estado\n';
+  file('.pbai4devs/state/configuracao/ESTADO.md', state); file('CONTRIBUTING.md', '# Contribuir\n');
+  for (const name of ['PRD', 'DESIGN']) file(`docs/${name}.md`, `---\nstatus: aprovado\n---\n# ${name}\n`);
+  file('docs/UX.md', '---\nstatus: nao-aplicavel\n---\n# UX\n');
+  file('docs/releases/v1/RELEASE.md', '---\nstatus: publicado\n---\n# Release\n');
+  file('.pbai4devs/espelhos.conf', 'agente|.codex|agrupado\n');
+  file('package.json', '{"scripts":{"test":"node --test"}}'); file('src/main.mjs', 'export const answer = 42;');
+  for (const name of ['.codex', 'tests', 'infra']) directory(name);
+  for (const name of ['.gitignore', '.gitattributes', '.editorconfig', '.dockerignore', 'README.md', 'Makefile']) file(name);
+  file('infra/compose/compose.local.yml', 'services: {}\n');
+  const result = run('--check'); assert.equal(result.status, 0, result.stdout);
+  assert.equal(result.report.maturity.level, 'maintenance');
+  assert.equal(result.report.maturity.configuration.technicalSetup, 'done');
+  assert.equal(result.report.maturity.planning.prd.status, 'approved');
+  assert.ok(result.report.documentation.configured.some(item => item.role === 'contributing' && item.path === 'CONTRIBUTING.md'));
 });
 
 test("Playwright examples and caches did not see actual project application", t => {
@@ -315,7 +334,7 @@ test("Playwright examples and caches did not see actual project application", t 
   }
   file('.PLAYWRIGHT-state.js', 'export const transient = true;');
   const report = run().report;
-  assert.equal(report.mode, 'agentes-sem-aplicacao');
+  assert.equal(report.mode, 'agents-without-application');
   assert.deepEqual(report.manifests, []); assert.deepEqual(report.sources, []);
 });
 
@@ -326,12 +345,12 @@ test("accepts to inspect scenario in examples/generated without releasing other 
   writeFileSync(join(root, 'package.json'), '{}');
   const result = spawnSync(process.execPath, [script, '--root', root], { encoding: 'utf8' });
   assert.ifError(result.error); assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).mode, 'aplicacao-detectada');
+  assert.equal(JSON.parse(result.stdout).mode, 'application-detected');
 });
 
 test("arbitrary status and out-of-root references do not expose configuration data", t => {
   const { file, run } = fixture(t); const secret = 'PRIVATE_STATUS_192819';
-  file('.pbai4devs/state/configuration/STATE.md', `---\npreparacao: ${secret}\nconfiguracao_tecnica: ${secret}\ndocumentos:\n  prd: ../outside.md\n  design: docs/DESIGN.md\n---\n# Estado\n`);
+  file('.pbai4devs/state/configuration/STATE.md', `---\npreparation: ${secret}\ntechnical_setup: ${secret}\ndocuments:\n  prd: ../outside.md\n  design: docs/DESIGN.md\n---\n# Estado\n`);
   file('docs/DESIGN.md', `---\nstatus: ${secret}\n---\n# Design\n`);
   const result = run(); assert.equal(result.status, 0);
   assert.equal(result.report.maturity.planning.prd.path, null);
@@ -382,7 +401,7 @@ test("discovers real documentation without imposing box, docs folder or frontmat
 
 test("registered paths have provenance without taking status or reading configuration files", t => {
   const { file, run } = fixture(t);
-  file('.pbai4devs/state/configuration/STATE.md', '---\ndocumentos:\n  design: architecture/current.md\n  specs: specifications\n  prd: planning/absent.md\n  readme: ../private-secret.md\n  seguranca: .env\n---\n# Estado\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  design: architecture/current.md\n  specs: specifications\n  prd: planning/absent.md\n  readme: ../private-secret.md\n  security: .env\n---\n# Estado\n');
   file('architecture/current.md', '# Existing architecture\n');
   file('specifications/current.mdx', '# Increment\n');
   file('.env', 'DO_NOT_EMIT_OR_HASH_THIS_SECRET');
@@ -414,7 +433,7 @@ test("symbolic documents remain opaque without reading internal, external or abs
     if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
     t.skip('Links simbólicos indisponíveis sem permissão do Windows.'); return;
   }
-  file('.pbai4devs/state/configuration/STATE.md', '---\ndocumentos:\n  design: external/private.md\n---\n# State\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  design: external/private.md\n---\n# State\n');
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   const docs = result.report.documentation;

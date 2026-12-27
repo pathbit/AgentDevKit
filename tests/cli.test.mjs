@@ -207,7 +207,7 @@ for (const [language, wording] of [['pt', /pode ter deixado/i], ['en', /may have
     if (format === 'json') {
       const value = JSON.parse(result.stdout);
       assert.equal(value.ok, false); assert.equal(value.next.length, 1);
-      assert.equal(value.next[0].stage, 'revisao'); assert.equal(value.next[0].command, undefined);
+      assert.equal(value.next[0].stage, 'review'); assert.equal(value.next[0].command, undefined);
       assert.match(value.next[0].label, wording);
     } else {
       assert.match(result.stdout, wording);
@@ -224,7 +224,7 @@ test("output failure after installation completed orients review the state", { t
   assert.equal(existsSync(join(root, '.pbai4devs/state/agentdevkit.json')), true);
   const value = JSON.parse(output);
   assert.equal(value.ok, false); assert.match(value.error.detail, /falha sintética de saída/);
-  assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'revisao');
+  assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'review');
   assert.equal(value.next[0].command, undefined); assert.match(value.next[0].label, /pode ter deixado/i);
 });
 
@@ -594,7 +594,7 @@ test('tools run devolve o código 64 da própria ferramenta e mantém o aviso de
   assert.equal(json.status, 64, json.stdout + json.stderr);
   const value = JSON.parse(json.stdout);
   assert.equal(value.ok, false); assert.equal(value.error, undefined);
-  assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'revisao');
+  assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'review');
   // Sem ferramenta nomeada, ou fora de run, 64 continua sendo a chamada que o script não leu.
   for (const args of [['tools', 'run'], ['tools', '--tool', 'demo', 'check']]) {
     const unread = call(...args);

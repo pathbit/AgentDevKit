@@ -459,8 +459,8 @@ test('check-commit aceita cobertura unida de relatorios selados', t => {
 test('check-commit na CLI aplica a mesma protecao de staged extra', t => {
   const f = approved(t, {}, f => f.git('add', 'src/main.mjs'), false);
   sealReview(f.file, { root: f.root });
-  const script = '.pbai4devs/scripts/review-delivery/SCRIPT.mjs', runtime = '.pbai4devs/scripts/lib/runtime.mjs';
-  for (const file of [script, runtime]) { mkdirSync(dirname(join(f.root, file)), { recursive: true }); cpSync(join(projectRoot, file), join(f.root, file)); }
+  const script = '.pbai4devs/scripts/review-delivery/SCRIPT.mjs', runtime = '.pbai4devs/scripts/lib/runtime.mjs', names = '.pbai4devs/scripts/lib/legacy-names.mjs';
+  for (const file of [script, runtime, names]) { mkdirSync(dirname(join(f.root, file)), { recursive: true }); cpSync(join(projectRoot, file), join(f.root, file)); }
   const args = [join(f.root, script), 'check-commit', f.file];
   let run = spawnSync(process.execPath, args, { cwd: f.root, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
@@ -839,11 +839,15 @@ test("check-merge proof fast-forward complete without changing index or human fi
 
 test('check-merge funciona na CLI e rejeita relatorio duplicado por alias', t => {
   const f = mergeFixture(t);
-  const script = '.pbai4devs/scripts/review-delivery/SCRIPT.mjs', runtime = '.pbai4devs/scripts/lib/runtime.mjs';
-  for (const file of [script, runtime]) { mkdirSync(dirname(join(f.root, file)), { recursive: true }); cpSync(join(projectRoot, file), join(f.root, file)); }
-  const args = [join(f.root, script), 'check-merge', '--destino', 'refs/heads/main', f.file];
+  const script = '.pbai4devs/scripts/review-delivery/SCRIPT.mjs', runtime = '.pbai4devs/scripts/lib/runtime.mjs', names = '.pbai4devs/scripts/lib/legacy-names.mjs';
+  for (const file of [script, runtime, names]) { mkdirSync(dirname(join(f.root, file)), { recursive: true }); cpSync(join(projectRoot, file), join(f.root, file)); }
+  const args = [join(f.root, script), 'check-merge', '--target-branch', 'refs/heads/main', f.file];
   const run = spawnSync(process.execPath, args, { cwd: f.root, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
+  // The flag of earlier versions keeps working.
+  const earlier = spawnSync(process.execPath, [join(f.root, script), 'check-merge', '--destino', 'refs/heads/main', f.file], { cwd: f.root, encoding: 'utf8' });
+  assert.equal(earlier.status, 0, earlier.stderr);
+  assert.deepEqual(JSON.parse(earlier.stdout), JSON.parse(run.stdout));
   const result = JSON.parse(run.stdout);
   assert.equal(result.status, 'passed'); assert.equal(result.reviewVerification, 'not-verified');
   assert.throws(() => checkMerge([f.file, `./${f.file}`], 'refs/heads/main', { root: f.root }), /sem repeticao/);
@@ -897,8 +901,8 @@ test('check-merge recusa origem e destino invalidos, divergencia e tipos nao com
   await t.test("submodule ignored by Git configuration", t => {
     const f = mergeFixture(t, { ignoredSubmodule: true });
     assert.throws(() => checkMerge([f.file], 'refs/heads/main', { root: f.root }), /modo nao comprovado: vendor/);
-    const script = '.pbai4devs/scripts/review-delivery/SCRIPT.mjs', runtime = '.pbai4devs/scripts/lib/runtime.mjs';
-    for (const file of [script, runtime]) { mkdirSync(dirname(join(f.root, file)), { recursive: true }); cpSync(join(projectRoot, file), join(f.root, file)); }
+    const script = '.pbai4devs/scripts/review-delivery/SCRIPT.mjs', runtime = '.pbai4devs/scripts/lib/runtime.mjs', names = '.pbai4devs/scripts/lib/legacy-names.mjs';
+    for (const file of [script, runtime, names]) { mkdirSync(dirname(join(f.root, file)), { recursive: true }); cpSync(join(projectRoot, file), join(f.root, file)); }
     const run = spawnSync(process.execPath, [join(f.root, script), 'check-merge', '--destino', 'refs/heads/main', f.file], { cwd: f.root, encoding: 'utf8' });
     assert.equal(run.status, 1); assert.match(run.stderr, /modo nao comprovado: vendor/);
   });

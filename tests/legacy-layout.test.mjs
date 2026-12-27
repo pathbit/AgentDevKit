@@ -1,0 +1,106 @@
+// Upgrade of a hub installed with the earlier names: what moves, what stays, and what is rewritten.
+import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { earlierToolWrapper, toolWrapper } from '../.pbai4devs/scripts/prepare-tools/SCRIPT.mjs';
+import { applyLegacyLayout, currentHubPath, planLegacyMoves } from '../src/installation/legacy-layout.mjs';
+
+const bin = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
+const put = (root, path, content) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), content); };
+const read = (root, path) => readFileSync(join(root, path), 'utf8');
+const sha = content => createHash('sha256').update(content).digest('hex');
+function folder(t) {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'adk-layout-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+test('each earlier resource name maps to its current one, and the project state file keeps its own', () => {
+  for (const [earlier, current] of [
+    ['skills/qualidade/revisar-codigo/SKILL.md', 'skills/quality/review-code/SKILL.md'],
+    ['agents/revisor/claude.yaml', 'agents/reviewer/claude.yaml'],
+    ['rules/ambiente-local/RULE.md', 'rules/local-environment/RULE.md'],
+    ['commands/revisar-entrega/COMMAND.md', 'commands/review-delivery/COMMAND.md'],
+    ['COMPATIBILIDADE.md', 'COMPATIBILITY.md'],
+    ['state/configuracao/ESTADO.md', 'state/configuracao/ESTADO.md'],
+    ['commands/equipe-revisao/COMMAND.md', 'commands/equipe-revisao/COMMAND.md'],
+  ]) assert.equal(currentHubPath(earlier), current);
+});
+
+test('only edited files of resources the kit recorded move, and never onto an occupied name', t => {
+  const target = folder(t);
+  const existing = ['agents/revisor/AGENT.md', 'agents/revisor/claude.yaml', 'agents/validador/AGENT.md', 'agents/planejador/AGENT.md'];
+  for (const relative of existing) put(target, `.pbai4devs/${relative}`, relative);
+  const supplied = new Set(['agents/reviewer/AGENT.md', 'agents/reviewer/claude.yaml', 'agents/validator/AGENT.md', 'agents/planner/AGENT.md']);
+  // The kit never recorded `planejador`: that folder belongs to the project.
+  const recorded = ['.pbai4devs/agents/revisor/AGENT.md', '.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/agents/validador/AGENT.md'];
+  const edited = path => path === '.pbai4devs/agents/revisor/claude.yaml' || path.includes('planejador');
+  const options = { target, existing, supplied, recorded, edited };
+  assert.deepEqual(planLegacyMoves(options), {
+    moves: [{ from: '.pbai4devs/agents/revisor/claude.yaml', to: '.pbai4devs/agents/reviewer/claude.yaml' }], occupied: [],
+  });
+  put(target, '.pbai4devs/agents/reviewer/claude.yaml', 'taken');
+  assert.deepEqual(planLegacyMoves(options), { moves: [], occupied: ['.pbai4devs/agents/revisor/claude.yaml'] });
+});
+
+test('the stage gets the moved files, new link targets outside code blocks and current tool wrappers', t => {
+  const target = folder(t), stage = folder(t);
+  const from = '.pbai4devs/skills/qualidade/revisar-codigo/SKILL.md', to = '.pbai4devs/skills/quality/review-code/SKILL.md';
+  const fence = '```md\n[kept](../../../rules/qualidade/RULE.md)\n```\n';
+  put(target, from, `# Review\n\nSee the [rule](../../../rules/qualidade/RULE.md#scope).\n\n${fence}`);
+  put(stage, from, read(target, from));
+  put(stage, '.pbai4devs/rules/quality/RULE.md', '# Quality\n');
+  const command = '.pbai4devs/commands/equipe/COMMAND.md';
+  put(target, command, '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/qualidade/revisar-codigo/SKILL.md\n');
+  put(stage, command, read(target, command));
+  const configuration = '.pbai4devs/state/configuracao/ESTADO.md';
+  put(target, configuration, '---\npreparacao: concluido\n---\n');
+  const wrapper = '.pbai4devs/tools/meu-tool/SCRIPT.mjs', changed = '.pbai4devs/tools/outra/SCRIPT.mjs';
+  for (const root of [target, stage]) {
+    put(root, wrapper, earlierToolWrapper('meu-tool').replaceAll('\n', '\r\n'));
+    put(root, changed, `${earlierToolWrapper('outra')}// team change\n`);
+  }
+  const rewritten = applyLegacyLayout({
+    target, stage, existing: ['tools/meu-tool/SCRIPT.mjs', 'tools/outra/SCRIPT.mjs'],
+    supplied: new Set(['rules/quality/RULE.md', 'skills/quality/review-code/SKILL.md']), moves: [{ from, to }], preservedHub: new Set([command]),
+  });
+  assert.equal(read(stage, to), `# Review\n\nSee the [rule](../../../rules/quality/RULE.md#scope).\n\n${fence}`);
+  assert.throws(() => read(stage, from), { code: 'ENOENT' });
+  assert.equal(read(stage, command), '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/quality/review-code/SKILL.md\n');
+  assert.equal(read(stage, wrapper), toolWrapper('meu-tool').replaceAll('\n', '\r\n'));
+  assert.equal(read(stage, changed), read(target, changed));
+  assert.deepEqual(rewritten.sort(), [command, wrapper].sort());
+  // Planning only reads the project.
+  assert.match(read(target, from), /rules\/qualidade/);
+});
+
+test('update reports an occupied current name as a conflict and changes nothing', { timeout: 600000 }, t => {
+  const root = folder(t);
+  assert.equal(spawnSync('git', ['-C', root, 'init', '--quiet']).status, 0);
+  const cli = (...args) => {
+    const result = spawnSync(process.execPath, [bin, ...args, '--target', root, '--json'], { encoding: 'utf8', timeout: 480000, maxBuffer: 16 * 1024 * 1024 });
+    return { status: result.status, body: JSON.parse(result.stdout) };
+  };
+  assert.equal(cli('init', '--agents', 'none', '--yes').status, 0);
+  const current = '.pbai4devs/agents/reviewer/claude.yaml', earlier = '.pbai4devs/agents/revisor/claude.yaml';
+  const statePath = '.pbai4devs/state/agentdevkit.json';
+  const original = read(root, current), state = JSON.parse(read(root, statePath));
+  put(root, earlier, `${original}# team\n`);
+  state.files[earlier] = sha(original);
+  put(root, statePath, `${JSON.stringify(state, null, 2)}\n`);
+  const recorded = read(root, statePath);
+  for (const args of [['update', '--yes'], ['update', '--yes', '--force']]) {
+    const result = cli(...args);
+    assert.equal(result.status, 1, JSON.stringify(result.body));
+    assert.ok(result.body.conflicts.includes(earlier), JSON.stringify(result.body));
+    assert.equal(read(root, earlier), `${original}# team\n`);
+    assert.equal(read(root, current), original);
+    assert.equal(read(root, statePath), recorded);
+  }
+});

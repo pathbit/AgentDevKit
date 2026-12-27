@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { requireNode, isMain } from '../lib/runtime.mjs';
 import { stateFile as configurationFile } from '../lib/state-path.mjs';
 import { parseProjectMetadata } from '../lib/project-metadata.mjs';
-import { adapterManifestHeader } from '../lib/adapter-manifest.mjs';
+import { adapterManifestPath, currentManifestRow, isEmptyManifest } from '../lib/adapter-manifest.mjs';
+import { legacyManifest } from '../lib/legacy-names.mjs';
 
 const repository = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'));
 const defaultAgents = ['.agents', '.claude', '.codex', '.cursor', '.github', '.opencode'];
@@ -40,12 +41,13 @@ const conventionalNames = new Map([...manifests.keys(), ...locks, ...commandMani
 const surveyFixtures = new Set(['fixtures', '__fixtures__', 'snapshots', '__snapshots__']);
 const requiredDirectories = ['.pbai4devs', 'src', 'tests', 'infra'];
 function agentRoots(root) {
-  const file = path.join(root, '.pbai4devs/espelhos.conf');
-  if (!present(root, '.pbai4devs/espelhos.conf', false)) return defaultAgents;
-  const manifest = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-  const values = manifest.split('\n').filter(line => line.startsWith('agente|')).map(line => line.split('|')[1]);
+  // A project installed by an earlier version keeps its manifest until it is updated.
+  const name = [adapterManifestPath, legacyManifest.path].find(candidate => present(root, candidate, false));
+  if (!name) return defaultAgents;
+  const manifest = fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n');
+  const values = manifest.split('\n').map(currentManifestRow).filter(line => line.startsWith('agent|')).map(line => line.split('|')[1]);
   const roots = [...new Set(values.filter(value => /^\.[a-z0-9][a-z0-9.-]*$/.test(value) && !['.git', '.pbai4devs', '.agent-tests'].includes(value)))];
-  if (roots.length || manifest === adapterManifestHeader) return roots;
+  if (roots.length || isEmptyManifest(manifest)) return roots;
   return defaultAgents;
 }
 const requiredFiles = ['.gitignore', '.gitattributes', '.editorconfig', '.dockerignore', 'Makefile', 'README.md'];
@@ -215,7 +217,7 @@ function configuredSpecs(root, directory) {
       if (document.text === null) return incomplete();
       bytes += document.bytes;
       verifiers.push(() => sameVersion(document.identity, pathIdentity(root, file)));
-      result.items.push({ path: file, status: ['rascunho', 'pendente', 'aprovado'].includes(document.fields.status) ? document.fields.status : null });
+      result.items.push({ path: file, status: ['draft', 'pending', 'approved'].includes(document.fields.status) ? document.fields.status : null });
     }
     if (!present(root, directory, true) || !verifiers.every(verify => verify())) return incomplete();
     result.items.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
@@ -246,7 +248,7 @@ function referenceState(roadmap, roadmapFile, specFile) {
   for (const line of lines) {
     const list = line.match(/^([ \t]*)(?:[-+*]|\d+[.)])\s+(.*)$/);
     const marker = list?.[2].match(/^\[([ xX-])\](?:\s|$)/);
-    const closed = /(?:^|[^\p{L}])(?:cancelad[ao]s?|conclu[ií]d[ao]s?|publicad[ao]s?|finalizad[ao]s?|descartad[ao]s?|cancelled|completed|published)(?=$|[^\p{L}])/iu.test(line);
+    const closed = /(?:^|[^\p{L}])(?:cancelad[ao]s?|conclu[ií]d[ao]s?|publicad[ao]s?|finalizad[ao]s?|descartad[ao]s?|done|cancell?ed|completed|finished|discarded|published)(?=$|[^\p{L}])/iu.test(line);
     let state = 'unknown';
     if (list) {
       const indent = list[1].length;
@@ -280,13 +282,13 @@ function maturity(root, report) {
     const file = state.documents[name];
     const exists = safeDocument(file) && /\.md$/i.test(file) && present(root, file, false);
     const status = exists ? metadata(root, file).fields.status : null;
-    planning[name] = { path: safeDocument(file) ? file : null, present: Boolean(exists), status: ['rascunho', 'aprovado', 'nao-aplicavel', 'pendente'].includes(status) ? status : null };
+    planning[name] = { path: safeDocument(file) ? file : null, present: Boolean(exists), status: ['draft', 'approved', 'not-applicable', 'pending'].includes(status) ? status : null };
   }
-  planning.ready = planning.prd.status === 'aprovado' && planning.design.status === 'aprovado' && ['aprovado', 'nao-aplicavel'].includes(planning.ux_ui.status);
+  planning.ready = planning.prd.status === 'approved' && planning.design.status === 'approved' && ['approved', 'not-applicable'].includes(planning.ux_ui.status);
   const roadmapPath = safeDocument(state.documents.roadmap) && /\.md$/i.test(state.documents.roadmap) ? state.documents.roadmap : null;
   const roadmapPresent = Boolean(roadmapPath && present(root, roadmapPath, false));
   const roadmapDocument = roadmapPresent ? metadata(root, roadmapPath) : { fields: {}, text: null };
-  planning.roadmap = { path: roadmapPath, present: roadmapPresent, status: ['pendente', 'rascunho', 'planejado', 'aprovado'].includes(roadmapDocument.fields.status) ? roadmapDocument.fields.status : null };
+  planning.roadmap = { path: roadmapPath, present: roadmapPresent, status: ['pending', 'draft', 'planned', 'approved'].includes(roadmapDocument.fields.status) ? roadmapDocument.fields.status : null };
   const specsPath = safeDocument(state.documents.specs) ? state.documents.specs : null;
   planning.specs = configuredSpecs(root, specsPath);
   for (const spec of planning.specs.items) Object.assign(spec, referenceState(roadmapDocument.text, roadmapPath, spec.path));
@@ -302,22 +304,22 @@ function maturity(root, report) {
         const file = normalize(path.join(directory, entry.name));
         if (entry.isSymbolicLink()) continue;
         if (entry.isDirectory() && depth < 2) visit(file, depth + 1);
-        else if (entry.isFile() && /^RELEASE\.md$/i.test(entry.name) && ['publicado', 'concluido', 'released'].includes(metadata(root, file).fields.status)) released = true;
+        else if (entry.isFile() && /^RELEASE\.md$/i.test(entry.name) && ['published', 'done', 'released'].includes(metadata(root, file).fields.status)) released = true;
       }
     };
     visit(releases);
   }
-  const stateValue = value => ['pendente', 'concluido'].includes(value) ? value : null;
-  const configuration = { present: present(root, stateFile, false), preparacao: stateValue(state.fields.preparacao), configuracao_tecnica: stateValue(state.fields.configuracao_tecnica) };
-  let level = 'preparacao';
-  if (Object.values(planning).some(item => item && typeof item === 'object' && item.present)) level = 'descoberta';
-  if (planning.ready) level = 'planejado';
-  if (report.mode === 'aplicacao-detectada') level = 'implementacao';
-  if (report.mode === 'aplicacao-detectada' && planning.ready && report.contract.complete && configuration.configuracao_tecnica === 'concluido') level = released ? 'manutencao' : 'configurado';
-  return { level, planning, configuration, released, releasesComplete, signals: { application: report.mode === 'aplicacao-detectada', structure: report.contract.complete }, limits: ['Classificacao descritiva; status em arquivos nao substitui aprovacao, testes ou provas de funcionamento.'] };
+  const stateValue = value => ['pending', 'done'].includes(value) ? value : null;
+  const configuration = { present: present(root, stateFile, false), preparation: stateValue(state.fields.preparation), technicalSetup: stateValue(state.fields.technical_setup) };
+  let level = 'preparation';
+  if (Object.values(planning).some(item => item && typeof item === 'object' && item.present)) level = 'discovery';
+  if (planning.ready) level = 'planned';
+  if (report.mode === 'application-detected') level = 'implementation';
+  if (report.mode === 'application-detected' && planning.ready && report.contract.complete && configuration.technicalSetup === 'done') level = released ? 'maintenance' : 'configured';
+  return { level, planning, configuration, released, releasesComplete, signals: { application: report.mode === 'application-detected', structure: report.contract.complete }, limits: ['Classificacao descritiva; status em arquivos nao substitui aprovacao, testes ou provas de funcionamento.'] };
 }
 
-const documentRoles = new Set(['readme', 'contribuicao', 'changelog', 'seguranca', 'adrs', 'prd', 'ux_ui', 'design', 'roadmap', 'releases', 'specs', 'tarefas']);
+const documentRoles = new Set(['readme', 'contributing', 'changelog', 'security', 'adrs', 'prd', 'ux_ui', 'design', 'roadmap', 'releases', 'specs', 'tasks']);
 const documentLimits = { maxDepth: 12, maxEntries: 25000, maxFiles: 2000, maxFileBytes: 2 * 1024 * 1024, maxTotalBytes: 16 * 1024 * 1024 };
 const documentName = name => /\.(?:md|mdx|rst|adoc)$/i.test(name) || /^(?:readme|contributing|changelog|history|security|licen[cs]e|copying|notice|authors|code_of_conduct|architecture|design|roadmap)(?:\.txt)?$/i.test(name);
 const documentRole = file => {
@@ -472,7 +474,7 @@ export function inspectProject(root = repository, { check = false, documentation
   const excluded = new Set(defaultExcluded);
   const planningRoots = new Set(['_bmad', '_bmad-output', '.specify', '.specs', '.context']);
   const configuredAgents = agentRoots(root); configuredAgents.forEach(name => excluded.add(name));
-  const report = { mode: 'agentes-sem-aplicacao', languages: [], manifests: [], lockfiles: [], commands: [], compose: [], dockerfiles: [], sources: [], structure: { present: [], missing: [] }, scan: { maxDepth: 6, truncated: false, depthLimited: 0 }, warnings: [] };
+  const report = { mode: 'agents-without-application', languages: [], manifests: [], lockfiles: [], commands: [], compose: [], dockerfiles: [], sources: [], structure: { present: [], missing: [] }, scan: { maxDepth: 6, truncated: false, depthLimited: 0 }, warnings: [] };
   if (survey) report.testSources = [];
   const languages = new Set(); let entries = 0;
   const warning = (file, reason) => report.warnings.push({ file, reason });
@@ -488,10 +490,10 @@ export function inspectProject(root = repository, { check = false, documentation
   function commands(file, name) {
     if (!commandManifests.has(name)) return;
     const identity = pathIdentity(root, file);
-    if (!identity) { warning(file, 'manifest-nao-inspecionado'); return; }
-    if (identity.at(-1).size > 1024 * 1024) { warning(file, 'manifest-grande-demais'); return; }
+    if (!identity) { warning(file, 'manifest-not-inspected'); return; }
+    if (identity.at(-1).size > 1024 * 1024) { warning(file, 'manifest-too-large'); return; }
     const text = metadata(root, file).text;
-    if (text === null) { warning(file, 'manifest-nao-inspecionado'); return; }
+    if (text === null) { warning(file, 'manifest-not-inspected'); return; }
     let names = [];
     try {
       if (['package.json', 'composer.json', 'deno.json', 'deno.jsonc'].includes(name)) {
@@ -511,7 +513,7 @@ export function inspectProject(root = repository, { check = false, documentation
       }
       names = [...new Set(names.filter(commandName))].sort();
       if (names.length) report.commands.push({ file, names });
-    } catch { warning(file, 'manifest-nao-interpretado'); }
+    } catch { warning(file, 'manifest-not-parsed'); }
   }
   function walk(directory = '', depth = 0) {
     let listing;
@@ -567,7 +569,7 @@ export function inspectProject(root = repository, { check = false, documentation
   }
   const compose = localCompose.find(name => present(root, name, false));
   report.structure[compose ? 'present' : 'missing'].push(compose || localCompose[0]);
-  if (report.manifests.length || report.lockfiles.length || report.sources.length) report.mode = 'aplicacao-detectada';
+  if (report.manifests.length || report.lockfiles.length || report.sources.length) report.mode = 'application-detected';
   report.languages = [...languages].sort();
   report.contract = { checked: check, complete: report.structure.missing.length === 0 };
   if (!survey) report.maturity = maturity(root, report);

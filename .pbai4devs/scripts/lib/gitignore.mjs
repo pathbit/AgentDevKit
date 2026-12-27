@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } fr
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applyLegacyExcludeMigration } from './legacy-exclude-write.mjs';
+import { legacyIgnoreHeadings } from './legacy-names.mjs';
 
 // Update only the reserved block; external rules remain byte a byte.
 export const ignoreBegin = '# BEGIN AGENT IGNORE';
@@ -135,11 +136,15 @@ function checkedOutput(path) {
 
 function escapePattern(path) { return path.replace(/[\\!#*?\[\] ]/g, '\\$&'); }
 
+// A project may keep the agents.ignore of an earlier version, with the earlier headings.
+const resultsHeading = new RegExp(`^(?:## Results and temporary files|${legacyIgnoreHeadings.results})\\r?$`, 'm');
+const privateStateHeading = new RegExp(`^(?:## Local state, caches and known credentials|${legacyIgnoreHeadings.privateState})\\r?$`, 'm');
+
 function artifactPolicy(templateFile) {
   const adjacent = join(dirname(templateFile), 'agents.ignore');
   const source = checkedLocalPath(localStat(adjacent) ? adjacent : fileURLToPath(new URL('../../templates/gitignore/agents.ignore', import.meta.url)));
   const content = readFileSync(source, 'utf8');
-  const section = content.split(/^## Resultados e arquivos temporarios\r?$/m)[1]?.split(/^## /m)[0];
+  const section = content.split(resultsHeading)[1]?.split(/^## /m)[0];
   const patterns = section?.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
   if (!patterns?.length || patterns.some(pattern => !pattern.startsWith('**/') || /[!\\\x00-\x1f]/.test(pattern) || pattern.split('/').includes('..'))) throw new Error('Secao de artefatos invalida em agents.ignore.');
   return patterns;
@@ -148,7 +153,7 @@ function artifactPolicy(templateFile) {
 function privateClientPolicy(templateFile, roots) {
   const adjacent = join(dirname(templateFile), 'agents.ignore');
   const source = checkedLocalPath(localStat(adjacent) ? adjacent : fileURLToPath(new URL('../../templates/gitignore/agents.ignore', import.meta.url)));
-  const section = readFileSync(source, 'utf8').split(/^## Estado local, caches e credenciais conhecidas\r?$/m)[1]?.split(/^## /m)[0];
+  const section = readFileSync(source, 'utf8').split(privateStateHeading)[1]?.split(/^## /m)[0];
   const patterns = section?.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
   if (!patterns?.length || patterns.some(pattern => !/^(?:!?\*\*\/|\/)/.test(pattern) || /[\\\x00-\x1f]/.test(pattern) || pattern.split('/').includes('..'))) throw new Error('Secao de estado local invalida em agents.ignore.');
   const rules = [], probes = [];

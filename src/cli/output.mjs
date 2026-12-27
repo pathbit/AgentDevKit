@@ -167,6 +167,7 @@ export function print(result, options, output) {
       'symbolic-link': { pt: 'link simbólico preservado', en: 'symbolic link preserved', es: 'enlace simbólico conservado' },
       'non-directory': { pt: 'caminho ancestral preservado', en: 'ancestor path preserved', es: 'ruta ancestral conservada' },
       'existing-directory': { pt: 'diretório existente preservado', en: 'existing directory preserved', es: 'directorio existente conservado' },
+      'earlier-name-occupied': { pt: 'recurso editado com o nome anterior; o nome atual já existe', en: 'edited resource under its earlier name; the current name already exists', es: 'recurso editado con el nombre anterior; el nombre actual ya existe' },
     };
     const observation = observations[item.preservationReason]?.[result.language];
     output.write(`  ${label}${item.path ? `: ${item.path}` : ''}${cause}${prior}${observation ? ` (${observation})` : ''}\n`);

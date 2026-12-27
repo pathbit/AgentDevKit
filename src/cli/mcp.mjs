@@ -69,7 +69,7 @@ export function runMcpCommand(options, { target, language, projectLanguage, cwd,
   const verification = {
     label: text(language, installed ? 'mcpReviewSync' : 'mcpReviewInit'),
     command: nextCommand(installed ? 'sync --dry-run' : 'init --dry-run', target, projectLanguage, process.platform, true),
-    stage: 'revisao',
+    stage: 'review',
   };
   if (action === 'list') return {
     ...result, message: text(language, 'mcpList'), mcpServers: describeServers(servers),

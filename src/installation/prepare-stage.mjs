@@ -1,12 +1,29 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { adapterManifestPath, isEarlierHub } from '../../.pbai4devs/scripts/lib/adapter-manifest.mjs';
+import { legacyManifest, legacyNames } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
 import { writeAdapterManifest } from '../adapters/index.mjs';
 import { packageRoot } from '../config.mjs';
-import { hash, fail, safePath, write, read, copyResources, bundledResource, sameBytes } from './filesystem.mjs';
+import { hash, fail, safePath, write, read, stat, copyResources, bundledResource, sameBytes } from './filesystem.mjs';
+import { applyLegacyLayout, planLegacyMoves } from './legacy-layout.mjs';
 import { stagedContains } from './git-index.mjs';
 import { actualStatePath } from './state.mjs';
 
 const syncUpgrade = path => Object.assign(new Error(`The installed synchronization format needs review: ${path}`), { code: 'E_UPGRADE', syncPath: path });
+const earlierSync = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'sync-agents');
+
+// An unedited kit block of the hub ignore file also has to ignore the manifest under its current name.
+function ignoreCurrentManifest(content, blockHash) {
+  const text = content.toString('utf8');
+  const start = text.indexOf('# BEGIN AGENT IGNORE'), end = text.indexOf('# END AGENT IGNORE');
+  if (start < 0 || end < start || !Buffer.from(text).equals(content)) return content;
+  const block = text.slice(start, end + '# END AGENT IGNORE'.length);
+  const [current, earlier] = [adapterManifestPath, legacyManifest.path].map(path => path.slice('.pbai4devs'.length));
+  const lines = block.split(/(?<=\n)/), at = lines.findIndex(line => line.trimEnd() === earlier);
+  if (!blockHash || hash(block) !== blockHash || at < 0 || lines.some(line => line.trimEnd() === current)) return content;
+  lines.splice(at, 0, lines[at].replace(earlier, current));
+  return Buffer.from(text.slice(0, start) + lines.join('') + text.slice(start + block.length));
+}
 
 export function prepareInstallationStage({
   target, stage, mode, versioned, active, selected, previous, previousBlocks, derived,
@@ -28,7 +45,17 @@ export function prepareInstallationStage({
     bundled.push('LICENSE');
   }
   const supplied = new Set(bundled);
-  const internal = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'espelhos.conf', '.gitignore', 'state/README.md', 'estado/README.md']);
+  const internal = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json',
+    ...[adapterManifestPath, legacyManifest.path].map(path => path.slice('.pbai4devs/'.length)), '.gitignore', 'state/README.md', 'estado/README.md']);
+  // Resources the project edited move to their current names; see legacy-layout.mjs.
+  const edited = path => {
+    const current = read(target, path);
+    return Boolean(current) && (previous?.files?.[path] !== hash(current) || stagedContains(target, stagedHuman, path));
+  };
+  const layout = bundled.length
+    ? planLegacyMoves({ target, existing, supplied, edited, recorded: Object.keys(previous?.files ?? {}) })
+    : { moves: [], occupied: [] };
+  const moving = new Set(layout.moves.map(move => move.from));
   // A pathname, matching contents, or --force alone do not establish that a
   // project's hub source belongs to the kit. Restore human files *before*
   // deriving native pointers so that the staged catalogue describes the
@@ -40,6 +67,7 @@ export function prepareInstallationStage({
     const current = read(target, path);
     if (versioned && (!current || hash(current) !== stageDependencies.get(path))) fail('E_CHANGED', `Hub source changed while planning: ${path}`);
     if (!current || previous?.files?.[path] === hash(current) && !stagedContains(target, stagedHuman, path)) continue;
+    if (moving.has(path)) continue;
     if (supplied.has(relative)) write(stage, path, current);
     preservedHub.add(path);
     if (!versioned || mode !== 'sync') {
@@ -47,7 +75,8 @@ export function prepareInstallationStage({
     }
   }
   if (!active.roots.length || active.skillRoots.length) {
-    const runtime = ['scripts/lib/adapters.mjs', 'scripts/sync-agents/SCRIPT.mjs'];
+    const earlierHub = isEarlierHub(path => Boolean(stat(safePath(stage, path))?.isFile()));
+    const runtime = ['scripts/lib/adapters.mjs', `scripts/${earlierHub ? earlierSync : 'sync-agents'}/SCRIPT.mjs`];
     for (const relative of runtime) {
       const path = `.pbai4devs/${relative}`;
       const script = read(stage, path);
@@ -79,6 +108,7 @@ export function prepareInstallationStage({
   const keptSuites = new Set(existing.map(relative => `.pbai4devs/${relative}`)
     .filter(path => !untouched.has(path)).map(suiteOf).filter(Boolean));
   for (const { path, edited } of retired) {
+    if (moving.has(path)) continue;
     if (edited) {
       preservedHub.add(path);
       recordPreserved(path, stagedContains(target, stagedHuman, path) ? 'staged-content-differs' : 'edited-managed-file');
@@ -90,7 +120,9 @@ export function prepareInstallationStage({
     if (content) write(stage, `${root}/.gitignore`, content);
   }
   const ownIgnore = read(target, '.pbai4devs/.gitignore');
-  if (ownIgnore) write(stage, '.pbai4devs/.gitignore', ownIgnore);
+  const ignoreBlock = derivedBlocks['.pbai4devs/.gitignore'] ?? previousBlocks['.pbai4devs/.gitignore'];
+  if (ownIgnore) write(stage, '.pbai4devs/.gitignore', bundled.length && !versioned ? ignoreCurrentManifest(ownIgnore, ignoreBlock) : ownIgnore);
+  const rewritten = bundled.length ? applyLegacyLayout({ target, stage, existing, supplied, moves: layout.moves, preservedHub }) : [];
   writeAdapterManifest(stage, { clients: selected });
   // Supply the already-validated ownership records to the private stage so
   // the synchronizer can distinguish an owned ignore block from a user's.
@@ -130,5 +162,5 @@ export function prepareInstallationStage({
   }
   const synchronized = synchronizeStage(false);
   rmSync(join(stage, stagingState), { force: true }); rmSync(join(stage, stagingDerived), { force: true });
-  return { existing, bundled, supplied, internal, preservedHub, synchronized };
+  return { existing, bundled, supplied, internal, preservedHub, synchronized, legacyLayout: { ...layout, rewritten } };
 }

@@ -5,7 +5,7 @@ import { findNpmCli, npmPackEntries } from '../lib/npm.mjs';
 
 const packageName = '@pathbit/agentdevkit';
 const hubPrefix = '.pbai4devs/';
-const localHubPaths = /^(?:(?:espelhos\.conf|(?:catalog|skills|agents|rules)\.json)$|estado\/|state\/(?!README\.md$))/i;
+const localHubPaths = /^(?:(?:mirrors\.conf|espelhos\.conf|(?:catalog|skills|agents|rules)\.json)$|estado\/|state\/(?!README\.md$))/i;
 
 export function listPackageHubFiles(root) {
   const manifest = join(root, 'package.json');

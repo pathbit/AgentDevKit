@@ -82,12 +82,12 @@ test("each installed feature points to the origin in each selected client", asyn
   assert.equal(init.status, 0, init.stderr || init.stdout);
   const initialized = JSON.parse(init.stdout);
   assert.equal(initialized.ok, true);
-  const rows = readFileSync(join(root, '.pbai4devs/espelhos.conf'), 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#')).map(line => line.split('|'));
-  const clients = rows.filter(row => row[0] === 'agente');
+  const rows = readFileSync(join(root, '.pbai4devs/mirrors.conf'), 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#')).map(line => line.split('|'));
+  const clients = rows.filter(row => row[0] === 'agent');
   const policy = JSON.parse(readFileSync(join(root, '.pbai4devs/templates/clients/ADAPTERS.json'), 'utf8'));
   const catalog = JSON.parse(readFileSync(join(root, '.pbai4devs/catalog.json'), 'utf8'));
   assert.deepEqual(policy, JSON.parse(readFileSync(join(sourceRoot, '.pbai4devs/templates/clients/ADAPTERS.json'), 'utf8')));
-  assert.deepEqual(clients, policy.adapters.map(({ root }) => ['agente', root, 'agrupado']));
+  assert.deepEqual(clients, policy.adapters.map(({ root }) => ['agent', root, 'grouped']));
   const formats = policy.adapters.flatMap(adapter => Object.entries(adapter.formats)
     .map(([kind, format]) => ['formato', adapter.root, kind, format]));
   assert.deepEqual(rows.filter(row => row[0] === 'formato'), formats);

@@ -2,11 +2,12 @@
 // Opt-in upgrade proof against independently installed AgentDevKit artifacts.
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { appendFileSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { stripManagedContent } from '../.pbai4devs/scripts/lib/managed-content.mjs';
+import { legacyNames } from '../.pbai4devs/scripts/lib/legacy-names.mjs';
 import {
   checkSyncIssues, environment, fileSnapshot, gitSnapshot, hash, json, outputDirectory, parseCliResult,
   prepareOutput, put, recorder, registry, repositoryRoot, stateJson, workspace,
@@ -195,32 +196,35 @@ function verifyPublished021Claude(root, initialState, updatedState, initial, upd
   const rules = '.claude/rules/';
   const expected = [];
   for (const name of published021ClaudeRules) {
-    const path = rules + name + '/RULE.md';
-    const sourcePath = '.pbai4devs/rules/' + name + '/RULE.md';
-    assert.equal(initial[path].kind, 'file');
-    assert.equal(initial[path].sha256, initialState.files[path], 'Apontamento de origem sem propriedade comprovada: ' + path);
+    const current = legacyNames.rules[name] ?? name;
+    const earlier = rules + name + '/RULE.md', path = rules + current + '/RULE.md';
+    const sourcePath = '.pbai4devs/rules/' + current + '/RULE.md';
+    assert.equal(initial[earlier].kind, 'file');
+    assert.equal(initial[earlier].sha256, initialState.files[earlier], 'Apontamento de origem sem propriedade comprovada: ' + earlier);
     const source = readFileSync(join(root, sourcePath), 'utf8');
+    // A renamed rule leaves its earlier pointer behind; Git also leaves native discovery.
+    assert.deepEqual(fileSnapshot(root, earlier), { kind: 'missing' }, 'The earlier Claude pointer is still there: ' + earlier);
+    assert.equal(updatedState.files[earlier], undefined);
+    expected.push({ path: earlier, action: 'remove', conflict: false });
     if (name === 'git') {
       assert.match(source, /^trigger: model_decision$/m);
-      assert.deepEqual(fileSnapshot(root, path), { kind: 'missing' }, 'Regra Git histórica ainda está em descoberta nativa.');
-      assert.equal(updatedState.files[path], undefined);
-      expected.push({ path, action: 'remove', conflict: false });
       continue;
     }
     assert.match(source, /^trigger: always_on$/m);
     const description = source.match(/^description: (.+)$/m)?.[1], title = source.match(/^# (.+)$/m)?.[1];
     assert.ok(description?.trim() && title?.trim());
-    const generated = `---\ndescription: ${JSON.stringify(description)}\n---\n\n# ${title}\n\n<!-- gerado: sincronizar-agentes -->\n`
-      + `Leia e siga [origem](../../../${sourcePath}).\n`;
+    const generated = `---\ndescription: ${JSON.stringify(description)}\n---\n\n# ${title}\n\n<!-- generated: sync-agents -->\n`
+      + `Read and follow [source](../../../${sourcePath}).\n`;
     const file = fileSnapshot(root, path);
-    assert.deepEqual(file, { kind: 'file', mode: initial[path].mode, sha256: hash(generated) },
+    assert.deepEqual(file, { kind: 'file', mode: initial[earlier].mode, sha256: hash(generated) },
       'Apontamento Claude atualizado deve corresponder à origem canônica: ' + path);
     assert.equal(updatedState.files[path], file.sha256);
-    expected.push({ path, action: 'update', conflict: false });
+    expected.push({ path, action: 'create', conflict: false });
   }
+  const byPath = (a, b) => a.path.localeCompare(b.path);
   const actions = update.plan.filter(item => item.path.startsWith(rules));
-  assert.deepEqual(actions.slice().sort((a, b) => a.path.localeCompare(b.path)), expected,
-    'O plano Claude deve atualizar os sete apontamentos e retirar somente Git.');
+  assert.deepEqual(actions.slice().sort(byPath), expected.sort(byPath),
+    'The Claude plan must replace the seven renamed pointers and retire Git.');
   return actions;
 }
 
@@ -411,6 +415,114 @@ function runScenario(work, env, scenario, from, to) {
   return report;
 }
 
+// A hub installed before the English names and then changed by its team: the edits move with the new
+// names after a backup, and what the team wrote is never replaced.
+const teamHub = {
+  skill: ['.pbai4devs/skills/qualidade/revisar-codigo/SKILL.md', '.pbai4devs/skills/quality/review-code/SKILL.md'],
+  agent: ['.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/agents/reviewer/claude.yaml'],
+  command: '.pbai4devs/commands/equipe-revisao/COMMAND.md',
+  link: ['../../skills/qualidade/revisar-codigo/SKILL.md', '../../skills/quality/review-code/SKILL.md'],
+  earlierMirrors: ['.claude/agents/revisor.md', '.claude/skills/revisar-codigo/SKILL.md', '.claude/rules/ambiente-local/RULE.md',
+    '.claude/commands/revisar-entrega.md'],
+  currentMirrors: ['.claude/agents/reviewer.md', '.claude/skills/review-code/SKILL.md', '.claude/rules/local-environment/RULE.md',
+    '.claude/commands/review-delivery.md', '.claude/commands/equipe-revisao.md'],
+};
+
+function runTeamHubScenario(work, env, from, to) {
+  const id = 'claude-team-hub';
+  const root = join(work, 'projects', id), evidence = join(work, 'results', id);
+  mkdirSync(root, { recursive: true }); mkdirSync(evidence, { recursive: true });
+  const { run, commands } = recorder(evidence, env);
+  const report = { id, client: 'claude', status: 'failed', checks: [] };
+  const passed = name => { report.checks.push(name); console.log(id + ': ' + name + '=passed'); };
+  const git = (...args) => run('git-' + args[0], 'git', ['-C', root, ...args], root);
+  const commit = message => git('-c', 'user.name=Fixture AgentDevKit', '-c', 'user.email=agentdevkit@example.invalid', 'commit', '-qm', message);
+  const cli = (artifact, name, args, expected = 0) => {
+    const stdout = run(name, process.execPath, [artifact.bin, ...args, '--target', root, '--json'], root, null);
+    return parseCliResult(stdout, commands.at(-1).status, { name, expected, version: artifact.evidence.version });
+  };
+  const write = (path, content) => put(join(root, path), content);
+  const read = path => readFileSync(join(root, path), 'utf8');
+  const missing = path => assert.deepEqual(fileSnapshot(root, path), { kind: 'missing' }, 'The earlier path is still there: ' + path);
+  let stage = 'prepare';
+  try {
+    git('init', '--quiet', '--template=');
+    git('config', 'core.autocrlf', 'false');
+    const human = {
+      'README.md': '# Team project\n',
+      'src/app.mjs': 'export const teamWork = true;\n',
+      'docs/prd.md': '---\nstatus: aprovado\n---\n\n# PRD\n',
+      '.claude/skills/equipe/SKILL.md': nativeHuman['.claude/skills/equipe/SKILL.md'],
+    };
+    for (const [path, content] of Object.entries(human)) write(path, content);
+    git('add', '--', ...Object.keys(human));
+    commit('Team history');
+
+    stage = 'init-origin';
+    cli(from, 'init-origin', ['init', '--yes', '--agents', 'claude']);
+
+    stage = 'team-changes';
+    write(teamHub.skill[0], read(teamHub.skill[0]) + '\nTeam note: keep this step.\n');
+    write(teamHub.agent[0], read(teamHub.agent[0]).replace(/^---\r?\n/, '---\nmodel: sonnet\n'));
+    write(teamHub.command, `---\ndescription: Team review.\n---\n\n# Team review\n\nFollow the [review skill](${teamHub.link[0]}).\n`);
+    const earlierState = existsSync(join(root, '.pbai4devs/estado')) ? '.pbai4devs/estado' : '.pbai4devs/state';
+    const configuration = '---\npreparacao: concluido\nconfiguracao_tecnica: concluido\ndocumentos:\n  prd: docs/prd.md\n---\n\n# Estado\n\nAnotação da equipe.\n';
+    write(earlierState + '/configuracao/ESTADO.md', configuration);
+    cli(from, 'sync-origin', ['sync']);
+    git('add', '-A');
+    git('add', '-f', '--', '.claude', '.pbai4devs/agents', '.pbai4devs/commands', '.pbai4devs/rules', '.pbai4devs/skills');
+    commit('Team commits the hub and its mirrors');
+    const tracked = git('ls-files', '-z').split('\0');
+    for (const path of [...teamHub.earlierMirrors, '.claude/commands/equipe-revisao.md']) assert.ok(tracked.includes(path), 'Mirror was not committed: ' + path);
+    const before = Object.fromEntries([teamHub.skill[0], teamHub.agent[0], teamHub.command].map(path => [path, read(path)]));
+    const humanBefore = Object.fromEntries(Object.keys(human).map(path => [path, fileSnapshot(root, path)]));
+    const beforeUpdate = snapshotGit(root, git);
+    passed('earlier installation with team changes and committed mirrors');
+
+    stage = 'update';
+    const update = cli(to, 'update', ['update', '--yes']);
+    assert.ok(update.backup, 'The update changed edited files without a backup.');
+    for (const path of Object.keys(before)) assert.equal(read(update.backup + '/' + path), before[path], 'Backup differs from the edited file: ' + path);
+    missing(teamHub.skill[0]); missing(teamHub.agent[0]);
+    assert.ok(read(teamHub.skill[1]).includes('Team note: keep this step.'), 'The edited skill lost the team text.');
+    assert.equal(read(teamHub.agent[1]), before[teamHub.agent[0]], 'The edited client metadata must move unchanged.');
+    assert.equal(read(teamHub.command), before[teamHub.command].replace(...teamHub.link), 'Only the link of the custom command changes.');
+    assert.equal(read('.pbai4devs/state/configuracao/ESTADO.md'), configuration, 'The configuration file must keep its bytes.');
+    missing('.pbai4devs/state/configuration/STATE.md');
+    for (const path of teamHub.earlierMirrors) missing(path);
+    for (const path of teamHub.currentMirrors) assert.equal(fileSnapshot(root, path).kind, 'file', 'Mirror is missing: ' + path);
+    assert.match(read('.claude/agents/reviewer.md'), /^model: sonnet$/m);
+    assert.deepEqual(Object.fromEntries(Object.keys(human).map(path => [path, fileSnapshot(root, path)])), humanBefore, 'The update changed human files.');
+    assert.deepEqual(snapshotGit(root, git), beforeUpdate, 'The update changed the Git index or the local excludes.');
+    report.update = { changed: update.changed, preserved: update.preserved ?? [] };
+    passed('edits moved after a backup and earlier mirrors retired');
+
+    stage = 'verify';
+    const observed = workspace(root);
+    const sync = cli(to, 'sync-check', ['sync', '--check']);
+    assert.deepEqual(sync.plan, [], 'Sync --check reported pending changes.');
+    assert.deepEqual(sync.conflicts, []);
+    const configured = JSON.parse(run('check-configuration', process.execPath,
+      [join(root, '.pbai4devs/scripts/check-configuration/SCRIPT.mjs')], root));
+    assert.deepEqual([configured.status, configured.state], ['check-evidence', { preparation: 'done', technicalSetup: 'done' }]);
+    assert.deepEqual(workspace(root), observed, 'A read-only check changed the installation.');
+    passed('sync --check and the earlier configuration file');
+
+    stage = 'repeat-update';
+    const repeat = cli(to, 'update-repeat', ['update', '--yes']);
+    assert.equal(repeat.changed, false, 'A second update must change nothing.');
+    assert.deepEqual(workspace(root), observed, 'The second update changed the installation.');
+    passed('idempotent repeat');
+    report.status = 'passed';
+  } catch (error) {
+    report.failure = { stage, message: error.message, ...(error.code ? { code: error.code } : {}) };
+  }
+  report.commands = commands.length;
+  put(join(evidence, 'RESULT.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(id + '=' + report.status + (report.failure ? ' (' + stage + '): ' + report.failure.message : ''));
+  return report;
+}
+
 export function main(args = process.argv.slice(2)) {
   const options = parse(args);
   if (options.help) { console.log(help); return 0; }
@@ -443,11 +555,18 @@ export function main(args = process.argv.slice(2)) {
       prepared.verifyOutput();
       report.outcomes.push(runScenario(work, env, scenario, from, to));
     }
+    // Only a source package with the earlier hub layout can exercise the move to the English names.
+    const earlierHub = existsSync(join(dirname(dirname(from.bin)), '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'));
+    if (earlierHub) {
+      prepared.verifyOutput();
+      report.outcomes.push(runTeamHubScenario(work, env, from, to));
+    }
     report.artifactsUnchanged = [from, to].every(({ evidence }) =>
       [evidence.source, evidence.staged].every(path => artifactDigest(path).sha256 === evidence.sha256));
     report.controllerUnchanged = hash(readFileSync(controller)) === controllerSha256;
     report.status = report.artifactsUnchanged && report.controllerUnchanged
-      && report.outcomes.length === scenarios.length && report.outcomes.every(item => item.status === 'passed') ? 'passed' : 'failed';
+      && report.outcomes.length === scenarios.length + Number(earlierHub)
+      && report.outcomes.every(item => item.status === 'passed') ? 'passed' : 'failed';
   } catch (error) {
     report.failure = { message: error.message, ...(error.code ? { code: error.code } : {}) };
     console.error(error.message);

@@ -134,11 +134,12 @@ function cliRunner(run, envRoot, npm, options) {
   };
 }
 
-function verifyLegacySurvey(cli, root, version, { empty = false } = {}) {
+function verifyLegacySurvey(cli, root, version, { empty = false, local = false } = {}) {
   const [major, minor, patch] = version.split('.').map(Number);
   if (major === 0 && minor === 0 && patch < 35) return false;
   const survey = cli('legacy-survey', ['document', '--target', root]);
-  assert.equal(survey.documentation.status, 'rascunho');
+  // Published packages up to 0.0.46 report the earlier status word.
+  assert.equal(survey.documentation.status, !local && major === 0 && minor === 0 && patch <= 46 ? 'rascunho' : 'draft');
   assert.ok(survey.documentation.gaps.includes('behavior-unverified'));
   assert.ok(survey.documentation.evidence.documents.some(item => item.roles.includes('readme')));
   if (empty) {
@@ -197,7 +198,7 @@ function exerciseProject(project, options, output, envRoot, env, npm) {
     assert.equal(discovered?.kind, 'file'); assert.equal(discovered.sha256, plan.create.sha256);
     assert.equal(afterInventory.documentation.files.find(file => file.path === plan.append.path)?.sha256, plan.append.afterSha256);
     assert.deepEqual(workspace(root), afterEdit, 'Segundo inventário alterou o clone.'); checked('new-index-discovered');
-    if (verifyLegacySurvey(cli, root, options.version)) {
+    if (verifyLegacySurvey(cli, root, options.version, { local: Boolean(options.tarball) })) {
       assert.deepEqual(workspace(root), afterEdit, 'Levantamento legado alterou o clone.');
       assert.deepEqual(gitSnapshot(root, git), gitBefore, 'Levantamento legado alterou o Git.');
       checked('legacy-survey-read-only');
@@ -230,7 +231,7 @@ function exerciseEmpty(options, output, envRoot, env, npm) {
     cli('init-empty-repeat', ['init', '--target', root, '--agents', 'codex', '--lang', 'en', '--yes']);
     cli('update-empty', ['update', '--target', root, '--yes']); cli('doctor-empty', ['doctor', '--target', root]);
     cli('sync-empty', ['sync', '--check', '--target', root]);
-    const assessedLegacy = verifyLegacySurvey(cli, root, options.version, { empty: true });
+    const assessedLegacy = verifyLegacySurvey(cli, root, options.version, { empty: true, local: Boolean(options.tarball) });
     assert.deepEqual(workspace(root), before, 'Repetição alterou o projeto vazio.');
     put(join(evidence, 'inventory.json'), JSON.stringify(inspected, null, 2) + '\n');
     Object.assign(result, { status: 'passed', noInventedProductDecisions: true, checks: [

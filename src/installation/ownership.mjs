@@ -11,7 +11,7 @@ export function allowedManaged(path) {
   if (['.pbai4devs/estado/README.md', '.pbai4devs/adapters/README.md'].includes(path)) return true;
   if (canonicalEntrypoint(path) || path === '.gitignore') return true;
   if (nativeMarkdown(path) || nativeToml(path)) return true;
-  if (['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'espelhos.conf'].some(name => path === `.pbai4devs/${name}`)) return true;
+  if (['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'mirrors.conf', 'espelhos.conf'].some(name => path === `.pbai4devs/${name}`)) return true;
   if (['.agents/skills.json', '.agents/agents.json', '.agents/rules.json'].includes(path)) return true;
   if (path.startsWith('.pbai4devs/')) return resourceAllowed(path.slice('.pbai4devs/'.length));
   return adapterRoots.some(root => path === `${root}/.gitignore` || ['skills', 'agents', 'commands', 'rules', 'instructions', 'prompts'].some(kind => path.startsWith(`${root}/${kind}/`)));

@@ -107,7 +107,7 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
       }
       const diagnostics = result.error;
       assert.ok((diagnostics.preservedPaths || []).includes(stage) || (diagnostics.cleanupFailures || []).some(item => item.path === stage));
-      assert.equal(result.next[0].stage, 'revisao');
+      assert.equal(result.next[0].stage, 'review');
       assert.ok(!output.includes(sentinel));
       assert.ok(!output.includes(cleanupSecret), 'a saída não deve exibir mensagem arbitrária da limpeza');
     }
