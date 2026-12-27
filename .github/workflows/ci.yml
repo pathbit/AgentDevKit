@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - run: node .pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs install markdownlint-cli2
+      - run: node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs install markdownlint-cli2
       - run: npm run check
 
   minimum-runtime:

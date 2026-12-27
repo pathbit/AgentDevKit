@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import childProcess, { spawnSync } from 'node:child_process';
 import { applyPlan, planInstallation } from '../src/install.mjs';
 import { explainError } from '../src/i18n.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { collectErrorDiagnostics, explainUnsupportedHardlink, markDiagnosticsBoundary, primaryDiagnosticError, withPotentialPartial, withUncertainPath } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));

@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const options = { timeout: 120000, skip: process.platform === 'win32' ? 'bits POSIX não comprovam ACLs do Windows' : false };

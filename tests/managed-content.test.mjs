@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs, { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyPlan, inspect, planInstallation } from '../src/install.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { extractManagedBlock, managedBlockDigest } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
 test('entradas novas e geradas importam o nome real de agents.md', async t => {
@@ -79,7 +79,7 @@ test("sync da CLI incorporates agent sidecars created after installation", { tim
 test('diagnostico deixa de exigir arquivo humano depois de retirar seu bloco', async t => {
   const { root, put } = fixture(t);
   const path = '.claude/skills/local-retire/SKILL.md';
-  const source = '.pbai4devs/skills/projeto/local-retire/SKILL.md';
+  const source = '.pbai4devs/skills/project/local-retire/SKILL.md';
   await cli(root, ['init', '--agents', 'claude']);
   put(source, '---\nname: local-retire\ndescription: Recurso local para retirada.\n---\n\n# Recurso local\n');
   put(path, '# Minha revisao\n');
@@ -129,11 +129,11 @@ test("Human inputs in original box receive only the block and keep index, CRLF a
 test("Skills, agents, commands and rules of the same name keep metadata and only receive reference", async t => {
   const { root, git, put, read } = fixture(t);
   const paths = {
-    '.claude/skills/criar-skill/SKILL.md': '---\nname: criar-skill\ndescription: Minha definição\ncustom: true\n---\n\n# Minha skill\n\nExecute a rotina humana.\n',
-    '.claude/agents/revisor.md': '---\nname: revisor\ntools: Read\n---\n\n# Meu revisor\n\nNão altere arquivos.\n',
-    '.claude/commands/preparar-dev.md': '# Meu preparo\n\nPrimeiro veja meu README.\n',
-    '.claude/commands/diagnosticar.md': '',
-    '.cursor/rules/seguranca.mdc': '---\ndescription: Meu controle\nalwaysApply: false\n---\n\n# Minha segurança\n',
+    '.claude/skills/create-skill/SKILL.md': '---\nname: create-skill\ndescription: Minha definição\ncustom: true\n---\n\n# Minha skill\n\nExecute a rotina humana.\n',
+    '.claude/agents/reviewer.md': '---\nname: reviewer\ntools: Read\n---\n\n# Meu revisor\n\nNão altere arquivos.\n',
+    '.claude/commands/prepare-dev.md': '# Meu preparo\n\nPrimeiro veja meu README.\n',
+    '.claude/commands/diagnose.md': '',
+    '.cursor/rules/security.mdc': '---\ndescription: Meu controle\nalwaysApply: false\n---\n\n# Minha segurança\n',
   };
   for (const [path, content] of Object.entries(paths)) put(path, content);
   git('add', '--all'); const index = git('ls-files', '--stage', '-z');

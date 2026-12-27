@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { inspect } from '../src/install.mjs';
 import { main } from '../src/cli.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { fixture, put, read, cli } from './fixtures/client-selection-helpers.mjs';
 
 test("doctor and checks identify removal without input and preserve data", async t => {
@@ -39,7 +39,7 @@ test("doctor and checks identify removal without input and preserve data", async
   assert.ok(result.issues.some(issue => issue.code === diagnostic.code && issue.path === path));
   const check = cli(root, ['sync', '--check'], 1);
   assert.ok(check.issues.some(issue => issue.code === diagnostic.code && issue.path === path));
-  const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
+  const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
   assert.equal(direct.status, 1, direct.stderr || direct.stdout);
   assert.ok(direct.stdout.includes(path) && direct.stdout.includes('preserve e revise'), direct.stdout);
   const binary = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
@@ -52,7 +52,7 @@ test("doctor and checks identify removal without input and preserve data", async
     assert.equal(result.status, 1, result.stderr || result.stdout);
     assert.ok(result.stdout.includes(expected) && result.stdout.includes(path), result.stdout);
   }
-  const source = join(root, '.pbai4devs/skills/projeto/configurar-projeto/SKILL.md');
+  const source = join(root, '.pbai4devs/skills/project/configure-project/SKILL.md');
   const originalRead = fs.readFileSync, directOutput = [];
   t.mock.method(fs, 'readFileSync', (file, ...args) => {
     if (file === source) throw Object.assign(new Error('falha sintética da fonte'), { code: 'EIO' });

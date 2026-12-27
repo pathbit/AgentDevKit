@@ -7,7 +7,7 @@ description: Catálogo de CLIs e ferramentas condicionais para os agentes.
 Cada pasta mantém `TOOL.json`, `SCRIPT.mjs` e um guia.
 O catálogo local `catalog.json` relaciona essas definições aos comandos
 de instalação, atualização, verificação e execução. Ao editar definições,
-rode `sincronizar-agentes` e `--check`; versões instaladas ficam no estado local.
+rode `sync-agents` e `--check`; versões instaladas ficam no estado local.
 Para npm, o instalador consulta `latest` e usa `--ignore-scripts`.
 Scanners nativos usam versões e SHA-256 revisados em `TOOL.json`; `update`
 aplica esse pin. Pacotes e estado ficam em `<nome>/.local/`; cache em
@@ -35,7 +35,7 @@ scanners. As ferramentas do grupo `workflow` exigem seleção explícita pelo
 nome ou pelo grupo. A seleção geral `all` pula essas entradas.
 
 ```console
-node .pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs setup workflow
+node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs setup workflow
 ```
 
 As bases de vulnerabilidades são preparadas separadamente; instalar o CLI
@@ -60,7 +60,7 @@ O [instalador comum][manager] aceita nomes ou grupos, como `setup`, `install bas
 `update video`, `check source` e `list`.
 
 O preparo verifica o CLI; fluxos de aplicação precisam de provas específicas.
-O [fluxo de segurança](../commands/auditar-seguranca/COMMAND.md) usa análise
+O [fluxo de segurança](../commands/audit-security/COMMAND.md) usa análise
 offline e relatórios redigidos. Downloads públicos exigem rede, não conta.
 Skills usa descoberta sem importação automática ou symlinks. Portless é opt-in:
 o preparo não inicia proxy. Webreel exige executáveis explícitos para gravar
@@ -76,4 +76,4 @@ roteiros; resultados, vídeos e capturas ficam em `.agent-tests/`.
 [source]: opensrc/README.md
 [video]: webreel/README.md
 [proxy]: portless/README.md
-[manager]: ../scripts/preparar-ferramentas/README.md
+[manager]: ../scripts/prepare-tools/README.md

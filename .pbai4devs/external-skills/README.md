@@ -9,7 +9,7 @@ nome, licença, finalidade e revisão local. `reviewed` indica curadoria para o
 uso descrito. As instruções do usuário e as regras do projeto prevalecem.
 Entradas `candidate` ficam disponíveis para consulta e avaliação de origem.
 
-Use o [gerenciador](../scripts/gerenciar-skills-externas/README.md) para listar,
+Use o [gerenciador](../scripts/manage-external-skills/README.md) para listar,
 descobrir, instalar, verificar ou ler uma entrada. Instale antes o CLI `skills`
 pelo gerenciador de ferramentas. Node.js 24+ é o runtime comum.
 Na CLI, `agentdevkit plugins list` e `plugins info <id>` mostram origem,

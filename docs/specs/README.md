@@ -22,7 +22,7 @@ description: Incrementos verificáveis do AgentDevKit.
 - [Confiabilidade da pipeline](ci-resilience/SPEC.md): testes e releases.
 - [Pasta de estado](state-directory/SPEC.md): migração segura para `state`.
 - [Sincronização segura](safe-synchronization/SPEC.md): preservar recursos próprios.
-- [Escopo de regras Claude](escopo-regras-claude/SPEC.md): evitar ativação
+- [Escopo de regras Claude](claude-rule-scope/SPEC.md): evitar ativação
   global indevida e migrar apontamentos com preservação.
 - [Integração sem substituição][additive]: acréscimos em arquivos existentes.
 - [Compatibilidade com projetos reais][oss]: projetos públicos e exemplos reproduzíveis.
@@ -37,23 +37,23 @@ description: Incrementos verificáveis do AgentDevKit.
   spec e configuração antes do código.
 - [Descoberta e preservação](discovery-preservation/SPEC.md): rotas de skills,
   sincronização segura e validação em projetos reais.
-- [Recuperação conservadora](recuperacao-conservadora/SPEC.md): rascunho para
+- [Recuperação conservadora](conservative-recovery/SPEC.md): rascunho para
   preservar conteúdo humano e orientar recuperação após falhas.
-- [Registro de recuperação](registro-recuperacao/SPEC.md): contrato dos
+- [Registro de recuperação](recovery-records/SPEC.md): contrato dos
   registros e provas do componente.
-- [Diário em disco](diario-disco/SPEC.md): publicação exclusiva de registros.
+- [Diário em disco](disk-journal/SPEC.md): publicação exclusiva de registros.
   A integração ao instalador e ao sync está no changelog da 0.0.31.
-- [Manifesto de recuperação](manifesto-recuperacao/SPEC.md): cópias privadas
+- [Manifesto de recuperação](recovery-manifest/SPEC.md): cópias privadas
   verificáveis do snapshot informado ao mecanismo de recuperação.
-- [Permissões de temporários](sync-permissoes/SPEC.md): proteção do modo de
+- [Permissões de temporários](sync-permissions/SPEC.md): proteção do modo de
   arquivos existentes durante a sincronização.
-- [Backup privado](backup-privado/SPEC.md): isolamento da pasta de cópias do
+- [Backup privado](private-backup/SPEC.md): isolamento da pasta de cópias do
   instalador, com limites explícitos por plataforma.
-- [Preservação TOML](toml-preservacao/SPEC.md): rascunho histórico com provas
+- [Preservação TOML](toml-preservation/SPEC.md): rascunho histórico com provas
   de edição e retirada seletiva em instalações legadas.
-- [Experiência guiada](experiencia-guiada/SPEC.md): primeiro uso e próximos
+- [Experiência guiada](guided-experience/SPEC.md): primeiro uso e próximos
   passos conforme o estado do projeto.
-- [Documentação de legado](documentacao-legado/SPEC.md): inventário,
+- [Documentação de legado](legacy-documentation/SPEC.md): inventário,
   documentação por módulo e evidências no código e nos testes.
 
 Cada incremento vincula requisitos, critérios, testes e evidências locais.

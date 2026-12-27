@@ -19,4 +19,4 @@ Use os comandos de seguranca do kit para obter saida redigida. Resultados
 exigem triagem; revogar credenciais reais continua necessario.
 
 Binarios, caches e resultados ficam locais e ignorados. O CLI nao exige
-conta nem pagamento. Consulte o [gerenciador](../../scripts/preparar-ferramentas/README.md).
+conta nem pagamento. Consulte o [gerenciador](../../scripts/prepare-tools/README.md).

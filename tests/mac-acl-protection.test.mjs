@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyPlan } from '../src/install.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { classifyMacAcl } from '../.pbai4devs/scripts/lib/xattr-probe.mjs';
 
 function put(root, path, content) {

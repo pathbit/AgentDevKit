@@ -2,8 +2,8 @@ import { lstatSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 import { packageRoot } from './config.mjs';
 import { resolveTarget } from './install.mjs';
-import { ToolManager, loadCatalog as loadTools } from '../.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs';
-import { ExternalSkills, loadCatalog as loadSkills, safePath, sourceUrl } from '../.pbai4devs/scripts/gerenciar-skills-externas/SCRIPT.mjs';
+import { ToolManager, loadCatalog as loadTools } from '../.pbai4devs/scripts/prepare-tools/SCRIPT.mjs';
+import { ExternalSkills, loadCatalog as loadSkills, safePath, sourceUrl } from '../.pbai4devs/scripts/manage-external-skills/SCRIPT.mjs';
 
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const text = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim() : '';

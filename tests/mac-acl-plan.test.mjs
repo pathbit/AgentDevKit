@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planInstallation, applyPlan } from '../src/install.mjs';
 import { main as cliMain } from '../src/cli.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 
 const macOnly = process.platform !== 'darwin' ? 'ACL macOS requer macOS' : false;
 function put(root, path, content) { const file = join(root, path); fs.mkdirSync(dirname(file), { recursive: true }); fs.writeFileSync(file, content); }

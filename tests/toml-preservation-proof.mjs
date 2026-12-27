@@ -13,7 +13,7 @@ const inputs = [
   ['literal-multiline', "prompt = '''\nPrimeira\nSegunda'''"],
   ['missing', null],
 ];
-const body = '@{.pbai4devs/commands/diagnosticar/COMMAND.md}';
+const body = '@{.pbai4devs/commands/diagnose/COMMAND.md}';
 const updatedBody = `${body}\nOrientação adicional.`;
 
 export function verifyTomlRoundTrips() {

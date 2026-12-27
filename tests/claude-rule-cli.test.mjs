@@ -7,7 +7,7 @@ import fs, { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileS
 import { syncBuiltinESMExports } from 'node:module';
 import { main } from '../src/cli.mjs';
 import { applyPlan, planInstallation } from '../src/install.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { resemblesClaudeReference } from '../.pbai4devs/scripts/lib/claude-retained.mjs';
 import { inspectProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { verifyRecoveryBackup } from '../.pbai4devs/scripts/lib/recovery-backup.mjs';
@@ -75,7 +75,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   const root = realpathSync.native(fixture(t)); init(root);
   const statePath = '.pbai4devs/state/agentdevkit.json';
   const oldGlobal = '.claude/rules/ambiente-local/RULE.md';
-  const modern = '.claude/rules/qualidade/RULE.md';
+  const modern = '.claude/rules/quality/RULE.md';
   const gitSource = '.pbai4devs/rules/git/RULE.md';
   const human = '.claude/rules/humano.md';
   const previous = new Map([
@@ -410,7 +410,7 @@ test("selecting Claude again recognises the rules kept while it was unselected",
 test("a link, file or folder over a retained rule does not stop the commands", { timeout: 600000 }, t => {
   const external = mkdtempSync(join(tmpdir(), 'adk-claude-external-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
-  const rule = '.claude/rules/seguranca/RULE.md';
+  const rule = '.claude/rules/security/RULE.md';
   const replaced = {
     'linked rules folder': root => {
       renameSync(join(root, '.claude/rules'), join(external, 'rules'));
@@ -435,7 +435,7 @@ test("a link, file or folder over a retained rule does not stop the commands", {
     assert.equal(again.status, 0, `${name}: ${JSON.stringify(again.body)}`);
     assert.deepEqual(protectedGit(root), before, name);
   }
-  assert.equal(read(external, 'rules/seguranca/RULE.md').toString(), read(external, 'RULE.md').toString());
+  assert.equal(read(external, 'rules/security/RULE.md').toString(), read(external, 'RULE.md').toString());
 });
 
 test("selection detects preserved rule symlink preserving the target", t => {
@@ -466,7 +466,7 @@ test("client unmarked with symbolic ancestor is considered not verified", t => {
   const result = cli(root, 'sync', '--check');
   assert.equal(result.status, 1, JSON.stringify(result.body));
   assert.ok(result.body.retainedClaudeRules.includes('.claude'));
-  const script = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const direct = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
   assert.equal(readFileSync(join(external, 'sentinel.md'), 'utf8'), '# Externo\n');
@@ -544,7 +544,7 @@ test("entry limit maintains Claude scope as not verified", t => {
 
 test("direct sync --check detects Claude legacy after demarcation and preserves Git", t => {
   const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
-  const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const result = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /Escopo Claude nao verificado/); assert.deepEqual(protectedGit(root), before);
@@ -552,7 +552,7 @@ test("direct sync --check detects Claude legacy after demarcation and preserves 
 
 test("direct sync --check approves lack of legacy Claude after installing only Codex", t => {
   const root = fixture(t); assert.equal(cli(root, 'init', '--agents', 'codex').status, 0);
-  const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const result = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /Escopo Claude nao verificado/); assert.deepEqual(protectedGit(root), before);
@@ -570,7 +570,7 @@ test("init preserves rules link and checks signal unknown scope preserving targe
     const result = cli(root, ...args); assert.equal(result.status, 1, JSON.stringify(result.body));
     assert.ok(result.body.retainedClaudeRules.length); assert.match(result.body.warnings.join(' '), /globais|globalmente/);
   }
-  const script = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const direct = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
   assert.equal(readFileSync(sentinel, 'utf8'), '# Externo\n'); assert.equal(lstatSync(join(root, '.claude/rules'), { bigint: true }).ino, link.ino);
@@ -738,11 +738,11 @@ test("only always_on or explicit glob detects internal or root link in init and 
     const nested = kind.startsWith('nested-');
     if (nested) mkdirSync(join(root, '.claude/rules'), { recursive: true });
     if (kind === 'nested-glob') {
-      const source = join(bundle, '.pbai4devs/rules/seguranca/RULE.md'), content = readFileSync(source, 'utf8');
+      const source = join(bundle, '.pbai4devs/rules/security/RULE.md'), content = readFileSync(source, 'utf8');
       writeFileSync(source, content.replace(/^trigger: always_on$/m, 'trigger: glob\nglobs: "src/**/*.js"'));
-      writeFileSync(join(bundle, '.pbai4devs/rules/seguranca/claude.yaml'), '---\npaths: ["src/**/*.js"]\n---\n');
+      writeFileSync(join(bundle, '.pbai4devs/rules/security/claude.yaml'), '---\npaths: ["src/**/*.js"]\n---\n');
     }
-    const linkPath = nested ? '.claude/rules/seguranca' : '.claude/rules';
+    const linkPath = nested ? '.claude/rules/security' : '.claude/rules';
     const target = kind === 'root-cycle' ? 'rules' : kind === 'root-dangling' ? 'missing' : outside;
     const fileBoundary = kind.endsWith('-file');
     if (fileBoundary) put(root, linkPath, '# Arquivo humano\n');
@@ -756,7 +756,7 @@ test("only always_on or explicit glob detects internal or root link in init and 
       const result = invoke(root, ...args); assert.equal(result.status, 1, JSON.stringify(result.body));
       assert.ok(result.body.retainedClaudeRules.length); assert.match(result.body.warnings.join(' '), /global/i);
     }
-    const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
+    const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
     assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
     assert.equal(lstatSync(join(root, linkPath), { bigint: true }).ino, identity.ino);
     if (fileBoundary) assert.equal(read(root, linkPath).toString(), '# Arquivo humano\n');
@@ -769,7 +769,7 @@ test('pacote integral detecta link interno de regra Claude global em init e chec
   t.after(() => rmSync(outside, { recursive: true, force: true }));
   const sentinel = join(outside, 'sentinel.md'); writeFileSync(sentinel, '# Exterior\n');
   mkdirSync(join(root, '.claude/rules'), { recursive: true });
-  const link = '.claude/rules/seguranca'; linkDirectory(outside, join(root, link));
+  const link = '.claude/rules/security'; linkDirectory(outside, join(root, link));
   const before = protectedGit(root), identity = lstatSync(join(root, link), { bigint: true });
   const initial = cli(root, 'init', '--agents', 'claude'); assert.equal(initial.status, 0, JSON.stringify(initial.body));
   assert.ok(initial.body.retainedClaudeRules.includes(link));
@@ -777,7 +777,7 @@ test('pacote integral detecta link interno de regra Claude global em init e chec
     const result = cli(root, ...args); assert.equal(result.status, 1, JSON.stringify(result.body));
     assert.ok(result.body.retainedClaudeRules.includes(link)); assert.match(result.body.warnings.join(' '), /global/i);
   }
-  const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
+  const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
   assert.equal(lstatSync(join(root, link), { bigint: true }).ino, identity.ino);
   assert.equal(readFileSync(sentinel, 'utf8'), '# Exterior\n'); assert.deepEqual(protectedGit(root), before);
@@ -863,7 +863,7 @@ test('CLI e sync direto detectam legado oculto mesmo quando exclude humano o ign
     assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preservad|conflito/i);
     assert.deepEqual(read(root, statePath), derived); assert.deepEqual(protectedGit(root), before);
   }
-  const script = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const direct = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(direct.status, 1, direct.stdout + direct.stderr);
   for (const args of [['doctor'], ['sync', '--check']]) {

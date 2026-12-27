@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { toolWrapper } from '../.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs';
-import { skillsArguments } from '../.pbai4devs/scripts/gerenciar-skills-externas/SCRIPT.mjs';
+import { toolWrapper } from '../.pbai4devs/scripts/prepare-tools/SCRIPT.mjs';
+import { skillsArguments } from '../.pbai4devs/scripts/manage-external-skills/SCRIPT.mjs';
 import { runPlugin } from '../src/plugins.mjs';
 
 const skillCatalogPath = '.pbai4devs/external-skills/CATALOG.json';

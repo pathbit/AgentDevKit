@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ensureRuntime, environmentWithNode } from '../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.mjs';
+import { ensureRuntime, environmentWithNode } from '../.pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs';
 import { isSupportedNodeVersion, windowsNode24Minimum } from '../.pbai4devs/scripts/lib/runtime.mjs';
 
 const file = fileURLToPath(import.meta.url);

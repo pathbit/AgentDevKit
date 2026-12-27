@@ -19,4 +19,4 @@ Use `--config` com regras locais e `--disable-version-check`. Nao use `auto`
 ou URLs de regras no modo local.
 
 Binarios, caches e resultados ficam locais e ignorados. O CLI nao exige
-conta nem pagamento. Consulte o [gerenciador](../../scripts/preparar-ferramentas/README.md).
+conta nem pagamento. Consulte o [gerenciador](../../scripts/prepare-tools/README.md).

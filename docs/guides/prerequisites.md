@@ -119,7 +119,7 @@ runtime, verifica o checksum e não altera o PATH permanentemente.
 [winget]: https://learn.microsoft.com/en-us/windows/package-manager/winget/install
 [brew]: https://formulae.brew.sh/formula/node@24
 [nvm]: https://github.com/nvm-sh/nvm#installing-and-updating
-[bootstrap]: ../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
+[bootstrap]: ../../.pbai4devs/scripts/prepare-tools/BOOTSTRAP.md
 
 [reading-pt]: prerequisites.md
 [reading-en]: ../en/guides/prerequisites.md

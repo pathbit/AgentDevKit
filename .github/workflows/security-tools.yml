@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-      - '.pbai4devs/scripts/auditar-seguranca/**'
-      - '.pbai4devs/scripts/preparar-ferramentas/**'
+      - '.pbai4devs/scripts/audit-security/**'
+      - '.pbai4devs/scripts/prepare-tools/**'
       - '.pbai4devs/scripts/lib/native-release.mjs'
       - '.pbai4devs/tools/gitleaks/**'
       - '.pbai4devs/tools/osv-scanner/**'
@@ -14,8 +14,8 @@ on:
       - '.github/workflows/security-tools.yml'
   pull_request:
     paths:
-      - '.pbai4devs/scripts/auditar-seguranca/**'
-      - '.pbai4devs/scripts/preparar-ferramentas/**'
+      - '.pbai4devs/scripts/audit-security/**'
+      - '.pbai4devs/scripts/prepare-tools/**'
       - '.pbai4devs/scripts/lib/native-release.mjs'
       - '.pbai4devs/tools/gitleaks/**'
       - '.pbai4devs/tools/osv-scanner/**'
@@ -44,9 +44,9 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Install reviewed local binaries
-        run: node .pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs setup security
+        run: node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs setup security
       - name: Scan synthetic fixtures offline
-        run: node .pbai4devs/scripts/auditar-seguranca/tests/SMOKE.mjs
+        run: node .pbai4devs/scripts/audit-security/tests/SMOKE.mjs
       - name: Save normalized evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

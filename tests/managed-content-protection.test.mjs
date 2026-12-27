@@ -109,7 +109,7 @@ for (const corruption of ['alterado', 'duplicado', 'incompleto']) test(`bloco ${
 
 test("unselect client does not remove an adulterated block or its human file", async t => {
   const { root, put, read } = fixture(t);
-  const path = '.claude/agents/revisor.md';
+  const path = '.claude/agents/reviewer.md';
   put(path, '# Meu revisor\n');
   await cli(root, ['init', '--agents', 'claude,codex', '--yes']);
   const modified = read(path).replace('Leia e siga', 'Texto humano dentro do bloco');
@@ -123,7 +123,7 @@ test("unselect client does not remove an adulterated block or its human file", a
 test("cleaning preserves human metadata even when the body still looks like a pointer", async t => {
   const { root, put, read } = fixture(t);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
-  const source = '.pbai4devs/skills/projeto/local-known/SKILL.md';
+  const source = '.pbai4devs/skills/project/local-known/SKILL.md';
   put(source, '---\nname: local-known\ndescription: Minha skill local.\n---\n\n# Skill local\n\nUse esta rotina.\n');
   await cli(root, ['sync']);
   const path = '.claude/skills/local-known/SKILL.md';
@@ -140,7 +140,7 @@ test("cleaning preserves human metadata even when the body still looks like a po
 test("bookmark copied into a file without ownership does not authorize its removal", async t => {
   const { root, put, read } = fixture(t);
   const path = '.claude/skills/existing/SKILL.md';
-  const content = '---\nname: existing\ndescription: Minha definição.\n---\n\n# Minha definição\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/criar-skill/SKILL.md).\n';
+  const content = '---\nname: existing\ndescription: Minha definição.\n---\n\n# Minha definição\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/create-skill/SKILL.md).\n';
   put(path, content);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   await cli(root, ['update', '--force']);

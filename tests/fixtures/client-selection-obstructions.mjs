@@ -24,10 +24,10 @@ export function registerObstructionTests(selection, kinds = obstructionKinds) {
     git('add', '--', '.gitignore', 'human.txt');
     put(root, 'human.txt', 'working\n');
     const outside = join(root, 'outside');
-    const primary = '.agents/skills/qualidade/planejar-qa/SKILL.md';
-    const fallback = '.codex/skills/qualidade/planejar-qa/SKILL.md';
-    const unaffectedPrimary = '.agents/skills/projeto/criar-skill/SKILL.md';
-    const unaffectedFallback = '.codex/skills/projeto/criar-skill/SKILL.md';
+    const primary = '.agents/skills/quality/plan-qa/SKILL.md';
+    const fallback = '.codex/skills/quality/plan-qa/SKILL.md';
+    const unaffectedPrimary = '.agents/skills/project/create-skill/SKILL.md';
+    const unaffectedFallback = '.codex/skills/project/create-skill/SKILL.md';
     let obstacle;
     if (kind === 'root-link' || kind === 'leaf-link') {
       obstacle = kind === 'root-link' ? '.agents' : primary;
@@ -41,7 +41,7 @@ export function registerObstructionTests(selection, kinds = obstructionKinds) {
       mkdirSync(join(root, obstacle), { recursive: true });
       put(root, `${obstacle}/human.txt`, 'human directory\n');
     } else {
-      obstacle = kind === 'skills-file' ? '.agents/skills' : '.agents/skills/qualidade';
+      obstacle = kind === 'skills-file' ? '.agents/skills' : '.agents/skills/quality';
       put(root, obstacle, 'human obstruction\n');
     }
     const beforeIndex = readFileSync(join(root, '.git/index'));
@@ -63,13 +63,13 @@ export function registerObstructionTests(selection, kinds = obstructionKinds) {
     assert.equal(cli(root, ['doctor']).ok, true);
     assert.equal(cli(root, ['sync', '--check']).ok, true);
     rmSync(join(root, obstacle), { recursive: true, force: true }); // Test-owned fixture only.
-    const syncScript = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+    const syncScript = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
     for (const args of [[], [], ['--check']]) {
       const result = spawnSync(process.execPath, [syncScript, ...args], { cwd: root, encoding: 'utf8', timeout: 180000 });
       assert.equal(result.status, 0, result.stderr || result.stdout);
     }
     assert.equal(cli(root, ['doctor']).ok, true, 'doctor deve reconhecer as alterações do sincronizador standalone');
-    const verifier = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs')], { cwd: root, encoding: 'utf8', timeout: 180000 });
+    const verifier = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/check-resources/SCRIPT.mjs')], { cwd: root, encoding: 'utf8', timeout: 180000 });
     assert.equal(verifier.status, 0, verifier.stderr || verifier.stdout);
     cli(root, ['update']);
     assert.ok(existsSync(join(root, primary)), 'rota nativa volta quando a obstrução é removida');
@@ -78,7 +78,7 @@ export function registerObstructionTests(selection, kinds = obstructionKinds) {
     assert.equal(cli(root, ['doctor']).ok, true);
     const checkedAgain = spawnSync(process.execPath, [syncScript, '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
     assert.equal(checkedAgain.status, 0, checkedAgain.stderr || checkedAgain.stdout);
-    const verifiedAgain = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs')], { cwd: root, encoding: 'utf8', timeout: 180000 });
+    const verifiedAgain = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/check-resources/SCRIPT.mjs')], { cwd: root, encoding: 'utf8', timeout: 180000 });
     assert.equal(verifiedAgain.status, 0, verifiedAgain.stderr || verifiedAgain.stdout);
     assert.deepEqual(readFileSync(join(root, '.git/index')), beforeIndex);
     assert.equal(read(root, '.gitignore'), beforeIgnore);

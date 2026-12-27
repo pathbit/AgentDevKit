@@ -8,7 +8,7 @@ language: pt-BR
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
 Use `document` para começar um levantamento de sistema e
-`atualizar-documentacao` para revisar os documentos afetados por uma entrega.
+`update-documentation` para revisar os documentos afetados por uma entrega.
 O agente usa o inventário como ponto de partida para ler as fontes e propor
 complementos nos caminhos autorizados.
 
@@ -25,7 +25,7 @@ npx @pathbit/agentdevkit document --markdown
 A consulta local reúne manifestos, nomes de scripts, amostras de fontes e
 testes, infraestrutura e documentos. Use o resultado para escolher os módulos
 e fluxos a ler. Com o kit instalado, `next --intent document` encaminha à
-[skill documentar-legado][legado].
+[skill document-legacy][legado].
 
 Em cada fluxo relevante, parta de uma entrada de código, siga os efeitos
 e confira os testes. Cite arquivo, linha, símbolo ou teste para os fatos.
@@ -35,7 +35,7 @@ e registre resultados de execução apenas quando realmente verificados.
 
 Use o [modelo de levantamento][levantamento] para consolidar a análise.
 Para mudanças autorizadas, complemente os documentos existentes com
-`atualizar-documentacao`. Use design, ADR ou SPEC quando precisar documentar,
+`update-documentation`. Use design, ADR ou SPEC quando precisar documentar,
 respectivamente, a arquitetura, uma decisão estrutural ou um incremento.
 O levantamento continua em rascunho até a revisão dos fatos e das lacunas.
 
@@ -44,7 +44,7 @@ O levantamento continua em rascunho até a revisão dos fatos e das lacunas.
 Depois de instalar o kit, peça ao seu agente:
 
 ```text
-Use atualizar-documentacao. Primeiro inventarie e leia os documentos existentes.
+Use update-documentation. Primeiro inventarie e leia os documentos existentes.
 Proponha complementos por arquivo, preservando conteúdo, nomes e decisões.
 Organize por índices e links; crie apenas documentos que realmente faltam.
 ```
@@ -52,7 +52,7 @@ Organize por índices e links; crie apenas documentos que realmente faltam.
 O inventário pode ser consultado na raiz do projeto:
 
 ```console
-node .pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs
+node .pbai4devs/scripts/inspect-project/SCRIPT.mjs
 ```
 
 No JSON do inspetor, `documentation.files` lista documentos e seus papéis
@@ -87,13 +87,13 @@ inventar PRD, tecnologia ou aprovação. Siga o [fluxo de trabalho](workflow.md)
 
 Revise o diff e os links. Confirme que o conteúdo anterior foi preservado,
 que arquivos fora do plano não mudaram e que não surgiram decisões inventadas.
-Use `verificar-trabalho` e `revisar-entrega`; salve as provas em `.agent-tests/`.
+Use `verify-work` e `review-delivery`; salve as provas em `.agent-tests/`.
 
 [Wiki](../README.md) · [Skill compartilhada][skill] · [Testes][tests]
 
-[skill]: ../../.pbai4devs/skills/projeto/atualizar-documentacao/SKILL.md
-[legado]: ../../.pbai4devs/skills/projeto/documentar-legado/SKILL.md
-[levantamento]: ../../.pbai4devs/templates/levantamento-legado/TEMPLATE.md
+[skill]: ../../.pbai4devs/skills/project/update-documentation/SKILL.md
+[legado]: ../../.pbai4devs/skills/project/document-legacy/SKILL.md
+[levantamento]: ../../.pbai4devs/templates/legacy-survey/TEMPLATE.md
 [tests]: https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md
 
 [reading-pt]: documentation.md

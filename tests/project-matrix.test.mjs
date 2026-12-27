@@ -45,7 +45,7 @@ test("temporary copy includes README status and delete local data", t => {
   const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   assert.deepEqual(readFileSync(join(pkg, '.pbai4devs/state/README.md')), readFileSync(join(source, '.pbai4devs/state/README.md')));
   assert.equal(existsSync(join(pkg, '.pbai4devs/state/derived.json')), false);
-  assert.equal(existsSync(join(pkg, '.pbai4devs/state/configuracao')), false);
+  assert.equal(existsSync(join(pkg, '.pbai4devs/state/configuration')), false);
   assert.equal(existsSync(join(pkg, '.pbai4devs/tools/agent-browser/.local')), false);
 });
 
@@ -53,7 +53,7 @@ test("temporary copy omits box variants and synthetic local data", t => {
   const root = temp(t), source = join(root, 'source');
   for (const dir of ['src', 'bin', '.pbai4devs']) mkdirSync(join(source, dir), { recursive: true });
   for (const path of ['package.json', 'LICENSE', '.pbai4devs/state/README.md', '.pbai4devs/rules/git/RULE.md', '.pbai4devs/tools/sample/TOOL.json']) put(join(source, path), 'conteúdo permitido\n');
-  const privatePaths = ['.pbai4devs/state/derived.json', '.pbai4devs/state/configuracao/ESTADO.md', '.pbai4devs/tools/sample/.LOCAL/segredo', '.pbai4devs/skills/Node_Modules/segredo', '.pbai4devs/rules/.CaChE/segredo', '.pbai4devs/rules/AUTH.JSON', '.pbai4devs/rules/.ENV', '.pbai4devs/rules/.PLAYWRIGHT-MCP/segredo', '.pbai4devs/tools/sample/outro.json'];
+  const privatePaths = ['.pbai4devs/state/derived.json', '.pbai4devs/state/configuration/STATE.md', '.pbai4devs/tools/sample/.LOCAL/segredo', '.pbai4devs/skills/Node_Modules/segredo', '.pbai4devs/rules/.CaChE/segredo', '.pbai4devs/rules/AUTH.JSON', '.pbai4devs/rules/.ENV', '.pbai4devs/rules/.PLAYWRIGHT-MCP/segredo', '.pbai4devs/tools/sample/outro.json'];
   for (const path of privatePaths) put(join(source, path), 'dado sintético privado\n');
   const pkg = copiedPackage(root, source);
   assert.equal(readFileSync(join(pkg, '.pbai4devs/state/README.md'), 'utf8'), 'conteúdo permitido\n');
@@ -105,7 +105,7 @@ const fakePackage = (root, script, install = true, fault = null) => {
   const fixture = `{
     const fs=await import('node:fs'), path=await import('node:path'), crypto=await import('node:crypto');
     const target=process.argv[process.argv.indexOf('--target')+1];
-    const log=console.log;console.log=(value)=>{let data;try{data=JSON.parse(value)}catch{return log(value)};const cmd=process.argv[2];if(cmd==='init'){const statePath=path.join(target,'.pbai4devs/state/agentdevkit.json');const state=JSON.parse(fs.readFileSync(statePath));for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/criar-skill/SKILL.md','.agents/skills/projeto/criar-skill/SKILL.md']){const f=path.join(target,p);if(!fs.existsSync(f))continue;const text=fs.readFileSync(f,'utf8'),begin='<!-- BEGIN AGENTDEVKIT -->',end='<!-- END AGENTDEVKIT -->',a=text.indexOf(begin),b=text.indexOf(end);if(a>=0&&b>a)state.blocks[p]=crypto.createHash('sha256').update(text.slice(a,b+end.length)).digest('hex');}fs.writeFileSync(statePath,JSON.stringify(state));}data.command??=cmd;if(cmd==='update')data.changed??=false;if(cmd==='doctor')data.issues??=[];if(cmd==='sync'){data.plan??=[];data.conflicts??=[]}log(JSON.stringify(data));};
+    const log=console.log;console.log=(value)=>{let data;try{data=JSON.parse(value)}catch{return log(value)};const cmd=process.argv[2];if(cmd==='init'){const statePath=path.join(target,'.pbai4devs/state/agentdevkit.json');const state=JSON.parse(fs.readFileSync(statePath));for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md','.agents/skills/project/create-skill/SKILL.md']){const f=path.join(target,p);if(!fs.existsSync(f))continue;const text=fs.readFileSync(f,'utf8'),begin='<!-- BEGIN AGENTDEVKIT -->',end='<!-- END AGENTDEVKIT -->',a=text.indexOf(begin),b=text.indexOf(end);if(a>=0&&b>a)state.blocks[p]=crypto.createHash('sha256').update(text.slice(a,b+end.length)).digest('hex');}fs.writeFileSync(statePath,JSON.stringify(state));}data.command??=cmd;if(cmd==='update')data.changed??=false;if(cmd==='doctor')data.issues??=[];if(cmd==='sync'){data.plan??=[];data.conflicts??=[]}log(JSON.stringify(data));};
     if(process.argv[2]==='init'){
       const catalog=${JSON.stringify(catalog)}, files={};
       function write(p,v){const f=path.join(target,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,v);files[p]=crypto.createHash('sha256').update(v).digest('hex');}
@@ -452,7 +452,7 @@ test("matrix refuses alias Claude managed for an explicit reading rule", { skip:
     const result = await command(file, args, cwd, env);
     if (file !== process.execPath || args[0] !== cli || args[1] !== 'init' || result.status !== 0) return result;
     const alias = '.claude/rules/alias/RULE.md';
-    const content = readFileSync(join(cwd, '.claude/rules/qualidade/RULE.md'), 'utf8').replace('/qualidade/RULE.md', '/git/RULE.md');
+    const content = readFileSync(join(cwd, '.claude/rules/quality/RULE.md'), 'utf8').replace('/qualidade/RULE.md', '/git/RULE.md');
     put(join(cwd, alias), content);
     const stateFile = join(cwd, '.pbai4devs/state/agentdevkit.json'), state = JSON.parse(readFileSync(stateFile, 'utf8'));
     state.files[alias] = createHash('sha256').update(content).digest('hex');
@@ -924,10 +924,10 @@ test("CLI that only responds success does not prove installation", { skip: runti
 
 test('aceita somente bloco gerenciado esperado na skill humana', { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/projeto/criar-skill/SKILL.md'),'\\n<!-- BEGIN AGENTDEVKIT -->\\nLeia e siga [origem](../../../../.pbai4devs/skills/projeto/criar-skill/SKILL.md).\\n<!-- END AGENTDEVKIT -->\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'\\n<!-- BEGIN AGENTDEVKIT -->\\nLeia e siga [origem](../../../../.pbai4devs/skills/project/create-skill/SKILL.md).\\n<!-- END AGENTDEVKIT -->\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
   assert.equal(result.passed, true, result.issue);
-  assert.equal(result.preservation.documents['.agents/skills/projeto/criar-skill/SKILL.md'].allowedContent, true);
+  assert.equal(result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'].allowedContent, true);
 });
 
 test("detects modified origin in update and pending plan in sync", { skip: runtimeSkip, timeout: 10000 }, async t => {
@@ -944,9 +944,9 @@ test("detects modified origin in update and pending plan in sync", { skip: runti
 
 test("rejects arbitrary addition even with human prefix intact", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/projeto/criar-skill/SKILL.md'),'texto invasivo\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'texto invasivo\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
-  const doc = result.preservation.documents['.agents/skills/projeto/criar-skill/SKILL.md'];
+  const doc = result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'];
   assert.equal(result.passed, false); assert.equal(doc.originalPrefixPreserved, true); assert.equal(doc.allowedContent, false);
   assert.ok(!result.operations.some(op => op.label === 'update'));
 });
@@ -954,7 +954,7 @@ test("rejects arbitrary addition even with human prefix intact", { skip: runtime
 test("variants record human files, native configuration and collision", { skip: runtimeSkip, timeout: 30000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`), cli = join(pkg, 'bin/agentdevkit.mjs');
-  const paths = ['.cursor/rules/equipe.mdc', '.gemini/commands/equipe.toml', '.agents/skills/projeto/criar-skill/SKILL.md'];
+  const paths = ['.cursor/rules/equipe.mdc', '.gemini/commands/equipe.toml', '.agents/skills/project/create-skill/SKILL.md'];
   for (let fixture = 1; fixture <= 3; fixture++) {
     const item = { number: fixture, round: fixture + 1, kind: 'existing', selection: 'codex,claude', fixture };
     const result = await projectCase(item, results, cli, '9.9.9', controlled(root));
@@ -977,7 +977,7 @@ test("new design with fixture 3 includes human collision not yet tracked", { ski
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'new', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
   assert.equal(result.passed, true, result.issue);
-  const native = '.agents/skills/projeto/criar-skill/SKILL.md';
+  const native = '.agents/skills/project/create-skill/SKILL.md';
   assert.ok(result.preservation.baseline.documents[native]);
   const status = spawnSync('git', ['status', '--porcelain', '--', native], { cwd: result.root, encoding: 'utf8', env: controlled(root) });
   assert.equal(status.status, 0); assert.match(status.stdout, /^\?\? /);
@@ -985,11 +985,11 @@ test("new design with fixture 3 includes human collision not yet tracked", { ski
 
 test("detects change in human collision and interrupts the following steps", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), cli = join(root, 'collision.cjs'), results = join(root, 'results'); mkdirSync(results);
-  put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.agents/skills/projeto/criar-skill/SKILL.md'),'substituído');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'substituído');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.passed, false);
   assert.equal(result.preservation.documentsPreserved, false);
-  assert.equal(result.preservation.documents['.agents/skills/projeto/criar-skill/SKILL.md'].originalPrefixPreserved, false);
+  assert.equal(result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'].originalPrefixPreserved, false);
   assert.ok(!result.operations.some(op => op.label === 'update'));
 });
 
@@ -1017,14 +1017,14 @@ test("repository output refusal even when fictitious pattern would be ignored", 
 
 test("detects mode change in all three human documents even with intact prefixes", { skip: runtimeSkip, timeout: 180000 }, t => {
   const root = temp(t);
-  const pkg = fakePackage(root, `import {chmodSync,existsSync,statSync} from 'node:fs';\nimport {join} from 'node:path';\nconst target=process.argv[process.argv.indexOf('--target')+1];\nif(process.argv[2]==='init')for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/criar-skill/SKILL.md']){const f=join(target,p);if(existsSync(f))chmodSync(f,(statSync(f).mode&0o777)^0o200)}\nconsole.log(JSON.stringify({ok:true,version:'9.9.9'}));\n`);
+  const pkg = fakePackage(root, `import {chmodSync,existsSync,statSync} from 'node:fs';\nimport {join} from 'node:path';\nconst target=process.argv[process.argv.indexOf('--target')+1];\nif(process.argv[2]==='init')for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md']){const f=join(target,p);if(existsSync(f))chmodSync(f,(statSync(f).mode&0o777)^0o200)}\nconsole.log(JSON.stringify({ok:true,version:'9.9.9'}));\n`);
   const output = join(root, 'output'); mkdirSync(output);
   const result = spawnSync(process.execPath, [runner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '4'], { encoding: 'utf8', timeout: 170000, maxBuffer: 1024 * 1024 });
   assert.equal(result.status, 1, `${result.error?.message || ''}\n${result.stderr}\n${result.stdout}`);
   const summary = JSON.parse(result.stdout), report = JSON.parse(readFileSync(summary.report));
   assert.equal(report.projects, 40); assert.equal(report.passed, 20); assert.equal(report.failed, 20);
   for (const item of report.results.filter(item => item.kind === 'existing')) {
-    for (const path of ['AGENTS.md', 'CLAUDE.md', '.claude/skills/criar-skill/SKILL.md']) {
+    for (const path of ['AGENTS.md', 'CLAUDE.md', '.claude/skills/create-skill/SKILL.md']) {
       assert.equal(item.preservation.documents[path].originalPrefixPreserved, true, `${item.root}: ${path}`);
       assert.equal(item.preservation.documents[path].modePreserved, false, `${item.root}: ${path}`);
       // Read-only files can prevent cleaning on Windows.
@@ -1055,7 +1055,7 @@ test("refuses to exchange human paste for symbolic link even if content looks th
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.passed, false); assert.equal(result.preservation.unchanged, false);
   assert.match(result.preservation.after['.claude/settings.json'].error, /Link simbólico/);
-  assert.equal(result.preservation.documents['.claude/skills/criar-skill/SKILL.md'].originalPrefixPreserved, false);
+  assert.equal(result.preservation.documents['.claude/skills/create-skill/SKILL.md'].originalPrefixPreserved, false);
   assert.ok(!result.operations.some(operation => operation.label === 'update'));
 });
 

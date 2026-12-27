@@ -25,7 +25,7 @@ function add(root, ...paths) {
 }
 
 function syncDirect(root, ...args) {
-  return spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root, ...args], {
+  return spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args], {
     cwd: root, encoding: 'utf8', timeout,
   });
 }
@@ -83,8 +83,8 @@ for (const [name, target] of [
 for (const altered of ['state', 'derived']) {
   test(`estado de stage alterado bloqueia antes de escrever: ${altered}`, { timeout }, t => {
     const root = fixture(t);
-    const agent = '.claude/agents/implementador.md';
-    const metadata = '.pbai4devs/agents/implementador/claude.yaml';
+    const agent = '.claude/agents/implementer.md';
+    const metadata = '.pbai4devs/agents/implementer/claude.yaml';
     stagedHuman(root);
     cli(root, ['init', '--agents', 'claude']);
     const original = readFileSync(join(root, metadata), 'utf8');
@@ -120,8 +120,8 @@ for (const altered of ['state', 'derived']) {
 for (const variant of ['valid', 'missing', 'wrong-digest']) {
   test(`CLI preserva referência com bloco ${variant}`, { timeout }, t => {
     const root = fixture(t);
-    const source = '.pbai4devs/skills/projeto/sintetica/SKILL.md';
-    const target = '.agents/skills/projeto/sintetica/SKILL.md';
+    const source = '.pbai4devs/skills/project/sintetica/SKILL.md';
+    const target = '.agents/skills/project/sintetica/SKILL.md';
     put(root, '.gitignore', '# humano\n');
     put(root, 'human.txt', 'staged\n');
     add(root, '.gitignore', 'human.txt');
@@ -173,8 +173,8 @@ for (const variant of ['valid', 'missing', 'wrong-digest']) {
 // Run this file in its own Node test process: this case temporarily changes TMPDIR/TMP/TEMP.
 test("previous failure maintains stage diagnosis and does not alter design", { timeout, concurrency: false }, t => {
   const root = fixture(t);
-  const agent = '.claude/agents/implementador.md';
-  const metadata = '.pbai4devs/agents/implementador/claude.yaml';
+  const agent = '.claude/agents/implementer.md';
+  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   put(root, '.gitignore', '# humano\n');
   put(root, 'human.txt', 'staged\n');
   add(root, '.gitignore', 'human.txt');
@@ -193,7 +193,7 @@ test("previous failure maintains stage diagnosis and does not alter design", { t
   assert.ok(installed.files[agent]);
   assert.ok(overlay.files[agent]);
   assert.notEqual(installed.files[agent], overlay.files[agent]);
-  put(root, metadata, '---\nname: implementador\n');
+  put(root, metadata, '---\nname: implementer\n');
   const before = snapshot(root, [agent, metadata, state, derived, ...gitPaths, '.gitignore', 'human.txt']);
 
   const scratch = mkdtempSync(join(tmpdir(), 'adk-preview-proof-'));

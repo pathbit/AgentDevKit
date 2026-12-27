@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyExecution, isExpectedPlatformSkip, testInfrastructure } from '../../.pbai4devs/scripts/testar-infraestrutura/SCRIPT.mjs';
-import { platformFixturePath, platformFixtures } from '../../.pbai4devs/scripts/testar-infraestrutura/PLATFORM_FIXTURES.mjs';
+import { classifyExecution, isExpectedPlatformSkip, testInfrastructure } from '../../.pbai4devs/scripts/test-infrastructure/SCRIPT.mjs';
+import { platformFixturePath, platformFixtures } from '../../.pbai4devs/scripts/test-infrastructure/PLATFORM_FIXTURES.mjs';
 import { verifyNativeTests } from './native-macos-metadata.mjs';
 
 export function verifyInfrastructure(report, platform = process.platform) {

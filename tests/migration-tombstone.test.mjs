@@ -2,7 +2,7 @@ import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {existsSync,readFileSync,renameSync,unlinkSync} from 'node:fs';import {join} from 'node:path';import {spawnSync} from 'node:child_process';
 import {planInstallation,applyPlan} from '../src/install.mjs';import {fixture,put,cli} from './fixtures/client-selection-helpers.mjs';
-const target='.agents/skills/projeto/configurar-projeto/SKILL.md',state='.pbai4devs/state/agentdevkit.json',legacyState='.pbai4devs/estado/agentdevkit.json',legacyDerived='.pbai4devs/estado/derived.json';
+const target='.agents/skills/project/configure-project/SKILL.md',state='.pbai4devs/state/agentdevkit.json',legacyState='.pbai4devs/estado/agentdevkit.json',legacyDerived='.pbai4devs/estado/derived.json';
 const read=(root,path)=>existsSync(join(root,path))?readFileSync(join(root,path)):null;
 const git=(root,...args)=>{const r=spawnSync('git',['-C',root,...args],{encoding:'utf8'});assert.equal(r.status,0,r.stderr)};
 const snapshot=root=>Object.fromEntries(['.git/index','.git/config','.git/info/exclude','.gitignore','HUMAN.md',target,legacyState,legacyDerived].map(path=>[path,read(root,path)]));

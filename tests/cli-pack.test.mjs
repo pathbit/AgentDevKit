@@ -27,7 +27,7 @@ test("npm real pack deletes state and payloads in any box and preserves fonts an
     'tools/.CACHE/runtime/node', 'tools/bin/demo', 'tools/BIN/demo', 'tools/versions/demo',
     'tools/npm-cache/private.json', 'external-skills/.local/private/SKILL.md',
     'external-skills/.LOCAL/private/SKILL.md', 'estado/agentdevkit.json', 'estado/configuracao/ESTADO.md',
-    'estado/README.md', 'state/agentdevkit.json', 'state/derived.json', 'state/configuracao/ESTADO.md',
+    'estado/README.md', 'state/agentdevkit.json', 'state/derived.json', 'state/configuration/STATE.md',
     'scripts/demo/node_modules/private/index.js', 'scripts/demo/NODE_MODULES/private/index.js',
     'scripts/demo/.playwright-mcp/trace.json', 'scripts/demo/.PLAYWRIGHT-MCP/trace.json',
     'scripts/demo/Playwright-report/index.html', 'scripts/demo/TestResults/private.json',
@@ -45,7 +45,7 @@ test("npm real pack deletes state and payloads in any box and preserves fonts an
     'tools/demo/TOOL.json', 'tools/demo/SCRIPT.mjs', 'tools/demo/README.md',
     'scripts/demo/SCRIPT.mjs', 'scripts/demo/assets/fixtures/cache/input.txt',
     'scripts/demo/assets/fixtures/compose.local.yml.template', 'scripts/demo/assets/fixtures/.env.example',
-    'templates/ambiente-local/compose.local.yml.template',
+    'templates/local-environment/compose.local.yml.template',
   ];
   for (const path of kept) put(stage, `.pbai4devs/${path}`, 'PUBLIC_SOURCE_FIXTURE');
   const result = spawnSync(process.execPath, [npm, 'pack', '--json', '--ignore-scripts', '--pack-destination', work], {

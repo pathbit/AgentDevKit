@@ -9,8 +9,8 @@ import { main } from '../src/cli.mjs';
 import { extractManagedBlock } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const skills = ['revisar-seguranca', 'revisar-autorizacao', 'modelar-ameacas', 'corrigir-vulnerabilidade'];
-const agents = ['planejador', 'implementador', 'validador', 'auditor-seguranca', 'documentador'];
+const skills = ['review-security', 'review-authorization', 'model-threats', 'fix-vulnerability'];
+const agents = ['planner', 'implementer', 'validator', 'security-auditor', 'documenter'];
 function fixture(t) {
   mkdirSync(join(repository, '.agent-tests'), { recursive: true });
   const root = mkdtempSync(join(repository, '.agent-tests/security-install-'));
@@ -26,41 +26,41 @@ async function cli(root, args) {
 
 test("installation takes the safety ecosystem without downloading scanners or overwriting human resources", async t => {
   const root = fixture(t);
-  const custom = '.claude/skills/revisar-seguranca/SKILL.md';
+  const custom = '.claude/skills/review-security/SKILL.md';
   const own = '# Procedimento de seguranca do projeto\n\nPreserve esta regra.\n';
   mkdirSync(dirname(join(root, custom)), { recursive: true });
   writeFileSync(join(root, custom), own);
   const installed = await cli(root, ['init', '--agents', 'claude,codex,copilot,opencode', '--lang', 'pt']);
   assert.ok(installed.preserved.some(item => item.path === custom));
   assert.ok(readFileSync(join(root, custom), 'utf8').startsWith(own));
-  assert.match(extractManagedBlock(readFileSync(join(root, custom))), /\.pbai4devs\/skills\/seguranca\/revisar-seguranca\/SKILL\.md/);
+  assert.match(extractManagedBlock(readFileSync(join(root, custom))), /\.pbai4devs\/skills\/security\/review-security\/SKILL\.md/);
   for (const skill of skills) {
-    assert.ok(existsSync(join(root, `.pbai4devs/skills/seguranca/${skill}/SKILL.md`)), skill);
-    assert.ok(existsSync(join(root, `.agents/skills/seguranca/${skill}/SKILL.md`)), skill);
+    assert.ok(existsSync(join(root, `.pbai4devs/skills/security/${skill}/SKILL.md`)), skill);
+    assert.ok(existsSync(join(root, `.agents/skills/security/${skill}/SKILL.md`)), skill);
   }
   for (const agent of agents) {
     assert.ok(existsSync(join(root, `.pbai4devs/agents/${agent}/AGENT.md`)), agent);
     assert.ok(existsSync(join(root, `.claude/agents/${agent}.md`)), agent);
   }
-  assert.ok(existsSync(join(root, '.claude/commands/auditar-seguranca.md')));
-  assert.ok(existsSync(join(root, '.github/skills/auditar-seguranca/SKILL.md')));
-  assert.ok(existsSync(join(root, '.pbai4devs/rules/execucao-local/RULE.md')));
+  assert.ok(existsSync(join(root, '.claude/commands/audit-security.md')));
+  assert.ok(existsSync(join(root, '.github/skills/audit-security/SKILL.md')));
+  assert.ok(existsSync(join(root, '.pbai4devs/rules/local-execution/RULE.md')));
   for (const tool of ['gitleaks', 'osv-scanner', 'opengrep']) {
     assert.ok(existsSync(join(root, `.pbai4devs/tools/${tool}/TOOL.json`)));
     assert.equal(existsSync(join(root, `.pbai4devs/tools/${tool}/.local`)), false);
     assert.equal(existsSync(join(root, `.claude/tools/${tool}`)), false);
   }
-  assert.match(readFileSync(join(root, '.opencode/agents/auditor-seguranca.md'), 'utf8'), /permissions:/);
-  const help = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/auditar-seguranca/SCRIPT.mjs'), '--help'], { encoding: 'utf8' });
+  assert.match(readFileSync(join(root, '.opencode/agents/security-auditor.md'), 'utf8'), /permissions:/);
+  const help = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/audit-security/SCRIPT.mjs'), '--help'], { encoding: 'utf8' });
   assert.equal(help.status, 0, help.stdout + help.stderr);
   assert.match(help.stdout, /run|check|update-data/);
   await cli(root, ['doctor']);
   await cli(root, ['sync', '--check']);
-  const checked = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs')], { encoding: 'utf8', timeout: 180000 });
-  assert.equal(checked.status, 0, `verificar-recursos: ${checked.error?.stack || ''}\nsignal: ${checked.signal || 'none'}\n${checked.stdout || ''}${checked.stderr || ''}`);
+  const checked = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/check-resources/SCRIPT.mjs')], { encoding: 'utf8', timeout: 180000 });
+  assert.equal(checked.status, 0, `check-resources: ${checked.error?.stack || ''}\nsignal: ${checked.signal || 'none'}\n${checked.stdout || ''}${checked.stderr || ''}`);
   writeFileSync(join(root, '.gitignore'), '.agent-tests/\n');
   const partial = spawnSync(process.execPath, [
-    '.pbai4devs/scripts/auditar-seguranca/SCRIPT.mjs', 'run', '--checks', 'secrets',
+    '.pbai4devs/scripts/audit-security/SCRIPT.mjs', 'run', '--checks', 'secrets',
   ], { cwd: root, encoding: 'utf8', timeout: 30000 });
   assert.equal(partial.status, 2, partial.error?.message || partial.stderr);
   const summary = JSON.parse(partial.stdout);

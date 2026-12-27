@@ -244,7 +244,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }));
     } else if (options.command === 'tools') {
       if (!installed) throw Object.assign(new Error(text(language, 'missing')), { code: 'E_MISSING' });
-      const script = join(target, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs');
+      const script = join(target, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs');
       operationUncertain = true;
       const child = spawnSync(process.execPath, [script, ...options.toolArgs], { cwd: target, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
       result.ok = !child.error && child.status === 0; result.message = text(language, 'tools');

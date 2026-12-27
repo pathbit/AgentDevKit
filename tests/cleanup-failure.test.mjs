@@ -9,7 +9,7 @@ import { basename, join, dirname, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { applyPlan, planInstallation } from '../src/install.mjs';
 import { main as cliMain } from '../src/cli.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { collectErrorDiagnostics } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
 import { inspectProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
 

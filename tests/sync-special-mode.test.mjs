@@ -22,7 +22,7 @@ function prepare(t,action,protectedTarget=true){
  const put=(p,c)=>{mkdirSync(dirname(join(root,p)),{recursive:true});writeFileSync(join(root,p),c)};
  ok('git',['init','--quiet']);put('.gitignore','# regra humana\nprivate/\n');put('HUMAN.md','staged\n');ok('git',['add','--','.gitignore','HUMAN.md']);put('HUMAN.md','staged\nunstaged\n');
  ok(process.execPath,[cli,'init','--target',root,'--agents','cursor','--yes']);
- const script=join(root,'.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+ const script=join(root,'.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
  const command=d=>`---\ndescription: ${d}\n---\n\n# Comando sintético\n\nVerificar.\n`;
  put(source,command('Versão inicial'));ok(process.execPath,[script,'--root',root]);
  assert.ok(existsSync(join(root,target)), 'sync deve gerar alvo de teste');

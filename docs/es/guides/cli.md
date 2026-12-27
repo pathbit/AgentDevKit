@@ -81,7 +81,7 @@ para aplicarlas a los clientes y `sync --check` para comprobarlas. Consulta
 | `--from <archivo>` | En `mcp add` y `mcp set`: archivo JSON con la definición del servidor. |
 
 Los IDs de los clientes y sus dependencias están en la
-[lista de compatibilidad](../../../.pbai4devs/COMPATIBILIDADE.md) (en
+[lista de compatibilidad](../../../.pbai4devs/COMPATIBILITY.md) (en
 portugués). La [instalación](installation.md#opciones-y-verificación) explica el
 menú y qué se aplica sin terminal interactiva.
 
@@ -204,7 +204,7 @@ nombres de scripts, infraestructura, muestras de archivos, pruebas, documentos y
 lagunas. `--json` sirve para la automatización y `--markdown` emite un
 relevamiento con `status: rascunho`, con los comportamientos pendientes hasta
 que se lean las fuentes. `next --intent document` indica `document` y, con el
-kit instalado, la skill `documentar-legado`. Consulta la
+kit instalado, la skill `document-legacy`. Consulta la
 [guía de documentación](documentation.md#documentar-un-sistema-en-uso).
 
 [Wiki](../README.md) · [Solución de problemas](troubleshooting.md)

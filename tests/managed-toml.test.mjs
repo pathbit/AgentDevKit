@@ -5,7 +5,7 @@ import smol from '../.pbai4devs/scripts/lib/smol-toml.cjs';
 import { extractTomlManagedBlock, stripTomlContent, tomlManagedBlockDigest } from '../.pbai4devs/scripts/lib/managed-toml.mjs';
 import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 
-const body = '@{.pbai4devs/commands/revisar-entrega/COMMAND.md}';
+const body = '@{.pbai4devs/commands/review-delivery/COMMAND.md}';
 // Parser distributed with the kit: semantica valida, without alleging independence.
 const promptValue = text => smol.parse(text, { integersAsBigInt: true }).prompt;
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -110,7 +110,7 @@ test('edicoes humanas antes/depois e dentro do prompt ficam preservadas', () => 
 test('bloco adulterado, incompleto ou duplicado nao e substituido', () => {
   const first = mergeTomlContent('prompt = "Meu texto"\n', body);
   for (const edited of [
-    first.text.replace('revisar-entrega', 'minha-edicao'),
+    first.text.replace('review-delivery', 'minha-edicao'),
     first.text.replace('<!-- END AGENTDEVKIT -->', 'fim'),
     'prompt = ' + JSON.stringify(promptValue(first.text) + '\n' + first.block) + '\n',
   ]) assert.throws(() => mergeTomlContent(edited, body, { expectedHash: first.sha256 }), { code: 'E_MANAGED_BLOCK' });

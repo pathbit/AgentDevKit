@@ -1,0 +1,5 @@
+---
+name: documenter
+description: Documenta sistemas em uso e mantém textos e exemplos coerentes com as evidências.
+tools: Read, Grep, Glob, Bash, Edit, Write
+---

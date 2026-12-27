@@ -151,7 +151,7 @@ test("doctor with previous problem identifies protected directory and preserves 
   assert.ok(result.issues.some(issue => issue.code === 'plan-inspection-failed' && issue.causeCode === 'E_PROTECTED_METADATA'));
   assert.ok(result.issues.some(issue => issue.code === 'protected-state-directory' && issue.path === relative));
   assert.equal(result.next[0].stage, 'revisao');
-  assert.ok(!result.next.some(step => step.skill === 'configurar-projeto'));
+  assert.ok(!result.next.some(step => step.skill === 'configure-project'));
   for (const [p, bytes] of before) assert.deepEqual(read(root, p), bytes, p);
   assert.equal(fs.statSync(directory).mode & 0o7777, 0o1700);
   assert.equal(existsSync(join(root, newRoot)), false);

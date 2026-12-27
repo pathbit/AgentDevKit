@@ -102,7 +102,7 @@ npx @pathbit/agentdevkit@latest sync --check
 La actualización elimina los prompts anteriores con propiedad verificada y
 conserva los propios o editados. Si el diagnóstico lista
 `legacy-copilot-prompt-preserved`, revisa las rutas indicadas antes de mover
-esos archivos. Vuelve a abrir la sesión de Copilot y prueba `/diagnosticar` u
+esos archivos. Vuelve a abrir la sesión de Copilot y prueba `/diagnose` u
 otro comando instalado. Para mantener los espejos fuera de Git, usa las
 [reglas de exclusión de Copilot][copilot-ignore] en el `.gitignore` del
 proyecto. Guarda el respaldo de cualquier intento anterior de VS Code.
@@ -272,7 +272,7 @@ marcadores `BEGIN AGENTDEVKIT` y `END AGENTDEVKIT` y no cambies hashes del
 estado; un bloque modificado necesita revisión, incluso con `--force`. Los
 enlaces humanos preexistentes se mantienen sin atravesarlos, y `preserved` en el
 JSON lista las rutas mantenidas bajo control del proyecto. No conviertas el hub
-ni rutas ya administradas en enlaces. En el script `sincronizar-agentes`,
+ni rutas ya administradas en enlaces. En el script `sync-agents`,
 `--force` repara conflictos administrados con respaldo; la CLI bloquea
 conflictos de propiedad incluso con `--force`. Para mantener la instalación y su
 selección de clientes, prefiere la CLI.
@@ -388,9 +388,9 @@ secretos. Usa las [issues del proyecto][issues] o vuelve al
 [índice](../README.md).
 
 [clients]: installation.md#actualizar-y-elegir-agentes
-[retired-clients]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
+[retired-clients]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
 [runtime]: installation.md#requisitos-previos
-[tools]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
+[tools]: ../../../.pbai4devs/scripts/prepare-tools/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [github-install]: ../../maintainers/packages.md#instalar-pelo-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
@@ -398,4 +398,4 @@ secretos. Usa las [issues del proyecto][issues] o vuelve al
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: ../../en/guides/troubleshooting.md
 [reading-es]: troubleshooting.md
-[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md#copilot-e-git
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILITY.md#copilot-e-git

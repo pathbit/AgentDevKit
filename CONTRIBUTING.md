@@ -86,7 +86,7 @@ Mantenha tokens fora do código e do `.npmrc` versionado.
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [source]: docs/maintainers/development.md
 [tests]: docs/guides/tools-and-testing.md
-[review]: .pbai4devs/commands/revisar-entrega/COMMAND.md
+[review]: .pbai4devs/commands/review-delivery/COMMAND.md
 [git]: .pbai4devs/rules/git/RULE.md
 [release]: docs/maintainers/maintenance.md
 [package]: docs/maintainers/packages.md

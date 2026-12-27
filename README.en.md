@@ -85,7 +85,7 @@ your project's own license and files.
 [help]: docs/en/guides/troubleshooting.md
 [install]: docs/en/guides/installation.md
 [prerequisites]: docs/en/guides/prerequisites.md
-[clients]: .pbai4devs/COMPATIBILIDADE.md
+[clients]: .pbai4devs/COMPATIBILITY.md
 [workflow]: docs/en/guides/workflow.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues/new/choose
 [github-releases]: https://github.com/pathbit/AgentDevKit/releases

@@ -47,7 +47,7 @@ export function prepareInstallationStage({
     }
   }
   if (!active.roots.length || active.skillRoots.length) {
-    const runtime = ['scripts/lib/adapters.mjs', 'scripts/sincronizar-agentes/SCRIPT.mjs'];
+    const runtime = ['scripts/lib/adapters.mjs', 'scripts/sync-agents/SCRIPT.mjs'];
     for (const relative of runtime) {
       const path = `.pbai4devs/${relative}`;
       const script = read(stage, path);

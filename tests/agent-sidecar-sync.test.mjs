@@ -25,7 +25,7 @@ test("CLI and direct sync converge after adding metadata to own agent", { timeou
   };
   const git = (...args) => run('git', args);
   const command = (...args) => JSON.parse(run(process.execPath, [cli, ...args, '--target', root, '--json']));
-  const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root, ...args]);
+  const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args]);
   git('init', '--quiet');
   put('.gitignore', '# ignore humano\n');
   put('human.txt', 'staged\n');

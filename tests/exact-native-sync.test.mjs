@@ -6,11 +6,11 @@ import {spawnSync} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,chmodSync,statSync,unlinkSync,rmSync,realpathSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
-import {synchronize,inspectSyncEffects} from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import {synchronize,inspectSyncEffects} from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 // Reuse the isolated Git configuration installed by test-git-environment.
 const env={...process.env};
 const target='.codex/skills/demo/SKILL.md';
-const expected='---\nname: demo\ndescription: Exemplo sintético.\n---\n\n# Demo\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/demo/SKILL.md).\n';
+const expected='---\nname: demo\ndescription: Exemplo sintético.\n---\n\n# Demo\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/demo/SKILL.md).\n';
 const h=b=>createHash('sha256').update(b).digest('hex');
 function fixture(t){
  const root=realpathSync(mkdtempSync(join(tmpdir(),'adk-pointer-case-')));
@@ -20,7 +20,7 @@ function fixture(t){
  put('.pbai4devs/templates/gitignore/clients.json','{}\n');
  put('.pbai4devs/templates/gitignore/shared.ignore','# Estado\n');
  put('.pbai4devs/espelhos.conf','agente|.codex|plano\n');
- put('.pbai4devs/skills/projeto/demo/SKILL.md','---\nname: demo\ndescription: Exemplo sintético.\n---\n\n# Demo\n');
+ put('.pbai4devs/skills/project/demo/SKILL.md','---\nname: demo\ndescription: Exemplo sintético.\n---\n\n# Demo\n');
  put(target,expected);chmodSync(join(root,target),0o640);
  const git=(...args)=>{const r=spawnSync('git',['-c','core.fsmonitor=false',...args],{cwd:root,encoding:'utf8',env});assert.equal(r.status,0,r.stderr);return r.stdout};
  git('init','--quiet');git('add','--',target);
@@ -51,7 +51,7 @@ test("reference with previous property hash does not enter equivalence",(t)=>{
  const p=f.plan();assert.notEqual(p.preserved.find(x=>x.path===target)?.reason,'existing-reference-satisfied');assert.equal(readFileSync(join(f.root,target),'utf8'),expected);
 });
 test("previously registered block does not enter equivalence",(t)=>{
- const f=fixture(t),block='<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/demo/SKILL.md).\n<!-- END AGENTDEVKIT -->';
+ const f=fixture(t),block='<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/demo/SKILL.md).\n<!-- END AGENTDEVKIT -->';
  f.put(target,expected+'\n'+block+'\n');f.put('.pbai4devs/state/agentdevkit.json',JSON.stringify({schemaVersion:1,files:{},blocks:{[target]:h(Buffer.from(block))}}));
  const p=f.plan();assert.notEqual(p.preserved.find(x=>x.path===target)?.reason,'existing-reference-satisfied');assert.ok(readFileSync(join(f.root,target),'utf8').includes(block));
 });

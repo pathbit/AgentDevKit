@@ -35,7 +35,7 @@ las rutas de roadmap y specs registradas en el estado y solo orienta una spec
 cuando hay una única referencia abierta `[ ]` o en curso `[-]` en el roadmap.
 Con más de una spec, entrega cerrada, vínculo ausente o lectura ambigua, orienta
 la revisión del roadmap. Un estado declarado no prueba la aprobación: la skill
-comprueba decisiones y evidencias, e `implementar-spec` verifica el plan antes
+comprueba decisiones y evidencias, e `implement-spec` verifica el plan antes
 de pasar a la configuración técnica. Con inventario truncado o avisos en el
 inventario documental (rutas no válidas, errores de lectura, enlaces simbólicos
 no seguidos), `next` orienta una inspección manual, sin elegir una fase ni
@@ -46,14 +46,14 @@ sin leer.
 | Situación | Comando o recurso inicial |
 | --- | --- |
 | Solo preparar los agentes | `init --purpose agents`. |
-| Proyecto nuevo, aún sin decisiones | `next --intent product` · [configurar-projeto][configurar]. |
-| Aplicación existente que hay que ejecutar | `next --intent run` · [preparar-dev][preparar]. |
-| Sistema en uso que hay que documentar | `next --intent document` · [documentar-legado][legado]. |
+| Proyecto nuevo, aún sin decisiones | `next --intent product` · [configure-project][configurar]. |
+| Aplicación existente que hay que ejecutar | `next --intent run` · [prepare-dev][preparar]. |
+| Sistema en uso que hay que documentar | `next --intent document` · [document-legacy][legado]. |
 | Hacer evolucionar un proyecto | `next --intent product` con los documentos ya adoptados. |
-| Inventariar el entorno y el proyecto antes de ejecutar | Comando [diagnosticar][diagnose]. |
-| Entregar un incremento con comandos | [planejar-entrega][plan] → [implementar-entrega][implement] → [validar-entrega][validar] → [revisar-entrega][revisao]. |
-| Auditar la seguridad | [auditar-seguranca][audit] recoge el informe local; el auditor lo interpreta con [revisar-seguranca][security]. |
-| Hacer evolucionar el propio kit | [Guía de recursos](resources.md), después [sincronizar][sync-command] y [verificar-agentes][verify-agents]. |
+| Inventariar el entorno y el proyecto antes de ejecutar | Comando [diagnose][diagnose]. |
+| Entregar un incremento con comandos | [plan-delivery][plan] → [implement-delivery][implement] → [validate-delivery][validar] → [review-delivery][revisao]. |
+| Auditar la seguridad | [audit-security][audit] recoge el informe local; el auditor lo interpreta con [review-security][security]. |
+| Hacer evolucionar el propio kit | [Guía de recursos](resources.md), después [sync][sync-command] y [check-agents][verify-agents]. |
 
 Los comandos de la tabla usan el prefijo `npx @pathbit/agentdevkit`. Para
 inventariar antes de instalar, usa `npx @pathbit/agentdevkit document`. La
@@ -69,18 +69,18 @@ criterios. Usa las respuestas ya registradas por el usuario o por el proyecto.
 Elige los documentos y las herramientas según el objetivo de la petición.
 
 ```text
-Usa configurar-projeto. Primero lee el repositorio y reúne las dudas.
+Usa configure-project. Primero lee el repositorio y reúne las dudas.
 Por ahora solo quiero preparar los agentes; no crees producto ni aplicación.
 ```
 
 Cuando empiece el producto, acuerda las rutas de los documentos en el estado de
 configuración. No supongas que todos los proyectos usan las mismas carpetas de
-documentos. El registro es `.pbai4devs/state/configuracao/ESTADO.md`.
+documentos. El registro es `.pbai4devs/state/configuration/STATE.md`.
 
 ## 3. Definir producto y experiencia
 
-[criar-prd][prd] define el problema, el público, el alcance, los límites y el
-éxito esperado. [criar-ux-ui][ux] define los recorridos y la interfaz. Cuando
+[create-prd][prd] define el problema, el público, el alcance, los límites y el
+éxito esperado. [create-ux-ui][ux] define los recorridos y la interfaz. Cuando
 UX/UI no se aplique, registra la justificación y su aprobación; la ausencia de
 un archivo no significa aprobación. Las plantillas se rellenan con respuestas
 reales.
@@ -90,28 +90,28 @@ aprobación y el impacto en los documentos dependientes.
 
 ## 4. Aprobar el diseño técnico
 
-[criar-design-doc][design] usa el producto aprobado para definir la
+[create-design-doc][design] usa el producto aprobado para definir la
 arquitectura, la tecnología, las integraciones, los riesgos y las alternativas.
 Esta etapa registra decisiones; no debe iniciar la aplicación antes de que se
 apruebe el trabajo necesario.
 
-[gerenciar-roadmap][roadmap] organiza incrementos, dependencias y releases. No
+[manage-roadmap][roadmap] organiza incrementos, dependencias y releases. No
 inventes fechas ni funcionalidades futuras para rellenar la planificación.
 
 ## 5. Crear una spec ejecutable
 
-[criar-spec][spec] exige PRD/diseño aprobados y UX/UI aprobado o justificado. La
+[create-spec][spec] exige PRD/diseño aprobados y UX/UI aprobado o justificado. La
 spec delimita un incremento y vincula sus criterios, como `AC-001`, a las
 pruebas planificadas: método, requisito previo, aserción y evidencia local.
 
 ```text
-Usa criar-spec para este incremento. Reúne las dudas antes de escribir. Vincula
+Usa create-spec para este incremento. Reúne las dudas antes de escribir. Vincula
 los documentos existentes y define cómo probar cada criterio de aceptación.
 ```
 
 ## 6. Aprobar el plan antes de implementar
 
-[implementar-spec][implementar] empieza por la lectura y la planificación:
+[implement-spec][implementar] empieza por la lectura y la planificación:
 examina la spec, el código, las dependencias y las dudas restantes. Presenta
 tareas, decisiones, riesgos y verificación, y espera la aprobación necesaria del
 plan.
@@ -123,7 +123,7 @@ futuros.
 
 ## 7. Probar y revisar la entrega
 
-Usa [verificar-trabalho][verificar] para ejecutar las pruebas relevantes. El
+Usa [verify-work][verificar] para ejecutar las pruebas relevantes. El
 código y las fixtures de prueba se versionan; los informes y las capturas quedan
 en `.agent-tests/<referencia>/<ejecucion>/`. El kit no modifica el `.gitignore`
 del proyecto: añade `/.agent-tests/` a las reglas de ignore antes del primer
@@ -131,8 +131,8 @@ commit y confirma con `git check-ignore -v .agent-tests/x`. El aviso
 `artifact-unprotected` de `doctor` no bloquea y sigue en la lista mientras haya
 otro artefacto, o una subcarpeta, sin regla.
 
-[atualizar-documentacao][documentacao] mantiene coherentes los documentos
-afectados. El [comando revisar-entrega][revisao] reúne criterios, evidencias y
+[update-documentation][documentacao] mantiene coherentes los documentos
+afectados. El [comando review-delivery][revisao] reúne criterios, evidencias y
 revisión independiente. Su flujo es `prepare` → revisión → `seal` → `check`. Un
 criterio sin prueba, un fallo o una revisión pendiente impiden concluir la
 entrega.
@@ -150,7 +150,7 @@ módulo al agente; si el módulo tiene su propio kit, indica su carpeta con
 `--target`. La consulta solo lee archivos y muestra hasta seis rutas para
 revisar, como READMEs, manifiestos, Compose, Dockerfiles y Makefiles. Un
 proyecto con solo Compose o tareas declaradas ya puede recibir la skill
-`preparar-dev`. Tú eliges y ejecutas el comando del proyecto.
+`prepare-dev`. Tú eliges y ejecutas el comando del proyecto.
 
 Lee el README y los archivos indicados, como Compose o Makefile. Si el
 proyecto usa una convención propia, confirma el comando de inicio con el equipo.
@@ -168,28 +168,28 @@ de implementar.
 **[ Próximo paso ]** Consulta `next` y usa la skill indicada, conservando las
 decisiones existentes. Consulta [recursos](resources.md) si falta un flujo.
 
-[configurar]: ../../../.pbai4devs/skills/projeto/configurar-projeto/SKILL.md
-[preparar]: ../../../.pbai4devs/skills/projeto/preparar-dev/SKILL.md
-[prd]: ../../../.pbai4devs/skills/produto/criar-prd/SKILL.md
-[ux]: ../../../.pbai4devs/skills/produto/criar-ux-ui/SKILL.md
-[design]: ../../../.pbai4devs/skills/produto/criar-design-doc/SKILL.md
-[roadmap]: ../../../.pbai4devs/skills/specs/gerenciar-roadmap/SKILL.md
-[spec]: ../../../.pbai4devs/skills/specs/criar-spec/SKILL.md
-[implementar]: ../../../.pbai4devs/skills/specs/implementar-spec/SKILL.md
-[verificar]: ../../../.pbai4devs/skills/projeto/verificar-trabalho/SKILL.md
-[documentacao]: ../../../.pbai4devs/skills/projeto/atualizar-documentacao/SKILL.md
+[configurar]: ../../../.pbai4devs/skills/project/configure-project/SKILL.md
+[preparar]: ../../../.pbai4devs/skills/project/prepare-dev/SKILL.md
+[prd]: ../../../.pbai4devs/skills/product/create-prd/SKILL.md
+[ux]: ../../../.pbai4devs/skills/product/create-ux-ui/SKILL.md
+[design]: ../../../.pbai4devs/skills/product/create-design-doc/SKILL.md
+[roadmap]: ../../../.pbai4devs/skills/specs/manage-roadmap/SKILL.md
+[spec]: ../../../.pbai4devs/skills/specs/create-spec/SKILL.md
+[implementar]: ../../../.pbai4devs/skills/specs/implement-spec/SKILL.md
+[verificar]: ../../../.pbai4devs/skills/project/verify-work/SKILL.md
+[documentacao]: ../../../.pbai4devs/skills/project/update-documentation/SKILL.md
 [inventario]: documentation.md#documentar-un-sistema-en-uso
-[legado]: ../../../.pbai4devs/commands/documentar-legado/COMMAND.md
-[revisao]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+[legado]: ../../../.pbai4devs/commands/document-legacy/COMMAND.md
+[revisao]: ../../../.pbai4devs/commands/review-delivery/COMMAND.md
 
-[diagnose]: ../../../.pbai4devs/commands/diagnosticar/COMMAND.md
-[plan]: ../../../.pbai4devs/commands/planejar-entrega/COMMAND.md
-[implement]: ../../../.pbai4devs/commands/implementar-entrega/COMMAND.md
-[validar]: ../../../.pbai4devs/commands/validar-entrega/COMMAND.md
-[audit]: ../../../.pbai4devs/commands/auditar-seguranca/COMMAND.md
-[security]: ../../../.pbai4devs/skills/seguranca/revisar-seguranca/SKILL.md
-[sync-command]: ../../../.pbai4devs/commands/sincronizar/COMMAND.md
-[verify-agents]: ../../../.pbai4devs/commands/verificar-agentes/COMMAND.md
+[diagnose]: ../../../.pbai4devs/commands/diagnose/COMMAND.md
+[plan]: ../../../.pbai4devs/commands/plan-delivery/COMMAND.md
+[implement]: ../../../.pbai4devs/commands/implement-delivery/COMMAND.md
+[validar]: ../../../.pbai4devs/commands/validate-delivery/COMMAND.md
+[audit]: ../../../.pbai4devs/commands/audit-security/COMMAND.md
+[security]: ../../../.pbai4devs/skills/security/review-security/SKILL.md
+[sync-command]: ../../../.pbai4devs/commands/sync/COMMAND.md
+[verify-agents]: ../../../.pbai4devs/commands/check-agents/COMMAND.md
 
 [reading-pt]: ../../guides/workflow.md
 [reading-en]: ../../en/guides/workflow.md

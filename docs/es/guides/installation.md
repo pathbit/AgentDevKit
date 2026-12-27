@@ -209,8 +209,8 @@ comando siguiente. Usa las fuentes del propio repositorio y no necesita acceso a
 npm.
 
 ```console
-node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
-node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
+node .pbai4devs/scripts/sync-agents/SCRIPT.mjs
+node .pbai4devs/scripts/sync-agents/SCRIPT.mjs --check
 ```
 
 Estos comandos recrean las referencias, pero no guardan el estado local. Hasta
@@ -301,9 +301,9 @@ hay un error, consulta la [solución de problemas](troubleshooting.md).
 
 [Wiki](../README.md) · [Spec de seguridad][spec] (en portugués)
 
-[clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[clients]: ../../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagn%C3%B3stico-y-sincronizaci%C3%B3n
-[migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
+[migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
 [spec]: ../../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

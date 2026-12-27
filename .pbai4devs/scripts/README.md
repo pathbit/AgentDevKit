@@ -9,18 +9,18 @@ preferencialmente uma versão LTS. Automações próprias usam `.mjs` e o mesmo
 comando em macOS, Linux e Windows. Bun não faz parte do contrato validado.
 Versione scripts e testes; guarde resultados em `.agent-tests/` somente se o
 projeto a ignorar, ou use uma pasta temporária fora do repositório.
-Prepare ferramentas locais com `preparar-ferramentas`, sem instalações globais.
+Prepare ferramentas locais com `prepare-tools`, sem instalações globais.
 O runtime da aplicação será decidido no design doc; este requisito é dos agentes.
-Com Node 18+, o [bootstrap JavaScript](preparar-ferramentas/BOOTSTRAP.md)
+Com Node 18+, o [bootstrap JavaScript](prepare-tools/BOOTSTRAP.md)
 prepara Node 24+ com `--runtime-only` ou encadeia preparo, diagnóstico e seleção
-com [`--executar`](executar-script/README.md).
+com [`--executar`](run-script/README.md).
 Sem Node/npm, o agente instala primeiro pelo mecanismo do sistema operacional.
 Não há inicializadores `.sh` ou `.ps1` no kit.
 
 Na raiz do repositório, use o caminho do script para consultar o ambiente:
 
 ```sh
-node .pbai4devs/scripts/diagnosticar-ambiente/SCRIPT.mjs --no-docker-probe
+node .pbai4devs/scripts/diagnose-environment/SCRIPT.mjs --no-docker-probe
 ```
 
 No diagnóstico, `docker.daemonStatus` e `docker.composeStatus` são `available`,
@@ -33,23 +33,23 @@ permanecem para compatibilidade.
 
 | Nome | Finalidade |
 | --- | --- |
-| `diagnosticar-ambiente` | Runtimes, pacotes e navegadores disponíveis |
-| `inspecionar-projeto` | Detecta manifests, comandos e estrutura |
-| `reunir-contexto-spec` | Lê os documentos configurados para uma spec |
-| `verificar-configuracao` | Confere o estado antes de implementar código |
-| `preparar-ferramentas` | Instala/atualiza ferramentas locais |
-| `gerenciar-skills-externas` | Instala/check/read de skills curadas locais |
-| `auditar-seguranca` | Scanners offline, bases locais e relatórios redigidos |
-| `revisar-entrega` | Confere documentação, revisão e provas da mudança |
-| `sincronizar-agentes` | Atualiza apontamentos; `--check` só confere |
-| `verificar-recursos` | Estrutura Markdown, links e espelhos |
-| `testar-infraestrutura` | Executa os `tests/TEST.mjs` dos scripts com Node |
-| `testar-maturidade` | Executa cenários temporários fora de Git |
-| `testar-navegador` | Cenários via conector Playwright; veja a [referência](testar-navegador/REFERENCE.md) |
+| `diagnose-environment` | Runtimes, pacotes e navegadores disponíveis |
+| `inspect-project` | Detecta manifests, comandos e estrutura |
+| `gather-spec-context` | Lê os documentos configurados para uma spec |
+| `check-configuration` | Confere o estado antes de implementar código |
+| `prepare-tools` | Instala/atualiza ferramentas locais |
+| `manage-external-skills` | Instala/check/read de skills curadas locais |
+| `audit-security` | Scanners offline, bases locais e relatórios redigidos |
+| `review-delivery` | Confere documentação, revisão e provas da mudança |
+| `sync-agents` | Atualiza apontamentos; `--check` só confere |
+| `check-resources` | Estrutura Markdown, links e espelhos |
+| `test-infrastructure` | Executa os `tests/TEST.mjs` dos scripts com Node |
+| `test-maturity` | Executa cenários temporários fora de Git |
+| `test-browser` | Cenários via conector Playwright; veja a [referência](test-browser/REFERENCE.md) |
 
 ## Script de infraestrutura
 
-`testar-infraestrutura` grava cada execução em uma pasta nova de
+`test-infrastructure` grava cada execução em uma pasta nova de
 `.agent-tests/infraestrutura/` e informa o caminho do relatório. Logs e
 relatórios anteriores são preservados; links simbólicos nos diretórios de
 saída e na descoberta das suítes são recusados. Consumidores do antigo
@@ -72,7 +72,7 @@ de caminhos ou ACLs não detectadas.
 Cada [ferramenta](../tools/README.md) tem `TOOL.json` e um `SCRIPT.mjs`,
 com ações `install`, `update`, `check`, `info` e `run`.
 Esses scripts delegam ao mesmo instalador; downloads ficam em `.local/`.
-`preparar-ferramentas setup` instala e verifica os CLIs compatíveis da
+`prepare-tools setup` instala e verifica os CLIs compatíveis da
 seleção geral. Ferramentas com `optIn: true` exigem o ID ou grupo explícito,
 como `setup workflow`.
 Para um grupo, use `setup base`, `install base` ou `update base`;
@@ -98,7 +98,7 @@ Somente os quatro arquivos principais são fontes; não registre documentos.
 Use `gitignore|pasta` para registrar pastas como `.vscode`; a linha não cria
 um `.gitignore` para o cliente.
 
-`sincronizar-agentes --force` não autoriza substituir conteúdo humano. Backups
+`sync-agents --force` não autoriza substituir conteúdo humano. Backups
 locais podem ficar em `.agent-tests/`; revise-os antes de restaurar.
 `--check` não altera arquivos.
 O sincronizador também gera o catálogo completo e os índices auxiliares a partir

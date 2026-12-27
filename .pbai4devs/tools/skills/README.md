@@ -14,7 +14,7 @@ node .pbai4devs/tools/skills/SCRIPT.mjs run add vercel-labs/agent-skills --list
 ```
 
 Use `find` e `add <origem> --list` para descoberta. Importações seguem
-`criar-skill` e `sincronizar-agentes`, preservando a origem em `.pbai4devs`.
+`create-skill` e `sync-agents`, preservando a origem em `.pbai4devs`.
 `use <origem>@<skill>` sem `--agent` imprime o prompt sem instalar nem lançar
 outro agente.
 `add` sem `--list`, `update` e `sync` alteram skills, links, cópias ou locks;

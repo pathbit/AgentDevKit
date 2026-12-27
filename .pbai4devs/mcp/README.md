@@ -112,4 +112,4 @@ configurações existentes e registra as entradas gerenciadas em
 `.pbai4devs/mcp/managed.local.json`. O cliente decide a confiança no projeto
 e cuida do início do servidor, da autenticação e das chamadas MCP.
 
-[Compatibilidade](../COMPATIBILIDADE.md)
+[Compatibilidade](../COMPATIBILITY.md)

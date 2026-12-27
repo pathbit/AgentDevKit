@@ -18,7 +18,7 @@ system are in the [prerequisites](prerequisites.md).
 To prepare only the runtime from the hub:
 
 ```console
-node .pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.mjs --runtime-only
+node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --runtime-only
 ```
 
 The same JavaScript serves the supported systems. There is no PowerShell,
@@ -30,7 +30,7 @@ To prepare a tool from the catalog, see the [plugins guide][plugins].
 If you need to prepare a group of tools, run this from the hub:
 
 ```console
-node .pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs setup
+node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs setup
 ```
 
 `setup` reuses healthy installations and checks the compatible ones. A name
@@ -55,7 +55,7 @@ desktop permissions.
 | Visual document | Render or open the artifact and inspect it. |
 | Generator and Git | Install, synchronize and compare files/index. |
 
-Use [verificar-trabalho][verify] to link acceptance criteria to proofs. Web can
+Use [verify-work][verify] to link acceptance criteria to proofs. Web can
 use [agent-browser][browser] or the Playwright connector; desktop can use
 [agent-desktop][desktop]. Check the console, the network, permissions and real
 effects. A capture on its own does not demonstrate that everything works.
@@ -97,12 +97,12 @@ close the delivery through the [review][review].
 
 [tools]: ../../../.pbai4devs/tools/README.md
 [plugins]: plugins.md#look-up-and-install
-[bootstrap]: ../../../.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.md
-[verify]: ../../../.pbai4devs/skills/projeto/verificar-trabalho/SKILL.md
+[bootstrap]: ../../../.pbai4devs/scripts/prepare-tools/BOOTSTRAP.md
+[verify]: ../../../.pbai4devs/skills/project/verify-work/SKILL.md
 [browser]: ../../../.pbai4devs/tools/agent-browser/README.md
 [desktop]: ../../../.pbai4devs/tools/agent-desktop/README.md
-[matrix]: ../../../.pbai4devs/scripts/testar-maturidade/README.md
-[review]: ../../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+[matrix]: ../../../.pbai4devs/scripts/test-maturity/README.md
+[review]: ../../../.pbai4devs/commands/review-delivery/COMMAND.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 
 [reading-pt]: ../../guides/tools-and-testing.md

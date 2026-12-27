@@ -102,7 +102,7 @@ npx @pathbit/agentdevkit@latest sync --check
 The update removes the legacy prompts whose ownership is verified and preserves
 the ones that are yours or were edited. If the diagnosis lists
 `legacy-copilot-prompt-preserved`, review the reported paths before moving those
-files. Reopen the Copilot session and test `/diagnosticar` or another installed
+files. Reopen the Copilot session and test `/diagnose` or another installed
 command. To keep the mirrors out of Git, use the
 [Copilot exclusion rules][copilot-ignore] in the project's `.gitignore`. Keep
 the backup of any earlier attempt by VS Code.
@@ -265,7 +265,7 @@ the `BEGIN AGENTDEVKIT` and `END AGENTDEVKIT` markers and do not change hashes
 in the state; a modified block needs review, even with `--force`. Pre-existing
 human-created links are kept without being followed, and `preserved` in the
 JSON lists the paths kept under the project's control. Do not turn the hub or
-paths that are already managed into links. In the `sincronizar-agentes` script,
+paths that are already managed into links. In the `sync-agents` script,
 `--force` repairs managed conflicts with a backup; the CLI blocks ownership
 conflicts even with `--force`. To keep the installation and its client
 selection, prefer the CLI.
@@ -379,9 +379,9 @@ secrets. Use the [project's issues][issues] or go back to the
 [index](../README.md).
 
 [clients]: installation.md#update-and-choose-agents
-[retired-clients]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
+[retired-clients]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
 [runtime]: installation.md#prerequisites
-[tools]: ../../../.pbai4devs/scripts/preparar-ferramentas/README.md
+[tools]: ../../../.pbai4devs/scripts/prepare-tools/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [github-install]: ../../maintainers/packages.md#instalar-pelo-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
@@ -389,4 +389,4 @@ secrets. Use the [project's issues][issues] or go back to the
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: troubleshooting.md
 [reading-es]: ../../es/guides/troubleshooting.md
-[copilot-ignore]: ../../../.pbai4devs/COMPATIBILIDADE.md#copilot-e-git
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILITY.md#copilot-e-git

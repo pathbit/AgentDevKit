@@ -40,7 +40,7 @@ O hub fica completo; clientes podem compartilhar pastas necessárias.
 
 Somente `SKILL.md`, `AGENT.md`, `COMMAND.md` e `RULE.md` em suas pastas
 têm apontamentos nas ferramentas. A origem é agrupada; os destinos usam o
-layout registrado. Veja a [compatibilidade](COMPATIBILIDADE.md) dos clientes.
+layout registrado. Veja a [compatibilidade](COMPATIBILITY.md) dos clientes.
 Recursos auxiliares e guias ficam exclusivamente em `.pbai4devs`.
 A licença do kit fica em `LICENSE` dentro deste hub após `init` ou `update`.
 Ela vem do pacote e não substitui a licença do projeto-alvo.
@@ -58,12 +58,12 @@ Use `agentdevkit plugins list` para consultar ferramentas e skills externas.
 Use os respectivos guias para preparar uma instalação local ou verificar a
 origem de uma entrada. [Ferramentas](tools/README.md) · [Skills externas][externas]
 
-Os modelos acompanham cada fase. Após implementar, use `atualizar-documentacao`
-e o comando `revisar-entrega` para fechar documentação, revisão e evidências.
+Os modelos acompanham cada fase. Após implementar, use `update-documentation`
+e o comando `review-delivery` para fechar documentação, revisão e evidências.
 
-Use o [comando sincronizar](commands/sincronizar/COMMAND.md) para atualizar os
+Use o [comando sync](commands/sync/COMMAND.md) para atualizar os
 apontamentos; o script também aceita `--check` para só conferir.
-Os [exemplos de maturidade](scripts/testar-maturidade/README.md) ficam em uma
+Os [exemplos de maturidade](scripts/test-maturity/README.md) ficam em uma
 pasta temporária fora de Git, com cópias da estrutura e relatórios locais.
 
 [externas]: external-skills/README.md

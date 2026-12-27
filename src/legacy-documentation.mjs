@@ -1,5 +1,5 @@
 import { lstatSync } from 'node:fs';
-import { inspectProject } from '../.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs';
+import { inspectProject } from '../.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
 import { safePath } from './install.mjs';
 
 const maxEvidence = 24;
@@ -8,7 +8,7 @@ const safeRelative = value => typeof value === 'string' && value.length <= 512
 
 export function hasLegacyDocumentationSkill(target) {
   try {
-    return lstatSync(safePath(target, '.pbai4devs/skills/projeto/documentar-legado/SKILL.md')).isFile();
+    return lstatSync(safePath(target, '.pbai4devs/skills/project/document-legacy/SKILL.md')).isFile();
   } catch { return false; }
 }
 

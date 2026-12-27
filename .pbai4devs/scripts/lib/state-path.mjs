@@ -18,3 +18,9 @@ export function stateDirectory(root) {
   if (current && legacy) throw new Error('Pastas .pbai4devs/state e .pbai4devs/estado coexistem; preserve os dados e resolva o conflito antes de continuar.');
   return legacy ? '.pbai4devs/estado' : '.pbai4devs/state';
 }
+
+// The estado/ folder only exists in installations made by earlier versions, and its file keeps its name.
+export function stateFile(root) {
+  const directory = stateDirectory(root);
+  return directory === '.pbai4devs/estado' ? `${directory}/configuracao/ESTADO.md` : `${directory}/configuration/STATE.md`;
+}

@@ -6,7 +6,7 @@ import { tomlManagedBlockDigest } from '../.pbai4devs/scripts/lib/managed-toml.m
 import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 import { mergeManagedContent } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
-const reference = '@{.pbai4devs/commands/revisar-entrega/COMMAND.md}';
+const reference = '@{.pbai4devs/commands/review-delivery/COMMAND.md}';
 const humanPrompt = 'texto humano';
 for (const [name, assignment] of [
   ['básica', '"texto humano"'],

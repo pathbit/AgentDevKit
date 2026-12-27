@@ -51,8 +51,8 @@ Claude. O reconhecimento não atribui propriedade nem comprova ativação da reg
 
 `catalog.mjs` identifica erros de sintaxe de JSON externo pelo caminho, sem
 incluir trechos do conteúdo. Outros diagnósticos não são abrangidos.
-Em erros de sintaxe, os leitores JSON locais de `preparar-ferramentas` e
-`gerenciar-skills-externas` informam o tipo do arquivo sem copiar seu conteúdo
+Em erros de sintaxe, os leitores JSON locais de `prepare-tools` e
+`manage-external-skills` informam o tipo do arquivo sem copiar seu conteúdo
 ou caminho. Erros de leitura mantêm seu código e mensagem; outros parsers não
 estão abrangidos.
 
@@ -108,19 +108,19 @@ fontes de skills, não CLIs adicionais. Importe recursos pelo fluxo do projeto.
 
 [Voltar à manutenção](README.md)
 
-[SCRIPT.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
-[private-stage.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/private-stage.mjs
-[synchronize.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/synchronize.mjs
-[manifest.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/manifest.mjs
-[references.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/references.mjs
-[projections.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/projections.mjs
-[workspace.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/workspace.mjs
-[operations.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/operations.mjs
-[git-safety.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/git-safety.mjs
-[derived-state.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/derived-state.mjs
-[metadata.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/metadata.mjs
-[apply.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/apply.mjs
-[backup.mjs]: ../../.pbai4devs/scripts/sincronizar-agentes/backup.mjs
+[SCRIPT.mjs]: ../../.pbai4devs/scripts/sync-agents/SCRIPT.mjs
+[private-stage.mjs]: ../../.pbai4devs/scripts/sync-agents/private-stage.mjs
+[synchronize.mjs]: ../../.pbai4devs/scripts/sync-agents/synchronize.mjs
+[manifest.mjs]: ../../.pbai4devs/scripts/sync-agents/manifest.mjs
+[references.mjs]: ../../.pbai4devs/scripts/sync-agents/references.mjs
+[projections.mjs]: ../../.pbai4devs/scripts/sync-agents/projections.mjs
+[workspace.mjs]: ../../.pbai4devs/scripts/sync-agents/workspace.mjs
+[operations.mjs]: ../../.pbai4devs/scripts/sync-agents/operations.mjs
+[git-safety.mjs]: ../../.pbai4devs/scripts/sync-agents/git-safety.mjs
+[derived-state.mjs]: ../../.pbai4devs/scripts/sync-agents/derived-state.mjs
+[metadata.mjs]: ../../.pbai4devs/scripts/sync-agents/metadata.mjs
+[apply.mjs]: ../../.pbai4devs/scripts/sync-agents/apply.mjs
+[backup.mjs]: ../../.pbai4devs/scripts/sync-agents/backup.mjs
 [emulate]: https://github.com/vercel-labs/emulate
 [eval]: https://github.com/vercel-labs/agent-eval
 [issues]: https://github.com/vercel-labs/issue-graph

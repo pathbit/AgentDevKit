@@ -20,13 +20,13 @@ Os caminhos abaixo são relativos a `.pbai4devs/`.
 
 | Tipo | Responsabilidade | Fonte | Exemplo |
 | --- | --- | --- | --- |
-| Skill | Procedimento e decisões. | `skills/<grupo>/<nome>/SKILL.md` | [criar-spec][ex-spec] reúne dúvidas e critérios. |
+| Skill | Procedimento e decisões. | `skills/<grupo>/<nome>/SKILL.md` | [create-spec][ex-spec] reúne dúvidas e critérios. |
 | Regra | Convenção aplicada a um contexto. | `rules/<nome>/RULE.md` | [qualidade][ex-quality] orienta os cuidados da entrega. |
-| Comando | Entrada de um caso de uso. | `commands/<nome>/COMMAND.md` | [validar-entrega][ex-validar] reúne as provas. |
-| Agente | Responsável por uma tarefa. | `agents/<nome>/AGENT.md` | [revisor][reviewer] examina a mudança em leitura. |
+| Comando | Entrada de um caso de uso. | `commands/<nome>/COMMAND.md` | [validate-delivery][ex-validar] reúne as provas. |
+| Agente | Responsável por uma tarefa. | `agents/<nome>/AGENT.md` | [reviewer][reviewer] examina a mudança em leitura. |
 | Modelo | Base a preencher. | `templates/<nome>/TEMPLATE.md` | [spec][ex-spec-template] de um incremento. |
 | Tool | Configuração e entrada de uma CLI. | `tools/<nome>/TOOL.json` | [agent-browser][ex-browser] exercita uma interface web. |
-| Script | Automação executável reutilizável. | `scripts/<nome>/SCRIPT.mjs` | [sincronizar-agentes][ex-sync] recria os apontamentos. |
+| Script | Automação executável reutilizável. | `scripts/<nome>/SCRIPT.mjs` | [sync-agents][ex-sync] recria os apontamentos. |
 
 O [guia instalado][start] ajuda a escolher por intenção. Se o cliente não
 mostrar um comando ou perfil, peça ao agente para ler a fonte em `.pbai4devs` e
@@ -59,16 +59,16 @@ não teve revisão independente; links não garantem execução automática.
 
 ## Criar ou evoluir
 
-Comece por [criar-recurso][recurso] para localizar um fluxo já existente.
+Comece por [create-resource][recurso] para localizar um fluxo já existente.
 Use o criador específico quando souber o tipo:
 
-- [criar-skill][skill]: procedimento reutilizável.
-- [criar-regra][regra]: convenção com contexto e ativação definidos.
-- [criar-comando][comando]: caso de uso e encaminhamento.
-- [criar-agente][agente]: perfil especializado, como revisão em leitura.
+- [create-skill][skill]: procedimento reutilizável.
+- [create-rule][regra]: convenção com contexto e ativação definidos.
+- [create-command][comando]: caso de uso e encaminhamento.
+- [create-agent][agente]: perfil especializado, como revisão em leitura.
 
 ```text
-Use criar-skill para orientar a revisão de contratos de API.
+Use create-skill para orientar a revisão de contratos de API.
 Confira se há algo equivalente, reúna dúvidas e proponha uma fonte concisa.
 Reutilize scripts e ferramentas existentes; não copie instruções nos clientes.
 ```
@@ -87,7 +87,7 @@ Markdown usa frontmatter YAML e um H1. Skills precisam de `name` e
 ou `manual`; `glob` exige `globs`, e decisão do modelo exige descrição útil.
 
 Metadados específicos de um cliente ficam em YAML ao lado da fonte, como
-`agents/revisor/claude.yaml`. O manifesto registra sua aplicação. Para evoluir
+`agents/reviewer/claude.yaml`. O manifesto registra sua aplicação. Para evoluir
 os adaptadores do AgentDevKit, edite `templates/clients/ADAPTERS.json` no hub.
 Consulte a [compatibilidade][compatibilidade] antes de prometer descoberta.
 
@@ -103,13 +103,13 @@ Após alterar uma fonte, use a [CLI](cli.md) na raiz do projeto instalado:
 npx @pathbit/agentdevkit sync --dry-run --json
 npx @pathbit/agentdevkit sync
 npx @pathbit/agentdevkit sync --check
-node .pbai4devs/scripts/verificar-recursos/SCRIPT.mjs
+node .pbai4devs/scripts/check-resources/SCRIPT.mjs
 ```
 
 Use o mesmo pacote, versão e registro da instalação e revise o plano antes de
 aplicar. A CLI recalcula o manifesto, inclusive quando um YAML nativo foi criado
 ou alterado; o
-[script direto](../../.pbai4devs/scripts/sincronizar-agentes/README.md)
+[script direto](../../.pbai4devs/scripts/sync-agents/README.md)
 reutiliza o manifesto existente. O manifesto instalado respeita os clientes
 escolhidos: para reparar recursos, altere a seleção pela CLI em vez de trocá-lo
 por uma lista de todos. `--force` pede reparo somente para caminhos gerenciados
@@ -120,12 +120,12 @@ Regras Claude `manual` e `model_decision` ficam na origem para leitura
 explícita. Para `glob`, configure `claude.yaml` com `paths` explícitos; glob de
 outro cliente não é tratado como equivalente. Ao desmarcar Claude, regras
 antigas são preservadas, e `doctor`, `sync --check` e o script
-`sincronizar-agentes` com `--check` avisam que ainda podem estar ativas.
+`sync-agents` com `--check` avisam que ainda podem estar ativas.
 
 Não edite ou versione `catalog.json`, `skills.json`, `rules.json` ou
 `agents.json`: são derivados locais. Configurações nativas e documentos
 do projeto não devem ser substituídos por cópias desses índices.
-Em uma instalação existente, `verificar-recursos` confere o hub e as derivações
+Em uma instalação existente, `check-resources` confere o hub e as derivações
 registradas, sem exigir frontmatter nos documentos humanos do projeto.
 
 ## O que permanece fora dos espelhos
@@ -141,22 +141,22 @@ README conciso ao criar uma pasta de primeiro nível no hub.
 **[ Próximo passo ]** Escolha o criador, edite a fonte e use sync/check.
 Para provas reais, consulte [ferramentas e testes](tools-and-testing.md).
 
-[recurso]: ../../.pbai4devs/skills/projeto/criar-recurso/SKILL.md
-[skill]: ../../.pbai4devs/skills/projeto/criar-skill/SKILL.md
-[regra]: ../../.pbai4devs/skills/projeto/criar-regra/SKILL.md
-[comando]: ../../.pbai4devs/skills/projeto/criar-comando/SKILL.md
-[agente]: ../../.pbai4devs/skills/projeto/criar-agente/SKILL.md
-[compatibilidade]: ../../.pbai4devs/COMPATIBILIDADE.md
+[recurso]: ../../.pbai4devs/skills/project/create-resource/SKILL.md
+[skill]: ../../.pbai4devs/skills/project/create-skill/SKILL.md
+[regra]: ../../.pbai4devs/skills/project/create-rule/SKILL.md
+[comando]: ../../.pbai4devs/skills/project/create-command/SKILL.md
+[agente]: ../../.pbai4devs/skills/project/create-agent/SKILL.md
+[compatibilidade]: ../../.pbai4devs/COMPATIBILITY.md
 [externas]: ../../.pbai4devs/external-skills/README.md
 [ignore]: ../../.pbai4devs/templates/gitignore/TEMPLATE.md
-[reviewer]: ../../.pbai4devs/agents/revisor/AGENT.md
+[reviewer]: ../../.pbai4devs/agents/reviewer/AGENT.md
 
-[ex-spec]: ../../.pbai4devs/skills/specs/criar-spec/SKILL.md
-[ex-quality]: ../../.pbai4devs/rules/qualidade/RULE.md
-[ex-validar]: ../../.pbai4devs/commands/validar-entrega/COMMAND.md
+[ex-spec]: ../../.pbai4devs/skills/specs/create-spec/SKILL.md
+[ex-quality]: ../../.pbai4devs/rules/quality/RULE.md
+[ex-validar]: ../../.pbai4devs/commands/validate-delivery/COMMAND.md
 [ex-spec-template]: ../../.pbai4devs/templates/spec/TEMPLATE.md
 [ex-browser]: ../../.pbai4devs/tools/agent-browser/README.md
-[ex-sync]: ../../.pbai4devs/scripts/sincronizar-agentes/README.md
+[ex-sync]: ../../.pbai4devs/scripts/sync-agents/README.md
 [start]: ../../.pbai4devs/INSTRUCTIONS.md
 
 [reading-pt]: resources.md

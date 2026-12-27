@@ -8,7 +8,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { applyPlan, derivePruneCandidates, planInstallation } from '../src/install.mjs';
-import { inspectSyncEffects, synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { inspectSyncEffects, synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { prepareRecoveryBackup, verifyRecoveryBackup } from '../.pbai4devs/scripts/lib/recovery-backup.mjs';
 import { captureRecoverySnapshot, inspectRecoveryTarget } from './fixtures/recovery-capture.mjs';
 

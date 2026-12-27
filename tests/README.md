@@ -31,7 +31,7 @@ Para um arquivo só, use `node --test tests/<arquivo>.test.mjs`.
 | Recuperação concorrente com pré-requisitos obrigatórios | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | Ver "Pré-requisitos por plataforma". |
 | Gate de metadados nativos, igual ao do CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
 | Modo dos arquivos temporários do sync | `node --test tests/sync-temporary-privacy.test.mjs` | macOS ou Linux. |
-| Bloco gerenciado em 40 exemplos TOML | `node tests/toml-preservation-proof.mjs` | Fora da suíte padrão. [Spec em rascunho](../docs/specs/toml-preservacao/SPEC.md). |
+| Bloco gerenciado em 40 exemplos TOML | `node tests/toml-preservation-proof.mjs` | Fora da suíte padrão. [Spec em rascunho](../docs/specs/toml-preservation/SPEC.md). |
 | Auditar uma prova com modelo já realizada | `node tests/<auditor>.mjs <prova> <fixture original> <pacote local>` | Ver "Auditores de evidência". |
 
 Runners e auditores retornam `1` em falha, bloqueio, diferença ou matriz

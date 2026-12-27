@@ -27,11 +27,11 @@ scanners sozinhos não aprovam a segurança de um produto.
 
 [Wiki](../README.md) · [Ferramentas e testes](tools-and-testing.md)
 
-[guide]: ../../.pbai4devs/skills/seguranca/REFERENCE.md
-[prepare]: ../../.pbai4devs/commands/preparar-seguranca/COMMAND.md
-[audit]: ../../.pbai4devs/commands/auditar-seguranca/COMMAND.md
-[authorization]: ../../.pbai4devs/skills/seguranca/revisar-autorizacao/SKILL.md
-[threats]: ../../.pbai4devs/skills/seguranca/modelar-ameacas/SKILL.md
+[guide]: ../../.pbai4devs/skills/security/REFERENCE.md
+[prepare]: ../../.pbai4devs/commands/prepare-security/COMMAND.md
+[audit]: ../../.pbai4devs/commands/audit-security/COMMAND.md
+[authorization]: ../../.pbai4devs/skills/security/review-authorization/SKILL.md
+[threats]: ../../.pbai4devs/skills/security/model-threats/SKILL.md
 
 [reading-pt]: security.md
 [reading-en]: ../en/guides/security.md

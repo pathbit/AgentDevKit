@@ -21,7 +21,7 @@ generates pointers for the chosen clients.
 | Update the kit or change clients | [Update and choose agents][update] |
 | Plan a product, run an application or review deliveries | [Workflow][flow] |
 | Survey or evolve the existing documentation | [Inventory and add to it](guides/documentation.md) |
-| I already use another planning or context workflow | [Compare features](guides/comparacao.md) |
+| I already use another planning or context workflow | [Compare features](guides/comparison.md) |
 | Customize agents | [Resources][resources] → [compatibility][clients] |
 | Understand each piece with an example | [Resource types](guides/resources.md#choose-the-right-type) |
 | Choose specialists and distribute work | [Profiles and collaboration](guides/resources.md#specialists-and-collaboration) |
@@ -80,7 +80,7 @@ saved in the CLI guides the tool's messages and how the agents communicate.
 [install]: guides/installation.md#what-stays-in-the-project
 [update]: guides/installation.md#update-and-choose-agents
 [flow]: guides/workflow.md
-[clients]: ../../.pbai4devs/COMPATIBILIDADE.md
+[clients]: ../../.pbai4devs/COMPATIBILITY.md
 [tests]: guides/tools-and-testing.md
 [contrib]: ../../CONTRIBUTING.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples

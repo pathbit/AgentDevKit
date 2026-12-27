@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planInstallation, applyPlan } from '../src/install.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 
 const pkg=fileURLToPath(new URL('..', import.meta.url)), cli=join(pkg,'bin/agentdevkit.mjs');
 function put(root,p,text){const f=join(root,p);fs.mkdirSync(dirname(f),{recursive:true});fs.writeFileSync(f,text);}

@@ -45,7 +45,7 @@ function preparePackages(t) {
     const destination = join(work, code); mkdirSync(destination);
     const unpack = execute('tar', ['-xzf', archive, '-C', destination], { cwd: work, env }); assert.equal(unpack.status, 0, unpack.stderr);
     const root = join(destination, 'package');
-    const sync = join(root, '.pbai4devs/scripts/sincronizar-agentes');
+    const sync = join(root, '.pbai4devs/scripts/sync-agents');
     const module = join(sync, 'synchronize.mjs');
     // Keep the real preview in the disposable package. Fail only when the
     // installer applies the private-stage plan.

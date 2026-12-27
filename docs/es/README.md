@@ -21,7 +21,7 @@ referencias para los clientes elegidos.
 | Actualizar el kit o cambiar de clientes | [Actualizar y elegir agentes][update] |
 | Planificar el producto, ejecutar una aplicación o revisar entregas | [Flujo de trabajo][flow] |
 | Inventariar o ampliar la documentación existente | [Inventariar y complementar](guides/documentation.md) |
-| Ya uso otro flujo de planificación o de contexto | [Comparar funcionalidades](guides/comparacao.md) |
+| Ya uso otro flujo de planificación o de contexto | [Comparar funcionalidades](guides/comparison.md) |
 | Personalizar agentes | [Recursos][resources] → [compatibilidad][clients] |
 | Entender cada pieza con un ejemplo | [Tipos de recurso](guides/resources.md#elegir-el-tipo-correcto) |
 | Elegir especialistas y repartir el trabajo | [Perfiles y colaboración](guides/resources.md#especialistas-y-colaboraci%C3%B3n) |
@@ -79,7 +79,7 @@ los mensajes de la herramienta y la comunicación de los agentes.
 [install]: guides/installation.md#lo-que-queda-en-el-proyecto
 [update]: guides/installation.md#actualizar-y-elegir-agentes
 [flow]: guides/workflow.md
-[clients]: ../../.pbai4devs/COMPATIBILIDADE.md
+[clients]: ../../.pbai4devs/COMPATIBILITY.md
 [tests]: guides/tools-and-testing.md
 [contrib]: ../../CONTRIBUTING.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples

@@ -8,7 +8,7 @@ for(const mode of ['agents','agents-force','sync-force'])test(`remoção planeja
  const ok=(p,a)=>{const r=run(p,a);assert.equal(r.status,0,'preparação falhou');return r};const put=(p,c)=>{const f=join(root,p);mkdirSync(dirname(f),{recursive:true});writeFileSync(f,c)};
  ok('git',['init','--quiet']);put('.gitignore','# humano\nprivate/\n');put('HUMAN.md','staged\n');ok('git',['add','--','.gitignore','HUMAN.md']);put('HUMAN.md','staged\nunstaged\n');
  ok(process.execPath,[cli,'init','--target',root,'--agents','cursor,codex','--yes','--json']);
- let target='.cursor/commands/revisar-entrega.md';const direct=join(root,'.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+ let target='.cursor/commands/review-delivery.md';const direct=join(root,'.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
  if(mode==='sync-force'){
   const source='.pbai4devs/commands/fixture-removal/COMMAND.md';target='.cursor/commands/fixture-removal.md';put(source,'---\ndescription: Comando sintético.\n---\n\n# Verificar\n\nVerifique.\n');ok(process.execPath,[direct,'--root',root]);assert.ok(existsSync(join(root,target)));const derived=JSON.parse(readFileSync(join(root,'.pbai4devs/state/derived.json')));assert.equal(derived.files[target],sha(readFileSync(join(root,target))));rmSync(join(root,source));
  }else{const state=JSON.parse(readFileSync(join(root,'.pbai4devs/state/agentdevkit.json')));assert.equal(state.files[target],sha(readFileSync(join(root,target))));}

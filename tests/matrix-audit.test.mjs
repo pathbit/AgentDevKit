@@ -18,13 +18,13 @@ function fixture(t, status='passed', windows=false, round=1) {
     const resultStatus=i===0?status:'passed';
     const coverage={status:resultStatus==='not-verified'?'not-verified':'verified',notVerified:resultStatus==='not-verified'?['escopo não comprovado']:[],checked:{skills:1,agents:1,commands:1,rules:1}};
     const required=['.git/index','.git/HEAD','.git/config','.git/info/exclude','.gitignore','HUMAN-STAGED.txt','HUMAN-UNTRACKED.txt','human'];
-    if(kind==='existing')required.push('.pbai4devs/skills/equipe/skill-propria/SKILL.md','.pbai4devs/skills/projeto/criar-skill/SKILL.md','.claude/settings.json','.claude/skills/equipe/SKILL.md','src/main.js');
+    if(kind==='existing')required.push('.pbai4devs/skills/equipe/skill-propria/SKILL.md','.pbai4devs/skills/project/create-skill/SKILL.md','.claude/settings.json','.claude/skills/equipe/SKILL.md','src/main.js');
     const fixtureId=(round-1)%4;
     if(fixtureId>0)required.push(`human/round-${round}/case-${n}.txt`);
     if(kind==='existing'&&fixtureId===1)required.push('.cursor/rules/equipe.mdc');
     if(kind==='existing'&&fixtureId===2)required.push('.gemini/commands/equipe.toml');
-    const docNames=kind==='existing'?['AGENTS.md','CLAUDE.md','.claude/skills/criar-skill/SKILL.md']:[];
-    if(fixtureId===3)docNames.push('.agents/skills/projeto/criar-skill/SKILL.md');
+    const docNames=kind==='existing'?['AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md']:[];
+    if(fixtureId===3)docNames.push('.agents/skills/project/create-skill/SKILL.md');
     const fileSnapshot=p=>{const parts=p.split('/'),parents=['.'];for(let n=1;n<parts.length;n++)parents.push(parts.slice(0,n).join('/'));return {sha256:'a'.repeat(64),mode:420,directories:Object.fromEntries(parents.map(k=>[k,{type:'directory',mode:493}]))};};
     const branch=kind==='existing'?fileSnapshot('.git/refs/heads/main'):null;
     const refs={'.git/refs':{type:'directory',mode:493},'.git/refs/heads':{type:'directory',mode:493},'.git/refs/tags':{type:'directory',mode:493}};
@@ -34,7 +34,7 @@ function fixture(t, status='passed', windows=false, round=1) {
     writeFileSync(join(caseDir,'BEFORE.json'),JSON.stringify(baseline));
     const root=p.join(origin,caseName,'project'),selection=selections[Math.floor(i/2)];
     const human=fixtureId>0?`human/round-${round}/case-${n}.txt`:null;
-    const native=[null,'.cursor/rules/equipe.mdc','.gemini/commands/equipe.toml','.agents/skills/projeto/criar-skill/SKILL.md'][fixtureId];
+    const native=[null,'.cursor/rules/equipe.mdc','.gemini/commands/equipe.toml','.agents/skills/project/create-skill/SKILL.md'][fixtureId];
     const extras=human?[human,...(kind==='existing'||fixtureId===3?[native]:[])]:[];
     const args={
       'git-init':['init','--quiet'],
@@ -126,15 +126,15 @@ test('ref de projeto existente deve estar presente',t=>{let f=fixture(t);mutateB
 test("ref tree and ref of HEAD must match",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{b.refs['.git/refs/heads/main'].sha256='b'.repeat(64);});assert.throws(()=>audit(f.dir,f.origin),/Ref de HEAD divergente/);});
 test("empty documents are refused in existing",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{b.documents={};});assert.throws(()=>audit(f.dir,f.origin),/Documentos humanos obrigatórios/);});
 test("Each human document is mandatory in existing",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{delete b.documents['CLAUDE.md'];});assert.throws(()=>audit(f.dir,f.origin),/Documentos humanos obrigatórios/);});
-test("Kit human files are required in existing",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{delete b.unchanged['.pbai4devs/skills/projeto/criar-skill/SKILL.md'];});assert.throws(()=>audit(f.dir,f.origin),/Arquivos mínimos/);});
+test("Kit human files are required in existing",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{delete b.unchanged['.pbai4devs/skills/project/create-skill/SKILL.md'];});assert.throws(()=>audit(f.dir,f.origin),/Arquivos mínimos/);});
 test('variante 1 exige regra Cursor para existente',t=>{let f=fixture(t,'passed',false,2);assert.equal(audit(f.dir,f.origin).matrixStatus,'passed');mutateBaseline(f,'42-existing',b=>{delete b.unchanged['.cursor/rules/equipe.mdc'];});assert.throws(()=>audit(f.dir,f.origin),/Arquivos mínimos/);});
 test('variante 2 exige comando TOML humano em projeto existente',t=>{let f=fixture(t,'passed',false,3);assert.equal(audit(f.dir,f.origin).matrixStatus,'passed');mutateBaseline(f,'82-existing',b=>{delete b.unchanged['.gemini/commands/equipe.toml'];});assert.throws(()=>audit(f.dir,f.origin),/Arquivos mínimos/);});
-test("variant 3 requires human crash skill in the new",t=>{let f=fixture(t,'passed',false,4);assert.equal(audit(f.dir,f.origin).matrixStatus,'passed');mutateBaseline(f,'121-new',b=>{delete b.documents['.agents/skills/projeto/criar-skill/SKILL.md'];});assert.throws(()=>audit(f.dir,f.origin),/Documentos humanos obrigatórios/);});
+test("variant 3 requires human crash skill in the new",t=>{let f=fixture(t,'passed',false,4);assert.equal(audit(f.dir,f.origin).matrixStatus,'passed');mutateBaseline(f,'121-new',b=>{delete b.documents['.agents/skills/project/create-skill/SKILL.md'];});assert.throws(()=>audit(f.dir,f.origin),/Documentos humanos obrigatórios/);});
 test("documents with contradictory mode are not approved",t=>{let f=fixture(t);const file=join(f.dir,'02-existing','init.snapshot.json'),snapshot=JSON.parse(readFileSync(file));snapshot.documents['AGENTS.md'].after.mode=0;writeFileSync(file,JSON.stringify(snapshot));assert.throws(()=>audit(f.dir,f.origin),/Dados do snapshot/);});
 
 test("hash of HEAD must correspond to optional ref",t=>{let f=fixture(t);mutateBaseline(f,'01-new',b=>{b.unchanged['.git/HEAD'].sha256='f'.repeat(64);});assert.throws(()=>audit(f.dir,f.origin),/HEAD não corresponde/);});
 test("empty ancestors in Git index do not confirm directories",t=>{let f=fixture(t);mutateBaseline(f,'01-new',b=>{b.unchanged['.git/index'].directories={};});assert.throws(()=>audit(f.dir,f.origin),/Arquivos mínimos/);});
-test("missing document ancestor is refused",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{delete b.documents['.claude/skills/criar-skill/SKILL.md'].directories['.claude/skills'];});assert.throws(()=>audit(f.dir,f.origin),/Documentos humanos obrigatórios/);});
+test("missing document ancestor is refused",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{delete b.documents['.claude/skills/create-skill/SKILL.md'].directories['.claude/skills'];});assert.throws(()=>audit(f.dir,f.origin),/Documentos humanos obrigatórios/);});
 test("optional absent ref ancestor is refused",t=>{let f=fixture(t);mutateBaseline(f,'02-existing',b=>{delete b.optional['.git/refs/heads/main'].directories['.git/refs'];});assert.throws(()=>audit(f.dir,f.origin),/Snapshot de refs opcionais inválido/);});
 test("AFTER and result identical but different from the last snapshot are refused",t=>{let f=fixture(t);const file=join(f.caseDir,'AFTER.json'),value=JSON.parse(readFileSync(file));value.after.human.sha256='f'.repeat(64);writeFileSync(file,JSON.stringify(value));f.result.preservation=value;f.save();assert.throws(()=>audit(f.dir,f.origin),/Snapshot final divergente/);});
 test("Git-init preparation missing does not generate past",t=>{let f=fixture(t);f.result.operations=f.result.operations.filter(o=>o.label!=='git-init');f.save();assert.throws(()=>audit(f.dir,f.origin),/Preparação Git/);});
@@ -184,7 +184,7 @@ function currentProvenance(t, { windows = false, sidecars = true } = {}) {
   writeFileSync(join(dirname(sidecarFile), 'RULE.md'), '# Regra');
   if (sidecars) {
     write(sidecarKey, sidecarPath, '---\ndescription: Git\nalwaysApply: true\n---\n');
-    write('cursorSidecar:.pbai4devs/rules/qualidade/custom.yml', '.pbai4devs/rules/qualidade/custom.yml', '---\ndescription: Qualidade\nalwaysApply: false\n---\n');
+    write('cursorSidecar:.pbai4devs/rules/quality/custom.yml', '.pbai4devs/rules/quality/custom.yml', '---\ndescription: Qualidade\nalwaysApply: false\n---\n');
   }
   f.report.package = recordedPackage;
   f.report.provenance = { platform: windows ? 'win32' : 'darwin', arch: 'arm64', algorithm: 'sha256', before, after: structuredClone(before), passed: true };
@@ -350,7 +350,7 @@ test("refusal scope Cursor without sidecar, incompatible mode, divergent destina
     [[{ ...cursorScope, mode: 'apply-intelligently' }], /Modo de escopo Cursor diverge/],
     [[{ ...cursorScope, mode: 'manual' }], /Escopo de regra Cursor inválido/],
     [[{ ...cursorScope, target: '.cursor/rules/outro.mdc' }], /Escopo de regra Cursor inválido/],
-    [[{ ...cursorScope, metadata: '.pbai4devs/rules/qualidade/custom.yml' }], /Escopo de regra Cursor inválido/],
+    [[{ ...cursorScope, metadata: '.pbai4devs/rules/quality/custom.yml' }], /Escopo de regra Cursor inválido/],
     [[{ ...cursorScope, source: '.pbai4devs/rules/outro/RULE.md', target: '.cursor/rules/outro.mdc',
       metadata: '.pbai4devs/rules/outro/custom.yml' }], /Sidecar do escopo Cursor ausente/],
     [[cursorScope, cursorScope], /Escopo de regra duplicado/],

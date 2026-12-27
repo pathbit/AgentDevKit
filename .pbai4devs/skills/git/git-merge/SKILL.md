@@ -13,7 +13,7 @@ não os integre.
 Quando houver implementação ou gate exigido, na origem execute isoladamente:
 
 ```sh
-node .pbai4devs/scripts/revisar-entrega/SCRIPT.mjs check-merge \
+node .pbai4devs/scripts/review-delivery/SCRIPT.mjs check-merge \
   --destino refs/heads/<branch> <revisao.json> [outros...]
 ```
 

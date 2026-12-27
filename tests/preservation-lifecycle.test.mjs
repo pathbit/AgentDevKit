@@ -112,8 +112,8 @@ test("README legacy and its folder are not removed by heuristic or force", t => 
 });
 
 test("collision and additional hub features are preserved and discovered without ownership", t => {
-  const f = fixture(t), collision = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
-  const custom = skill('criar-skill', 'Processo próprio de skills.');
+  const f = fixture(t), collision = '.pbai4devs/skills/project/create-skill/SKILL.md';
+  const custom = skill('create-skill', 'Processo próprio de skills.');
   const extra = '.pbai4devs/skills/equipe/skill-propria/SKILL.md';
   const extraContent = skill('skill-propria', 'Processo adicional da equipe.');
   f.put(collision, custom);
@@ -129,7 +129,7 @@ test("collision and additional hub features are preserved and discovered without
     const manifest = JSON.parse(f.read(state));
     assert.equal(Object.hasOwn(manifest.files, collision), false, 'não adquirir ownership da colisão');
     assert.equal(Object.hasOwn(manifest.files, extra), false, 'não adquirir ownership do recurso extra');
-    assert.match(f.read('.claude/skills/criar-skill/SKILL.md'), /Processo próprio de skills/);
+    assert.match(f.read('.claude/skills/create-skill/SKILL.md'), /Processo próprio de skills/);
     assert.match(f.read('.claude/skills/skill-propria/SKILL.md'), /Processo adicional da equipe/);
     assert.equal(f.git('ls-files', '--stage', '-z'), index);
     assert.equal(f.read('.gitignore'), f.ignore);
@@ -139,7 +139,7 @@ test("collision and additional hub features are preserved and discovered without
 });
 
 test("managed source editing is not adopted or overwritten by sync or force", t => {
-  const f = fixture(t), path = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const f = fixture(t), path = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex,claude');
   const human = f.read(path).replace(/^description: .+$/m, 'description: Alteração humana da equipe.');
   assert.notEqual(human, f.read(path));
@@ -150,7 +150,7 @@ test("managed source editing is not adopted or overwritten by sync or force", t 
     f.cli(...args);
     assert.equal(f.read(path), human);
     assert.equal(Object.hasOwn(JSON.parse(f.read(state)).files, path), false);
-    assert.match(f.read('.claude/skills/criar-skill/SKILL.md'), /Alteração humana da equipe/);
+    assert.match(f.read('.claude/skills/create-skill/SKILL.md'), /Alteração humana da equipe/);
     assert.equal(f.git('ls-files', '--stage', '-z'), index);
     assert.equal(f.read('.gitignore'), f.ignore);
   }
@@ -206,7 +206,7 @@ test("README legacy with ownership and intact hash can be removed without affect
 });
 
 for (const committed of [false, true]) test(`fonte com staged humano divergente é preservada ${committed ? 'com commit' : 'sem commit'}`, t => {
-  const f = fixture(t), source = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
   const original = f.read(source), human = `${original}\nConteúdo humano preparado.\n`;
   if (committed) {
@@ -252,9 +252,9 @@ test("divergent staged created after planning blocks application without changin
 for (const gitMissing of [false, true]) test(`projeto sem Git ${gitMissing ? 'instalado' : 'inicializado'} preserva arquivos próprios`, t => {
   const root = mkdtempSync(join(tmpdir(), 'preservation-no-git-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const path = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const path = '.pbai4devs/skills/project/create-skill/SKILL.md';
   mkdirSync(dirname(join(root, path)), { recursive: true });
-  const human = skill('criar-skill', 'Skill existente sem repositório.');
+  const human = skill('create-skill', 'Skill existente sem repositório.');
   writeFileSync(join(root, path), human);
   const environment = { ...process.env };
   if (gitMissing) {
@@ -299,7 +299,7 @@ test("human link outside the scope is preserved; link in managed source is refus
 });
 
 for (const flag of ['--assume-unchanged', '--skip-worktree']) test(`staged humano oculto por ${flag} permanece preservado`, t => {
-  const f = fixture(t), source = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
   const original = f.read(source), human = `${original}\nAlteração humana preparada.\n`;
   f.git('add', '--', source);
@@ -320,7 +320,7 @@ for (const flag of ['--assume-unchanged', '--skip-worktree']) test(`staged human
 });
 
 for (const args of [['update', '--dry-run', '--force'], ['update', '--force']]) test(`Git indisponível em repositório existente bloqueia ${args.join(' ')}`, t => {
-  const f = fixture(t), source = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
   const original = f.read(source), human = `${original}\nAlteração humana preparada.\n`;
   f.put(source, human);
@@ -338,7 +338,7 @@ for (const args of [['update', '--dry-run', '--force'], ['update', '--force']]) 
 });
 
 test("Git query failure in existing repository is not interpreted as no changes", t => {
-  const f = fixture(t), source = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
   f.git('add', '--', source);
   const original = f.read(source), oldState = f.read(state), index = readFileSync(join(f.root, '.git', 'index'));

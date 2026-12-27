@@ -33,7 +33,7 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   writeFileSync(join(root, '.gitignore'), '# fixture\n');
   git('add', '.gitignore');
   assert.equal(command('init', '--agents', 'claude', '--yes').status, 0);
-  const pointer = '.claude/skills/criar-skill/SKILL.md', source = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const pointer = '.claude/skills/create-skill/SKILL.md', source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   const file = join(root, pointer);
   writeFileSync(file, readFileSync(file, 'utf8').replaceAll('\n', '\r\n'));
   appendFileSync(join(root, source), '\nNota sintética para teste.\n');

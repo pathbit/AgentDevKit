@@ -81,7 +81,7 @@ project](../../../.pbai4devs/mcp/README.md) (in Portuguese).
 | `--from <file>` | In `mcp add` and `mcp set`: JSON file with the server definition. |
 
 The client IDs and their dependencies are in the
-[compatibility list](../../../.pbai4devs/COMPATIBILIDADE.md). The
+[compatibility list](../../../.pbai4devs/COMPATIBILITY.md). The
 [installation guide](installation.md#options-and-verification) explains the
 menu and what applies without an interactive terminal.
 
@@ -199,7 +199,7 @@ stage.
 names, infrastructure, file samples, tests, documents and gaps. `--json` is for
 automation and `--markdown` outputs a survey with `status: rascunho`, with
 the behaviors pending until the sources are read. `next --intent document`
-points to `document` and, with the kit installed, to the `documentar-legado`
+points to `document` and, with the kit installed, to the `document-legacy`
 skill. See the
 [documentation guide](documentation.md#document-a-system-in-use).
 

@@ -643,18 +643,18 @@ export async function projectCase(item, directory, cli, version, env, runCommand
   const humanDocuments = {
     'AGENTS.md': '# Equipe\n\nInstrução humana exclusiva.\n',
     'CLAUDE.md': '# Claude da equipe\n\nDecisões humanas preservadas.\n',
-    '.claude/skills/criar-skill/SKILL.md': '---\nname: criar-skill\ndescription: Processo próprio da equipe.\n---\n\n# Criar skill\n\nNão substituir.\n',
+    '.claude/skills/create-skill/SKILL.md': '---\nname: create-skill\ndescription: Processo próprio da equipe.\n---\n\n# Criar skill\n\nNão substituir.\n',
   };
   const humanHubSkills = {
     '.pbai4devs/skills/equipe/skill-propria/SKILL.md': '---\nname: skill-propria\ndescription: Skill adicional da equipe.\n---\n\n# Skill própria\n\nConteúdo humano preservado.\n',
-    '.pbai4devs/skills/projeto/criar-skill/SKILL.md': '---\nname: criar-skill\ndescription: Processo humano próprio.\n---\n\n# Criar skill\n\nPreserve esta origem humana.\n',
+    '.pbai4devs/skills/project/create-skill/SKILL.md': '---\nname: create-skill\ndescription: Processo humano próprio.\n---\n\n# Criar skill\n\nPreserve esta origem humana.\n',
   };
   const expectedDocuments = item.kind === 'existing' ? { ...humanDocuments } : {};
   const managedBodies = {
     'AGENTS.md': 'Leia e siga [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).',
     'CLAUDE.md': '@AGENTS.md',
-    '.claude/skills/criar-skill/SKILL.md': 'Leia e siga [origem](../../../.pbai4devs/skills/projeto/criar-skill/SKILL.md).',
-    '.agents/skills/projeto/criar-skill/SKILL.md': 'Leia e siga [origem](../../../../.pbai4devs/skills/projeto/criar-skill/SKILL.md).',
+    '.claude/skills/create-skill/SKILL.md': 'Leia e siga [origem](../../../.pbai4devs/skills/project/create-skill/SKILL.md).',
+    '.agents/skills/project/create-skill/SKILL.md': 'Leia e siga [origem](../../../../.pbai4devs/skills/project/create-skill/SKILL.md).',
   };
   // As variantes adicionam dados humanos reais e caminhos nativos preexistentes.
   // The last variant includes an intentional collision with a managed destination.
@@ -663,7 +663,7 @@ export async function projectCase(item, directory, cli, version, env, runCommand
   if (fixture > 0) {
     extraFiles[`human/round-${item.round ?? 1}/case-${item.number}.txt`] = `Conteúdo humano ${item.number} (${item.selection})\n`;
     if (item.kind === 'existing' || fixture === 3) {
-      const native = [null, '.cursor/rules/equipe.mdc', '.gemini/commands/equipe.toml', '.agents/skills/projeto/criar-skill/SKILL.md'][fixture];
+      const native = [null, '.cursor/rules/equipe.mdc', '.gemini/commands/equipe.toml', '.agents/skills/project/create-skill/SKILL.md'][fixture];
       extraFiles[native] = fixture === 2 ? 'description = "Comando humano"\nprompt = "Preservar"\n' : `# Configuração humana ${item.number}\nPreservar conteúdo da equipe.\n`;
       if (fixture === 3) expectedDocuments[native] = extraFiles[native];
     }

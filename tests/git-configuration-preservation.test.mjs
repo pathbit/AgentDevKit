@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { planLocalIgnore, checkLocalIgnore, applyLocalIgnore, planUntrack } from '../.pbai4devs/scripts/lib/gitignore.mjs';
 import { safeGitEnvironment, gitOutputLines, gitPathsOverlap } from '../.pbai4devs/scripts/lib/git-environment.mjs';
 import { attachErrorDiagnostics, collectErrorDiagnostics, markDiagnosticsBoundary, primaryDiagnosticError } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { planInstallation, applyPlan, inspect } from '../src/install.mjs';
 import { main as cliMain } from '../src/cli.mjs';
 import { inspectProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
@@ -114,7 +114,7 @@ function checkRecoverablePartial(root, plan) {
   return state;
 }
 const bin = join(repo, 'bin/agentdevkit.mjs');
-const sync = join(repo, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+const sync = join(repo, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
 
 test("truncated diagnosis continues truncated after aggregation and new collection", () => {
   const original = new Error('original');
@@ -471,10 +471,10 @@ test("diagnosis covers credentials in the hub and aliases of visible and staged 
 });
 
 test("Unicode aliases and staged ancestors are conservatively detected", t => {
-  assert.equal(gitPathsOverlap('.claude/skills/ſincronizar/SKILL.md', '.claude/skills/sincronizar/SKILL.md'), true);
-  assert.equal(gitPathsOverlap('.claude/skills/ſincronizar', '.claude/skills/sincronizar/SKILL.md'), true);
+  assert.equal(gitPathsOverlap('.claude/skills/ſync/SKILL.md', '.claude/skills/sync/SKILL.md'), true);
+  assert.equal(gitPathsOverlap('.claude/skills/ſync', '.claude/skills/sync/SKILL.md'), true);
   assert.equal(gitPathsOverlap('.claude/skills/straße', '.claude/skills/STRASSE/SKILL.md'), true);
-  assert.equal(gitPathsOverlap('.codex/commands/proximos-paẞos/COMMAND.md', '.codex/commands/proximos-passos/COMMAND.md'), true);
+  assert.equal(gitPathsOverlap('.agents/skills/quality/aẞess-performance/SKILL.md', '.agents/skills/quality/assess-performance/SKILL.md'), true);
   assert.equal(gitPathsOverlap('relatório.txt', '.pbai4devs/SKILL.md'), false);
   assert.equal(gitPathsOverlap('.claude/straße/SKILL.md', '.claude/other/SKILL.md', { platform: 'darwin' }), false);
   assert.equal(gitPathsOverlap('.claude/straße/SKILL.md', '.claude/other/SKILL.md', { platform: 'win32' }), true);
@@ -487,8 +487,8 @@ test("Unicode aliases and staged ancestors are conservatively detected", t => {
   for (const ancestor of [false, true]) {
     const root = mkdtempSync(join(tmpdir(), 'adk-unicode-index-')); t.after(() => rmSync(root, { recursive: true, force: true }));
     git(root, 'init', '-q', '-b', 'main');
-    const alias = ancestor ? '.claude/skills/ſincronizar' : '.claude/skills/ſincronizar/SKILL.md';
-    const canonical = '.claude/skills/sincronizar/SKILL.md';
+    const alias = ancestor ? '.claude/skills/ſync' : '.claude/skills/ſync/SKILL.md';
+    const canonical = '.claude/skills/sync/SKILL.md';
     put(root, alias, 'conteúdo staged próprio\n'); git(root, 'add', '-f', alias);
     const index = readFileSync(join(root, '.git/index'));
     if (ancestor) rmSync(join(root, alias));
@@ -556,7 +556,7 @@ test("staged links remain ambiguous for equal identity, zero inode or read error
   try { fs.symlinkSync('AGENTS.md', join(root, 'HUMAN.md')); }
   catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) return t.skip('Links simbólicos indisponíveis.'); throw error; }
   const source = fs.lstatSync(join(root, 'HUMAN.md'), { bigint: true });
-  const candidate = '.agents/agents/revisor.md', options = { root, platform: 'win32', allowMissingTarget: true };
+  const candidate = '.agents/agents/reviewer.md', options = { root, platform: 'win32', allowMissingTarget: true };
   assert.equal(gitPathsOverlap('HUMAN.md', candidate, options), false, `dev=${source.dev} ino=${source.ino}`);
   const original = fs.lstatSync;
   for (const mode of ['same-inode', 'zero-inode', 'denied']) {
@@ -579,28 +579,28 @@ test("Windows does not confuse existing staged directories with missing ancestor
   git(outer, 'init', '-q');
   const root = join(outer, '.agent-tests', 'development-ecosystem-fixture'); mkdirSync(root, { recursive: true });
   git(root, 'init', '-q');
-  const humans = ['.claude/skills/planejar-qa/SKILL.md', '.cursor/skills/projeto/criar-spec/SKILL.md', '.github/skills/planejar-qa/SKILL.md'];
+  const humans = ['.claude/skills/plan-qa/SKILL.md', '.cursor/skills/project/create-spec/SKILL.md', '.github/skills/plan-qa/SKILL.md'];
   for (const human of humans) put(root, human, 'conteúdo humano staged\n');
   git(root, 'add', '-f', ...humans);
   const index = readFileSync(join(root, '.git/index'));
   const config = readFileSync(join(root, '.git/config'));
   const human = humans[0];
-  assert.equal(gitPathsOverlap(human, '.claude/agents/revisor.md', { root, platform: 'win32', allowMissingTarget: true }), false);
+  assert.equal(gitPathsOverlap(human, '.claude/agents/reviewer.md', { root, platform: 'win32', allowMissingTarget: true }), false);
   assert.equal(gitPathsOverlap(human, '.claude/skills/git-diff/SKILL.md', { root, platform: 'win32', allowMissingTarget: true }), false);
-  assert.equal(gitPathsOverlap(humans[1], '.cursor/agents/revisor.md', { root, platform: 'win32', allowMissingTarget: true }), false);
+  assert.equal(gitPathsOverlap(humans[1], '.cursor/agents/reviewer.md', { root, platform: 'win32', allowMissingTarget: true }), false);
   assert.equal(gitPathsOverlap(humans[2], '.github/skills/git-diff/SKILL.md', { root, platform: 'win32', allowMissingTarget: true }), false);
-  assert.equal(gitPathsOverlap(human, '.claude/skills/planejar-qa/SKILL.md', { root, platform: 'win32', allowMissingTarget: true }), true);
-  assert.equal(gitPathsOverlap('.claude/agents/revisor.md', human, { root, platform: 'win32', allowMissingTarget: true }), false);
+  assert.equal(gitPathsOverlap(human, '.claude/skills/plan-qa/SKILL.md', { root, platform: 'win32', allowMissingTarget: true }), true);
+  assert.equal(gitPathsOverlap('.claude/agents/reviewer.md', human, { root, platform: 'win32', allowMissingTarget: true }), false);
   const plan = planInstallation({ target: root, mode: 'init', clients: ['codex', 'claude', 'copilot', 'cursor'] });
-  for (const path of ['.claude/agents/revisor.md', '.claude/skills/git-diff/SKILL.md', '.cursor/agents/revisor.md', '.github/agents/revisor.agent.md', '.github/skills/git-diff/SKILL.md']) {
+  for (const path of ['.claude/agents/reviewer.md', '.claude/skills/git-diff/SKILL.md', '.cursor/agents/reviewer.md', '.github/agents/reviewer.agent.md', '.github/skills/git-diff/SKILL.md']) {
     assert.ok(plan.changes.some(change => change.path === path && change.action === 'create'), path);
   }
   for (const path of humans) assert.equal(readFileSync(join(root, path), 'utf8'), 'conteúdo humano staged\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.git/config')), config);
-  stageSynthetic(root, '.github/agents/revisor.agent.md', 'conteúdo humano apenas staged\n');
+  stageSynthetic(root, '.github/agents/reviewer.agent.md', 'conteúdo humano apenas staged\n');
   const stagedIndex = readFileSync(join(root, '.git/index'));
-  assert.throws(() => planInstallation({ target: root, mode: 'init', clients: ['copilot'] }), error => error.code === 'E_STAGED' && error.message.includes('.github/agents/revisor.agent.md'));
+  assert.throws(() => planInstallation({ target: root, mode: 'init', clients: ['copilot'] }), error => error.code === 'E_STAGED' && error.message.includes('.github/agents/reviewer.agent.md'));
   assert.deepEqual(readFileSync(join(root, '.git/index')), stagedIndex);
   assert.deepEqual(readFileSync(join(root, '.git/config')), config);
   const legacy = '.pbai4devs/estado/outros/minhas-notas.txt';
@@ -614,12 +614,12 @@ test("Protects index when temporary path and Git use different physical names", 
   if (outer.toLowerCase() === physical.toLowerCase()) return t.skip('O diretório temporário não oferece alias físico neste sistema.');
   git(outer, 'init', '-q');
   const root = join(outer, 'nested'); mkdirSync(root);
-  const path = 'nested/.github/agents/revisor.agent.md';
+  const path = 'nested/.github/agents/reviewer.agent.md';
   stageSynthetic(outer, path, 'conteúdo humano apenas staged\n');
   const index = readFileSync(join(outer, '.git/index'));
-  assert.throws(() => planInstallation({ target: root, mode: 'init', clients: ['copilot'] }), error => error.code === 'E_STAGED' && error.message.includes('.github/agents/revisor.agent.md'));
+  assert.throws(() => planInstallation({ target: root, mode: 'init', clients: ['copilot'] }), error => error.code === 'E_STAGED' && error.message.includes('.github/agents/reviewer.agent.md'));
   assert.deepEqual(readFileSync(join(outer, '.git/index')), index);
-  assert.equal(existsSync(join(root, '.github/agents/revisor.agent.md')), false);
+  assert.equal(existsSync(join(root, '.github/agents/reviewer.agent.md')), false);
 });
 
 for (const marker of ['diretório', 'arquivo']) for (const committed of [false, true]) {
@@ -638,7 +638,7 @@ for (const marker of ['diretório', 'arquivo']) for (const committed of [false, 
     if (committed) {
       git(root, 'config', 'user.name', 'Fixture'); git(root, 'config', 'user.email', 'fixture@example.invalid'); git(root, 'commit', '-qm', 'submódulo');
     }
-    const target = 'agents/analista-performance.md'; put(nested, target, '# Somente staged\n'); git(nested, 'add', '-f', target); rmSync(join(nested, target));
+    const target = 'agents/performance-analyst.md'; put(nested, target, '# Somente staged\n'); git(nested, 'add', '-f', target); rmSync(join(nested, target));
     const topIndex = readFileSync(join(root, '.git/index')), innerIndexPath = git(nested, 'rev-parse', '--git-path', 'index');
     const innerIndex = readFileSync(isAbsolute(innerIndexPath) ? innerIndexPath : join(nested, innerIndexPath));
     assert.throws(() => planInstallation({ target: root, mode: 'init', clients: ['codex'] }), error => error.code === 'E_STAGED');
@@ -695,7 +695,7 @@ test("project within initialized submodule uses its own index", { timeout: 12000
   put(project, 'humano.txt', 'conteúdo staged\n'); git(project, 'add', 'humano.txt');
   const outerIndex = readFileSync(join(root, '.git/index')), innerIndex = readFileSync(join(project, '.git/index'));
   applyPlan(planInstallation({ target: project, mode: 'init', clients: ['codex'] }));
-  assert.ok(existsSync(join(project, '.agents/skills/projeto/criar-skill/SKILL.md')));
+  assert.ok(existsSync(join(project, '.agents/skills/project/create-skill/SKILL.md')));
   assert.deepEqual(readFileSync(join(root, '.git/index')), outerIndex);
   assert.deepEqual(readFileSync(join(project, '.git/index')), innerIndex);
   assert.equal(git(project, 'show', ':humano.txt'), 'conteúdo staged');
@@ -714,7 +714,7 @@ test("unrelated gitlink does not block the selected client", { timeout: 120000 }
   assert.equal(readFileSync(join(nested, 'human.txt'), 'utf8'), 'preservar\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(nested, '.git/index')), inner);
-  assert.ok(existsSync(join(root, '.agents/skills/projeto/criar-skill/SKILL.md')));
+  assert.ok(existsSync(join(root, '.agents/skills/project/create-skill/SKILL.md')));
 });
 
 test("unbooted gitlink does not allow adding block to internal file", { timeout: 120000 }, t => {
@@ -725,7 +725,7 @@ test("unbooted gitlink does not allow adding block to internal file", { timeout:
   git(source, 'config', 'user.name', 'Fixture'); git(source, 'config', 'user.email', 'fixture@example.invalid');
   put(source, 'seed', 'base\n'); git(source, 'add', 'seed'); git(source, 'commit', '-qm', 'base');
   git(root, 'update-index', '--add', '--cacheinfo', `160000,${git(source, 'rev-parse', 'HEAD')},.agents`);
-  const file = '.agents/skills/projeto/criar-skill/SKILL.md', content = '# Documento humano\n'; put(root, file, content);
+  const file = '.agents/skills/project/create-skill/SKILL.md', content = '# Documento humano\n'; put(root, file, content);
   const index = readFileSync(join(root, '.git/index'));
   assert.throws(() => planInstallation({ target: root, mode: 'init', clients: ['codex'] }), error => error.code === 'E_STAGED');
   assert.equal(readFileSync(join(root, file), 'utf8'), content);
@@ -1157,7 +1157,7 @@ test("stage planning query sync without creating backups", { timeout: 120000 }, 
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); rmSync(root, { recursive: true, force: true }); });
   git(root, 'init', '-q'); put(root, '.gitignore', '# humano\n'); git(root, 'add', '.gitignore');
   applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
-  const skill = '.pbai4devs/skills/projeto/configurar-projeto/SKILL.md';
+  const skill = '.pbai4devs/skills/project/configure-project/SKILL.md';
   put(root, skill, readFileSync(join(root, skill), 'utf8').replace(/^description:.*$/m, 'description: edição humana.'));
   const before = readFileSync(join(root, skill)), index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
   const recovery = inspectProjectRecovery(root);
@@ -1183,7 +1183,7 @@ for (const entry of ['planejador', 'CLI JSON', 'doctor JSON', 'doctor humano']) 
   const doctor = entry.startsWith('doctor'), human = entry === 'doctor humano';
   if (doctor) {
     applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
-    const skill = '.pbai4devs/skills/projeto/configurar-projeto/SKILL.md';
+    const skill = '.pbai4devs/skills/project/configure-project/SKILL.md';
     put(root, skill, readFileSync(join(root, skill), 'utf8').replace(/^description:.*$/m, 'description: Conteúdo humano sintético.'));
     assert.ok(inspect(root).issues.length > 0, 'doctor deve iniciar com outra ocorrência');
   }
@@ -1259,7 +1259,7 @@ for (const marker of ['diretório', 'arquivo']) for (const operation of ['init',
     git(root, 'init', '-q', '-b', 'main'); put(root, '.gitignore', '# ignore humano\n'); git(root, 'add', '.gitignore');
     if (marker === 'arquivo') git(nested, 'init', '-q', '--separate-git-dir', join(outer, 'nested.git'));
     else git(nested, 'init', '-q');
-    const item = operation === 'init' ? 'agents/analista-performance.md' : 'skills/demo/SKILL.md';
+    const item = operation === 'init' ? 'agents/performance-analyst.md' : 'skills/demo/SKILL.md';
     put(nested, item, '# Apenas staged\n'); git(nested, 'add', '-f', item); rmSync(join(nested, item));
     if (operation === 'sync') {
       put(root, '.pbai4devs/espelhos.conf', 'agente|.agents|plano\n');
@@ -1925,7 +1925,7 @@ test("sync human error is limited and CLI JSON retains the integral detail", () 
 for (const command of ['init', 'update', 'sync']) test(`${command} preserva índice staged com alias Unicode ẞ`, { timeout: 120000 }, t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-sharp-s-')); t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '-q', '-b', 'main');
-  const canonical = '.codex/commands/proximos-passos/COMMAND.md', alias = '.codex/commands/proximos-paẞos/COMMAND.md';
+  const canonical = '.agents/skills/quality/assess-performance/SKILL.md', alias = '.agents/skills/quality/aẞess-performance/SKILL.md';
   if (command !== 'init') {
     const init = run(root, process.execPath, [bin, 'init', '--agents', 'codex', '--target', root, '--json']);
     assert.equal(init.status, 0, init.stdout + init.stderr);
@@ -1961,7 +1961,7 @@ test("nested update preserves index with different box prefix", { timeout: 12000
   const sub = join(root, 'SubProject'); mkdirSync(sub);
   const init = run(root, process.execPath, [bin, 'init', '--agents', 'codex', '--target', sub, '--json']);
   assert.equal(init.status, 0, init.stdout + init.stderr);
-  const canonical = '.codex/commands/proximos-passos/COMMAND.md';
+  const canonical = '.codex/commands/next-steps/COMMAND.md';
   rmSync(join(sub, canonical));
   stageSynthetic(root, `subproject/${canonical}`, 'conteúdo humano staged\n');
   const index = readFileSync(join(root, '.git/index'));
@@ -1975,15 +1975,15 @@ test("direct sync blocks Unicode aliases in the index", t => {
   git(root, 'init', '-q', '-b', 'main');
   put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(repo, '.pbai4devs/templates/gitignore', name)));
-  const source = '.pbai4devs/skills/proximos-passos/SKILL.md';
-  put(root, source, '---\nname: proximos-passos\ndescription: Antes.\n---\n\n# Antes\n');
+  const source = '.pbai4devs/skills/assess-performance/SKILL.md';
+  put(root, source, '---\nname: assess-performance\ndescription: Antes.\n---\n\n# Antes\n');
   const execute = () => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} });
   assert.equal(execute().exitCode, 0);
-  const canonical = '.claude/skills/proximos-passos/SKILL.md', alias = '.claude/skills/proximos-paẞos/SKILL.md';
+  const canonical = '.claude/skills/assess-performance/SKILL.md', alias = '.claude/skills/aẞess-performance/SKILL.md';
   const original = readFileSync(join(root, canonical));
   stageSynthetic(root, alias, 'conteúdo humano staged\n');
   const index = readFileSync(join(root, '.git/index'));
-  put(root, source, '---\nname: proximos-passos\ndescription: Depois.\n---\n\n# Depois\n');
+  put(root, source, '---\nname: assess-performance\ndescription: Depois.\n---\n\n# Depois\n');
   assert.throws(execute, /indice|índice/i);
   assert.deepEqual(readFileSync(join(root, canonical)), original);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
@@ -1994,16 +1994,16 @@ test("sync preserves note and index with Unicode staged aliases", t => {
   git(root, 'init', '-q', '-b', 'main');
   put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(repo, '.pbai4devs/templates/gitignore', name)));
-  const source = '.pbai4devs/skills/sincronizar/SKILL.md';
-  put(root, source, '---\nname: sincronizar\ndescription: Antes.\n---\n\n# Sincronizar\n');
+  const source = '.pbai4devs/skills/sync/SKILL.md';
+  put(root, source, '---\nname: sync\ndescription: Antes.\n---\n\n# Sincronizar\n');
   const syncFixture = () => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} });
   assert.equal(syncFixture().exitCode, 0);
-  const canonical = '.claude/skills/sincronizar/SKILL.md', alias = '.claude/skills/ſincronizar/SKILL.md';
+  const canonical = '.claude/skills/sync/SKILL.md', alias = '.claude/skills/ſync/SKILL.md';
   const original = readFileSync(join(root, canonical));
   put(root, alias, Buffer.concat([original, Buffer.from('\nConteúdo staged próprio.\n')])); git(root, 'add', '-f', alias);
   writeFileSync(join(root, canonical), original);
   const index = readFileSync(join(root, '.git/index')), aliasBytes = readFileSync(join(root, alias));
-  put(root, source, '---\nname: sincronizar\ndescription: Depois.\n---\n\n# Sincronizar\n');
+  put(root, source, '---\nname: sync\ndescription: Depois.\n---\n\n# Sincronizar\n');
   assert.throws(syncFixture, /indice|índice/i);
   assert.deepEqual(readFileSync(join(root, canonical)), original);
   assert.deepEqual(readFileSync(join(root, alias)), aliasBytes);
@@ -2015,7 +2015,7 @@ test("update does not recreate note on alias Unicode staged", { timeout: 120000 
   git(root, 'init', '-q', '-b', 'main');
   const init = run(root, process.execPath, [bin, 'init', '--agents', 'codex', '--target', root, '--json']);
   assert.equal(init.status, 0, init.stdout + init.stderr);
-  const canonical = '.codex/commands/sincronizar/COMMAND.md', alias = '.codex/commands/ſincronizar/COMMAND.md';
+  const canonical = '.codex/commands/sync/COMMAND.md', alias = '.codex/commands/ſync/COMMAND.md';
   put(root, alias, 'conteúdo humano staged\n'); git(root, 'add', '-f', alias);
   rmSync(join(root, canonical));
   const index = readFileSync(join(root, '.git/index'));
@@ -2033,13 +2033,13 @@ test("Alternative Git index causes refusal before sync, update or plan applicati
   put(root, 'seed.txt', 'base\n'); git(root, 'add', 'seed.txt'); git(root, 'commit', '-qm', 'base');
   let result = run(root, process.execPath, [bin, 'init', '--agents', 'codex', '--target', root, '--json']);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  const pointer = '.codex/commands/sincronizar/COMMAND.md', file = join(root, pointer), original = readFileSync(file);
+  const pointer = '.codex/commands/sync/COMMAND.md', file = join(root, pointer), original = readFileSync(file);
   const alternate = join(root, '.git/alternate-index'), altEnv = { ...env, GIT_INDEX_FILE: alternate };
   let gitResult = spawnSync('git', ['-C', root, 'read-tree', 'HEAD'], { env: altEnv, encoding: 'utf8' }); assert.equal(gitResult.status, 0, gitResult.stderr);
   writeFileSync(file, Buffer.concat([original, Buffer.from('\nConteúdo humano staged.\n')]));
   gitResult = spawnSync('git', ['-C', root, 'add', '-f', '--', pointer], { env: altEnv, encoding: 'utf8' }); assert.equal(gitResult.status, 0, gitResult.stderr);
   writeFileSync(file, original);
-  const source = '.pbai4devs/commands/sincronizar/COMMAND.md';
+  const source = '.pbai4devs/commands/sync/COMMAND.md';
   writeFileSync(join(root, source), readFileSync(join(root, source), 'utf8').replace('description:', 'description: alterada '));
   const watched = ['.git/index', '.git/alternate-index', '.git/config', '.git/info/exclude', pointer, source].map(path => join(root, path));
   const before = watched.map(path => readFileSync(path));
@@ -2073,7 +2073,7 @@ test(".local filtering in any box never removes or unindexes human files", { tim
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   }
   const statePath = join(root, '.pbai4devs/state/agentdevkit.json'), state = JSON.parse(readFileSync(statePath));
-  const wrapper = readFileSync(join(root, '.claude/skills/preparar-dev/SKILL.md'));
+  const wrapper = readFileSync(join(root, '.claude/skills/prepare-dev/SKILL.md'));
   writeFileSync(join(root, paths[0]), wrapper);
   state.files[paths[0]] = createHash('sha256').update(wrapper).digest('hex');
   writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');

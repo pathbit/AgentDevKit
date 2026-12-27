@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { packageRoot, releaseCommand } from './config.mjs';
 import { text as cliText } from './i18n.mjs';
 import { hasLegacyDocumentationSkill } from './legacy-documentation.mjs';
-import { inspectIntegrations, inspectProject } from '../.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs';
+import { inspectIntegrations, inspectProject } from '../.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
 
 const messages = {
   pt: {
@@ -121,36 +121,36 @@ function workflow(report, intent) {
   const app = state.signals.application;
   if (report.scan.truncated || (intent === 'product' && !report.documentation.scan.complete)) return ['incomplete', null];
   if (intent === 'run') {
-    if (app || report.compose.length || report.dockerfiles.length || report.commands.length) return ['prepare', 'preparar-dev'];
+    if (app || report.compose.length || report.dockerfiles.length || report.commands.length) return ['prepare', 'prepare-dev'];
     return ['inspect', null];
   }
   if (intent === 'product') {
-    if (!state.configuration.present || state.configuration.preparacao === 'pendente') return ['configure', 'configurar-projeto'];
+    if (!state.configuration.present || state.configuration.preparacao === 'pendente') return ['configure', 'configure-project'];
     if (state.configuration.preparacao !== 'concluido') return ['inspect', null];
     for (const [name, accepted, key, skill] of [
-      ['prd', ['aprovado'], 'prd', 'criar-prd'],
-      ['ux_ui', ['aprovado', 'nao-aplicavel'], 'ux', 'criar-ux-ui'],
-      ['design', ['aprovado'], 'design', 'criar-design-doc'],
+      ['prd', ['aprovado'], 'prd', 'create-prd'],
+      ['ux_ui', ['aprovado', 'nao-aplicavel'], 'ux', 'create-ux-ui'],
+      ['design', ['aprovado'], 'design', 'create-design-doc'],
     ]) {
       const document = state.planning[name];
       if (!document.path || !document.present || !document.status) return ['inspect', null];
       if (!accepted.includes(document.status)) return [key, skill];
     }
   }
-  if (intent !== 'product' && app && (!state.configuration.present || !state.planning.ready)) return ['prepare', 'preparar-dev'];
-  if (state.configuration.preparacao !== 'concluido') return app ? ['prepare', 'preparar-dev'] : ['configure', 'configurar-projeto'];
-  if (state.planning.prd.status !== 'aprovado') return ['prd', 'criar-prd'];
-  if (!['aprovado', 'nao-aplicavel'].includes(state.planning.ux_ui.status)) return ['ux', 'criar-ux-ui'];
-  if (state.planning.design.status !== 'aprovado') return ['design', 'criar-design-doc'];
-  if (state.level === 'manutencao' || !state.releasesComplete) return ['roadmap', 'gerenciar-roadmap'];
-  if (intent !== 'product' && app && state.configuration.configuracao_tecnica === 'concluido' && !report.contract.complete) return ['prepare', 'preparar-dev'];
+  if (intent !== 'product' && app && (!state.configuration.present || !state.planning.ready)) return ['prepare', 'prepare-dev'];
+  if (state.configuration.preparacao !== 'concluido') return app ? ['prepare', 'prepare-dev'] : ['configure', 'configure-project'];
+  if (state.planning.prd.status !== 'aprovado') return ['prd', 'create-prd'];
+  if (!['aprovado', 'nao-aplicavel'].includes(state.planning.ux_ui.status)) return ['ux', 'create-ux-ui'];
+  if (state.planning.design.status !== 'aprovado') return ['design', 'create-design-doc'];
+  if (state.level === 'manutencao' || !state.releasesComplete) return ['roadmap', 'manage-roadmap'];
+  if (intent !== 'product' && app && state.configuration.configuracao_tecnica === 'concluido' && !report.contract.complete) return ['prepare', 'prepare-dev'];
   const { roadmap, specs } = state.planning;
-  if (!roadmap?.present || !['planejado', 'aprovado'].includes(roadmap.status) || !specs?.path || !specs.complete || specs.items.length > 1) return ['roadmap', 'gerenciar-roadmap'];
-  if (!specs.items.length) return ['spec', 'criar-spec'];
+  if (!roadmap?.present || !['planejado', 'aprovado'].includes(roadmap.status) || !specs?.path || !specs.complete || specs.items.length > 1) return ['roadmap', 'manage-roadmap'];
+  if (!specs.items.length) return ['spec', 'create-spec'];
   const [spec] = specs.items;
-  if (!spec.linked || !['open', 'in-progress'].includes(spec.roadmapState) || !spec.status) return ['roadmap', 'gerenciar-roadmap'];
-  if (spec.status !== 'aprovado') return ['spec', 'criar-spec'];
-  return ['implement', 'implementar-spec'];
+  if (!spec.linked || !['open', 'in-progress'].includes(spec.roadmapState) || !spec.status) return ['roadmap', 'manage-roadmap'];
+  if (spec.status !== 'aprovado') return ['spec', 'create-spec'];
+  return ['implement', 'implement-spec'];
 }
 
 function runReferences(report) {
@@ -173,7 +173,7 @@ export function getNextSteps({ command, target, language = 'pt', projectLanguage
   if (command === 'document-error') return [{ label: text.review, command: cli('document'), stage: 'revisao' }];
   if (command === 'document' || intent === 'document') {
     const skillAvailable = installed && hasLegacyDocumentationSkill(target);
-    const skill = skillAvailable ? { skill: 'documentar-legado' } : {};
+    const skill = skillAvailable ? { skill: 'document-legacy' } : {};
     if (command !== 'document') return [{ label: text.document, command: cli('document'), ...skill, stage: 'documentacao' }];
     if (skillAvailable) return [{ label: text.documentReview, ...skill, stage: 'documentacao' }];
     return [installed
@@ -194,7 +194,7 @@ export function getNextSteps({ command, target, language = 'pt', projectLanguage
     const step = { label: text.incomplete, instruction: text.incompleteInstruction };
     return ['init', 'update', 'sync', 'lang', 'agents', 'tools'].includes(command) ? [verification, step] : [step];
   }
-  const inspector = join(target, '.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs');
+  const inspector = join(target, '.pbai4devs/scripts/inspect-project/SCRIPT.mjs');
   const requiresEvidence = ['prd', 'ux', 'design', 'roadmap', 'spec', 'implement'].includes(key);
   const references = intent === 'run' && ['prepare', 'inspect'].includes(key) ? runReferences(report) : [];
   const step = {

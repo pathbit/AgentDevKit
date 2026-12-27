@@ -20,4 +20,4 @@ bases e uma operacao separada; ausencia de base nao significa ausencia de
 vulnerabilidades.
 
 Binarios, caches e resultados ficam locais e ignorados. O CLI nao exige
-conta nem pagamento. Consulte o [gerenciador](../../scripts/preparar-ferramentas/README.md).
+conta nem pagamento. Consulte o [gerenciador](../../scripts/prepare-tools/README.md).

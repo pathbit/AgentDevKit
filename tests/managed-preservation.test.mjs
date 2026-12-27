@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { mergeManagedContent } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 import { planLocalIgnore, applyLocalIgnore, checkLocalIgnore } from '../.pbai4devs/scripts/lib/gitignore.mjs';
-import { checkManagedBlocks } from '../.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs';
+import { checkManagedBlocks } from '../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-preservation-')));

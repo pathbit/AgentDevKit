@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { applyPlan, planInstallation } from '../src/install.mjs';
 import { verifyRecoveryBackup } from '../.pbai4devs/scripts/lib/recovery-backup.mjs';
 import { stripManagedContent } from '../.pbai4devs/scripts/lib/managed-content.mjs';
+import { legacyFiles, legacyNames } from '../.pbai4devs/scripts/lib/legacy-names.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const bin = join(project, 'bin/agentdevkit.mjs');
@@ -68,7 +69,7 @@ test("update avoids invalidating project links when retiring generated client fi
   const root = fixture(t);
   cli(root, ['init', '--agents', 'claude']);
   const command = '.pbai4devs/commands/custom/inspect/COMMAND.md';
-  const target = '.claude/commands/diagnosticar.md';
+  const target = '.claude/commands/diagnose.md';
   const installed = read(root, target);
   const config = read(root, statePath);
   const commandWithLink = path => [
@@ -79,13 +80,13 @@ test("update avoids invalidating project links when retiring generated client fi
   const assertRetirementBlocked = () => {
     const preview = cli(root, ['update', '--agents', 'codex', '--dry-run'], 1);
     assert.equal(preview.error.code, 'E_CONFLICT');
-    assert.match(preview.error.detail, /\bdiagnosticar\.md\b/i);
+    assert.match(preview.error.detail, /\bdiagnose\.md\b/i);
     assert.equal(read(root, target), installed);
     assert.equal(read(root, statePath), config);
   };
   assertRetirementBlocked();
 
-  const renamed = target.replace('diagnosticar', 'Diagnosticar');
+  const renamed = target.replace('diagnose', 'Diagnose');
   const renameCommand = (from, to) => {
     const intermediate = join(root, target + '.rename');
     fs.renameSync(join(root, from), intermediate);
@@ -124,7 +125,7 @@ test("consumer receives resources without generator code and preserves human ent
   assert.ok(read(root, 'AGENTS.md').startsWith(human));
   assert.match(read(root, 'AGENTS.md'), /<!-- BEGIN AGENTDEVKIT -->/);
   for (const folder of ['src', 'bin', 'tests', 'release', 'docs']) assert.equal(existsSync(join(root, '.pbai4devs', folder)), false, folder);
-  assert.ok(existsSync(join(root, '.pbai4devs/skills/projeto/configurar-projeto/SKILL.md')));
+  assert.ok(existsSync(join(root, '.pbai4devs/skills/project/configure-project/SKILL.md')));
   assert.equal(Object.hasOwn(JSON.parse(read(root, statePath)).files, 'AGENTS.md'), false);
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '-q', 'AGENTS.md']).status, 1);
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '-q', 'CLAUDE.md']).status, 1);
@@ -142,7 +143,7 @@ test("init transports canonical license without altering human license and sync 
   assert.deepEqual(readFileSync(join(root, 'LICENSE')), human);
   assert.equal(JSON.parse(read(root, statePath)).files['.pbai4devs/LICENSE'], hash(canonical));
   for (const args of [['sync'], ['update'], ['doctor']]) assert.equal(cli(root, args).ok, true);
-  const synced = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs')], { cwd: root, encoding: 'utf8' });
+  const synced = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs')], { cwd: root, encoding: 'utf8' });
   assert.equal(synced.status, 0, synced.stdout + synced.stderr);
   assert.deepEqual(readFileSync(join(root, '.pbai4devs/LICENSE')), canonical);
   assert.deepEqual(readFileSync(join(root, 'LICENSE')), human);
@@ -153,7 +154,7 @@ test("a versioned project passes both checks after update and keeps its own hub 
   const root = fixture(t), ignore = '.pbai4devs/.gitignore';
   write(root, '.pbai4devs/project.json', '{"schemaVersion":1,"language":"pt","clients":["codex"]}\n');
   const script = () => {
-    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
+    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
     assert.equal(result.status, 0, result.stdout + result.stderr);
   };
   cli(root, ['update']); cli(root, ['sync', '--check']); script();
@@ -171,7 +172,7 @@ for (const client of ['codex', 'claude']) test(`init installs the hub in a folde
   const root = fixture(t);
   write(root, '.pbai4devs/project.json', `{"schemaVersion":1,"language":"en","clients":["${client}"]}\n`);
   cli(root, ['init', '--yes']);
-  assert.ok(existsSync(join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs')));
+  assert.ok(existsSync(join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs')));
   assert.ok(existsSync(join(root, '.pbai4devs/source-lock.json')));
   assert.deepEqual(JSON.parse(read(root, statePath)).clients, [client]);
   cli(root, ['sync', '--check']);
@@ -183,20 +184,20 @@ test("the kit's test suites are not installed, and update removes the ones an ea
   const scripts = join(root, '.pbai4devs/scripts');
   assert.deepEqual(fs.readdirSync(scripts).filter(name => existsSync(join(scripts, name, 'tests'))), []);
   // An earlier version installed and recorded the suites; the team edited one of them and wrote its own.
-  const unchanged = '.pbai4devs/scripts/verificar-recursos/tests/TEST.mjs';
-  const edited = '.pbai4devs/scripts/testar-maturidade/tests/TEST.mjs';
+  const unchanged = '.pbai4devs/scripts/check-resources/tests/TEST.mjs';
+  const edited = '.pbai4devs/scripts/test-maturity/tests/TEST.mjs';
   const own = '.pbai4devs/scripts/minha-automacao/tests/TEST.mjs';
   write(root, unchanged, read(project, unchanged)); write(root, edited, '// edited by the team\n'); write(root, own, '// the suite of the project\n');
   const state = JSON.parse(read(root, statePath));
   for (const path of [unchanged, edited]) state.files[path] = hash(read(project, path));
   write(root, statePath, JSON.stringify(state, null, 2) + '\n');
   cli(root, ['update']);
-  assert.equal(existsSync(join(root, '.pbai4devs/scripts/verificar-recursos/tests')), false);
+  assert.equal(existsSync(join(root, '.pbai4devs/scripts/check-resources/tests')), false);
   assert.equal(read(root, edited), '// edited by the team\n');
   assert.equal(read(root, own), '// the suite of the project\n');
   assert.equal(cli(root, ['doctor']).ok, true);
   // Suite files import each other: while the team keeps an edited one, the others stay.
-  const suite = ['TEST.mjs', 'LOCAL_IGNORE.mjs'].map(name => `.pbai4devs/scripts/sincronizar-agentes/tests/${name}`);
+  const suite = ['TEST.mjs', 'LOCAL_IGNORE.mjs'].map(name => `.pbai4devs/scripts/sync-agents/tests/${name}`);
   const recorded = JSON.parse(read(root, statePath));
   for (const path of suite) { write(root, path, read(project, path)); recorded.files[path] = hash(read(project, path)); }
   write(root, suite[0], '// edited by the team\n');
@@ -215,13 +216,13 @@ test("the managed block line follows the project language and still recognises t
   const block = line => `<!-- BEGIN AGENTDEVKIT -->\n${line}\n<!-- END AGENTDEVKIT -->`;
   const entry = block('Read and follow [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).');
   const earlier = block('Leia e siga [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).');
-  const command = '.claude/commands/verificar-agentes.md';
+  const command = '.claude/commands/check-agents.md';
   write(root, 'AGENTS.md', '# Team rules\n'); write(root, command, '# Our command\n');
   cli(root, ['init', '--agents', 'claude', '--lang', 'en']);
   assert.ok(read(root, 'AGENTS.md').includes(entry), read(root, 'AGENTS.md'));
-  assert.ok(read(root, command).includes(block('Read and follow [source](../../.pbai4devs/commands/verificar-agentes/COMMAND.md).')), read(root, command));
+  assert.ok(read(root, command).includes(block('Read and follow [source](../../.pbai4devs/commands/check-agents/COMMAND.md).')), read(root, command));
   // The installed script writes the same lines.
-  const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
+  const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
   assert.equal(script.status, 0, script.stdout + script.stderr);
   // An installation by an earlier version wrote the Portuguese line: the update translates its own block...
   const state = JSON.parse(read(root, statePath)); state.blocks['AGENTS.md'] = hash(earlier);
@@ -231,7 +232,7 @@ test("the managed block line follows the project language and still recognises t
   // ...and the installed script keeps, without refusing it, a kit line that is not in the saved state.
   const unrecorded = JSON.parse(read(root, statePath)); delete unrecorded.blocks['AGENTS.md'];
   write(root, statePath, JSON.stringify(unrecorded, null, 2) + '\n'); write(root, 'AGENTS.md', `# Team rules\n\n${earlier}\n`);
-  const kept = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
+  const kept = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
   assert.equal(kept.status, 0, kept.stdout + kept.stderr);
 });
 
@@ -244,12 +245,12 @@ test("doctor --lang changes the language of the answer, not what is compared", t
   const keeps = (result, action) => assert.match(result.next[0].command, new RegExp(` ${action} .*--lang 'pt'$`));
   keeps(doctor, 'sync --check');
   keeps(cli(root, ['mcp', 'add', 'docs', '--url', 'https://example.test/mcp', '--lang', 'en']), 'sync --dry-run');
-  rmSync(join(root, '.claude/commands/verificar-agentes.md'));
+  rmSync(join(root, '.claude/commands/check-agents.md'));
   keeps(cli(root, ['doctor', '--lang', 'es'], 1), 'sync --dry-run --json');
   // update saves --lang too: a document without its skill and an outdated synchronization script suggest it.
-  rmSync(join(root, '.pbai4devs/skills/projeto/documentar-legado/SKILL.md'));
+  rmSync(join(root, '.pbai4devs/skills/project/document-legacy/SKILL.md'));
   keeps(cli(root, ['document', '--lang', 'en']), 'update');
-  const script = '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+  const script = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
   write(root, script, read(root, script).replace('// agentdevkit-manifest: selective-clients-v1\n', ''));
   const outdated = cli(root, ['sync', '--check', '--lang', 'en'], 1);
   assert.equal(outdated.error.code, 'E_UPGRADE');
@@ -311,7 +312,7 @@ test("without Git keeps ignore root, informs pending and protects after syncing"
   assert.equal(check.ok, true); assert.deepEqual(check.plan, []);
   assert.ok(check.warnings.some(warning => /inicializar Git/.test(warning)));
   // The installed script agrees with the CLI: the absence of Git is a warning, not a failed check.
-  const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
+  const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
   assert.equal(script.status, 0, script.stdout + script.stderr);
   assert.match(script.stdout, /Git indisponivel ou nao inicializado/);
   git(root, 'init', '--quiet'); cli(root, ['sync']);
@@ -375,8 +376,8 @@ test("own license within the hub is preserved including with force", t => {
 
 test("update keeps derivatives, sources and human stage in the index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
-  const derived = '.claude/skills/configurar-projeto/SKILL.md';
-  const source = '.pbai4devs/skills/projeto/configurar-projeto/SKILL.md';
+  const derived = '.claude/skills/configure-project/SKILL.md';
+  const source = '.pbai4devs/skills/project/configure-project/SKILL.md';
   write(root, 'human.txt', 'staged human');
   git(root, 'add', '-f', derived, source, statePath, 'CLAUDE.md', 'human.txt');
   const stagedHuman = git(root, 'show', ':human.txt'), index = git(root, 'ls-files', '--stage', '-z');
@@ -390,7 +391,7 @@ test("update keeps derivatives, sources and human stage in the index", t => {
 
 test("different human content in the index remains intact even with force", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
-  const derived = '.claude/skills/configurar-projeto/SKILL.md', original = read(root, derived);
+  const derived = '.claude/skills/configure-project/SKILL.md', original = read(root, derived);
   write(root, derived, 'human staged version'); git(root, 'add', '-f', derived); write(root, derived, original);
   const index = git(root, 'ls-files', '--stage', '-z');
   assert.equal(cli(root, ['update', '--force']).untrackedPaths, undefined);
@@ -415,7 +416,7 @@ test("migration updates only legacy block of a tracked human input", t => {
 
 test("concurrent change in deletions is preserved without changing files or index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
-  const derived = '.claude/skills/configurar-projeto/SKILL.md';
+  const derived = '.claude/skills/configure-project/SKILL.md';
   git(root, 'add', '-f', derived);
   const exclude = resolve(root, git(root, 'rev-parse', '--git-path', 'info/exclude').trim());
   writeFileSync(exclude, '# exclusion before planning\n');
@@ -437,7 +438,7 @@ test("concurrent change in deletions is preserved without changing files or inde
 
 test("write failure preserves previously published files, backup and concurrent staged entries", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
-  const derived = '.claude/skills/configurar-projeto/SKILL.md';
+  const derived = '.claude/skills/configure-project/SKILL.md';
   write(root, 'human.txt', 'human staged before operation\n');
   git(root, 'add', '-f', derived, 'human.txt');
   const record = git(root, 'ls-files', '--stage', derived);
@@ -483,7 +484,7 @@ test("write failure preserves previously published files, backup and concurrent 
 
 test("old plan of exclusion writing is refused and preserves the index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
-  const derived = '.claude/skills/configurar-projeto/SKILL.md';
+  const derived = '.claude/skills/configure-project/SKILL.md';
   git(root, 'add', '-f', derived);
   const exclude = resolve(root, git(root, 'rev-parse', '--git-path', 'info/exclude').trim());
   writeFileSync(exclude, '# initial exclusion\n');
@@ -555,4 +556,26 @@ test("legacy ownership preserves human denials outside the block and changed blo
   const modified = read(root, path), result = cli(root, ['update', '--force'], 1);
   assert.ok(result.conflicts.includes(path));
   assert.equal(read(root, path), modified);
+});
+
+test("every earlier name maps to a resource of this kit and none of them remains", () => {
+  const hub = join(project, '.pbai4devs');
+  const categories = fs.readdirSync(join(hub, 'skills'), { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
+  const entries = { agents: 'AGENT.md', commands: 'COMMAND.md', rules: 'RULE.md', scripts: '', templates: '' };
+  for (const [kind, entry] of Object.entries(entries)) for (const [earlier, current] of Object.entries(legacyNames[kind])) {
+    assert.ok(existsSync(join(hub, kind, current, entry)), `${kind}/${current}`);
+    assert.equal(existsSync(join(hub, kind, earlier)), false, `${kind}/${earlier}`);
+  }
+  for (const [earlier, current] of Object.entries(legacyNames.skillCategories)) {
+    assert.ok(categories.includes(current), current);
+    assert.equal(categories.includes(earlier), false, earlier);
+  }
+  for (const [earlier, current] of Object.entries(legacyNames.skills)) {
+    assert.ok(categories.some(category => existsSync(join(hub, 'skills', category, current, 'SKILL.md'))), current);
+    assert.equal(categories.some(category => existsSync(join(hub, 'skills', category, earlier))), false, earlier);
+  }
+  for (const [earlier, current] of Object.entries(legacyFiles)) {
+    assert.ok(existsSync(join(hub, current)), current);
+    assert.equal(existsSync(join(hub, earlier)), false, earlier);
+  }
 });

@@ -6,7 +6,7 @@ import { expectedStagedRefusal, mustStop, requiredIntegrityChecks } from './gemi
 
 const begin = '<!-- BEGIN AGENTDEVKIT -->';
 const end = '<!-- END AGENTDEVKIT -->';
-const reference = '@{.pbai4devs/commands/revisar-entrega/COMMAND.md}';
+const reference = '@{.pbai4devs/commands/review-delivery/COMMAND.md}';
 const marker = 'Humano usa marcador';
 const file = (prompt, description = '"Comando humano"', comment = ' # preservar comentário') =>
   `description = ${description}\nprompt = ${JSON.stringify(prompt)}${comment}\n`;

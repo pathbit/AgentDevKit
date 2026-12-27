@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectMarkdown, localLinks } from '../../.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs';
+import { collectMarkdown, localLinks } from '../../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 

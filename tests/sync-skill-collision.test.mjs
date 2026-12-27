@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cli = join(repo, 'bin/agentdevkit.mjs');
 const collision = '.claude/skills/fixture-colisao/SKILL.md';
-const collisionSource = '.pbai4devs/skills/projeto/fixture-colisao/SKILL.md';
-const freeSource = '.pbai4devs/skills/projeto/fixture-livre/SKILL.md';
+const collisionSource = '.pbai4devs/skills/project/fixture-colisao/SKILL.md';
+const freeSource = '.pbai4devs/skills/project/fixture-livre/SKILL.md';
 const freeTarget = '.claude/skills/fixture-livre/SKILL.md';
 const hash = value => createHash('sha256').update(value).digest('hex');
 
@@ -90,9 +90,9 @@ test("sync preserves human content and steady index in skill collision", { timeo
   const applied = invoke('sync');
   sourceState('sync');
   assert.ok(applied.preserved.some(item => item.path === collision && item.reason === 'existing-file-extended'));
-  const added = '\n<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/fixture-colisao/SKILL.md).\n<!-- END AGENTDEVKIT -->\n';
+  const added = '\n<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/fixture-colisao/SKILL.md).\n<!-- END AGENTDEVKIT -->\n';
   assert.deepEqual(read(collision), Buffer.from(working + added), 'colisão deve receber somente o apontamento esperado');
-  const expectedFree = '---\nname: fixture-livre\ndescription: Skill sintética para prova.\n---\n\n# fixture-livre\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/fixture-livre/SKILL.md).\n';
+  const expectedFree = '---\nname: fixture-livre\ndescription: Skill sintética para prova.\n---\n\n# fixture-livre\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/fixture-livre/SKILL.md).\n';
   assert.deepEqual(read(freeTarget), Buffer.from(expectedFree), 'recurso livre deve conter o apontamento esperado');
 
   const beforeCheck = treeHash(root);

@@ -35,7 +35,7 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
     fs.writeFileSync(join(root, 'humano.txt'), 'sentinela humana\n');
     git('add', '--', '.gitignore', 'humano.txt');
     applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
-    const source = join(root, '.pbai4devs/skills/projeto/configurar-projeto/SKILL.md');
+    const source = join(root, '.pbai4devs/skills/project/configure-project/SKILL.md');
     const sentinel = 'SENTINELA_HUMANA_NAO_EXIBIR';
     fs.writeFileSync(source, fs.readFileSync(source, 'utf8').replace(/^description:.*$/m, `description: ${sentinel}`));
     if (entry === 'doctor-json') assert.ok(inspect(root).issues.length, 'doctor precisa de uma issue preexistente');

@@ -80,7 +80,7 @@ projeto](../../.pbai4devs/mcp/README.md).
 | `--from <arquivo>` | Em `mcp add` e `mcp set`: arquivo JSON com a definição do servidor. |
 
 Os IDs dos clientes e suas dependências estão na
-[lista de compatibilidade](../../.pbai4devs/COMPATIBILIDADE.md). A
+[lista de compatibilidade](../../.pbai4devs/COMPATIBILITY.md). A
 [instalação](installation.md#opções-e-verificação) explica o menu e o que vale
 sem terminal interativo.
 
@@ -199,7 +199,7 @@ de scripts, infraestrutura, amostras de arquivos, testes, documentos e lacunas.
 `--json` serve à automação e `--markdown` emite um levantamento com
 `status: rascunho`, com os comportamentos pendentes até a leitura das fontes.
 `next --intent document` indica `document` e, com o kit instalado, a skill
-`documentar-legado`. Veja o
+`document-legacy`. Veja o
 [guia de documentação](documentation.md#documentar-um-sistema-em-uso).
 
 [Wiki](../README.md) · [Solução de problemas](troubleshooting.md)

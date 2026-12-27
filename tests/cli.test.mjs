@@ -95,7 +95,7 @@ test("CLI query and resolves pending generation even with partial status", { tim
   const root = mkdtempSync(join(realpathSync(proofs), 'cli-recuperacao-'));
   const state = { schemaVersion: 1, version: packageInfo.version, language: 'en', clients: ['codex'], files: {}, blocks: {} };
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify(state));
-  put(root, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs', "import fs from 'node:fs'; fs.writeFileSync('ferramenta-executada', 'x');");
+  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', "import fs from 'node:fs'; fs.writeFileSync('ferramenta-executada', 'x');");
   put(root, 'humano.txt', 'edição preservada');
   const tx = startProjectRecovery(root, []);
   const pending = cli(root, ['recovery']);
@@ -180,7 +180,7 @@ test("tools preserves opaque arguments after -- and global options before it", (
 test("tools forwards child process flags without changing language or destination of CLI", t => {
   const root = fixture(t);
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'pt', clients: ['codex'], files: {}, blocks: {} }));
-  put(root, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs', 'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n');
+  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n');
   const opaque = ['run', 'agent-browser', '--', '--json', '--lang', 'en', '--target', 'example.test'];
   const result = spawnSync(process.execPath, [bin, '--json', '--target', root, 'tools', ...opaque], { encoding: 'utf8', timeout: 60000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -193,7 +193,7 @@ for (const [language, wording] of [['pt', /pode ter deixado/i], ['en', /may have
   test(`falha de tools preserva saída e não recomenda nova mutação (${language}, ${format})`, t => {
     const root = fixture(t);
     put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language, clients: ['codex'], files: {}, blocks: {} }));
-    put(root, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("erro sintético da ferramenta");\nprocess.exit(17);\n');
+    put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("erro sintético da ferramenta");\nprocess.exit(17);\n');
     put(root, '.gitignore', '# regra humana\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
     const index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
@@ -278,7 +278,7 @@ test("preserves README, settings, workflow and native user skill including with 
 
 test("managed file with human edition is preserved even with force", t => {
   const root = fixture(t); cli(root, ['init', '--yes']);
-  const path = '.pbai4devs/skills/projeto/criar-skill/SKILL.md';
+  const path = '.pbai4devs/skills/project/create-skill/SKILL.md';
   const custom = `${readFileSync(join(root, path), 'utf8')}\nCustomização humana.\n`; put(root, path, custom);
   for (const args of [['update'], ['update', '--force'], ['sync']]) {
     const result = cli(root, args);
@@ -290,11 +290,11 @@ test("managed file with human edition is preserved even with force", t => {
 
 test("migration preserves notes without ownership and clears only the proven legacy", t => {
   const root = fixture(t); cli(root, ['init', '--yes', '--agents', 'codex']);
-  const grouped = '.codex/skills/projeto/configurar-projeto/SKILL.md';
-  const native = readFileSync(join(root, '.agents/skills/projeto/configurar-projeto/SKILL.md'), 'utf8');
+  const grouped = '.codex/skills/project/configure-project/SKILL.md';
+  const native = readFileSync(join(root, '.agents/skills/project/configure-project/SKILL.md'), 'utf8');
   put(root, grouped, native);
   const pointer = native.replace('../../../../.pbai4devs/', '../../../.pbai4devs/');
-  put(root, '.codex/skills/configurar-projeto/SKILL.md', pointer);
+  put(root, '.codex/skills/configure-project/SKILL.md', pointer);
   put(root, '.codex/skills/retained/SKILL.md', pointer);
   mkdirSync(join(root, '.codex/skills/retained/user-empty'), { recursive: true });
   for (const path of ['.codex/skills/user-empty', '.codex/agents/unrelated-empty', '.codex/own-empty']) mkdirSync(join(root, path), { recursive: true });
@@ -302,7 +302,7 @@ test("migration preserves notes without ownership and clears only the proven leg
   put(root, '.pbai4devs/adapters/README.md', '# Adaptadores\n\nAntigravity\n');
   mkdirSync(join(root, '.pbai4devs/adapters/antigravity'), { recursive: true });
   cli(root, ['sync']);
-  assert.ok(existsSync(join(root, '.codex/skills/configurar-projeto')));
+  assert.ok(existsSync(join(root, '.codex/skills/configure-project')));
   assert.equal(readFileSync(join(root, '.pbai4devs/adapters/README.md'), 'utf8'), '# Adaptadores\n\nAntigravity\n');
   assert.ok(existsSync(join(root, '.pbai4devs/adapters/antigravity')));
   assert.ok(existsSync(join(root, grouped)));
@@ -462,7 +462,7 @@ test('entrada CLI funciona por symlink npm sem executar ao ser importada', t => 
 });
 
 test("status and catalog delete local artifacts without deleting preexisting files", t => {
-  const root = fixture(t), base = '.pbai4devs/scripts/preparar-ferramentas/tests';
+  const root = fixture(t), base = '.pbai4devs/scripts/prepare-tools/tests';
   const artifacts = ['.playwright-mcp/trace.json', 'Playwright-report/index.html', 'sessions/active.json', 'logs/debug.log', 'tmp/result.txt', 'auth.json', 'credentials.json', 'history.jsonl', '.env.production'];
   for (const path of artifacts) put(root, `${base}/${path}`, 'local-only');
   const fixturePath = `${base}/fixtures/cache/input.txt`; put(root, fixturePath, 'fixture');
@@ -582,7 +582,7 @@ test('tools com chamada inválida é erro de argumento, sem aviso de alteraçõe
 test('tools run devolve o código 64 da própria ferramenta e mantém o aviso de alterações', t => {
   const root = fixture(t);
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'pt', clients: ['codex'], files: {}, blocks: {} }));
-  put(root, '.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("a ferramenta terminou com 64");\nprocess.exit(64);\n');
+  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("a ferramenta terminou com 64");\nprocess.exit(64);\n');
   const call = (...args) => spawnSync(process.execPath, [bin, '--target', root, ...args], { encoding: 'utf8', timeout: 60000 });
   for (const args of [['tools', 'run', 'demo'], ['tools', '--run', 'demo', 'extra'], ['tools', '--tool', 'demo', 'run']]) {
     const human = call(...args);
@@ -619,7 +619,7 @@ test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente
     assert.ok(doctor.stdout.includes(`(antes: ${JSON.stringify(first)})`));
     assert.equal(cli(root, ['recovery']).recovery.movedFrom, first);
     // The installed script says it too.
-    const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 120000 });
+    const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 120000 });
     assert.equal(script.status, 0, script.stdout + script.stderr);
     assert.ok(script.stdout.includes(`A pasta do projeto mudou de caminho (antes: ${JSON.stringify(first)})`), script.stdout);
     assert.equal(recorded(root), first, 'consultas não regravam a origem');

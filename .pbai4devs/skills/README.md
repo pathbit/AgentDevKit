@@ -10,29 +10,29 @@ ordem de trabalho e o catálogo local `../catalog.json` reúne todos os recursos
 
 | Quero… | Por onde começar |
 | --- | --- |
-| Descobrir em que ponto o projeto está | [proximos-passos](projeto/proximos-passos/SKILL.md) |
-| Preparar um produto ou configurar a tecnologia aprovada | [configurar-projeto](projeto/configurar-projeto/SKILL.md) |
-| Rodar ou reparar um projeto existente na máquina | [preparar-dev](projeto/preparar-dev/SKILL.md) |
-| Definir o produto, a experiência ou a arquitetura | [criar-prd](produto/criar-prd/SKILL.md), [criar-ux-ui](produto/criar-ux-ui/SKILL.md) ou [criar-design-doc](produto/criar-design-doc/SKILL.md) |
-| Especificar um incremento para aprovação ou entregar um incremento aprovado | [criar-spec](specs/criar-spec/SKILL.md) ou [implementar-spec](specs/implementar-spec/SKILL.md) |
-| Escolher casos de teste ou comprovar uma mudança pronta | [planejar-qa](qualidade/planejar-qa/SKILL.md) ou [verificar-trabalho](projeto/verificar-trabalho/SKILL.md) |
-| Revisar o diff ou investigar uma hipótese específica de falha | [revisar-codigo](qualidade/revisar-codigo/SKILL.md) ou [validar-adversarial](qualidade/validar-adversarial/SKILL.md) |
-| Diagnosticar riscos de segurança e priorizar correções | [revisar-seguranca](seguranca/revisar-seguranca/SKILL.md) |
-| Conferir acesso, mapear ameaças ou corrigir um achado | [revisar-autorizacao](seguranca/revisar-autorizacao/SKILL.md), [modelar-ameacas](seguranca/modelar-ameacas/SKILL.md) ou [corrigir-vulnerabilidade](seguranca/corrigir-vulnerabilidade/SKILL.md) |
+| Descobrir em que ponto o projeto está | [next-steps](project/next-steps/SKILL.md) |
+| Preparar um produto ou configurar a tecnologia aprovada | [configure-project](project/configure-project/SKILL.md) |
+| Rodar ou reparar um projeto existente na máquina | [prepare-dev](project/prepare-dev/SKILL.md) |
+| Definir o produto, a experiência ou a arquitetura | [create-prd](product/create-prd/SKILL.md), [create-ux-ui](product/create-ux-ui/SKILL.md) ou [create-design-doc](product/create-design-doc/SKILL.md) |
+| Especificar um incremento para aprovação ou entregar um incremento aprovado | [create-spec](specs/create-spec/SKILL.md) ou [implement-spec](specs/implement-spec/SKILL.md) |
+| Escolher casos de teste ou comprovar uma mudança pronta | [plan-qa](quality/plan-qa/SKILL.md) ou [verify-work](project/verify-work/SKILL.md) |
+| Revisar o diff ou investigar uma hipótese específica de falha | [review-code](quality/review-code/SKILL.md) ou [validate-adversarially](quality/validate-adversarially/SKILL.md) |
+| Diagnosticar riscos de segurança e priorizar correções | [review-security](security/review-security/SKILL.md) |
+| Conferir acesso, mapear ameaças ou corrigir um achado | [review-authorization](security/review-authorization/SKILL.md), [model-threats](security/model-threats/SKILL.md) ou [fix-vulnerability](security/fix-vulnerability/SKILL.md) |
 
 Para tarefas específicas, consulte também as skills de `git`,
-[backend](desenvolvimento/implementar-backend/SKILL.md),
-[frontend](desenvolvimento/implementar-frontend/SKILL.md),
-[arquitetura](arquitetura/avaliar-arquitetura/SKILL.md) e
-[performance](qualidade/avaliar-performance/SKILL.md).
+[backend](development/implement-backend/SKILL.md),
+[frontend](development/implement-frontend/SKILL.md),
+[arquitetura](architecture/assess-architecture/SKILL.md) e
+[performance](quality/assess-performance/SKILL.md).
 
-Use `criar-skill` quando uma tarefa recorrente precisar de decisões próprias.
-Para criar outro tipo de recurso, comece por `criar-recurso`. Mantenha
+Use `create-skill` quando uma tarefa recorrente precisar de decisões próprias.
+Para criar outro tipo de recurso, comece por `create-resource`. Mantenha
 instruções essenciais no arquivo e detalhes opcionais em referências.
-Use `usar-skills-externas` para referências curadas e `atualizar-documentacao`
+Use `use-external-skills` para referências curadas e `update-documentation`
 para manter os documentos. Para concluir implementações, use o comando
-[revisar-entrega](../commands/revisar-entrega/COMMAND.md).
+[review-delivery](../commands/review-delivery/COMMAND.md).
 
 As skills de segurança integram a instalação do kit. Os scanners exigem
-[preparo explícito](../commands/preparar-seguranca/COMMAND.md).
+[preparo explícito](../commands/prepare-security/COMMAND.md).
 Ao alterar o inventário, sincronize os índices e apontamentos locais.

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { planInstallation } from '../src/install.mjs';
 import { fixture, put, cli } from './fixtures/client-selection-helpers.mjs';
 
-const target = '.agents/skills/projeto/configurar-projeto/SKILL.md';
+const target = '.agents/skills/project/configure-project/SKILL.md';
 const discovery = '.agents/skills.json';
 const derived = '.pbai4devs/state/derived.json';
 const installed = '.pbai4devs/state/agentdevkit.json';
@@ -31,8 +31,8 @@ function snapshot(root) {
 }
 
 test("the legitimate overlay of direct sync is accepted by the CLI", { timeout: 180000 }, t => {
-  const root = fixture(t), agent = '.claude/agents/implementador.md';
-  const metadata = '.pbai4devs/agents/implementador/claude.yaml';
+  const root = fixture(t), agent = '.claude/agents/implementer.md';
+  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   put(root, '.gitignore', '# humano\n'); put(root, 'human.txt', 'staged\n');
   git(root, 'add', '--', '.gitignore', 'human.txt');
   put(root, 'human.txt', 'staged\nunstaged\n');
@@ -41,7 +41,7 @@ test("the legitimate overlay of direct sync is accepted by the CLI", { timeout: 
   assert.match(original, /^tools: Read, Grep, Glob, Bash, Edit, Write$/m);
   put(root, metadata, original.replace('tools: Read, Grep, Glob, Bash, Edit, Write', 'tools: Read, Grep, Glob'));
   const run = (...args) => {
-    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root, ...args], { encoding: 'utf8', timeout: 180000 });
+    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args], { encoding: 'utf8', timeout: 180000 });
     assert.equal(result.status, 0, result.stdout + result.stderr); return result;
   };
   run();

@@ -33,7 +33,7 @@ for (const force of [false, true]) {
     const success = result => assert.equal(result.status, 0, result.stdout + result.stderr);
     const git = (...args) => success(run('git', args));
     const command = (...args) => run(process.execPath, [cli, ...args, '--target', root, '--json']);
-    const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root, ...args]);
+    const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args]);
     git('init', '--quiet');
     put('.gitignore', '# ignore humano\n');
     put('human.txt', 'staged\n');
@@ -80,7 +80,7 @@ for (const force of [false, true]) {
       return result;
     };
     const success = result => assert.equal(result.status, 0, result.stdout + result.stderr);
-    const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root, ...args]);
+    const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args]);
     success(run('git', ['init', '--quiet']));
     put('.gitignore', '# ignore humano\n'); put('human.txt', 'staged\n');
     success(run('git', ['add', '--', '.gitignore', 'human.txt']));

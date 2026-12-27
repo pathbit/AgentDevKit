@@ -4,7 +4,7 @@ import { inspectLinuxXattr, inspectMacAcl, inspectMacXattrBlocker } from '../../
 import { fileOwnerIssue } from '../../.pbai4devs/scripts/lib/file-owner.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createPrivateSyncStage, synchronizePrivateStage, isReference } from '../../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { createPrivateSyncStage, synchronizePrivateStage, isReference } from '../../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { assertCatalogReference, hasCatalogReference } from '../../.pbai4devs/scripts/lib/catalog.mjs';
 import { legacyClaudeGitSource } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { planLocalIgnore, checkLocalIgnore, planUntrack, mergeGitignore, ignoreBegin, ignoreEnd } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
@@ -28,7 +28,7 @@ import { legacyStateMigration } from './legacy-state.mjs';
 import { prepareInstallationStage } from './prepare-stage.mjs';
 import { planStateRecords } from './plan-state.mjs';
 import { cleanupInstallationStage } from './stage-cleanup.mjs';
-import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sincronizar-agentes/references.mjs';
+import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { reconcileNativeOutputs } from './native-outputs.mjs';
 import { isHubSource, mergeSourceOwnership, parseSourceLock, sourceLockPath, updatedSourceLock } from './source-lock.mjs';
 
@@ -76,7 +76,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       fail('E_PROJECT_CONFIG', `Edit ${projectConfigPath} and run sync.`);
     }
     // init reuses an installed hub; without its scripts it has to install them.
-    if (mode === 'init') mode = read(target, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs') ? 'sync' : 'update';
+    if (mode === 'init') mode = read(target, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs') ? 'sync' : 'update';
     language = project.language;
     stageDependencies.set(projectConfigPath, hash(projectBytes));
     stageDependencies.set(sourceLockPath, lockBytes ? hash(lockBytes) : null);

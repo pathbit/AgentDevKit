@@ -89,7 +89,7 @@ test("Windows: init incorporates instructions and preserves the DACL the explici
 test("Windows: direct sync updates the note and preserves your DACL explicit", windowsAcl, t => {
   const root = ntfsProject(t);
   initCodex(root);
-  const skill = 'skills/seguranca/revisar-seguranca/SKILL.md';
+  const skill = 'skills/security/review-security/SKILL.md';
   const pointer = join(root, '.agents', skill);
   const source = join(root, '.pbai4devs', skill);
   const description = 'description: Descrição da fixture NTFS.';
@@ -98,7 +98,7 @@ test("Windows: direct sync updates the note and preserves your DACL explicit", w
   assert.match(body, /^description: .+$/m);
   writeFileSync(source, body.replace(/^description: .+$/m, description));
   const original = ntfsDacl(pointer, true);
-  const script = join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const result = spawnSync(process.execPath, [script, '--root', root], { encoding: 'utf8', timeout: 120000 });
   assert.equal(result.status, 0, result.error?.message || result.stderr + result.stdout);
   assert.ok(readFileSync(pointer, 'utf8').includes(description));

@@ -12,7 +12,7 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - Os testes dos scripts do kit não são mais instalados nos projetos. `update`
   remove os que uma versão anterior instalou. Uma pasta `tests/` com arquivo
   seu ou editado fica inteira, porque os testes importam uns aos outros; os
-  editados aparecem em `preserved`. Os exemplos de `testar-navegador` passaram
+  editados aparecem em `preserved`. Os exemplos de `test-browser` passaram
   de `tests/` para `assets/`.
 - O pacote npm não leva mais `docs/`; os links dos READMEs e do
   `CONTRIBUTING.md` dele apontam para o GitHub.
@@ -21,7 +21,7 @@ description: Alterações verificáveis por versão do AgentDevKit.
   o registro delas em `retained`.
 - Em um projeto com `project.json` sem `.pbai4devs/.gitignore`, `sync` e
   `update` criam o arquivo, e `sync --check` passa a concordar com o script
-  `sincronizar-agentes --check`.
+  `sync-agents --check`.
 - `init` em uma pasta que só tem `.pbai4devs/project.json` instala o hub.
   Antes falhava com `E_UPGRADE` ou `E_OPERATION`.
 - A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
@@ -39,7 +39,7 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - `sync --check` lista os caminhos que mudariam, como `--dry-run`.
 - `--json` não traz mais os campos que eram sempre vazios: `untrackedPaths`,
   `localIgnore.edits` e `localIgnore.missing`.
-- O script `sincronizar-agentes --check` termina com 0 em uma pasta sem Git e
+- O script `sync-agents --check` termina com 0 em uma pasta sem Git e
   avisa quando a pasta do projeto mudou de caminho.
 - `doctor` e `sync --check` concluem com código 0 e um aviso em uma pasta sem
   Git. Antes terminavam com código 1 e o item `git-pending`. `doctor --json`
@@ -49,7 +49,7 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - `sync`, `update`, `lang` e `agents` em uma pasta sem o kit informam que o
   projeto ainda não foi inicializado e indicam `init`.
 - `tools` com chamada inválida termina com código 2 e `E_ARGS`. O script
-  `preparar-ferramentas`, chamado diretamente, termina com 64 nesse caso. O
+  `prepare-tools`, chamado diretamente, termina com 64 nesse caso. O
   código da própria ferramenta em `tools run` é mantido.
 - Uma saída fechada cedo, como em `agentdevkit doctor | head -1`, deixa de
   imprimir o stack trace de `EPIPE`.
@@ -63,7 +63,7 @@ description: Alterações verificáveis por versão do AgentDevKit.
   quebras de linha que o kit escreveu em volta dele.
 - `npm run build` e os testes de pacote funcionam com npm 12.
 - `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` ajusta o limite de 60 s da conferência
-  de sincronização do script `verificar-recursos`.
+  de sincronização do script `check-resources`.
 - Inglês e espanhol ficam no README, no índice e nos guias. O restante da
   documentação existe só em português. `npm run check` confere as âncoras dos
   links e a estrutura das traduções.
@@ -78,7 +78,7 @@ description: Alterações verificáveis por versão do AgentDevKit.
   `docs/maintainers/development.md`.
 - `INSTRUCTIONS.md` do kit usa tabelas, e a entrada gerada no `AGENTS.md` tem
   três linhas.
-- `proximos-passos` usa o idioma pedido no `AGENTS.md` em vez de ler o arquivo
+- `next-steps` usa o idioma pedido no `AGENTS.md` em vez de ler o arquivo
   de estado inteiro.
 
 ## 0.0.45

@@ -18,7 +18,7 @@ automática depende do CI aprovado na `main` e da versão do pacote.
 
 `npm run check` confere estrutura e links. Para incluir o lint Markdown,
 prepare `markdownlint-cli2` pelo
-[script de ferramentas](../../.pbai4devs/scripts/preparar-ferramentas/README.md).
+[script de ferramentas](../../.pbai4devs/scripts/prepare-tools/README.md).
 O perfil `npm run verify` prepara a ferramenta antes da checagem.
 
 ## Ambiente Compose
@@ -98,8 +98,8 @@ Ao mudar um utilitário de propriedade, publicação ou recuperação em
 | Executar os oito cenários de exemplo | `npm run test:examples` |
 | Conferir recursos e documentação | `npm run check` |
 | Testar o produto | `npm test` |
-| Provar as CLIs do catálogo Vercel já instaladas | `node .pbai4devs/scripts/preparar-ferramentas/tests/SMOKE_VERCEL.mjs` |
-| Provar o desktop (sessão gráfica e Chrome) | `node .pbai4devs/scripts/preparar-ferramentas/tests/SMOKE_DESKTOP.mjs` |
+| Provar as CLIs do catálogo Vercel já instaladas | `node .pbai4devs/scripts/prepare-tools/tests/SMOKE_VERCEL.mjs` |
+| Provar o desktop (sessão gráfica e Chrome) | `node .pbai4devs/scripts/prepare-tools/tests/SMOKE_DESKTOP.mjs` |
 | Verificar tudo e o pacote real | `npm run verify` |
 | Gerar somente o tarball, preservando uma release existente | `make build` |
 
@@ -118,10 +118,10 @@ artefato aprovado pelo CI.
 
 [Wiki](../README.md) · [Exemplos][examples]
 
-[review]: ../../.pbai4devs/commands/revisar-entrega/COMMAND.md
+[review]: ../../.pbai4devs/commands/review-delivery/COMMAND.md
 [architecture]: ../../src/README.md
-[sync]: ../../.pbai4devs/scripts/sincronizar-agentes/README.md
-[maturity]: ../../.pbai4devs/scripts/testar-maturidade/README.md
+[sync]: ../../.pbai4devs/scripts/sync-agents/README.md
+[maturity]: ../../.pbai4devs/scripts/test-maturity/README.md
 [tests]: https://github.com/pathbit/AgentDevKit/tree/main/tests
 [scripts]: https://github.com/pathbit/AgentDevKit/tree/main/scripts
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples

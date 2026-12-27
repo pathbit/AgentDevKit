@@ -209,8 +209,8 @@ After cloning, run the following at the root with
 itself and needs no access to npm.
 
 ```console
-node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
-node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
+node .pbai4devs/scripts/sync-agents/SCRIPT.mjs
+node .pbai4devs/scripts/sync-agents/SCRIPT.mjs --check
 ```
 
 These commands recreate the pointers but do not write the local state. Until you
@@ -298,9 +298,9 @@ If there is an error, see [troubleshooting](troubleshooting.md).
 
 [Wiki](../README.md) · [Security spec][spec] (in Portuguese)
 
-[clients]: ../../../.pbai4devs/COMPATIBILIDADE.md
+[clients]: ../../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagnosis-and-synchronization
-[migracao]: ../../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
+[migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
 [spec]: ../../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

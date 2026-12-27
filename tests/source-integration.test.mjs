@@ -1,7 +1,7 @@
 import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
 import fs from 'node:fs';
-import { inspectProject } from '../.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs';
+import { inspectProject } from '../.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
 import { findNpmCli } from '../.pbai4devs/scripts/lib/npm.mjs';
 import { getNextSteps } from '../src/next.mjs';
 import assert from 'node:assert/strict';
@@ -34,7 +34,7 @@ test("successful real diagnosis does not guarantee target dependencies", { timeo
   assert.ok(npm, 'npm é necessário para a verificação de integração do bootstrap');
   const runtimeDirectory = dirname(process.execPath);
   const environment = { ...process.env, PATH: runtimeDirectory, Path: runtimeDirectory, npm_execpath: npm };
-  const bootstrap = join(root, '.pbai4devs/scripts/preparar-ferramentas/BOOTSTRAP.mjs');
+  const bootstrap = join(root, '.pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs');
   const result = spawnSync(process.execPath, [bootstrap, '--executar', '--no-install', 'probe.cjs'], { cwd: root, env: environment, encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
   assert.equal(result.status, 29, `${result.error?.message || ''}\n${result.stderr}\n${result.stdout}`);
   assert.match(result.stdout, /"tools"\s*:/);
@@ -67,14 +67,14 @@ test("CLI recognizes direct synchronization catalogs and preserves existing igno
     }
   }
   function direct(stage) {
-    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs')], {
+    const result = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs')], {
       cwd: root, env: gitEnvironment(root), encoding: 'utf8', timeout: childTimeout,
     });
     assert.equal(result.status, 0, `${stage}: ${result.error?.message || result.signal || ''}\n${result.stderr}\n${result.stdout}`);
   }
   runCli('init', '--agents', 'codex');
   assert.ok(get(root, 'AGENTS.md').toString('utf8').startsWith('# Instruções existentes\n'));
-  put(root, '.pbai4devs/skills/projeto/human-extra/SKILL.md', '---\nname: human-extra\ndescription: Minha skill.\n---\n\n# Minha skill\n');
+  put(root, '.pbai4devs/skills/project/human-extra/SKILL.md', '---\nname: human-extra\ndescription: Minha skill.\n---\n\n# Minha skill\n');
   direct('skill humana');
   direct('sincronização repetida');
   assert.equal(runCli('doctor').ok, true);
@@ -113,26 +113,26 @@ test("inventory several specs in stable order without choosing ambiguous increme
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   };
-  file('.pbai4devs/state/configuracao/ESTADO.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
   for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: aprovado\n---\n');
   file('docs/roadmap.md', '---\nstatus: aprovado\n---\n# Roadmap\n- [ ] [Primeira](specs/01/SPEC.md)\n');
   const next = () => getNextSteps({ command: 'next', target: root, installed: true })[0].skill;
   const spec = number => file(`docs/specs/${String(number).padStart(2, '0')}/SPEC.md`, '---\nstatus: aprovado\n---\n# Spec\n');
   spec(1);
-  assert.equal(next(), 'implementar-spec');
+  assert.equal(next(), 'implement-spec');
   spec(26);
   let report = inspectProject(root).maturity.planning.specs;
   assert.equal(report.present, true);
   assert.equal(report.complete, true);
   assert.deepEqual(report.items.map(item => item.path), ['docs/specs/01/SPEC.md', 'docs/specs/26/SPEC.md']);
   assert.equal(report.items[0].roadmapState, 'open');
-  assert.equal(next(), 'gerenciar-roadmap');
+  assert.equal(next(), 'manage-roadmap');
   for (let number = 25; number >= 2; number--) spec(number);
   report = inspectProject(root).maturity.planning.specs;
   assert.equal(report.complete, true);
   assert.deepEqual(report.items.map(item => item.path), Array.from({ length: 26 }, (_, i) => `docs/specs/${String(i + 1).padStart(2, '0')}/SPEC.md`));
   assert.ok(report.items.every(item => item.status === 'aprovado'));
-  assert.equal(next(), 'gerenciar-roadmap');
+  assert.equal(next(), 'manage-roadmap');
 });
 
 test("late changes in specs folder invalidate inventory and choice", t => {
@@ -141,7 +141,7 @@ test("late changes in specs folder invalidate inventory and choice", t => {
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-spec-race-')));
       t.after(() => rmSync(root, { recursive: true, force: true }));
       const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
-      file('.pbai4devs/state/configuracao/ESTADO.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
+      file('.pbai4devs/state/configuration/STATE.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
       for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: aprovado\n---\n');
       file('docs/roadmap.md', '---\nstatus: aprovado\n---\n# Roadmap\n- [ ] [Spec](specs/01/SPEC.md)\n');
       const content = '---\nstatus: aprovado\n---\n# Spec\n';
@@ -162,7 +162,7 @@ test("late changes in specs folder invalidate inventory and choice", t => {
       } finally { fs.openSync = original; }
       assert.equal(changed, true, mode);
       if (inspect) { assert.equal(result.complete, false, mode); assert.deepEqual(result.items, [], mode); }
-      else assert.equal(result.skill, 'gerenciar-roadmap', mode);
+      else assert.equal(result.skill, 'manage-roadmap', mode);
     }
   }
 });

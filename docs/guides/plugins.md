@@ -127,10 +127,10 @@ origens.
 
 [Voltar à documentação](../README.md)
 
-[ferramentas]: ../../.pbai4devs/scripts/preparar-ferramentas/README.md
+[ferramentas]: ../../.pbai4devs/scripts/prepare-tools/README.md
 [manifests]: ../../.pbai4devs/tools/README.md
 [catalogo]: ../../.pbai4devs/external-skills/CATALOG.json
-[comparacao]: comparacao.md
+[comparacao]: comparison.md
 [pathbit]: https://www.pathbit.com.br
 [mit]: ../../LICENSE
 [browser]: https://github.com/vercel-labs/agent-browser

@@ -8,7 +8,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSy
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
-import { createExampleOutput } from '../.pbai4devs/scripts/testar-maturidade/SCRIPT.mjs';
+import { createExampleOutput } from '../.pbai4devs/scripts/test-maturity/SCRIPT.mjs';
 import { inspectProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { verifyRecoveryBackup } from '../.pbai4devs/scripts/lib/recovery-backup.mjs';
 import { assertPrivateRecoveryPaths } from '../.pbai4devs/scripts/lib/recovery-privacy.mjs';
@@ -618,13 +618,13 @@ function testProject(project, options, output, env, npm) {
     const nativeRoot = project.clients.some(client => ['all', 'claude'].includes(client)) ? '.claude' : '.opencode';
     const nativeSkill = `${nativeRoot}/skills/oss-preexisting-${project.id}/SKILL.md`;
     const nativeReference = `${nativeRoot}/skills/oss-preexisting-${project.id}/REFERENCE.md`;
-    const nativeAgent = `${nativeRoot}/agents/revisor.md`;
+    const nativeAgent = `${nativeRoot}/agents/reviewer.md`;
     const nativeConfig = `${nativeRoot}/settings.local.json`;
     assert.ok(!existsSync(join(directory, nativeSkill)) && !existsSync(join(directory, nativeReference)), 'Sentinela nativa já existe.');
     writeClone(directory, nativeSkill, `---\nname: oss-preexisting-${project.id}\ndescription: Existing user-owned native skill.\n---\n\n# Existing native skill\n\nPreserve this file.\n`);
     writeClone(directory, nativeReference, '# Project reference\n\nLeia [manual](https://example.com/manual).\n');
     assert.ok(!info(join(directory, nativeAgent)) && !info(join(directory, nativeConfig)), 'Configuração sentinela já existe.');
-    writeClone(directory, nativeAgent, `---\nname: revisor\ndescription: Existing project reviewer.\n---\n\n# Project reviewer\n\nPreserve this project-specific agent and its instructions.\n`);
+    writeClone(directory, nativeAgent, `---\nname: reviewer\ndescription: Existing project reviewer.\n---\n\n# Project reviewer\n\nPreserve this project-specific agent and its instructions.\n`);
     writeClone(directory, nativeConfig, '{"projectSetting":"preserve-existing-configuration"}\n');
     if (project.dirty) {
       const path = project.dirtyFile || 'README.md';
@@ -688,7 +688,7 @@ function testProject(project, options, output, env, npm) {
     };
     verifyLinks(dryBefore.workspace, installed, ['README.md', ...(project.clients.some(client => ['all', 'claude'].includes(client)) ? ['CLAUDE.md'] : [])]);
     if (project.clients.includes('all') || project.clients.includes('codex')) {
-      assert.equal(fileSnapshot(directory, '.agents/skills/projeto/configurar-projeto/SKILL.md').kind, 'file', 'Rota nativa do Codex não recebeu a skill.');
+      assert.equal(fileSnapshot(directory, '.agents/skills/project/configure-project/SKILL.md').kind, 'file', 'Rota nativa do Codex não recebeu a skill.');
     }
     checkOriginals(directory, baseline, git); checked('init-preserves-originals');
     result.ignoreChecks = [];
@@ -744,15 +744,15 @@ function testProject(project, options, output, env, npm) {
     checked(requiresAttention ? 'doctor-and-sync-known-diagnostics' : 'doctor-and-sync', requiresAttention ? 'attention-required' : 'passed');
     const observation = privateObservation();
     const expectedExit = !observation.ignored || extraIssues.length ? 1 : 0;
-    const standaloneCheck = protectedRun('standalone-sync-check', ['.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs', '--check'], expectedExit);
+    const standaloneCheck = protectedRun('standalone-sync-check', ['.pbai4devs/scripts/sync-agents/SCRIPT.mjs', '--check'], expectedExit);
     checkStandaloneSync(standaloneCheck, syncOutcome);
-    run('installed-resource-check', process.execPath, ['.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs'], directory, expectedExit);
+    run('installed-resource-check', process.execPath, ['.pbai4devs/scripts/check-resources/SCRIPT.mjs'], directory, expectedExit);
     if (expectedExit !== 0) {
       const stderr = readFileSync(join(evidence, commands.at(-1).stderr), 'utf8');
       checkStandaloneSync(stderr, syncOutcome);
       // The normal verifier stops at sync when private data is visible. Sync
       // was checked above; separately execute the remaining resource checks.
-      const script = 'import { verifyResources } from "./.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs"; const result = verifyResources({root: process.cwd(), synchronize() {}}); if (!Array.isArray(result.messages) || !result.messages.includes("recursos=passed")) throw Error("Verificação de recursos incompleta"); for (const message of result.messages) console.log(message);';
+      const script = 'import { verifyResources } from "./.pbai4devs/scripts/check-resources/SCRIPT.mjs"; const result = verifyResources({root: process.cwd(), synchronize() {}}); if (!Array.isArray(result.messages) || !result.messages.includes("recursos=passed")) throw Error("Verificação de recursos incompleta"); for (const message of result.messages) console.log(message);';
       run('installed-resource-check-after-sync-diagnostic', process.execPath, ['--input-type=module', '-e', script], directory);
       result.resourceCheck = 'sync-private-block-then-resource-check';
     } else result.resourceCheck = 'normal';
@@ -762,10 +762,10 @@ function testProject(project, options, output, env, npm) {
     assert.deepEqual(workspace(directory), stable, 'Repetição alterou a instalação.');
     checkOriginals(directory, baseline, git); checked('idempotent');
     protectedCli('update-force-preservation', ['update', '--target', directory, '--yes', '--force']);
-    protectedRun('standalone-force-preservation', ['.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs', '--force']);
+    protectedRun('standalone-force-preservation', ['.pbai4devs/scripts/sync-agents/SCRIPT.mjs', '--force']);
     assert.deepEqual(workspace(directory), stable, 'Sincronização forçada alterou configuração preservada ou instalação estável.');
     checkOriginals(directory, baseline, git); checked('force-preserves-existing-agents');
-    const skillPath = `.pbai4devs/skills/projeto/oss-user-${project.id}/SKILL.md`;
+    const skillPath = `.pbai4devs/skills/project/oss-user-${project.id}/SKILL.md`;
     assert.ok(!existsSync(join(directory, skillPath)), 'Skill de teste já existe.');
     const skill = `---\nname: oss-user-${project.id}\ndescription: User-owned OSS compatibility fixture.\n---\n\n# OSS user skill\n\nPreserve this user-owned resource.\n`;
     writeClone(directory, skillPath, skill);
@@ -776,7 +776,7 @@ function testProject(project, options, output, env, npm) {
     doctor('doctor-user-skill');
     syncCheck('sync-user-skill');
     checkOriginals(directory, baseline, git); checked('user-skill-preserved');
-    const managed = '.pbai4devs/rules/qualidade/RULE.md', original = readFileSync(join(directory, managed));
+    const managed = '.pbai4devs/rules/quality/RULE.md', original = readFileSync(join(directory, managed));
     const beforeState = stateJson(directory, statePath);
     assert.equal(beforeState.files[managed], hash(original), 'Probe exige arquivo comprovadamente gerenciado.');
     try {

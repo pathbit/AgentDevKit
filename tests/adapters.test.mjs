@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adapters, adapterRoots, availableClients, normalizeClients, resolveAdapters, adapterManifest, writeAdapterManifest } from '../src/adapters/index.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 
 const project = fileURLToPath(new URL('..', import.meta.url));
 const write = (root, file, text) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
@@ -21,12 +21,12 @@ function fixture(t, { gitRepository = true } = {}) {
     assert.equal(git.signal, null);
     assert.equal(git.status, 0, git.stderr);
   }
-  write(root, '.pbai4devs/skills/projeto/example/SKILL.md', '---\nname: example\ndescription: Exemplo.\n---\n\n# Exemplo\n');
+  write(root, '.pbai4devs/skills/project/example/SKILL.md', '---\nname: example\ndescription: Exemplo.\n---\n\n# Exemplo\n');
   write(root, '.pbai4devs/commands/projeto/check/COMMAND.md', '---\ndescription: Checagem.\n---\n\n# Checagem\n');
   write(root, '.pbai4devs/rules/projeto/style/RULE.md', '---\ntrigger: always_on\ndescription: Estilo.\n---\n\n# Estilo\n');
-  write(root, '.pbai4devs/agents/revisor/AGENT.md', '---\nname: revisor\ndescription: Revisor.\n---\n\n# Revisor\n');
-  write(root, '.pbai4devs/agents/revisor/claude.yaml', '---\nname: revisor\ndescription: Revisor.\ntools: Read, Grep\n---\n');
-  for (const client of ['antigravity', 'github']) write(root, `.pbai4devs/agents/revisor/${client}.yaml`, '---\nname: revisor\ndescription: Revisor.\n---\n');
+  write(root, '.pbai4devs/agents/reviewer/AGENT.md', '---\nname: reviewer\ndescription: Revisor.\n---\n\n# Revisor\n');
+  write(root, '.pbai4devs/agents/reviewer/claude.yaml', '---\nname: reviewer\ndescription: Revisor.\ntools: Read, Grep\n---\n');
+  for (const client of ['antigravity', 'github']) write(root, `.pbai4devs/agents/reviewer/${client}.yaml`, '---\nname: reviewer\ndescription: Revisor.\n---\n');
   write(root, '.pbai4devs/templates/gitignore/agents.ignore', '/*\n!/.gitignore\n{{ALLOWLIST}}\n');
   write(root, '.pbai4devs/templates/gitignore/shared.ignore', '/tools/.cache/\n');
   write(root, '.pbai4devs/templates/gitignore/clients.json', '{".agents":{"allow":["skills.json","rules.json","agents.json"]}}\n');
@@ -54,7 +54,7 @@ test('writer e deterministico e nao executa a sincronizacao', t => {
   const first = read(root, '.pbai4devs/espelhos.conf');
   assert.deepEqual(writeAdapterManifest(root).changed, []);
   assert.equal(read(root, '.pbai4devs/espelhos.conf'), first);
-  assert.ok(first.includes('nativo|.claude/agents/revisor.md|'));
+  assert.ok(first.includes('nativo|.claude/agents/reviewer.md|'));
   assert.ok(!first.includes('nativo|.zcode/agents/'));
   assert.doesNotMatch(first, /\|\.(?:agent|kimi)(?:[|/]|$)/m);
 });
@@ -64,32 +64,32 @@ test('clientes recebem grupos e excecoes nativas pesquisadas', t => {
   writeAdapterManifest(root);
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
   for (const client of ['.agents', '.cursor', '.opencode', '.kimi-code', '.mimocode']) {
-    assert.ok(existsSync(join(root, client, 'skills/projeto/example/SKILL.md')), client);
+    assert.ok(existsSync(join(root, client, 'skills/project/example/SKILL.md')), client);
     assert.equal(existsSync(join(root, client, 'skills/example/SKILL.md')), false, client);
   }
-  assert.equal(existsSync(join(root, '.codex/skills/projeto/example/SKILL.md')), false);
-  assert.ok(existsSync(join(root, '.codex/agents/revisor/AGENT.md')));
+  assert.equal(existsSync(join(root, '.codex/skills/project/example/SKILL.md')), false);
+  assert.ok(existsSync(join(root, '.codex/agents/reviewer/AGENT.md')));
   for (const client of ['.claude', '.github', '.zcode', '.minimax', '.dsh']) {
     assert.ok(existsSync(join(root, client, 'skills/example/SKILL.md')), client);
-    assert.equal(existsSync(join(root, client, 'skills/projeto/example/SKILL.md')), false, client);
+    assert.equal(existsSync(join(root, client, 'skills/project/example/SKILL.md')), false, client);
   }
   assert.ok(existsSync(join(root, '.opencode/commands/projeto/check.md')));
   assert.ok(existsSync(join(root, '.claude/commands/projeto/check.md')));
   assert.equal(existsSync(join(root, '.gemini')), false);
   assert.ok(existsSync(join(root, '.cursor/rules/projeto/style.mdc')));
   assert.ok(existsSync(join(root, '.github/instructions/projeto/style.instructions.md')));
-  assert.match(read(root, '.claude/agents/revisor.md'), /tools: Read, Grep/);
-  assert.deepEqual(JSON.parse(read(root, '.agents/skills.json')).entries, [{ path: '.agents/skills/projeto/example' }]);
+  assert.match(read(root, '.claude/agents/reviewer.md'), /tools: Read, Grep/);
+  assert.deepEqual(JSON.parse(read(root, '.agents/skills.json')).entries, [{ path: '.agents/skills/project/example' }]);
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, check: true, output() {} }).exitCode, 0);
 });
 
 test("migrate ZCode agents to native files without changing index or edited references", t => {
   const root = fixture(t);
   const config = '.pbai4devs/espelhos.conf';
-  const old = '.zcode/agents/revisor/AGENT.md';
+  const old = '.zcode/agents/reviewer/AGENT.md';
   const edited = '.zcode/agents/equipe/AGENT.md';
-  const native = '.zcode/agents/revisor.md';
-  const sidecar = '.pbai4devs/agents/revisor/zcode.yaml';
+  const native = '.zcode/agents/reviewer.md';
+  const sidecar = '.pbai4devs/agents/reviewer/zcode.yaml';
   write(root, '.pbai4devs/agents/equipe/AGENT.md', '---\nname: equipe\ndescription: Perfil de equipe.\n---\n\n# Equipe\n');
   write(root, sidecar, read(project, sidecar));
   write(root, config, 'agente|.zcode|agrupado\nformato|.zcode|skills|plano\nformato|.zcode|commands|plano\n');
@@ -105,13 +105,13 @@ test("migrate ZCode agents to native files without changing index or edited refe
 
   assert.throws(() => normalizeClients('.zcode'), /Cliente desconhecido/);
   assert.deepEqual(writeAdapterManifest(root, { clients: 'ZCODE' }).clients, ['zcode']);
-  assert.ok(read(root, config).includes(`nativo|${native}|.pbai4devs/agents/revisor/AGENT.md|${sidecar}`));
+  assert.ok(read(root, config).includes(`nativo|${native}|.pbai4devs/agents/reviewer/AGENT.md|${sidecar}`));
   assert.equal(synchronize(options).exitCode, 0);
   assert.ok(!existsSync(join(root, old)));
   assert.equal(read(root, edited), human);
   const generated = read(root, native);
   assert.match(generated, /^tools: \[Read, Grep, Glob\]$/m);
-  assert.match(generated, /\[origem\]\(\.\.\/\.\.\/\.pbai4devs\/agents\/revisor\/AGENT\.md\)/);
+  assert.match(generated, /\[origem\]\(\.\.\/\.\.\/\.pbai4devs\/agents\/reviewer\/AGENT\.md\)/);
   assert.equal(synchronize({ ...options, check: true }).exitCode, 0);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
@@ -170,11 +170,11 @@ test("Git rule on Cursor uses relevance and keeps bytes of fixture index", t => 
 
 test("OpenCode editor generated blocks editing, shell and delegation with V2 permissions", t => {
   const root = fixture(t);
-  const sidecar = '.pbai4devs/agents/revisor/opencode.yaml';
+  const sidecar = '.pbai4devs/agents/reviewer/opencode.yaml';
   write(root, sidecar, read(project, sidecar));
   writeAdapterManifest(root, { clients: 'opencode' });
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
-  const generated = read(root, '.opencode/agents/revisor.md');
+  const generated = read(root, '.opencode/agents/reviewer.md');
   const frontmatter = generated.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   assert.ok(frontmatter, 'o agente gerado precisa de frontmatter');
   assert.match(frontmatter[1], /^mode: subagent$/m);
@@ -185,21 +185,21 @@ test("OpenCode editor generated blocks editing, shell and delegation with V2 per
   for (const action of ['edit', 'shell', 'subagent', 'execute']) {
     assert.doesNotMatch(frontmatter[1], new RegExp(`action: ${action}\\r?$`, 'm'));
   }
-  assert.ok(generated.includes('.pbai4devs/agents/revisor/AGENT.md'));
+  assert.ok(generated.includes('.pbai4devs/agents/reviewer/AGENT.md'));
 });
 
 test("implementer Claude declares skill preload and keeps notes to the sources", t => {
   const root = fixture(t);
-  const agent = '.pbai4devs/agents/implementador/AGENT.md';
-  const metadata = '.pbai4devs/agents/implementador/claude.yaml';
-  const skill = '.pbai4devs/skills/specs/implementar-spec/SKILL.md';
+  const agent = '.pbai4devs/agents/implementer/AGENT.md';
+  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
+  const skill = '.pbai4devs/skills/specs/implement-spec/SKILL.md';
   for (const file of [agent, metadata, skill]) write(root, file, read(project, file));
   writeAdapterManifest(root, { clients: 'claude' });
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
-  const generated = read(root, '.claude/agents/implementador.md');
-  assert.match(generated, /^skills: \[implementar-spec\]$/m);
+  const generated = read(root, '.claude/agents/implementer.md');
+  assert.match(generated, /^skills: \[implement-spec\]$/m);
   assert.ok(generated.includes(agent));
-  const generatedSkill = read(root, '.claude/skills/implementar-spec/SKILL.md');
+  const generatedSkill = read(root, '.claude/skills/implement-spec/SKILL.md');
   assert.ok(generatedSkill.includes(skill));
   for (const wrapper of [generated, generatedSkill]) {
     const body = wrapper.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
@@ -297,12 +297,12 @@ test('selecao combinada deduplica dependencias e mantem metadados nativos', t =>
   assert.deepEqual(result.roots, ['.agents', '.claude', '.codex', '.github', '.vscode']);
   const manifest = read(root, '.pbai4devs/espelhos.conf');
   assert.equal(manifest.split('\n').filter(row => row === 'agente|.agents|agrupado').length, 1);
-  assert.match(manifest, /nativo\|\.claude\/agents\/revisor\.md\|/);
-  assert.match(manifest, /nativo\|\.github\/agents\/revisor\.agent\.md\|/);
+  assert.match(manifest, /nativo\|\.claude\/agents\/reviewer\.md\|/);
+  assert.match(manifest, /nativo\|\.github\/agents\/reviewer\.agent\.md\|/);
   assert.match(manifest, /descoberta\|\.agents\|antigravity/);
   assert.doesNotMatch(manifest, /\.gemini/);
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
-  assert.match(read(root, '.claude/agents/revisor.md'), /tools: Read, Grep/);
+  assert.match(read(root, '.claude/agents/reviewer.md'), /tools: Read, Grep/);
   assert.equal(existsSync(join(root, '.vscode/skills')), false);
 });
 

@@ -17,7 +17,7 @@ writeFileSync(join(context, 'Dockerfile'), 'FROM scratch\nCOPY . /fixture/\n');
 const kept = ['src/source.mjs', '.pbai4devs/state/README.md', 'nested/.env.example',
   'nested/playwright.config.ts', 'tests/playwright-smoke.test.mjs',
   'src/tmpfoo/file.mjs', 'src/template.mjs'];
-const omitted = ['.git/HEAD', 'nested/.git/HEAD', '.agent-tests/report.txt', '.AgEnT-TeStS/report.txt', '.pbai4devs/state/configuracao/ESTADO.md',
+const omitted = ['.git/HEAD', 'nested/.git/HEAD', '.agent-tests/report.txt', '.AgEnT-TeStS/report.txt', '.pbai4devs/state/configuration/STATE.md',
   '.env', 'nested/.ENV.secret', '.NPMRC', 'nested/.eNvRc', 'nested/.NETRC',
   'nested/.sSh/id', 'nested/.AwS/config', '.GIT-CREDENTIALS', 'nested/.DoCkEr/config',
   'nested/.KuBe/config', 'nested/.GnUpG/key', 'nested/.PyPiRc', '.YaRnRc.yml',

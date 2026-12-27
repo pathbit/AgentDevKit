@@ -151,8 +151,8 @@ test("optional Copilot allowlist releases shared settings without exposing local
 
 test("file selection requires reopening parents and later rules prevail", t => {
   const root = fixture(t);
-  const selected = '.claude/skills/configurar-projeto/SKILL.md';
-  const other = '.claude/skills/criar-skill/SKILL.md';
+  const selected = '.claude/skills/configure-project/SKILL.md';
+  const other = '.claude/skills/create-skill/SKILL.md';
   put(root, '.gitignore', '# Projeto\n');
   assert.equal(cli(root, ['init', '--agents', 'claude']).ok, true);
   assert.ok(existsSync(join(root, selected)) && existsSync(join(root, other)));
@@ -166,8 +166,8 @@ test("file selection requires reopening parents and later rules prevail", t => {
   // an output; does not release client credentials or other files.
   const selective = [
     '# Projeto', '!/.claude/', '/.claude/*', '!/.claude/skills/',
-    '/.claude/skills/*', '!/.claude/skills/configurar-projeto/',
-    '/.claude/skills/configurar-projeto/*', `!/${selected}`, '',
+    '/.claude/skills/*', '!/.claude/skills/configure-project/',
+    '/.claude/skills/configure-project/*', `!/${selected}`, '',
   ].join('\n');
   put(root, '.gitignore', selective);
   assert.equal(ignored(root, selected), false);

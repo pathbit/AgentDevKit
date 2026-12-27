@@ -1,0 +1,5 @@
+---
+name: documenter
+description: Documenta sistemas em uso e mantém textos e exemplos coerentes com as evidências.
+tools: [read, search, execute, edit]
+---

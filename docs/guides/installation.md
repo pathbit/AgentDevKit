@@ -204,8 +204,8 @@ Após clonar, execute o comando abaixo na raiz, com
 dispensa acesso ao npm.
 
 ```console
-node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs
-node .pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs --check
+node .pbai4devs/scripts/sync-agents/SCRIPT.mjs
+node .pbai4devs/scripts/sync-agents/SCRIPT.mjs --check
 ```
 
 Esses comandos recriam os apontamentos, mas não gravam o estado local. Até
@@ -293,9 +293,9 @@ Se houver erro, consulte [solução de problemas](troubleshooting.md).
 
 [Wiki](../README.md) · [Spec de segurança][spec]
 
-[clients]: ../../.pbai4devs/COMPATIBILIDADE.md
+[clients]: ../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagnóstico-e-sincronização
-[migracao]: ../../.pbai4devs/COMPATIBILIDADE.md#migrar-pastas-legadas
+[migracao]: ../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
 [spec]: ../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

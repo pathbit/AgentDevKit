@@ -7,7 +7,7 @@ language: en
 
 [Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
 
-Use `document` to start a survey of a system and `atualizar-documentacao` to
+Use `document` to start a survey of a system and `update-documentation` to
 review the documents affected by a delivery. The agent uses the inventory as
 the starting point to read the sources and propose additions in the authorized
 paths.
@@ -25,7 +25,7 @@ npx @pathbit/agentdevkit document --markdown
 The local lookup gathers manifests, script names, samples of sources and
 tests, infrastructure and documents. Use the result to choose the modules and
 flows to read. With the kit installed, `next --intent document` points to the
-[documentar-legado skill][legado].
+[document-legacy skill][legado].
 
 In each relevant flow, start from a code entry point, follow the effects and
 check the tests. Cite a file, line, symbol or test for the facts. Explain which
@@ -35,7 +35,7 @@ only when they were actually verified.
 
 Use the [survey template][levantamento] to consolidate the analysis.
 For authorized changes, add to the existing documents with
-`atualizar-documentacao`. Use a design, an ADR or a SPEC when you need to
+`update-documentation`. Use a design, an ADR or a SPEC when you need to
 document, respectively, the architecture, a structural decision or an increment.
 The survey remains a draft until the facts and the gaps are reviewed.
 
@@ -44,7 +44,7 @@ The survey remains a draft until the facts and the gaps are reviewed.
 After installing the kit, ask your agent:
 
 ```text
-Use atualizar-documentacao. First inventory and read the existing documents.
+Use update-documentation. First inventory and read the existing documents.
 Propose additions per file, preserving content, names and decisions.
 Organize with indexes and links; create only documents that are really missing.
 ```
@@ -52,7 +52,7 @@ Organize with indexes and links; create only documents that are really missing.
 The inventory can be looked up at the project root:
 
 ```console
-node .pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs
+node .pbai4devs/scripts/inspect-project/SCRIPT.mjs
 ```
 
 In the inspector's JSON, `documentation.files` lists documents and their likely
@@ -89,14 +89,14 @@ templates without inventing a PRD, a technology or an approval. Follow the
 
 Review the diff and the links. Confirm that the previous content was preserved,
 that files outside the plan did not change and that no invented decisions
-appeared. Use `verificar-trabalho` and `revisar-entrega`; save the proof in
+appeared. Use `verify-work` and `review-delivery`; save the proof in
 `.agent-tests/`.
 
 [Wiki](../README.md) · [Shared skill][skill] · [Tests][tests]
 
-[skill]: ../../../.pbai4devs/skills/projeto/atualizar-documentacao/SKILL.md
-[legado]: ../../../.pbai4devs/skills/projeto/documentar-legado/SKILL.md
-[levantamento]: ../../../.pbai4devs/templates/levantamento-legado/TEMPLATE.md
+[skill]: ../../../.pbai4devs/skills/project/update-documentation/SKILL.md
+[legado]: ../../../.pbai4devs/skills/project/document-legacy/SKILL.md
+[levantamento]: ../../../.pbai4devs/templates/legacy-survey/TEMPLATE.md
 [tests]: https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md
 
 [reading-pt]: ../../guides/documentation.md

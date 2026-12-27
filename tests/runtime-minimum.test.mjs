@@ -55,7 +55,7 @@ test("input runtime preserves Git and own skill in init, sync and update", { tim
     const runtime = join(packageRoot, '.pbai4devs', 'tools', '.cache', 'runtime', 'node', platform, version);
     const cache = join(packageRoot, '.pbai4devs', 'tools', '.cache', 'runtime', 'node', platform);
     assert.equal(existsSync(cache), false, 'Pacote temporário contém cache de runtime');
-    const bootstrap = await import(pathToFileURL(join(packageRoot, '.pbai4devs', 'scripts', 'preparar-ferramentas', 'BOOTSTRAP.mjs')).href);
+    const bootstrap = await import(pathToFileURL(join(packageRoot, '.pbai4devs', 'scripts', 'prepare-tools', 'BOOTSTRAP.mjs')).href);
     await assert.rejects(bootstrap.ensureRuntime({ root: packageRoot, allowDownload: false, environment: env }), /Node\.js 24\+ e npm nao encontrados/);
     assert.equal(existsSync(cache), false, 'Consulta sem download criou cache de runtime');
     const binary = process.platform === 'win32' ? join(runtime, 'node.exe') : join(runtime, 'bin', 'node');

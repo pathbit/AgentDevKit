@@ -83,7 +83,7 @@ sintética e compare as duas saídas de `git diff --cached`. A orientação huma
 deve continuar presente, mesmo se o kit acrescentar um bloco ao `AGENTS.md`;
 as outras configurações e o conteúdo preparado devem ser preservados. Use a
 skill indicada em `next` para a etapa pendente e, ao preparar a execução de um
-projeto existente, siga `preparar-dev`.
+projeto existente, siga `prepare-dev`.
 
 Os comandos geram pastas novas e não removem exemplos anteriores. O código de
 aplicações e os dados desses projetos são fictícios e não fazem parte do Git do
@@ -145,13 +145,13 @@ npx --yes @pathbit/agentdevkit init --agents codex,claude,copilot --lang pt --ye
 
 No agente escolhido, execute as etapas e responda às perguntas antes de avançar:
 
-1. Peça `configurar-projeto`, depois `criar-prd`: defina uma API para criar e
-   listar tarefas em memória. Use `criar-ux-ui` para justificar a ausência de
-   interface visual e `criar-design-doc` para decidir o desenho técnico.
-2. Peça `gerenciar-roadmap` para ordenar três incrementos: saúde da API,
+1. Peça `configure-project`, depois `create-prd`: defina uma API para criar e
+   listar tarefas em memória. Use `create-ux-ui` para justificar a ausência de
+   interface visual e `create-design-doc` para decidir o desenho técnico.
+2. Peça `manage-roadmap` para ordenar três incrementos: saúde da API,
    criação de tarefas e listagem de tarefas. Revise as decisões propostas.
-3. Para cada incremento, peça `criar-spec`, responda às dúvidas e revise os
-   critérios. Peça `implementar-spec` e valide os testes antes da próxima spec.
+3. Para cada incremento, peça `create-spec`, responda às dúvidas e revise os
+   critérios. Peça `implement-spec` e valide os testes antes da próxima spec.
 4. Compare seus arquivos e resultados com `api-tarefas` no exemplo automático.
    Para repetir com a calculadora, use as specs soma, média e validação de entrada.
 
@@ -202,6 +202,6 @@ Os testes exercitam scripts e APIs locais. Aprovações de produto e pareceres
 do gate são dados sintéticos; não comprovam revisão humana, Docker, interface
 visual, implantação ou outros sistemas operacionais.
 
-Detalhes: [testar maturidade](../.pbai4devs/scripts/testar-maturidade/README.md).
+Detalhes: [testar maturidade](../.pbai4devs/scripts/test-maturity/README.md).
 Para verificar a instalação em clones públicos fixados (`npm run test:oss`),
 consulte [testes](../tests/README.md).

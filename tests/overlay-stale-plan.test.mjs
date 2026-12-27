@@ -10,8 +10,8 @@ import { applyPlan, planInstallation } from '../src/install.mjs';
 import { cli, fixture, put } from './fixtures/client-selection-helpers.mjs';
 
 function overlayFixture(t) {
-  const root = fixture(t), agent = '.claude/agents/implementador.md';
-  const metadata = '.pbai4devs/agents/implementador/claude.yaml';
+  const root = fixture(t), agent = '.claude/agents/implementer.md';
+  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   const state = '.pbai4devs/state/agentdevkit.json', derived = '.pbai4devs/state/derived.json';
   put(root, '.gitignore', '# regra humana\n'); put(root, 'human.txt', 'staged\n');
   const git = spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt'], { encoding: 'utf8' });
@@ -21,7 +21,7 @@ function overlayFixture(t) {
   const original = readFileSync(join(root, metadata), 'utf8');
   assert.match(original, /^tools: Read, Grep, Glob, Bash, Edit, Write$/m);
   put(root, metadata, original.replace('tools: Read, Grep, Glob, Bash, Edit, Write', 'tools: Read, Grep, Glob'));
-  const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root], { cwd: root, encoding: 'utf8', timeout: 180000 });
+  const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root], { cwd: root, encoding: 'utf8', timeout: 180000 });
   assert.equal(direct.status, 0, direct.stdout + direct.stderr);
   const base = JSON.parse(readFileSync(join(root, state), 'utf8'));
   const overlay = JSON.parse(readFileSync(join(root, derived), 'utf8'));

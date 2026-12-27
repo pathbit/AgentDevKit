@@ -7,7 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { findNpmCli, npmPackEntries } from '../.pbai4devs/scripts/lib/npm.mjs';
-import { localLinkTargets } from '../.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs';
+import { localLinkTargets } from '../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 import { renderNpmReadme, renderPackageDocs } from '../scripts/release/assets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -88,7 +88,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
   assert.ok(packed.files.some(file => file.path === 'bin/agentdevkit.mjs'));
   assert.ok(packed.files.some(file => file.path === 'src/cli.mjs'));
   assert.ok(packed.files.some(file => file.path === 'LICENSE'));
-  assert.ok(packed.files.some(file => file.path === '.pbai4devs/skills/projeto/proximos-passos/SKILL.md'));
+  assert.ok(packed.files.some(file => file.path === '.pbai4devs/skills/project/next-steps/SKILL.md'));
   assert.ok(!packed.files.some(file => file.path.endsWith('/recovery-capture.mjs')), 'Captura experimental não deve ser distribuída.');
   for (const file of packed.files) {
     assert.doesNotMatch(file.path, /(?:^|\/)(?:\.local|\.cache|node_modules|\.agent-tests|tmp|temp)(?:\/|$)/, file.path);
@@ -142,7 +142,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
     const first = cli(['init', '--target', target, '--yes', '--lang', 'en']);
     assert.equal(first.language, 'en'); assert.equal(first.ok, true);
     assert.equal(json(join(target, '.pbai4devs/state/agentdevkit.json')).language, 'en');
-    assert.ok(existsSync(join(target, '.pbai4devs/skills/projeto/proximos-passos/SKILL.md')));
+    assert.ok(existsSync(join(target, '.pbai4devs/skills/project/next-steps/SKILL.md')));
     assert.equal(existsSync(join(target, '.pbai4devs/scripts/lib/recovery-capture.mjs')), false);
     assert.deepEqual(readFileSync(join(target, '.pbai4devs/LICENSE')), canonicalLicense);
     assert.equal(json(join(target, '.pbai4devs/state/agentdevkit.json')).files['.pbai4devs/LICENSE'], digest(join(target, '.pbai4devs/LICENSE')));
@@ -166,7 +166,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
     // The package does not bring the kit's suites: the checkout's ones run against the installed scripts.
     const scripts = join(target, '.pbai4devs/scripts');
     assert.deepEqual(readdirSync(scripts).filter(name => existsSync(join(scripts, name, 'tests'))), []);
-    for (const name of ['preparar-ferramentas', 'sincronizar-agentes', 'inspecionar-projeto', 'testar-maturidade']) {
+    for (const name of ['prepare-tools', 'sync-agents', 'inspect-project', 'test-maturity']) {
       cpSync(join(root, '.pbai4devs/scripts', name, 'tests'), join(scripts, name, 'tests'), { recursive: true });
     }
     const testEnvironment = { ...environment };
@@ -174,14 +174,14 @@ test("real package installs, preserves projects and offers next steps", { timeou
       if (['NODE_TEST_CONTEXT', 'NODE_OPTIONS'].includes(key.toUpperCase())) delete testEnvironment[key];
     }
     for (const path of [
-      '.pbai4devs/scripts/preparar-ferramentas/tests/bootstrap.test.mjs',
-      '.pbai4devs/scripts/sincronizar-agentes/tests/CATALOG_OWNERSHIP.mjs',
-      '.pbai4devs/scripts/inspecionar-projeto/tests/TEST.mjs',
-      '.pbai4devs/scripts/testar-maturidade/tests/TEST.mjs',
+      '.pbai4devs/scripts/prepare-tools/tests/bootstrap.test.mjs',
+      '.pbai4devs/scripts/sync-agents/tests/CATALOG_OWNERSHIP.mjs',
+      '.pbai4devs/scripts/inspect-project/tests/TEST.mjs',
+      '.pbai4devs/scripts/test-maturity/tests/TEST.mjs',
     ]) {
       assert.ok(existsSync(join(target, path)), `Suíte ausente: ${path}`);
       const symlinkFixture = 'human symbolic inputs are preserved and informed without following destiny';
-      const fixtureNames = path.includes('/testar-maturidade/') ? [
+      const fixtureNames = path.includes('/test-maturity/') ? [
         symlinkFixture,
         'fixture ignores local artifacts without changing the origin gitignore',
       ] : [];
@@ -228,7 +228,7 @@ test("real package installs, preserves projects and offers next steps", { timeou
     assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /INSTRUCAO_DO_USUARIO/);
     assert.match(readFileSync(join(target, '.gitignore'), 'utf8'), /minha-pasta-local\//);
 
-    const managed = '.pbai4devs/rules/qualidade/RULE.md';
+    const managed = '.pbai4devs/rules/quality/RULE.md';
     const tampered = readFileSync(join(target, managed), 'utf8') + '\nUSER_EDIT_MANAGED\n';
     write(join(target, managed), tampered);
     const preserved = cli(['update', '--target', target, '--yes']);

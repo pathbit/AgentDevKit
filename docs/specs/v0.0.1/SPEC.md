@@ -44,7 +44,7 @@ cada execução, sem versionar aprovações ou saídas de testes nesta spec.
 | AC-008 | testes/matriz | Kit | Casos passaram | matrix.json |
 
 Execute `npm test` para distribuição e CLI; `npm run test:infra` para as
-automações; e o script `testar-maturidade` para os oito cenários. A distribuição
+automações; e o script `test-maturity` para os oito cenários. A distribuição
 usa `npm pack` e npx offline sobre o tarball real. Sentinelas são arquivos do
 usuário cujo conteúdo deve permanecer idêntico após instalar e atualizar.
 

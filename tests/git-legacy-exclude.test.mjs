@@ -12,7 +12,7 @@ import { applyLocalIgnore, assertLegacyIgnoreMigration, checkLocalIgnore, planLe
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cli = join(repository, 'bin/agentdevkit.mjs');
-const sync = join(repository, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+const sync = join(repository, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
 const supportsRuntime = Number(process.versions.node.split('.')[0]) >= 24 && !process.versions.bun;
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
 Object.assign(env, { GIT_CONFIG_GLOBAL: testGitConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' });

@@ -36,24 +36,24 @@ test("full prepares the CLI de skills before gate and the matrix executes native
     calls.push(args);
     if (args[0] === 'scripts/release/infrastructure.mjs') throw stop;
   } }), error => error === stop);
-  assert.deepEqual(calls.at(-2), ['.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs', 'install', 'skills']);
+  assert.deepEqual(calls.at(-2), ['.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'install', 'skills']);
   const portable = [];
   runPipeline('portable-resources', { root, run(_root, args) { portable.push(args); } });
   assert.deepEqual(portable[1], ['scripts/release/infrastructure.mjs', '--native']);
-  assert.ok(portable.every(args => !args.includes('.pbai4devs/scripts/sincronizar-agentes/tests/TEST.mjs')));
+  assert.ok(portable.every(args => !args.includes('.pbai4devs/scripts/sync-agents/tests/TEST.mjs')));
 });
 
 test("the infrastructure gate requires complete execution of the tests of the current platform", () => {
   const skip = {
     name: 'ACL inherited in log directory interrupts before running suites',
-    file: '.pbai4devs/scripts/testar-infraestrutura/tests/TEST.mjs',
+    file: '.pbai4devs/scripts/test-infrastructure/tests/TEST.mjs',
     kind: 'test', event: 'test:pass',
     reason: 'Requer macOS para verificar ACLs e atributos nativos.',
     booleanSkip: false, todo: false,
   };
   const counts = { tests: 3, passed: 2, failed: 0, cancelled: 0, skipped: 1, todo: 0 };
   const evidence = { observed: 3, fileSummaries: 1, counts, skipped: [skip], pending: [] };
-  const suite = { status: 'partial', name: 'testar-infraestrutura', log: 'infra.log', evidence };
+  const suite = { status: 'partial', name: 'test-infrastructure', log: 'infra.log', evidence };
   const original = structuredClone(suite);
   assert.doesNotThrow(() => verifyInfrastructure({ suites: [suite] }, 'linux'));
   assert.deepEqual(suite, original);
@@ -87,7 +87,7 @@ test("Gate requires suites and confers evidence even when status is approved", (
 test('a matriz nativa recusa skip do alias Windows delegado pelo perfil completo', () => {
   const name = 'Windows normalizes temporary aliases 8.3 before comparing the Git root';
   const run = skipped => (_node, args) => {
-    assert.equal(args.at(-1), '.pbai4devs/scripts/sincronizar-agentes/tests/LOCAL_IGNORE.mjs');
+    assert.equal(args.at(-1), '.pbai4devs/scripts/sync-agents/tests/LOCAL_IGNORE.mjs');
     return { status: 0, stdout: `ok 1 - ${name}${skipped ? ' # SKIP' : ''}\n# tests 1\n# pass ${1 - skipped}\n# fail 0\n# cancelled 0\n# skipped ${skipped}\n# todo 0\n` };
   };
   assert.deepEqual(verifyNativeInfrastructure({ platform: 'win32', exec: run(0) }), { platform: 'win32', passed: 1 });
@@ -138,12 +138,12 @@ test("check Git distinguishes sources of outputs and does not generate files in 
   const put = (path, text = 'fixture') => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); };
   const git = (...args) => { const result = spawnSync('git', ['-C', directory, ...args], { encoding: 'utf8', shell: false }); assert.equal(result.status, 0, result.stderr); };
   put('.pbai4devs/templates/clients/ADAPTERS.json', readFileSync(join(root, '.pbai4devs/templates/clients/ADAPTERS.json')));
-  for (const file of ['README.md', 'src/cli.mjs', 'bin/agentdevkit.mjs', 'tests/example.test.mjs', 'scripts/release/pipeline.mjs', 'examples/.claude/skills/example/SKILL.md', '.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug.yml', '.github/PULL_REQUEST_TEMPLATE.md', '.github/.gitignore', '.vscode/.gitignore', '.vscode/settings.json', '.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/state/README.md', '.pbai4devs/state/configuracao/ESTADO.md', '.pbai4devs/templates/example.sh.template']) put(file);
+  for (const file of ['README.md', 'src/cli.mjs', 'bin/agentdevkit.mjs', 'tests/example.test.mjs', 'scripts/release/pipeline.mjs', 'examples/.claude/skills/example/SKILL.md', '.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug.yml', '.github/PULL_REQUEST_TEMPLATE.md', '.github/.gitignore', '.vscode/.gitignore', '.vscode/settings.json', '.pbai4devs/agents/reviewer/claude.yaml', '.pbai4devs/state/README.md', '.pbai4devs/state/configuration/STATE.md', '.pbai4devs/templates/example.sh.template']) put(file);
   git('init', '--quiet'); git('add', '.');
   assert.ok(guardSourceOnlyGit(directory).files > 0);
   const calls = [];
   runPipeline('check', { root: directory, run(_root, args) { calls.push(args); } });
-  assert.deepEqual(calls, [['.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs', '--source-only'], ['scripts/release/docs.mjs']]);
+  assert.deepEqual(calls, [['.pbai4devs/scripts/check-resources/SCRIPT.mjs', '--source-only'], ['scripts/release/docs.mjs']]);
   assert.equal(existsSync(join(directory, '.pbai4devs/catalog.json')), false);
   const forbidden = ['.CoDeX/skills/probe/SKILL.md', 'CLAUDE.md', '.github/agents/probe.agent.md', '.github/prompts/probe.prompt.md', '.github/instructions/probe.md', '.github/skills/probe/SKILL.md', '.github/rules/probe/RULE.md', '.github/RuLeS/probe/RULE.md', '.pbai4devs/catalog.json', '.pbai4devs/espelhos.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json', '.pbai4devs/estado/agentdevkit.json', '.pbai4devs/estado/derived.json', 'scripts/legacy.PS1'];
   for (const file of forbidden) {
@@ -198,11 +198,11 @@ test("portable profiles cover each suite once and the local command executes all
     runPipeline(profile, { root, env: {}, run(_root, args) { group.push(args); } });
     assert.deepEqual(group[0], ['--test', '--test-concurrency=2', ...files.map(file => `tests/${file}`)]);
     assert.equal(group.length, profile === 'portable-resources' ? 10 : 1);
-    if (profile === 'portable-resources') assert.ok(group.some(args => args.includes('.pbai4devs/scripts/revisar-entrega/tests/TEST.mjs')));
-    if (profile === 'portable-resources') assert.ok(group.some(args => args.includes('.pbai4devs/scripts/reunir-contexto-spec/tests/TEST.mjs')));
+    if (profile === 'portable-resources') assert.ok(group.some(args => args.includes('.pbai4devs/scripts/review-delivery/tests/TEST.mjs')));
+    if (profile === 'portable-resources') assert.ok(group.some(args => args.includes('.pbai4devs/scripts/gather-spec-context/tests/TEST.mjs')));
     calls.push(...group);
   }
-  const syncDir = '.pbai4devs/scripts/sincronizar-agentes/tests';
+  const syncDir = '.pbai4devs/scripts/sync-agents/tests';
   const syncModules = Object.values(portableSyncProfiles).flat();
   assert.equal(new Set(syncModules).size, syncModules.length);
   const aggregate = readFileSync(join(root, syncDir, 'TEST.mjs'), 'utf8');

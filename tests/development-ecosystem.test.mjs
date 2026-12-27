@@ -9,15 +9,15 @@ import { extractManagedBlock } from '../.pbai4devs/scripts/lib/managed-content.m
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const skills = [
-  ['arquitetura', 'avaliar-arquitetura'],
-  ['desenvolvimento', 'implementar-backend'],
-  ['desenvolvimento', 'implementar-frontend'],
-  ['qualidade', 'planejar-qa'],
-  ['qualidade', 'validar-adversarial'],
-  ['qualidade', 'revisar-codigo'],
-  ['qualidade', 'avaliar-performance'],
+  ['architecture', 'assess-architecture'],
+  ['development', 'implement-backend'],
+  ['development', 'implement-frontend'],
+  ['quality', 'plan-qa'],
+  ['quality', 'validate-adversarially'],
+  ['quality', 'review-code'],
+  ['quality', 'assess-performance'],
 ];
-const agents = ['arquiteto', 'especialista-backend', 'especialista-frontend', 'engenheiro-qa', 'analista-performance'];
+const agents = ['architect', 'backend-specialist', 'frontend-specialist', 'qa-engineer', 'performance-analyst'];
 
 function fixture(t) {
   mkdirSync(join(repository, '.agent-tests'), { recursive: true });
@@ -50,8 +50,8 @@ function cli(root, args) {
 
 test("installs development resources on selected customers and preserves existing project", t => {
   const { root, git, put, read } = fixture(t);
-  const custom = '.claude/skills/planejar-qa/SKILL.md';
-  const humanSkill = '---\nname: planejar-qa\ndescription: Processo existente da equipe.\n---\n\n# QA da equipe\n\nPreserve o processo humano.\n';
+  const custom = '.claude/skills/plan-qa/SKILL.md';
+  const humanSkill = '---\nname: plan-qa\ndescription: Processo existente da equipe.\n---\n\n# QA da equipe\n\nPreserve o processo humano.\n';
   const gitignore = '# Arquivos do projeto\nnode_modules/\n.env\n!.env.example\n';
   const humanFiles = {
     '.gitignore': gitignore,
@@ -70,7 +70,7 @@ test("installs development resources on selected customers and preserves existin
   assert.equal(read('.claude/settings.json'), humanFiles['.claude/settings.json']);
   assert.ok(read('AGENTS.md').startsWith(humanFiles['AGENTS.md']));
   assert.ok(read(custom).startsWith(humanSkill));
-  assert.ok(extractManagedBlock(read(custom))?.includes('.pbai4devs/skills/qualidade/planejar-qa/SKILL.md'));
+  assert.ok(extractManagedBlock(read(custom))?.includes('.pbai4devs/skills/quality/plan-qa/SKILL.md'));
   assert.equal(git('ls-files', '--stage', '-z'), originalIndex);
 
   for (const [group, skill] of skills) {
@@ -93,15 +93,15 @@ test("installs development resources on selected customers and preserves existin
   cli(root, ['doctor']);
   cli(root, ['sync', '--check']);
   const next = cli(root, ['next', '--intent', 'run']);
-  assert.ok(next.next.some(step => step.skill === 'preparar-dev'));
-  for (const name of ['diagnosticar-ambiente', 'inspecionar-projeto']) {
+  assert.ok(next.next.some(step => step.skill === 'prepare-dev'));
+  for (const name of ['diagnose-environment', 'inspect-project']) {
     put(`${name}/SCRIPT.mjs`, 'process.exitCode = 7;\n');
   }
-  const guide = read('.pbai4devs/commands/diagnosticar/COMMAND.md');
+  const guide = read('.pbai4devs/commands/diagnose/COMMAND.md');
   const scripts = [...guide.matchAll(/^node (\S+\/SCRIPT\.mjs)$/gm)].map(match => match[1]);
   assert.deepEqual(scripts, [
-    '.pbai4devs/scripts/diagnosticar-ambiente/SCRIPT.mjs',
-    '.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs',
+    '.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs',
+    '.pbai4devs/scripts/inspect-project/SCRIPT.mjs',
   ]);
   const inspect = (script, ...args) => {
     const result = spawnSync(process.execPath, [script, ...args], {
@@ -119,24 +119,24 @@ test("installs development resources on selected customers and preserves existin
   const profile = id => catalog.agents.find(item => item.id === id);
   const skill = name => catalog.skills.find(item => item.name === name);
   const automation = id => catalog.scripts.find(item => item.id === id);
-  assert.ok(command('preparar-dev').references.includes(skill('preparar-dev').path));
+  assert.ok(command('prepare-dev').references.includes(skill('prepare-dev').path));
   for (const [id, resources] of [
-    ['planejar-entrega', [profile('planejador'), skill('proximos-passos')]],
-    ['implementar-entrega', [profile('implementador'), skill('implementar-spec'), command('validar-entrega')]],
-    ['validar-entrega', [profile('validador'), skill('verificar-trabalho'), command('revisar-entrega')]],
-    ['revisar-entrega', [profile('revisor'), skill('atualizar-documentacao')]],
+    ['plan-delivery', [profile('planner'), skill('next-steps')]],
+    ['implement-delivery', [profile('implementer'), skill('implement-spec'), command('validate-delivery')]],
+    ['validate-delivery', [profile('validator'), skill('verify-work'), command('review-delivery')]],
+    ['review-delivery', [profile('reviewer'), skill('update-documentation')]],
   ]) {
     for (const resource of resources) assert.ok(command(id).references.includes(resource.path), `${id} → ${resource.path}`);
   }
-  const verify = automation('verificar-recursos');
-  const firstStep = read(command('verificar-agentes').path).match(/^```console\r?\n([^\r\n]+)/m)?.[1];
+  const verify = automation('check-resources');
+  const firstStep = read(command('check-agents').path).match(/^```console\r?\n([^\r\n]+)/m)?.[1];
   assert.equal(firstStep, verify.argv.join(' '));
   const verified = spawnSync(process.execPath, verify.argv.slice(1), { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(verified.status, 0, verified.error?.message || verified.stderr);
   assert.match(verified.stdout, /^recursos=passed$/m);
   assert.equal(existsSync(join(root, 'node_modules')), false);
   assert.equal(existsSync(join(root, 'docs')), false);
-  for (const name of ['diagnosticar-ambiente', 'inspecionar-projeto']) {
+  for (const name of ['diagnose-environment', 'inspect-project']) {
     assert.equal(read(`${name}/SCRIPT.mjs`), 'process.exitCode = 7;\n');
   }
   assert.equal(read('.gitignore'), gitignore);

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { collectErrorDiagnostics } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
 
 function put(root, path, content) {
@@ -173,7 +173,7 @@ for (const { name, owner, mode } of [
     })
     : [];
   const evidenceBefore = evidenceSnapshot();
-  const moduleUrl = new URL('../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs', import.meta.url).href;
+  const moduleUrl = new URL('../.pbai4devs/scripts/sync-agents/SCRIPT.mjs', import.meta.url).href;
   const script = `import { synchronize } from ${JSON.stringify(moduleUrl)}; const root = process.argv[1]; const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} }; if (${safeRefusal}) { const check = synchronize({ ...options, check: true }); let failure; try { synchronize(options); } catch (error) { failure = { code: error.code, path: error.path }; } process.stdout.write(JSON.stringify({ check, failure })); } else { const result = synchronize(options); process.stdout.write(JSON.stringify({ backupRoot: result.backupRoot })); }`;
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', script, root], { uid, gid, encoding: 'utf8', timeout: 120000 });
   assert.equal(child.status, 0, child.stderr);

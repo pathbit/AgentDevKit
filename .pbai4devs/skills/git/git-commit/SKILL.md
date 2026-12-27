@@ -17,11 +17,11 @@ agentes de código nem adicione identificação deles à mensagem.
 Prepare somente arquivos autorizados e avaliados na revisão da entrega; não
 remova alterações do índice sem autorização. Uma edição não preparada pode
 permanecer fora do commit sem remover a versão preparada. Consulte o comando
-`.pbai4devs/commands/revisar-entrega/COMMAND.md` e, após preparar o índice,
-use o seletor para `revisar-entrega check-commit <relatorio> [outros-relatorios...]`:
+`.pbai4devs/commands/review-delivery/COMMAND.md` e, após preparar o índice,
+use o seletor para `review-delivery check-commit <relatorio> [outros-relatorios...]`:
 
 ```sh
-node .pbai4devs/scripts/revisar-entrega/SCRIPT.mjs check-commit <relatorio>
+node .pbai4devs/scripts/review-delivery/SCRIPT.mjs check-commit <relatorio>
 ```
 
 Substitua `<relatorio>` pelo caminho do arquivo e acrescente outros relatórios

@@ -1,8 +1,8 @@
 // Indexes derived from the versioned sources; do not read local installations or caches.
 import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
-import { loadCatalog as loadTools, toolActions } from '../preparar-ferramentas/SCRIPT.mjs';
-import { validateCatalog as validateExternalCatalog } from '../gerenciar-skills-externas/SCRIPT.mjs';
+import { loadCatalog as loadTools, toolActions } from '../prepare-tools/SCRIPT.mjs';
+import { validateCatalog as validateExternalCatalog } from '../manage-external-skills/SCRIPT.mjs';
 import { requireNode } from './runtime.mjs';
 import { isGeneratedOutput } from './gitignore.mjs';
 import { gitPathsOverlap } from './git-environment.mjs';
@@ -180,7 +180,7 @@ export function buildCatalog(root, { captureRuleInputs = false, checkProjectRefe
   if (stat(scan.safe(externalFile))) {
     const external = validateExternalCatalog(scan.json(externalFile));
     for (const item of external.skills) {
-      const manager = '.pbai4devs/scripts/gerenciar-skills-externas/SCRIPT.mjs';
+      const manager = '.pbai4devs/scripts/manage-external-skills/SCRIPT.mjs';
       const actions = stat(scan.safe(manager))?.isFile() ? Object.fromEntries(['discover', 'install', 'check', 'update', 'read'].map(action => [action, { executor: 'node', argv: ['node', manager, action, item.id] }])) : null;
       catalog.externalSkills.push({ id: item.id, name: item.name, description: item.use, path: externalFile, assets: [], repository: item.repository, commit: item.commit, upstreamPath: item.path, license: item.license, status: item.status, ...(actions ? { actions } : {}), ...(item.notes ? { notes: item.notes } : {}), ...(item.licenseSource ? { licenseSource: item.licenseSource } : {}) });
     }

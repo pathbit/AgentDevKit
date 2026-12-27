@@ -18,7 +18,7 @@ function legacyState(root, clients) {
   const antigravityConfig = '.gemini/config.json';
   const config = '{"personal_customization_dir":"people/{user}"}\n';
   const own = 'description = "Instrução da equipe"\nprompt = "Revise o histórico."\n';
-  const text = mergeTomlContent(own, '@{.pbai4devs/commands/revisar-entrega/COMMAND.md}\n\n{{args}}');
+  const text = mergeTomlContent(own, '@{.pbai4devs/commands/review-delivery/COMMAND.md}\n\n{{args}}');
   const generatedText = 'prompt = "Referência gerenciada"\n';
   put(root, generated, generatedText);
   put(root, retained, own);
@@ -50,7 +50,7 @@ test("direct sync guides the old generated manifest update", { timeout: 120000 }
   const manifest = '.pbai4devs/espelhos.conf';
   const old = '# Gerado por AgentDevKit; sincronizacao instalada.\nagente|.gemini|agrupado\n';
   put(root, manifest, old);
-  const direct = '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+  const direct = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
   for (const config of [old, 'agente|.gemini|agrupado\n', null]) {
     if (config === null) unlinkSync(join(root, manifest));
     else put(root, manifest, config);
@@ -67,7 +67,7 @@ test("direct sync of current non-reactive Gemini installation in manual manifest
   const root = fixture(t);
   cli(root, ['init', '--agents', 'codex']);
   const manifest = '.pbai4devs/espelhos.conf';
-  const script = '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+  const script = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
   for (const custom of ['agente|.gemini|agrupado\n', 'agente|.Gemini|agrupado\n', 'agente|.codex|agrupado\ngitignore|.Gemini\n']) {
     put(root, manifest, custom);
     const result = spawnSync(process.execPath, [join(root, script), '--root', root], { encoding: 'utf8' });

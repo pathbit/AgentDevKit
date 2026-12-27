@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { cli, fixture, put } from './fixtures/client-selection-helpers.mjs';
 
 const bin = resolve(dirname(fileURLToPath(import.meta.url)), '../bin/agentdevkit.mjs');
-const source = '.pbai4devs/skills/projeto/inventario-sintetico/SKILL.md';
-const target = '.agents/skills/projeto/inventario-sintetico/SKILL.md';
+const source = '.pbai4devs/skills/project/inventario-sintetico/SKILL.md';
+const target = '.agents/skills/project/inventario-sintetico/SKILL.md';
 const state = '.pbai4devs/state/agentdevkit.json', derived = '.pbai4devs/state/derived.json';
 
 for (const force of [false, true]) {
@@ -24,7 +24,7 @@ for (const force of [false, true]) {
     put(root, 'human.txt', 'staged\nunstaged\n');
     cli(root, ['init', '--agents', 'codex']);
     put(root, source, '---\nname: inventario-sintetico\ndescription: Exemplo sintético.\n---\n\n# Inventário sintético\n\nFaça a lista.\n');
-    const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), '--root', root], { cwd: root, encoding: 'utf8', timeout: 180000 });
+    const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root], { cwd: root, encoding: 'utf8', timeout: 180000 });
     assert.equal(direct.status, 0, direct.stdout + direct.stderr);
     const base = JSON.parse(readFileSync(join(root, state), 'utf8'));
     const overlay = JSON.parse(readFileSync(join(root, derived), 'utf8'));

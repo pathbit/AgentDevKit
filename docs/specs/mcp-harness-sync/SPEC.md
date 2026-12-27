@@ -116,8 +116,8 @@ O incremento reutiliza o [PRD](../../product/prd.md), a
 [UX da CLI](../../product/ux-ui.md), o [design](../../product/design.md),
 o [roadmap](../../product/roadmap.md), os contratos de
 [sync](../safe-synchronization/SPEC.md),
-[recuperação](../recuperacao-conservadora/SPEC.md) e
-[preservação TOML](../toml-preservacao/SPEC.md).
+[recuperação](../conservative-recovery/SPEC.md) e
+[preservação TOML](../toml-preservation/SPEC.md).
 O [guia MCP][mcp-guide] documenta o cadastro e a verificação.
 O usuário definiu JSON editável, comandos de cadastro e projeções nativas
 como escopo. A versão e a publicação são decisões posteriores.

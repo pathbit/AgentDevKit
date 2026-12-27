@@ -9,7 +9,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { applyPlan, planInstallation } from '../src/install.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { classifyXattr, inspectLinuxXattr } from '../.pbai4devs/scripts/lib/xattr-probe.mjs';
 
 const linuxOnly = process.platform !== 'linux' && 'A consulta exige as ferramentas e os atributos estendidos nativos do Linux.';
@@ -203,7 +203,7 @@ test('novo plano Linux preserva o atributo detectado e recusa o plano anterior',
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..'), cli = join(repo, 'bin/agentdevkit.mjs');
   const init = spawnSync(process.execPath, [cli, 'init', '--target', root, '--agents', 'claude', '--yes', '--json'], { encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
   assert.equal(init.status, 0, init.stderr);
-  const pointer = '.claude/skills/criar-skill/SKILL.md', source = join(root, '.pbai4devs/skills/projeto/criar-skill/SKILL.md'), file = join(root, pointer);
+  const pointer = '.claude/skills/create-skill/SKILL.md', source = join(root, '.pbai4devs/skills/project/create-skill/SKILL.md'), file = join(root, pointer);
   const original = readFileSync(file), beforeSource = readFileSync(source, 'utf8');
   writeFileSync(source, beforeSource.replace(/^description: .+$/m, 'description: Descrição sintética alterada.'));
   const planBefore = planInstallation({ target: root, mode: 'sync', language: 'pt' });
@@ -247,7 +247,7 @@ syncBuiltinESMExports();
     encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024,
   });
   assert.equal(run(['init', '--agents', 'claude', '--yes']).status, 0);
-  const pointer = '.claude/skills/criar-skill/SKILL.md', file = join(root, pointer), source = join(root, '.pbai4devs/skills/projeto/criar-skill/SKILL.md');
+  const pointer = '.claude/skills/create-skill/SKILL.md', file = join(root, pointer), source = join(root, '.pbai4devs/skills/project/create-skill/SKILL.md');
   const original = readFileSync(file), currentSource = readFileSync(source, 'utf8');
   writeFileSync(source, currentSource.replace(/^description: .+$/m, 'description: Descrição sintética alterada.'));
   const result = run(['sync', '--check']);

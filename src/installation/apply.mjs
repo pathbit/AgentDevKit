@@ -6,7 +6,7 @@ import { assertLinuxXattrsUnchanged, inspectLinuxXattr, inspectMacAcl, inspectMa
 import { fileOwnerIssue } from '../../.pbai4devs/scripts/lib/file-owner.mjs';
 import { chmodSync, lstatSync, readFileSync, writeFileSync, readdirSync, mkdirSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sincronizar-agentes/references.mjs';
+import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { legacyClaudeGitTarget } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { planLocalIgnore, assertLocalIgnoreUnchanged, applyLocalIgnore, planUntrack } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
 import { checkWindowsFileChanges, copyFileWithNativeMetadata, inspectMacWriteProtection, nativeMetadataCopySupported } from '../../.pbai4devs/scripts/lib/native-metadata.mjs';

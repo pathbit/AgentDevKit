@@ -12,7 +12,7 @@ import { adapters } from '../.pbai4devs/scripts/lib/adapters.mjs';
 import { mcpManifestPath } from '../.pbai4devs/scripts/lib/mcp-manifest.mjs';
 import { stageMcpRegistrations } from '../.pbai4devs/scripts/lib/mcp-native.mjs';
 import { mcpStatePath, planMcpSync } from '../.pbai4devs/scripts/lib/mcp-sync.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { applyPlan, planInstallation } from '../src/install.mjs';
 
 const kit = fileURLToPath(new URL('../', import.meta.url));

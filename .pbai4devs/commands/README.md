@@ -12,31 +12,31 @@ pré-requisitos, execução e saída. A skill orienta as decisões; o script exe
 a automação; a ferramenta fornece a capacidade. Referencie-os sem copiar suas
 instruções ou implementação. Pastas indicam onde ler ou salvar arquivos.
 
-- [diagnosticar](diagnosticar/COMMAND.md): identificar ambiente e projeto.
-- [preparar-dev](preparar-dev/COMMAND.md): preparar ou reparar a máquina.
-- [instalar-ferramentas](instalar-ferramentas/COMMAND.md): conferir Node/npm,
+- [diagnose](diagnose/COMMAND.md): identificar ambiente e projeto.
+- [prepare-dev](prepare-dev/COMMAND.md): preparar ou reparar a máquina.
+- [install-tools](install-tools/COMMAND.md): conferir Node/npm,
   instalar e validar ferramentas em um fluxo.
-- [atualizar-ferramentas](atualizar-ferramentas/COMMAND.md): atualizar ferramentas.
-- [sincronizar](sincronizar/COMMAND.md): manter os apontamentos dos agentes.
-- [verificar-agentes](verificar-agentes/COMMAND.md): conferir recursos e testes.
-- [revisar-entrega](revisar-entrega/COMMAND.md): fechar documentação e provas.
-- [testar-navegador](testar-navegador/COMMAND.md): provar um fluxo web real.
-- [status-roadmap](status-roadmap/COMMAND.md): consultar o andamento.
-- [proximos-passos](proximos-passos/COMMAND.md): orientar a próxima ação útil.
+- [update-tools](update-tools/COMMAND.md): atualizar ferramentas.
+- [sync](sync/COMMAND.md): manter os apontamentos dos agentes.
+- [check-agents](check-agents/COMMAND.md): conferir recursos e testes.
+- [review-delivery](review-delivery/COMMAND.md): fechar documentação e provas.
+- [test-browser](test-browser/COMMAND.md): provar um fluxo web real.
+- [roadmap-status](roadmap-status/COMMAND.md): consultar o andamento.
+- [next-steps](next-steps/COMMAND.md): orientar a próxima ação útil.
 
 ## Fluxos de entrega e segurança
 
-- [planejar-entrega](planejar-entrega/COMMAND.md): reunir dúvidas e planejar.
-- [implementar-entrega](implementar-entrega/COMMAND.md): executar o plano aprovado.
-- [validar-entrega](validar-entrega/COMMAND.md): produzir provas por critério.
-- [atualizar-documentacao](atualizar-documentacao/COMMAND.md): manter os guias.
-- [preparar-seguranca](preparar-seguranca/COMMAND.md): preparar scanners e bases.
-- [auditar-seguranca](auditar-seguranca/COMMAND.md): executar e triar a análise.
-- [verificar-segredos](verificar-segredos/COMMAND.md): limitar a busca a segredos.
-- [verificar-dependencias](verificar-dependencias/COMMAND.md): conferir pacotes.
+- [plan-delivery](plan-delivery/COMMAND.md): reunir dúvidas e planejar.
+- [implement-delivery](implement-delivery/COMMAND.md): executar o plano aprovado.
+- [validate-delivery](validate-delivery/COMMAND.md): produzir provas por critério.
+- [update-documentation](update-documentation/COMMAND.md): manter os guias.
+- [prepare-security](prepare-security/COMMAND.md): preparar scanners e bases.
+- [audit-security](audit-security/COMMAND.md): executar e triar a análise.
+- [check-secrets](check-secrets/COMMAND.md): limitar a busca a segredos.
+- [check-dependencies](check-dependencies/COMMAND.md): conferir pacotes.
 
-Use `criar-comando` e o [modelo](../templates/comando/TEMPLATE.md) para novos
-casos. Para automações, use [executar-script](../skills/projeto/executar-script/SKILL.md)
+Use `create-command` e o [modelo](../templates/command/TEMPLATE.md) para novos
+casos. Para automações, use [run-script](../skills/project/run-script/SKILL.md)
 com o nome do script e seus argumentos, conforme o [guia](../scripts/README.md).
 Argumentos vêm do usuário; `$ARGUMENTS` só existe quando a ferramenta o oferece.
 

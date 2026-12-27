@@ -92,7 +92,7 @@ Limites e avisos impedem interpretar uma busca parcial como ausência de docs.
 Markdown ou JSON. `next --intent document` orienta o fluxo de leitura pelo
 agente a partir do estado do projeto. [Comandos da CLI](../guides/cli.md)
 
-A skill `atualizar-documentacao` usa esse inventário antes dos templates.
+A skill `update-documentation` usa esse inventário antes dos templates.
 O agente lê o material, propõe ações por arquivo e aplica complementos
 autorizados. Organização usa índices e links, preservando caminhos e conteúdo.
 Produto e aprovações dependem das decisões reais do usuário.

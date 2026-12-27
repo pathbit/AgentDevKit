@@ -303,7 +303,7 @@ Os padrões de caminho e as fontes de cada cliente estão em `formats` e
 
 [Voltar à manutenção](README.md)
 
-[compat]: ../../.pbai4devs/COMPATIBILIDADE.md
+[compat]: ../../.pbai4devs/COMPATIBILITY.md
 [adapters]: ../../.pbai4devs/templates/clients/ADAPTERS.json
 [codex-roots]: https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/ext/skills/src/host_roots.rs#L127-L164
 [codex-agents]: https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents

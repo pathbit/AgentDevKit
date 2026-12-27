@@ -12,7 +12,7 @@ import {
   checkDoctorIssues, checkStandaloneSync, checkSyncIssues, json, hash, portable, registry,
 } from './oss-compatibility.mjs';
 
-const inspector = '.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs';
+const inspector = '.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
 const marker = '<!-- AgentDevKit documentation compatibility fixture -->';
 
 function checkedPath(root, path, { absent = false } = {}) {
@@ -146,7 +146,7 @@ function verifyLegacySurvey(cli, root, version, { empty = false } = {}) {
     assert.ok(survey.documentation.gaps.includes('no-application-evidence'));
   }
   const guidance = cli('legacy-next', ['next', '--intent', 'document', '--target', root]);
-  assert.equal(guidance.next[0].skill, 'documentar-legado');
+  assert.equal(guidance.next[0].skill, 'document-legacy');
   assert.match(guidance.next[0].command, /\bdocument --target\b/);
   return true;
 }
@@ -186,7 +186,7 @@ function exerciseProject(project, options, output, envRoot, env, npm) {
     checkDoctorIssues(doctor, null, true, expectedBlocking);
     checkSyncIssues(sync, null, true, expectedBlocking);
     assert.deepEqual(sync.localIgnore.pending, baselineSync.localIgnore.pending, 'A manutenção alterou os diagnósticos de ignore.');
-    const standalone = run('standalone-documents', process.execPath, ['.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs', '--check'], root, expected);
+    const standalone = run('standalone-documents', process.execPath, ['.pbai4devs/scripts/sync-agents/SCRIPT.mjs', '--check'], root, expected);
     checkStandaloneSync(standalone, sync);
     result.diagnostics = { status, expectedBlocking };
     assert.deepEqual(workspace(root), afterEdit, 'Manutenção do kit reescreveu documentos.');

@@ -302,7 +302,7 @@ test("consultation OSS does not perform configured fsmonitor or modify Git", t =
 });
 
 test("native human sentries are not fully adopted even with identical bytes", async t => {
-  const paths = ['.claude/skills/human/SKILL.md', '.claude/skills/human/REFERENCE.md', '.claude/agents/revisor.md', '.claude/settings.local.json'];
+  const paths = ['.claude/skills/human/SKILL.md', '.claude/skills/human/REFERENCE.md', '.claude/agents/reviewer.md', '.claude/settings.local.json'];
   const value = hash('user content');
   assert.doesNotThrow(() => checkNativeOwnership({ files: {}, blocks: { [paths[2]]: value } }, { blocks: { [paths[0]]: value } }, paths));
   for (const path of paths) for (const field of ['main', 'entries', 'outputs', 'files', 'catalogs']) await t.test(`${field}: ${path}`, () => {
@@ -327,7 +327,7 @@ test("existing links are preserved even without fallback route in the plan", asy
   const snapshot = target => ({ kind: 'symlink', mode: 0o777, target, sha256: hash(target) });
   const before = { [link]: snapshot('../.claude/skills'), [entrypoint]: snapshot('AGENTS.md') };
   const valid = { before, after: structuredClone(before), state: { files: {}, blocks: {} }, derived: {},
-    outcome: { plan: [{ path: '.agents/skills/projeto/demo/SKILL.md', action: 'create' }], preserved: [{ path: entrypoint, reason: 'symbolic-link' }] }, requiredReports: [entrypoint] };
+    outcome: { plan: [{ path: '.agents/skills/project/demo/SKILL.md', action: 'create' }], preserved: [{ path: entrypoint, reason: 'symbolic-link' }] }, requiredReports: [entrypoint] };
   assert.doesNotThrow(() => checkPreservedLinks(valid));
   for (const [label, change, expected] of [
     ['link substituído', { after: { ...before, [link]: { kind: 'file', mode: 0o777, sha256: hash('../.claude/skills') } } }, /Link original alterado/],
@@ -426,7 +426,7 @@ test("verification OSS identifies the conflicts returned by CLI no hide status",
 });
 
 test("verification OSS accepts preserved human edition and rejects losses or alteration of Git", async t => {
-  const managed = '.pbai4devs/rules/qualidade/RULE.md', statePath = '.pbai4devs/state/agentdevkit.json';
+  const managed = '.pbai4devs/rules/quality/RULE.md', statePath = '.pbai4devs/state/agentdevkit.json';
   const edited = Buffer.from('Conteúdo humano preservado.\n'), backup = '.pbai4devs/.local/agentdevkit/backups/123-abc';
   const file = value => ({ kind: 'file', mode: 0o644, sha256: hash(value) });
   const before = { '.pbai4devs': { kind: 'directory', mode: 0o755 }, [managed]: file(edited), [statePath]: file('old state'), '.gitignore': file('human ignore'), 'other.txt': file('user data') };
@@ -464,12 +464,12 @@ test("verification OSS accepts preserved human edition and rejects losses or alt
 test("verification OSS accepts only the proof update recovery artifacts", { timeout: 120000 }, t => {
   const root = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'agentdevkit-oss-edit-recovery-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const managed = '.pbai4devs/rules/qualidade/RULE.md', statePath = '.pbai4devs/state/agentdevkit.json';
+  const managed = '.pbai4devs/rules/quality/RULE.md', statePath = '.pbai4devs/state/agentdevkit.json';
   const edited = Buffer.from('Conteúdo humano preservado.\n');
   const state = { schemaVersion: 1, version: '0.0.31', language: 'pt', files: {}, blocks: {} };
   const beforeState = { ...state, files: { [managed]: hash('original') } };
   const beforeBytes = Buffer.from(JSON.stringify(beforeState) + '\n'), afterBytes = Buffer.from(JSON.stringify(state) + '\n');
-  mkdirSync(join(root, '.pbai4devs/rules/qualidade'), { recursive: true });
+  mkdirSync(join(root, '.pbai4devs/rules/quality'), { recursive: true });
   mkdirSync(join(root, '.pbai4devs/state'), { recursive: true });
   writeFileSync(join(root, managed), edited);
   writeFileSync(join(root, statePath), beforeBytes);
@@ -628,7 +628,7 @@ test("verification OSS accepts only intact additions in native inputs and resour
   const root = mkdtempSync(join(tmpdir(), 'agentdevkit-oss-native-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, '.git')); writeFileSync(join(root, '.git/config'), 'config');
-  const entries = ['AGENTS.md', '.claude/agents/revisor.md', '.github/instructions/qualidade.instructions.md'];
+  const entries = ['AGENTS.md', '.claude/agents/reviewer.md', '.github/instructions/quality.instructions.md'];
   const originals = {}, blocks = {};
   const block = '<!-- BEGIN AGENTDEVKIT -->\nref\n<!-- END AGENTDEVKIT -->';
   for (const name of entries) {

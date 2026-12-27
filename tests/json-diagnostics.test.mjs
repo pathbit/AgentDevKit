@@ -20,11 +20,11 @@ import { planLocalIgnore } from '../.pbai4devs/scripts/lib/gitignore.mjs';
 import {
   binaryInvocation,
   loadCatalog as loadTools,
-} from '../.pbai4devs/scripts/preparar-ferramentas/SCRIPT.mjs';
+} from '../.pbai4devs/scripts/prepare-tools/SCRIPT.mjs';
 import {
   ExternalSkills,
   loadCatalog as loadExternal,
-} from '../.pbai4devs/scripts/gerenciar-skills-externas/SCRIPT.mjs';
+} from '../.pbai4devs/scripts/manage-external-skills/SCRIPT.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const marker = 'SYNTHETIC_PRIVATE_MARKER';
@@ -158,7 +158,7 @@ test("direct sync does not expose invalid adapter policy in the initial load", t
   put(join(root, 'human.txt'), 'conteúdo humano\n');
   assert.equal(spawnSync('git', ['add', '--', 'human.txt'], { cwd: root }).status, 0);
   const index = readFileSync(join(root, '.git/index'));
-  const result = spawnSync(process.execPath, [join(scripts, 'sincronizar-agentes/SCRIPT.mjs'), '--check'], {
+  const result = spawnSync(process.execPath, [join(scripts, 'sync-agents/SCRIPT.mjs'), '--check'], {
     cwd: root, encoding: 'utf8', timeout: 30000,
   });
   assert.equal(result.error, undefined);
@@ -243,8 +243,8 @@ test("CLIs refuse JSON invalid without exposing content or path", t => {
   put(external, bad);
 
   const cases = [
-    ['preparar-ferramentas', 'list', 'TOOL.json'],
-    ['gerenciar-skills-externas', 'list', 'CATALOG.json'],
+    ['prepare-tools', 'list', 'TOOL.json'],
+    ['manage-external-skills', 'list', 'CATALOG.json'],
   ];
   for (const [script, arg, label] of cases) {
     const run = spawnSync(process.execPath, [join(scripts, script, 'SCRIPT.mjs'), arg], {

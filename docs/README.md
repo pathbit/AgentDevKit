@@ -21,7 +21,7 @@ gera apontamentos para os clientes escolhidos.
 | Atualizar o kit ou mudar clientes | [Atualizar e escolher agentes][update] |
 | Planejar produto, rodar uma aplicação ou revisar entregas | [Fluxo de trabalho][flow] |
 | Levantar ou evoluir a documentação existente | [Inventariar e complementar](guides/documentation.md) |
-| Já uso outro fluxo de planejamento ou contexto | [Comparar funcionalidades](guides/comparacao.md) |
+| Já uso outro fluxo de planejamento ou contexto | [Comparar funcionalidades](guides/comparison.md) |
 | Personalizar agentes | [Recursos][resources] → [compatibilidade][clients] |
 | Entender cada peça com um exemplo | [Tipos de recurso](guides/resources.md#escolher-o-tipo-certo) |
 | Escolher especialistas e distribuir trabalho | [Perfis e colaboração](guides/resources.md#especialistas-e-colaboração) |
@@ -75,7 +75,7 @@ CLI orienta as mensagens da ferramenta e a comunicação dos agentes.
 [install]: guides/installation.md#o-que-fica-no-projeto
 [update]: guides/installation.md#atualizar-e-escolher-agentes
 [flow]: guides/workflow.md
-[clients]: ../.pbai4devs/COMPATIBILIDADE.md
+[clients]: ../.pbai4devs/COMPATIBILITY.md
 [tests]: guides/tools-and-testing.md
 [contrib]: ../CONTRIBUTING.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples

@@ -328,7 +328,7 @@ export function audit(output, origin, sources = {}) {
       const expectedRoot=flavor.join(flavor.dirname(result.report),'project');
       if(result.root!==expectedRoot)fail('Raiz registrada da fixture divergente.');
       const human=result.fixture>0?`human/round-${result.round}/case-${result.number}.txt`:null;
-      const native=[null,'.cursor/rules/equipe.mdc','.gemini/commands/equipe.toml','.agents/skills/projeto/criar-skill/SKILL.md'][result.fixture];
+      const native=[null,'.cursor/rules/equipe.mdc','.gemini/commands/equipe.toml','.agents/skills/project/create-skill/SKILL.md'][result.fixture];
       const extras=human?[human,...(result.kind==='existing'||result.fixture===3?[native]:[])]:[];
       const cli=report.provenance.before.packageCli.path;
       const wanted={
@@ -347,14 +347,14 @@ export function audit(output, origin, sources = {}) {
       const requiredFiles=['.git/index','.git/HEAD','.git/config','.git/info/exclude','.gitignore','HUMAN-STAGED.txt','HUMAN-UNTRACKED.txt'];
       const requiredDocs=[];
       if(result.kind==='existing') {
-        requiredFiles.push('.pbai4devs/skills/equipe/skill-propria/SKILL.md','.pbai4devs/skills/projeto/criar-skill/SKILL.md','.claude/settings.json','.claude/skills/equipe/SKILL.md','src/main.js');
-        requiredDocs.push('AGENTS.md','CLAUDE.md','.claude/skills/criar-skill/SKILL.md');
+        requiredFiles.push('.pbai4devs/skills/equipe/skill-propria/SKILL.md','.pbai4devs/skills/project/create-skill/SKILL.md','.claude/settings.json','.claude/skills/equipe/SKILL.md','src/main.js');
+        requiredDocs.push('AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md');
       }
       if(result.fixture>0) {
         requiredFiles.push(`human/round-${result.round}/case-${result.number}.txt`);
         if(result.kind==='existing' && result.fixture===1)requiredFiles.push('.cursor/rules/equipe.mdc');
         if(result.kind==='existing' && result.fixture===2)requiredFiles.push('.gemini/commands/equipe.toml');
-        if(result.fixture===3)requiredDocs.push('.agents/skills/projeto/criar-skill/SKILL.md');
+        if(result.fixture===3)requiredDocs.push('.agents/skills/project/create-skill/SKILL.md');
       }
       const validFile=(x,p)=>{
         if(!isObject(x)||!digestPattern.test(x.sha256||'')||!Number.isSafeInteger(x.mode)||!isObject(x.directories)||typeof p!=='string'||p.startsWith('/')||p.split('/').some(z=>!z||z==='.'||z==='..'||z.includes('\\')))return false;

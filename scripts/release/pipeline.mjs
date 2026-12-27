@@ -38,7 +38,7 @@ export function guardSourceOnlyGit(root, environment = process.env) {
 export const nodeProcessTimeoutMs = (process.platform === 'win32' ? 50 : 40) * 60 * 1000;
 
 const testEvidenceReporter = new URL(
-  '../../.pbai4devs/scripts/testar-infraestrutura/REPORTER.mjs', import.meta.url,
+  '../../.pbai4devs/scripts/test-infrastructure/REPORTER.mjs', import.meta.url,
 ).href;
 
 function checkTestEvidence(output, expectedFiles) {
@@ -267,7 +267,7 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
   }
   const check = (checkEnv = env) => {
     guardSourceOnlyGit(root, checkEnv);
-    run(root, [`${hub}/scripts/verificar-recursos/SCRIPT.mjs`, '--source-only'], checkEnv);
+    run(root, [`${hub}/scripts/check-resources/SCRIPT.mjs`, '--source-only'], checkEnv);
     run(root, ['scripts/release/docs.mjs'], checkEnv);
   };
   if (profile === 'check') { check(); return; }
@@ -280,10 +280,10 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     strictEnv.ADK_STRICT_CLAUDE_SCOPE_TEST = '1';
     checkWorkflowOutput(root,strictEnv,artifactOutput);
     for (const group of fullTestGroups(readdirSync(join(root, tests)))) test(group, ['--test-concurrency=4'], strictEnv);
-    run(root, [`${hub}/scripts/preparar-ferramentas/SCRIPT.mjs`, 'install', 'skills'], strictEnv);
+    run(root, [`${hub}/scripts/prepare-tools/SCRIPT.mjs`, 'install', 'skills'], strictEnv);
     run(root, ['scripts/release/infrastructure.mjs'], strictEnv);
     if (process.platform === 'linux') run(root, ['scripts/release/infrastructure.mjs', '--native'], strictEnv);
-    run(root, [`${hub}/scripts/preparar-ferramentas/SCRIPT.mjs`, 'install', 'markdownlint-cli2'], strictEnv);
+    run(root, [`${hub}/scripts/prepare-tools/SCRIPT.mjs`, 'install', 'markdownlint-cli2'], strictEnv);
     check(strictEnv);
     if (env.ADK_BUILD_DISTRIBUTION === 'false') {
       console.log('Package build skipped. The distribution inputs are unchanged.');
@@ -320,7 +320,7 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
   if (Object.hasOwn(portableSyncProfiles, profile)) {
     const files = portableSyncProfiles[profile];
     console.log(`Perfil ${profile}: ${files.join(', ')}`);
-    run(root, ['--test', ...portableArgs, ...files.map(file => `${hub}/scripts/sincronizar-agentes/tests/${file}`)], env);
+    run(root, ['--test', ...portableArgs, ...files.map(file => `${hub}/scripts/sync-agents/tests/${file}`)], env);
     return;
   }
   if (Object.hasOwn(portableProfiles, profile)) {
@@ -328,7 +328,7 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     test(portableProfiles[profile], portableArgs);
     if (profile === 'portable-resources') {
       run(root, ['scripts/release/infrastructure.mjs', '--native'], env);
-      for (const name of ['preparar-ferramentas', 'verificar-recursos', 'executar-script', 'inspecionar-projeto', 'reunir-contexto-spec', 'testar-maturidade', 'verificar-configuracao', 'revisar-entrega']) run(root, ['--test', `${hub}/scripts/${name}/tests/TEST.mjs`], env);
+      for (const name of ['prepare-tools', 'check-resources', 'run-script', 'inspect-project', 'gather-spec-context', 'test-maturity', 'check-configuration', 'review-delivery']) run(root, ['--test', `${hub}/scripts/${name}/tests/TEST.mjs`], env);
     }
     return;
   }

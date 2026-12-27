@@ -52,7 +52,7 @@ O [controle das specs](spec-audit.md) reúne o estado da auditoria de cada uma.
 | Frente | Próxima verificação |
 | --- | --- |
 | Preservação e recuperação | Revalidar os critérios das specs de recuperação com as provas de Git, metadados e concorrência para cada plataforma. [Controle das specs](spec-audit.md) |
-| Clientes, comandos e recursos | Conferir mudanças de descoberta, metadados e compatibilidade no cliente afetado e testar a preservação ao atualizar instalações existentes. [Compatibilidade](../../.pbai4devs/COMPATIBILIDADE.md) |
+| Clientes, comandos e recursos | Conferir mudanças de descoberta, metadados e compatibilidade no cliente afetado e testar a preservação ao atualizar instalações existentes. [Compatibilidade](../../.pbai4devs/COMPATIBILITY.md) |
 | Sincronização MCP | Aprovar a proposta de fonte compartilhada e sincronização para os harnesses selecionados. [Spec MCP](../specs/mcp-harness-sync/SPEC.md) |
 | Documentação de sistemas existentes | Verificar a ligação entre inventário, comportamento do código e provas por fluxo. [Guia](../guides/documentation.md) |
 | Pipeline e distribuição | Executar as provas do commit candidato e comparar o artefato aprovado nos dois registries quando houver uma nova versão. [Manutenção](../maintainers/maintenance.md) |
@@ -113,17 +113,17 @@ Preservação e confiabilidade:
 - [-] Validar e entregar a correção local da divergência entre o sync da CLI e o
   sincronizador direto.
 - [-] Verificar a integração dos
-  [registros de recuperação](../specs/registro-recuperacao/SPEC.md), do
-  [diário em disco](../specs/diario-disco/SPEC.md) e do
-  [backup e manifesto](../specs/manifesto-recuperacao/SPEC.md) no instalador e
+  [registros de recuperação](../specs/recovery-records/SPEC.md), do
+  [diário em disco](../specs/disk-journal/SPEC.md) e do
+  [backup e manifesto](../specs/recovery-manifest/SPEC.md) no instalador e
   no sync.
 - [-] Corrigir a criação de temporários para não ampliar o modo de arquivos
-  existentes; a [spec](../specs/sync-permissoes/SPEC.md) registra provas e
+  existentes; a [spec](../specs/sync-permissions/SPEC.md) registra provas e
   limites.
 - [-] Concluir e revisar as alterações locais de `init`, `update`, `sync`,
   diagnóstico e auditoria.
 - [-] Validar a
-  [recuperação conservadora](../specs/recuperacao-conservadora/SPEC.md)
+  [recuperação conservadora](../specs/conservative-recovery/SPEC.md)
   implementada no instalador e na sincronização.
 - [-] Garantir proteção e diagnóstico dos backups que podem conter dados
   privados.
@@ -136,7 +136,7 @@ Preservação e confiabilidade:
 - [-] Validar os ajustes de regras do Copilot e a preservação de regras e
   metadados humanos.
 - [-] Corrigir o
-  [escopo de regras Claude](../specs/escopo-regras-claude/SPEC.md) e migrar
+  [escopo de regras Claude](../specs/claude-rule-scope/SPEC.md) e migrar
   apontamentos sem ampliar ativação nem apagar conteúdo humano.
 - [-] Validar a skill de implementação em clientes reais.
 - [-] Comprovar criação e uso de skills em sessões distintas.
@@ -208,8 +208,8 @@ Provas em projetos e clientes:
 [targets]: ../specs/target-paths/SPEC.md
 [order]: ../specs/preimplementation-order/SPEC.md
 
-[recovery]: ../specs/recuperacao-conservadora/SPEC.md
-[journal]: ../specs/diario-disco/SPEC.md
-[claude-scope]: ../specs/escopo-regras-claude/SPEC.md
-[guided]: ../specs/experiencia-guiada/SPEC.md
-[legacy-doc]: ../specs/documentacao-legado/SPEC.md
+[recovery]: ../specs/conservative-recovery/SPEC.md
+[journal]: ../specs/disk-journal/SPEC.md
+[claude-scope]: ../specs/claude-rule-scope/SPEC.md
+[guided]: ../specs/guided-experience/SPEC.md
+[legacy-doc]: ../specs/legacy-documentation/SPEC.md

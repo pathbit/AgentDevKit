@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyPlan, inspect, planInstallation } from '../src/install.mjs';
-import { synchronize } from '../.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs';
+import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { extractManagedBlock, managedBlockDigest } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 import { extractTomlManagedBlock } from '../.pbai4devs/scripts/lib/managed-toml.mjs';
 import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
@@ -13,7 +13,7 @@ import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 test("human edition in a previously generated note migrates to block ownership without unindexing", async t => {
   const { root, git, put, read } = fixture(t);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
-  const path = '.claude/agents/revisor.md';
+  const path = '.claude/agents/reviewer.md';
   const original = read(path);
   git('add', '--force', path); const index = git('ls-files', '--stage', '-z');
   const human = `${original}\n# Meu complemento\n\nEsta regra é do usuário.\n`;
@@ -33,13 +33,13 @@ test("human edition in a previously generated note migrates to block ownership w
 
 test("removes block Gemini staged preserving later human edition and index", async t => {
   const { root, git, put, read } = fixture(t);
-  const path = '.gemini/commands/preparar-dev.toml';
+  const path = '.gemini/commands/prepare-dev.toml';
   put(path, '# comentário humano\r\ndescription = "Meu comando"\r\nprompt = "Siga a rotina do usuário."\r\n');
   put('.gitignore', '# Ignore humano\n');
   await cli(root, ['init', '--agents', 'codex', '--yes']);
   const statePath = '.pbai4devs/state/agentdevkit.json';
   const legacy = JSON.parse(read(statePath));
-  const managed = mergeTomlContent(read(path), '@{.pbai4devs/commands/preparar-dev/COMMAND.md}\n\n{{args}}');
+  const managed = mergeTomlContent(read(path), '@{.pbai4devs/commands/prepare-dev/COMMAND.md}\n\n{{args}}');
   put(path, managed.text);
   legacy.clients = ['gemini'];
   legacy.blocks[path] = managed.sha256;
@@ -70,7 +70,7 @@ test("derivative reference edited is preserved and blocks direct sync and CLI, i
   git('add', '--', 'humano.txt', '.gitignore');
   put('humano.txt', 'Preparado no índice.\nAlteração local.\n');
   await cli(root, ['init', '--agents', 'claude', '--yes']);
-  const source = '.pbai4devs/skills/projeto/local-only/SKILL.md';
+  const source = '.pbai4devs/skills/project/local-only/SKILL.md';
   put(source, '---\nname: local-only\ndescription: Recurso local para a verificação.\n---\n\n# Recurso local\n\nSiga esta rotina.\n');
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);
   const path = '.claude/skills/local-only/SKILL.md';
@@ -99,13 +99,13 @@ test("derivative reference edited is preserved and blocks direct sync and CLI, i
 test("direct sync adds and removes human file block after the CLI reconciling the state", async t => {
   const { root, put, read } = fixture(t);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
-  const source = '.pbai4devs/skills/projeto/local-only/SKILL.md';
+  const source = '.pbai4devs/skills/project/local-only/SKILL.md';
   const path = '.claude/skills/local-only/SKILL.md';
   const human = '# Política humana\n\nNão remova este texto.\n';
   put(source, '---\nname: local-only\ndescription: Recurso local para a verificação.\n---\n\n# Recurso local\n\nSiga esta rotina.\n');
   put(path, human);
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);
-  const block = '<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/local-only/SKILL.md).\n<!-- END AGENTDEVKIT -->';
+  const block = '<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/local-only/SKILL.md).\n<!-- END AGENTDEVKIT -->';
   assert.equal(read(path), `${human}\n${block}\n`);
   assert.equal(extractManagedBlock(read(path)), block);
   await cli(root, ['sync']);
@@ -122,25 +122,25 @@ test("direct sync adds and removes human file block after the CLI reconciling th
 
 for (const mode of ['sync', 'deselect']) test(`recriação própria após remoção de arquivo misto substitui ownership antigo de bloco: ${mode}`, async t => {
   const { root, put, read } = fixture(t);
-  const native = '.claude/agents/revisor.md';
+  const native = '.claude/agents/reviewer.md';
   put('AGENTS.md', '# Meu projeto anterior\n'); put(native, '# Meu revisor anterior\n');
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   rmSync(join(root, 'AGENTS.md')); rmSync(join(root, native));
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);
   assert.deepEqual(inspect(root).issues, []);
-  const check = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/verificar-recursos/SCRIPT.mjs')], { encoding: 'utf8', timeout: 180000 });
-  assert.equal(check.status, 0, `verificar-recursos: ${check.error?.stack || ''}\nsignal: ${check.signal || 'none'}\n${check.stdout || ''}${check.stderr || ''}`);
+  const check = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/check-resources/SCRIPT.mjs')], { encoding: 'utf8', timeout: 180000 });
+  assert.equal(check.status, 0, `check-resources: ${check.error?.stack || ''}\nsignal: ${check.signal || 'none'}\n${check.stdout || ''}${check.stderr || ''}`);
   const plan = planInstallation({ target: root, mode: mode === 'sync' ? 'sync' : 'agents', ...(mode === 'deselect' ? { clients: ['codex'] } : {}) });
   assert.equal(plan.canApply, true, JSON.stringify(plan.conflicts));
-  const retained = mode === 'deselect' ? read('.claude/rules/seguranca/RULE.md') : null;
+  const retained = mode === 'deselect' ? read('.claude/rules/security/RULE.md') : null;
   const operation = await cli(root, mode === 'sync' ? ['sync'] : ['agents', 'codex']);
   if (mode === 'deselect') {
-    assert.equal(read('.claude/rules/seguranca/RULE.md'), retained);
-    assert.ok(operation.retainedClaudeRules.includes('.claude/rules/seguranca/RULE.md'));
+    assert.equal(read('.claude/rules/security/RULE.md'), retained);
+    assert.ok(operation.retainedClaudeRules.includes('.claude/rules/security/RULE.md'));
     const diagnosis = await cli(root, ['doctor'], 1);
-    assert.ok(diagnosis.retainedClaudeRules.includes('.claude/rules/seguranca/RULE.md'));
+    assert.ok(diagnosis.retainedClaudeRules.includes('.claude/rules/security/RULE.md'));
     const check = await cli(root, ['sync', '--check'], 1);
-    assert.ok(check.retainedClaudeRules.includes('.claude/rules/seguranca/RULE.md'));
+    assert.ok(check.retainedClaudeRules.includes('.claude/rules/security/RULE.md'));
   } else await cli(root, ['doctor']);
   const state = JSON.parse(read('.pbai4devs/state/agentdevkit.json'));
   for (const path of mode === 'sync' ? ['AGENTS.md', native] : ['AGENTS.md']) { assert.ok(state.files[path]); assert.equal(state.blocks[path], undefined); }

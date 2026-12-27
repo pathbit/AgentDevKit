@@ -15,4 +15,4 @@ node .pbai4devs/tools/markdownlint-cli2/SCRIPT.mjs run README.md
 
 Exige Node 24+/npm para o preparo; usa JavaScript, sem binário nativo próprio.
 `check` executa lint numa entrada válida. A aplicação dos padrões do projeto
-fica em `verificar-recursos`; relatórios locais ficam em `.agent-tests/`.
+fica em `check-resources`; relatórios locais ficam em `.agent-tests/`.

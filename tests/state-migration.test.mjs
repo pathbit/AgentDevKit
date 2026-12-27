@@ -136,7 +136,7 @@ test("legacy query only commands do not migrate or change the installation", t =
   const f = fixture(t), { root } = f;
   const previous = read(root, `${oldRoot}/README.md`);
   const state = read(root, `${oldRoot}/agentdevkit.json`);
-  const syncScript = read(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs');
+  const syncScript = read(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const excludes = read(root, '.git/info/exclude');
   const status = git(root, 'status', '--porcelain=v1', '-z');
   for (const args of [['agents'], ['lang']]) assert.equal(cli(root, args).ok, true);
@@ -151,7 +151,7 @@ test("legacy query only commands do not migrate or change the installation", t =
       assert.deepEqual(read(root, `${oldRoot}/agentdevkit.json`), state);
       assert.deepEqual(read(root, `${oldRoot}/configuracao/ESTADO.md`), f.config);
       assert.deepEqual(read(root, `${oldRoot}/outros/minhas-notas.txt`), f.custom);
-      assert.deepEqual(read(root, '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'), syncScript);
+      assert.deepEqual(read(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), syncScript);
       assert.deepEqual(read(root, '.git/info/exclude'), excludes);
       assert.deepEqual(read(root, '.gitignore'), f.ignore);
       assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
@@ -270,7 +270,7 @@ test("legacy reference in configuration blocks migration until adjusted without 
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), adjusted);
   assert.deepEqual(read(root, newPrd), document);
   assert.equal(existsSync(join(root, oldRoot)), false);
-  const inspection = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/inspecionar-projeto/SCRIPT.mjs')], {
+  const inspection = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/inspect-project/SCRIPT.mjs')], {
     cwd: root, encoding: 'utf8', timeout: 180000,
   });
   assert.equal(inspection.status, 0, `${inspection.error?.stack || ''}\n${inspection.stderr || ''}`);

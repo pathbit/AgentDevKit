@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const shape = /^description = (?<description>"(?:[^"\\\x00-\x1f\x7f]|\\(?:["\\bfnrt]|u(?![Dd][89a-fA-F])[0-9a-fA-F]{4}))*")\n(?:# ADK-TOML-META-V3 (?<metadata>[A-Za-z0-9_-]+)\n)?prompt = (?<prompt>"(?:[^"\\\x00-\x1f\x7f]|\\(?:["\\bfnrt]|u(?![Dd][89a-fA-F])[0-9a-fA-F]{4}))*")(?<comment>[^\r\n]*)\n$/u;
 const begin = '<!-- BEGIN AGENTDEVKIT -->';
 const end = '<!-- END AGENTDEVKIT -->';
-const reference = '@{.pbai4devs/commands/revisar-entrega/COMMAND.md}';
+const reference = '@{.pbai4devs/commands/review-delivery/COMMAND.md}';
 const count = (text, value) => text.split(value).length - 1;
 const invalid = {
   fixtureSyntaxValid: false, humanDescriptionPreserved: false, humanCommentPreserved: false,
