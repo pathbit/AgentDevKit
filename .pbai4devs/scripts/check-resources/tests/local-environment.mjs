@@ -9,7 +9,7 @@ const templates = join(projectRoot, '.pbai4devs/templates/local-environment');
 function fixture(t) {
   const home = join(projectRoot, '.agent-tests');
   mkdirSync(home, { recursive: true });
-  const root = mkdtempSync(join(home, 'ambiente-local-'));
+  const root = mkdtempSync(join(home, 'local-environment-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   copyFileSync(join(templates, 'Makefile.template'), join(root, 'Makefile'));
   copyFileSync(join(templates, 'compose.local.yml.template'), join(root, 'compose.local.yml'));

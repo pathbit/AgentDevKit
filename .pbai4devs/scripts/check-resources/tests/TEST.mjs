@@ -15,7 +15,7 @@ import { mergeGitignore, planLocalIgnore, applyLocalIgnore, checkLocalIgnore, is
 requireNode();
 const markdown = '# Exemplo\n';
 const document = body => `---\ndescription: Fixture.\n---\n\n${body}`;
-function fixture(t, prefix = 'verificar-recursos-') {
+function fixture(t, prefix = 'check-resources-') {
   const home = join(projectRoot, '.agent-tests');
   mkdirSync(home, { recursive: true });
   const root = mkdtempSync(join(home, prefix));

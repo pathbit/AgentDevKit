@@ -16,7 +16,7 @@ const script = join(projectRoot, '.pbai4devs/scripts/inspect-project/SCRIPT.mjs'
 function fixture(t) {
   const home = join(projectRoot, '.agent-tests');
   mkdirSync(home, { recursive: true });
-  const root = mkdtempSync(join(home, 'inspecionar-projeto-'));
+  const root = mkdtempSync(join(home, 'inspect-project-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const directory = name => mkdirSync(join(root, name), { recursive: true });
   const file = (name, data = '') => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, data); };
