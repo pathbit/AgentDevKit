@@ -42,7 +42,7 @@ completing the delivery.
 [adversarial]: ../../quality/validate-adversarially/SKILL.md
 [resources]: ../../../scripts/check-resources/README.md
 [sync]: ../../../commands/sync/COMMAND.md
-[infra]: ../../../scripts/README.md#script-de-infraestrutura
+[infra]: ../../../scripts/README.md#infrastructure-script
 [maturity]: ../../../scripts/test-maturity/README.md
 [browser]: ../../../commands/test-browser/COMMAND.md
-[vercel]: ../../../scripts/prepare-tools/README.md#operações-individuais
+[vercel]: ../../../scripts/prepare-tools/README.md#individual-operations

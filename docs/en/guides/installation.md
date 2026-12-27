@@ -300,7 +300,7 @@ If there is an error, see [troubleshooting](troubleshooting.md).
 
 [clients]: ../../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagnosis-and-synchronization
-[migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
+[migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
 [spec]: ../../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

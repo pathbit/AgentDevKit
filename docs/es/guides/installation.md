@@ -303,7 +303,7 @@ hay un error, consulta la [solución de problemas](troubleshooting.md).
 
 [clients]: ../../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagn%C3%B3stico-y-sincronizaci%C3%B3n
-[migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
+[migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
 [spec]: ../../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

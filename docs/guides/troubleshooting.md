@@ -369,7 +369,7 @@ comando executado, código de saída e trecho relevante do JSON, sem segredos.
 Use as [issues do projeto][issues] ou volte ao [índice](../README.md).
 
 [clients]: installation.md#atualizar-e-escolher-agentes
-[retired-clients]: ../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
+[retired-clients]: ../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
 [runtime]: installation.md#pré-requisitos
 [tools]: ../../.pbai4devs/scripts/prepare-tools/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
@@ -379,4 +379,4 @@ Use as [issues do projeto][issues] ou volte ao [índice](../README.md).
 [reading-pt]: troubleshooting.md
 [reading-en]: ../en/guides/troubleshooting.md
 [reading-es]: ../es/guides/troubleshooting.md
-[copilot-ignore]: ../../.pbai4devs/COMPATIBILITY.md#copilot-e-git
+[copilot-ignore]: ../../.pbai4devs/COMPATIBILITY.md#copilot-and-git

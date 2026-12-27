@@ -295,7 +295,7 @@ Se houver erro, consulte [solução de problemas](troubleshooting.md).
 
 [clients]: ../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagnóstico-e-sincronização
-[migracao]: ../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
+[migracao]: ../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
 [spec]: ../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

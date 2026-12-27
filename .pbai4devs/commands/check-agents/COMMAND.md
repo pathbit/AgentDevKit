@@ -27,5 +27,5 @@ Return the result of each step and the evidence in `.agent-tests/`. On
 run. Web proof uses [test-browser](../test-browser/COMMAND.md).
 
 [resources]: ../../scripts/check-resources/README.md
-[infra]: ../../scripts/README.md#script-de-infraestrutura
+[infra]: ../../scripts/README.md#infrastructure-script
 [tools]: ../../scripts/prepare-tools/README.md

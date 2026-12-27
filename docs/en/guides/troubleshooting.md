@@ -379,7 +379,7 @@ secrets. Use the [project's issues][issues] or go back to the
 [index](../README.md).
 
 [clients]: installation.md#update-and-choose-agents
-[retired-clients]: ../../../.pbai4devs/COMPATIBILITY.md#migrar-pastas-legadas
+[retired-clients]: ../../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
 [runtime]: installation.md#prerequisites
 [tools]: ../../../.pbai4devs/scripts/prepare-tools/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
@@ -389,4 +389,4 @@ secrets. Use the [project's issues][issues] or go back to the
 [reading-pt]: ../../guides/troubleshooting.md
 [reading-en]: troubleshooting.md
 [reading-es]: ../../es/guides/troubleshooting.md
-[copilot-ignore]: ../../../.pbai4devs/COMPATIBILITY.md#copilot-e-git
+[copilot-ignore]: ../../../.pbai4devs/COMPATIBILITY.md#copilot-and-git
