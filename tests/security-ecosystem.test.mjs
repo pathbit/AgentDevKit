@@ -86,7 +86,7 @@ test('OpenCode profiles that do not edit cannot write through other tools', () =
     const decide = (action, resource = 'src/app.js') => rules.findLast(([a, r]) => matches(a, action) && matches(r, resource))[2];
     // Without a terminal the profile is read-only; with one, any other tool needs the same approval as a command.
     const other = tools.includes('Bash') ? 'ask' : 'deny';
-    for (const action of ['shell', 'subagent', 'execute', 'webfetch', 'automation_create', 'server_save']) assert.equal(decide(action), other, `${name}: ${action}`);
+    for (const action of ['shell', 'subagent', 'execute', 'webfetch', 'external_directory', 'automation_create', 'server_save']) assert.equal(decide(action), other, `${name}: ${action}`);
     assert.equal(decide('edit'), 'deny', name);
     for (const action of ['read', 'glob', 'grep', 'skill', 'question']) assert.equal(decide(action), 'allow', `${name}: ${action}`);
     assert.equal(decide('read', '.env'), 'ask', name);

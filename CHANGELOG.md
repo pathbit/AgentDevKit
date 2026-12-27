@@ -31,7 +31,9 @@ description: Alterações verificáveis por versão do AgentDevKit.
 - No OpenCode, revisor, arquiteto e planejador passam a usar só leitura,
   busca e skills. Validador, auditor de segurança, engenheiro de QA e
   analista de performance pedem aprovação para as demais ferramentas. Antes,
-  uma ferramenta MCP gravava arquivos sem aprovação nesses agentes.
+  uma ferramenta MCP gravava arquivos sem aprovação nesses agentes. Ler fora
+  do projeto passa a ser negado nos três primeiros e a pedir aprovação nos
+  outros quatro.
 - O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é
   opcional e só muda o próximo passo indicado.
 - `sync --check` lista os caminhos que mudariam, como `--dry-run`.

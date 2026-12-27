@@ -283,7 +283,7 @@ Os padrões de caminho e as fontes de cada cliente estão em `formats` e
   como `shell` e `edit`; o revisor anterior conserva o formato legado.
   Perfis que não editam fontes partem de uma regra `*`, porque ferramentas
   MCP e automações também gravam: sem terminal ela nega; com terminal, pede
-  aprovação.
+  aprovação. Isso vale também para ler fora do projeto.
   Confira a [migração de permissões][opencode-permissions] na versão usada.
   Permissão de terminal não isola caminhos: o perfil e os scripts continuam
   responsáveis por respeitar o escopo autorizado.
