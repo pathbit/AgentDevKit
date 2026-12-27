@@ -1,36 +1,38 @@
 ---
 name: prepare-dev
-description: Faz um projeto existente rodar na máquina ou repara seu ambiente, seguindo a stack e os comandos atuais.
+description: Gets an existing project running on the machine or repairs its environment, following the current stack and commands.
 ---
 
-# Preparar desenvolvimento
+# Prepare development
 
-Inspecione somente este repositório. Reutilize o resultado atual de
-[diagnose](../../../commands/diagnose/COMMAND.md) ou execute a consulta.
-Confira README, arquivos ocultos, manifests, lockfiles, Makefile, Compose,
-Dockerfiles, exemplos de configuração, CI e conectores. Identifique o comando
-real e o que é obrigatório para o fluxo. Se a consulta ao Docker falhar, relate
-**não verificado**. Sem rede permitida e sem contexto Docker comprovadamente
-local, execute o script de diagnóstico com `--no-docker-probe`, conforme
-o comando acima. O bootstrap faz seu próprio diagnóstico antes de encaminhar.
+Inspect only this repository. Reuse the current result of
+[diagnose](../../../commands/diagnose/COMMAND.md) or run the check.
+Check the README, hidden files, manifests, lockfiles, Makefile, Compose,
+Dockerfiles, configuration examples, CI and connectors. Identify the real
+command and what the flow requires. If the Docker query fails, report
+**not verified**. If network access is not allowed and no Docker context is
+proven local, run the diagnostic script with `--no-docker-probe`, as in
+the command above. The bootstrap runs its own diagnosis before it hands off.
 
-Só trate a seleção de clientes se o pedido envolver a instalação ou
-configuração do kit. Reúna dúvidas sobre o erro, objetivo,
-serviços, credenciais, versões, porta e dados a preservar.
-Use o [modelo de ambiente](../../../templates/local-environment/TEMPLATE.md)
-para as lacunas.
+Handle client selection only if the request involves installing or configuring
+the kit. Gather questions about the error, goal,
+services, credentials, versions, port and data to preserve.
+Use the [environment template](../../../templates/local-environment/TEMPLATE.md)
+for the gaps.
 
-Execute reparos autorizados no ambiente. Preserve produto, stack e documentos.
-Mudanças funcionais, de arquitetura, de versões da stack ou de dados exigem
-decisão própria.
-Para ferramentas do kit necessárias à tarefa, use `setup <seleção>` no
-[preparo de ferramentas](../../../commands/install-tools/COMMAND.md).
-Siga os lockfiles e os comandos da stack para preparar os serviços. Se o projeto
-já usar Compose, siga a [regra de ambiente](../../../rules/local-environment/RULE.md).
-Adapte modelos quando o reparo autorizado exigir e preserve bancos, volumes e segredos.
+Make authorized repairs in the environment. Preserve the product, stack and
+documents. Changes to functionality, architecture, stack versions or data
+require their own decision.
+For kit tools the task needs, use `setup <selection>` in the
+[tool preparation](../../../commands/install-tools/COMMAND.md).
+Follow the stack's lockfiles and commands to prepare the services. If the
+project already uses Compose, follow the
+[environment rule](../../../rules/local-environment/RULE.md).
+Adapt templates when the authorized repair requires it, and preserve databases,
+volumes and secrets.
 
-Valide configuração, build, saúde, migrações acordadas e testes relevantes.
-Use `verify-work` para o fluxo real, quando houver aplicação. Relate
-comandos para subir e parar, URL ou porta, evidências e pendências. Guarde
-resultados em `.agent-tests/`. Atualize documentação afetada e sincronize
-se recursos agênticos mudarem. Novas funcionalidades seguem o fluxo de specs.
+Validate configuration, build, health, agreed migrations and relevant tests.
+Use `verify-work` for the real flow when there is an application. Report
+the commands to start and stop, the URL or port, the evidence and pending items.
+Save results in `.agent-tests/`. Update affected documentation and sync
+if agent resources change. New features follow the spec workflow.

@@ -1,47 +1,49 @@
 ---
 name: implement-spec
-description: Entrega um incremento com spec e plano aprovados e reúne provas por critério de aceite.
+description: Delivers an increment with an approved spec and plan, and gathers proof for each acceptance criterion.
 ---
 
-# Implementar spec
+# Implement spec
 
-Use a spec, o plano aprovado e os documentos configurados em
-`.pbai4devs/state/configuration/STATE.md`. Confira os testes afetados, os
-vínculos e as aprovações de PRD, design, UX/UI e spec. UX/UI pode ser dispensado
-com justificativa aprovada. Use [gather-spec-context][contexto] se puder
-executar comandos. Se a coleta for incompleta, confira as fontes diretamente.
-Resolva a primeira pendência apontada por [next-steps][proximos].
+Use the spec, the approved plan and the documents configured in
+`.pbai4devs/state/configuration/STATE.md`. An installation upgraded from an
+earlier version keeps using `.pbai4devs/state/configuracao/ESTADO.md` when that
+file exists; never create both. Check the affected tests, the links and the
+approvals of the PRD, design, UX/UI and spec. UX/UI can be waived with an
+approved justification. Use [gather-spec-context][context] if you can run
+commands. If the collection is incomplete, check the sources directly.
+Resolve the first pending item reported by [next-steps][next].
 
-Reaproveite decisões comprovadas. Se o plano faltar ou mudar materialmente,
-leve ao usuário as decisões em aberto, os riscos, o escopo e a prova de cada
-aceite. Aplique o plano após a aprovação e registre-a no roadmap. Com as
-aprovações em dia, conclua [configure-project][configurar] e execute
-[check-configuration][verificar] antes do primeiro patch de código.
-Prossiga com saída 0, estado válido e provas obrigatórias de infraestrutura
-conferidas.
+Reuse proven decisions. If the plan is missing or changes materially, bring the
+user the open decisions, the risks, the scope and the proof for each acceptance
+criterion. Apply the plan after approval and record the approval in the roadmap.
+With approvals up to date, complete [configure-project][configure] and run
+[check-configuration][check] before the first code patch.
+Proceed only with exit code 0, a valid state and the mandatory infrastructure
+proofs checked.
 
-Implemente dentro do escopo, usando as convenções e testes do projeto.
-Confira o diff staged e unstaged e preserve o índice e as edições existentes
-pela [regra Git][git]. Resolva sobreposições de responsabilidade antes de
-editar. Use o [modelo de tarefas][tarefas] em
-`<documentos.tarefas>/<slug-da-spec>/TASKS.md` e vincule spec, release,
-dependências, aceites e provas. Consulte skills de domínio ou
-`use-external-skills` quando a decisão exigir, registrando as fontes usadas.
-Em delegação autorizada, atribua arquivos e provas claros e confirme o diff
-integrado.
+Implement within scope, using the project's conventions and tests.
+Check the staged and unstaged diff and preserve the index and existing edits
+under the [Git rule][git]. Resolve overlapping responsibilities before editing.
+Use the [tasks template][tasks] in
+`<documents.tasks>/<spec-slug>/TASKS.md` and link the spec, release,
+dependencies, acceptance criteria and proofs. Consult domain skills or
+`use-external-skills` when the decision requires it, recording the sources used.
+When delegation is authorized, assign clear files and proofs and confirm the
+integrated diff.
 
-Entregue diff, evidências e pendências ao agente responsável. Use
-[verify-work][provas] para provar os aceites e `update-documentation`
-para os fatos afetados. Atualize tarefas, roadmap e release. Sincronize se
-mudou recursos agênticos. Se liderar a entrega, encaminhe para
-[validate-delivery][validar] e revisão independente. Checkpoints, integração,
-push e publicação seguem a autorização e os gates do projeto.
+Deliver the diff, evidence and pending items to the responsible agent. Use
+[verify-work][proofs] to prove the acceptance criteria and
+`update-documentation` for the affected facts. Update tasks, roadmap and
+release. Sync if you changed agent resources. If you lead the delivery, send it
+to [validate-delivery][validate] and independent review. Checkpoints,
+integration, push and publication follow the project's authorization and gates.
 
-[contexto]: ../../../scripts/gather-spec-context/README.md
-[proximos]: ../../project/next-steps/SKILL.md
-[configurar]: ../../project/configure-project/SKILL.md
-[verificar]: ../../../scripts/check-configuration/README.md
+[context]: ../../../scripts/gather-spec-context/README.md
+[next]: ../../project/next-steps/SKILL.md
+[configure]: ../../project/configure-project/SKILL.md
+[check]: ../../../scripts/check-configuration/README.md
 [git]: ../../../rules/git/RULE.md
-[tarefas]: ../../../templates/tasks/TEMPLATE.md
-[provas]: ../../project/verify-work/SKILL.md
-[validar]: ../../../commands/validate-delivery/COMMAND.md
+[tasks]: ../../../templates/tasks/TEMPLATE.md
+[proofs]: ../../project/verify-work/SKILL.md
+[validate]: ../../../commands/validate-delivery/COMMAND.md

@@ -1,20 +1,20 @@
 ---
 name: create-rule
-description: Cria ou atualiza regras compartilhadas e seus apontamentos.
+description: Creates or updates shared rules and their pointers.
 ---
 
-# Criar regra
+# Create rule
 
-Defina finalidade, contexto e ativação. Crie ou atualize
-`.pbai4devs/rules/<nome>/RULE.md` com `description` e ativação explícita.
-Preserve escopos e mapeie diferenças sem ampliar a ativação silenciosamente.
-Escolha o `trigger` da fonte compartilhada conforme seu escopo:
-`always_on`, `model_decision`, `glob` ou `manual`. A descrição orienta
-`model_decision`, e `glob` exige `globs`.
-Mantenha adaptações de outros clientes em YAMLs ao lado da fonte. O manifesto é
-gerado; não o edite à mão. Confira os valores na
-[compatibilidade](../../../COMPATIBILITY.md).
+Define the purpose, context and activation. Create or update
+`.pbai4devs/rules/<name>/RULE.md` with `description` and explicit activation.
+Preserve scopes and map differences without silently widening activation.
+Choose the `trigger` of the shared source to fit its scope:
+`always_on`, `model_decision`, `glob` or `manual`. The description guides
+`model_decision`, and `glob` requires `globs`.
+Keep adaptations for other clients in YAML files next to the source. The
+manifest is generated; do not edit it by hand. Check the values in the
+[compatibility guide](../../../COMPATIBILITY.md).
 
-Atualize índice/guia, siga a regra de qualidade e finalize com
-`sync-agents`, inclusive após renomear ou remover regras. Verifique
-ativação quando possível e informe quando a leitura precisar ser explícita.
+Update the index and guide, follow the quality rule, and finish with
+`sync-agents`, including after renaming or removing rules. Check
+activation when possible and say when the source has to be read explicitly.

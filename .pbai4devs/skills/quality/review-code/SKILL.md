@@ -1,19 +1,21 @@
 ---
 name: review-code
-description: Examina um diff e suas provas para apontar defeitos, regressões e lacunas de cobertura.
+description: Examines a diff and its proofs to point out defects, regressions and coverage gaps.
 ---
 
-# Revisar código
+# Review code
 
-Leia o diff, contratos, aceites e testes pertinentes. Atue em leitura quando
-for o [reviewer](../../../agents/reviewer/AGENT.md). Confira a cobertura antes de
-afirmar que falta um teste e preserve alterações de outras pessoas.
+Read the diff, contracts, acceptance criteria and relevant tests. Stay read-only
+when you are the [reviewer](../../../agents/reviewer/AGENT.md). Check the
+coverage before claiming that a test is missing, and preserve other people's
+changes.
 
-Priorize defeitos concretos e regressões da mudança. Considere dados,
-concorrência, falhas, segurança e implantação conforme o risco. Use
-[validate-adversarially](../validate-adversarially/SKILL.md) quando houver uma
-hipótese específica a refutar.
+Prioritize concrete defects and regressions of the change. Consider data,
+concurrency, failures, security and deployment according to the risk. Use
+[validate-adversarially](../validate-adversarially/SKILL.md) when there is a
+specific hypothesis to refute.
 
-Para cada achado, informe arquivo, linha, cenário, impacto e evidência.
-Distinga hipóteses de fatos e limite a afirmação aos casos demonstrados.
-Informe o que consultou, o que executou e os limites da revisão.
+For each finding, give the file, line, scenario, impact and evidence.
+Distinguish hypotheses from facts and limit the claim to the cases
+demonstrated. State what you consulted, what you ran and the limits of the
+review.

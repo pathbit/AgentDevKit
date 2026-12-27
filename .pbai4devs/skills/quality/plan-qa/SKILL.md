@@ -1,30 +1,30 @@
 ---
 name: plan-qa
-description: Planeja e executa verificações de QA orientadas a riscos e critérios de aceite.
+description: Plans and runs QA checks guided by risks and acceptance criteria.
 ---
 
-# Planejar QA
+# Plan QA
 
-Confira os documentos de produto aprovados relevantes e registre conflitos com
-o cenário antes de tratar critérios derivados como decisões aprovadas.
-Para cada critério de aceite, identifique o comportamento observável, riscos,
-dados, pré-requisitos e ambiente. Se uma decisão impedir a prova, esclareça-a;
-não invente acesso, dados ou resultados. Continue as verificações que não
-dependem dessa decisão.
-Não generalize o comportamento de entradas não verificadas, mesmo ao ler o
-código: registre hipóteses e proponha testes com dados representativos.
+Check the relevant approved product documents and record conflicts with
+the scenario before treating derived criteria as approved decisions.
+For each acceptance criterion, identify the observable behavior, risks,
+data, prerequisites and environment. If a decision blocks the proof, clarify it;
+do not invent access, data or results. Continue the checks that do not
+depend on that decision.
+Do not generalize the behavior of unverified inputs, even when you read the
+code: record hypotheses and propose tests with representative data.
 
-Escolha casos positivos, negativos, limites, transições e regressões relevantes.
-Combine testes unitários, integração, API, navegador ou desktop conforme o
-produto e o risco; use ferramentas existentes e fixtures isoladas. Testes de
-contrato ou mocks não substituem uma integração real não executada.
+Choose relevant positive, negative, boundary, transition and regression cases.
+Combine unit, integration, API, browser or desktop tests according to the
+product and the risk; use existing tools and isolated fixtures. Contract tests
+or mocks do not replace a real integration that was not run.
 
-Registre para cada critério comando ou ação, resultado observado e estado
-**passou**, **falhou** ou **não verificado**, com evidência e limitações.
-Marque como passou somente quando os dados e asserções comprovarem o critério;
-o nome e o sucesso de um teste, isoladamente, não demonstram essa cobertura.
-Se apenas exemplos do critério passaram, relate-os e mantenha o critério inteiro
-como não verificado até haver prova do restante.
-Versione o código dos testes e salve resultados em `.agent-tests/` ou diretório
-ignorado. Encaminhe hipóteses de falha à
-[validação adversarial](../validate-adversarially/SKILL.md).
+For each criterion, record the command or action, the observed result and the
+status **passed**, **failed** or **not verified**, with evidence and limitations.
+Mark it as passed only when the data and assertions prove the criterion;
+the name and success of a test on their own do not show that coverage.
+If only examples of the criterion passed, report them and keep the whole
+criterion as not verified until the rest is proven.
+Version the test code and save results in `.agent-tests/` or an ignored
+directory. Route failure hypotheses to
+[adversarial validation](../validate-adversarially/SKILL.md).

@@ -1,39 +1,44 @@
 ---
 name: manage-roadmap
-description: Consulta o status e organiza specs e entregas em releases.
+description: Reports status and organizes specs and deliveries into releases.
 ---
 
-# Gerenciar roadmap
+# Manage roadmap
 
-Leia o estado do projeto e seus caminhos. Numa consulta, não altere arquivos:
-mostre preparação, releases, specs e tarefas com dependências e bloqueios.
-Use `[ ]`, `[-]` e `[x]` conforme evidências; informe estados desconhecidos.
-Se a preparação estiver apenas declarada, não a marque como concluída: informe
-a falta de prova e indique `configure-project` antes de PRD, UX/UI ou design.
-Sem roadmap, diga que ainda não foi criado. Não conclua entregas sem prova.
-Uma tarefa pendente não comprova ausência de implementação ou testes. Não
-afirme ausência de artefatos ou evidências sem verificá-los; informe a lacuna.
-Para iniciar produto sem preparação comprovada, indique `configure-project`
-antes de criar PRD ou design. Em projeto existente, confira as evidências e a
-intenção: use `prepare-dev` para execução local e preserve decisões e
-documentos existentes ao planejar produto.
-Consulte os campos `clients` e `language` de `state/agentdevkit.json`, sem ler o
-arquivo inteiro. Em consultas de roadmap, use os valores salvos sem pedir
-confirmação ou mudança; trate alterações apenas se o usuário as solicitar.
+Read the project state (`.pbai4devs/state/configuration/STATE.md`) and its
+paths. An installation upgraded from an earlier version keeps using
+`.pbai4devs/state/configuracao/ESTADO.md` when that file exists; never create
+both. When answering a query, do not change files: show preparation, releases,
+specs and tasks with dependencies and blockers.
+Use `[ ]`, `[-]` and `[x]` according to the evidence; report unknown statuses.
+If preparation is only declared, do not mark it as done: report the missing
+proof and point to `configure-project` before PRD, UX/UI or design.
+Without a roadmap, say that it has not been created yet. Do not mark deliveries
+done without proof. A pending task does not prove that implementation or tests
+are missing. Do not claim that artifacts or evidence are missing without
+checking them; report the gap.
+To start a product without proven preparation, point to `configure-project`
+before creating a PRD or design. In an existing project, check the evidence and
+the intent: use `prepare-dev` to run it locally and preserve existing decisions
+and documents when planning the product.
+Look at the `clients` and `language` fields of `state/agentdevkit.json`, without
+reading the whole file. In roadmap queries, use the saved values without asking
+the user to confirm or change them; handle changes only if the user requests
+them.
 
-Antes de alterar documentos, aplique o inventário de `update-documentation`.
-Ao planejar ou atualizar, use o modelo só para lacunas no caminho acordado. Registre
-objetivos, prioridades, etapas, dependências e pendências de PRD, UX/UI e design.
-Mantenha referências e estados coerentes ao aprovar ou revisar documentos;
-não invente escopo, datas ou releases. Identifique as specs do primeiro entregável
-pelas dependências e pergunte por decisões faltantes.
+Before changing documents, apply the `update-documentation` inventory.
+When planning or updating, use the template only for gaps in the agreed path.
+Record goals, priorities, stages, dependencies and pending items for PRD, UX/UI
+and design. Keep references and statuses consistent when you approve or revise
+documents; do not invent scope, dates or releases. Identify the specs of the
+first deliverable by their dependencies and ask about missing decisions.
 
-Para uma release planejada, combine nome, prioridades e dependências. Use slug
-em minúsculas sem acentos, números e hífens e o modelo de release em
-`<documentos.releases>/<slug>/RELEASE.md`. Vincule specs e tarefas, preserve
-outros itens e só conclua após entregas e verificações completas. A preparação
-inicial não exige definir uma release.
+For a planned release, agree on the name, priorities and dependencies. Use a
+lowercase slug without accents, with numbers and hyphens, and the release
+template in `<documents.releases>/<slug>/RELEASE.md`. Link specs and tasks,
+preserve other items, and mark it done only after all deliveries and checks are
+complete. Initial preparation does not require defining a release.
 
-Siga a regra de qualidade e informe arquivos e pendências. Use
-`sync-agents` somente se recursos agênticos mudarem; alterações apenas
-no roadmap, releases ou tarefas não exigem sincronização.
+Follow the quality rule and report the files and pending items. Use
+`sync-agents` only if agent resources change; changes only to the roadmap,
+releases or tasks do not require a sync.

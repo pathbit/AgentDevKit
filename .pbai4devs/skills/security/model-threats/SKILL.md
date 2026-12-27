@@ -1,25 +1,26 @@
 ---
 name: model-threats
-description: Identifica ativos, fronteiras de confiança e ameaças do escopo aprovado.
+description: Identifies the assets, trust boundaries and threats of the approved scope.
 ---
 
-# Modelar ameaças
+# Model threats
 
-Leia produto, design e código relacionados. Reúna primeiro as dúvidas sobre
-dados, atores, operações privilegiadas e limites do ambiente. Registre o que
-é fato, hipótese ou informação ausente; não invente arquitetura.
+Read the related product documents, design and code. First gather the questions
+about data, actors, privileged operations and environment limits. Record what
+is fact, hypothesis or missing information; do not invent architecture.
 
-Mapeie os ativos, entradas, fluxos e fronteiras de confiança. Para cada ameaça,
-descreva pré-condição, caminho de abuso, impacto, controle e teste observável.
-Priorize o que o desenho realmente permite: acesso entre usuários, elevação
-de privilégio, vazamento, injeção e abuso de recursos.
+Map the assets, inputs, flows and trust boundaries. For each threat, describe
+the precondition, abuse path, impact, control and observable test.
+Prioritize what the design actually allows: cross-user access, privilege
+escalation, data leaks, injection and resource abuse.
 
-Use o [modelo de revisão](../../../templates/security-review/TEMPLATE.md)
-como apoio e o [auditor](../../../agents/security-auditor/AGENT.md) para revisão.
-Se o projeto precisar de um documento permanente, combine seu destino com o
-usuário e siga [update-documentation](../../project/update-documentation/SKILL.md).
-Rascunhos e evidências ficam em `.agent-tests/security/`.
+Use the [review template](../../../templates/security-review/TEMPLATE.md)
+as support and the [auditor](../../../agents/security-auditor/AGENT.md) for
+review. If the project needs a permanent document, agree on its location with
+the user and follow
+[update-documentation](../../project/update-documentation/SKILL.md).
+Drafts and evidence stay in `.agent-tests/security/`.
 
-Saída: ameaças priorizadas, controles existentes, lacunas e critérios de teste.
-O modelo orienta [review-security](../review-security/SKILL.md); não comprova
-que os controles foram implementados ou testados.
+Output: prioritized threats, existing controls, gaps and test criteria.
+The threat model guides [review-security](../review-security/SKILL.md); it does
+not prove that the controls have been implemented or tested.

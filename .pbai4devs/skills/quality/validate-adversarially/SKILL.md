@@ -1,22 +1,22 @@
 ---
 name: validate-adversarially
-description: Confirma ou refuta hipóteses específicas de falha nos requisitos, na mudança ou nas provas.
+description: Confirms or refutes specific failure hypotheses about the requirements, the change or the proofs.
 ---
 
-# Validar adversarialmente
+# Validate adversarially
 
-Leia o escopo, a mudança e as evidências. Priorize hipóteses de falha por
-probabilidade e impacto. Considere dados inválidos, limites, permissões,
-estados ausentes, dependências e concorrência quando aplicáveis.
+Read the scope, the change and the evidence. Prioritize failure hypotheses by
+likelihood and impact. Consider invalid data, boundaries, permissions,
+missing states, dependencies and concurrency when applicable.
 
-Teste com dados e ambiente autorizados, preferindo isolamento e verificações
-não destrutivas. Use revisão independente quando disponível e autorizada.
-Caso contrário, faça segunda leitura crítica e informe a limitação. Confira o
-código de saída do teste, inclusive quando filtrar a saída em um pipeline.
-Encaminhe questões de segurança a
+Test with authorized data and environment, preferring isolation and
+non-destructive checks. Use independent review when available and authorized.
+Otherwise, do a second critical reading and state that limitation. Check the
+exit code of the test, including when you filter the output in a pipeline.
+Route security questions to
 [review-security](../../security/review-security/SKILL.md).
 
-Relate cenário, observação, impacto, localização e confiança. Indique falhas
-confirmadas, hipóteses e testes pendentes. Restrinja a conclusão à cobertura
-observada e trate impactos sem exposição comprovada como condicionais.
-Repita a verificação relevante após a correção.
+Report scenario, observation, impact, location and confidence. State confirmed
+failures, hypotheses and pending tests. Restrict the conclusion to the observed
+coverage and treat impacts without proven exposure as conditional.
+Rerun the relevant check after the fix.

@@ -1,22 +1,23 @@
 ---
 name: implement-backend
-description: Altera APIs, serviços ou persistência com provas dos contratos e da autorização.
+description: Changes APIs, services or persistence with proof of the contracts and authorization.
 ---
 
-# Implementar backend
+# Implement backend
 
-Em tarefa coberta por uma spec, siga os pré-requisitos, o plano e o gate de
-configuração de [implement-spec](../../specs/implement-spec/SKILL.md), mesmo
-para correções pontuais. Em correção avulsa autorizada, siga o escopo, as decisões
-e a stack existentes. Acione `prepare-dev` se precisar preparar o ambiente.
+For a task covered by a spec, follow the prerequisites, the plan and the
+configuration gate of [implement-spec](../../specs/implement-spec/SKILL.md),
+even for small fixes. For an authorized standalone fix, follow the existing
+scope, decisions and stack. Use `prepare-dev` if you need to prepare the
+environment.
 
-Esclareça lacunas sobre entradas, saídas, dados, compatibilidade e falhas.
-Valide entradas, autorização por recurso e isolamento de dados. Avalie
-concorrência, repetição, limites, timeout, migração e recuperação conforme o
-risco. Confirme os limites dos quais a segurança depende antes de implementar.
-Preserve os contratos legítimos e proteja segredos nos logs.
+Clarify gaps about inputs, outputs, data, compatibility and failures.
+Validate inputs, per-resource authorization and data isolation. Assess
+concurrency, retries, limits, timeouts, migration and recovery according to the
+risk. Confirm the limits that security depends on before implementing.
+Preserve the legitimate contracts and protect secrets in logs.
 
-Prove casos normais e negativos com testes e, quando aplicável, chamadas reais
-à API com dados isolados. Declare integrações cobertas apenas por mocks ou
-ainda pendentes. Use [verify-work](../../project/verify-work/SKILL.md)
-para registrar evidências por critério.
+Prove normal and negative cases with tests and, when applicable, real calls
+to the API with isolated data. Declare integrations covered only by mocks or
+still pending. Use [verify-work](../../project/verify-work/SKILL.md)
+to record evidence for each criterion.

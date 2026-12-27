@@ -1,54 +1,56 @@
 ---
 name: update-documentation
-description: Atualiza documentos afetados e sua coerência com a entrega.
+description: Updates affected documents and their consistency with the delivery.
 ---
 
-# Atualizar documentação
+# Update documentation
 
-Antes de escrever, execute o [inventário do hub][inventario] e consulte
-`documentation`. Se o runtime não estiver disponível, mapeie os documentos
-por leitura e relate os limites. Abra os arquivos relevantes e confira
-aprovações, diff e critérios da tarefa.
-Reúna no início somente dúvidas que os arquivos não respondem.
+Before writing, run the [hub inventory][inventory] and check
+`documentation`. If the runtime is not available, map the documents
+by reading and report the limits. Open the relevant files and check
+approvals, the diff and the task criteria.
+At the start, gather only the questions that the files do not answer.
 
-Proponha por caminho: manter, complementar uma seção ou criar arquivo ausente.
-Reutilize nomes, formatos, decisões, links e estrutura existentes; um documento
-como `ARCHITECTURE.md` pode cumprir o papel de design sem ser renomeado.
-Organize primeiro por índices e links. Não apague, mova ou substitua arquivos
-para padronizá-los. Acrescente apenas fatos comprovados e preserve o conteúdo
-anterior. Se houver contradição relevante sem solução nas instruções ou
-evidências disponíveis, apresente os fatos e pergunte ao usuário; aguarde a
-resposta antes de editar o documento afetado. Continue tarefas independentes.
-Comandos divergentes não justificam criar um script: confirme a intenção e o
-comportamento disponível antes de decidir o que documentar.
+For each path, propose to keep it, add to a section or create a missing file.
+Reuse existing names, formats, decisions, links and structure; a document
+such as `ARCHITECTURE.md` can serve as the design without being renamed.
+Organize through indexes and links first. Do not delete, move or replace files
+to standardize them. Add only proven facts and preserve the previous
+content. If there is a relevant contradiction that the available instructions
+or evidence do not resolve, present the facts and ask the user; wait for the
+answer before editing the affected document. Continue independent tasks.
+Diverging commands do not justify creating a script: confirm the intent and the
+available behavior before deciding what to document.
 
-Use o [catálogo](../../../templates/README.md) como lista de lacunas, nunca como
-substituto de um documento existente. Crie somente o que a fase e o pedido
-exigem; ausência de respostas não autoriza inventar PRD, design ou aprovação.
+Use the [catalog](../../../templates/README.md) as a list of gaps, never as a
+replacement for an existing document. Create only what the phase and the request
+require; missing answers do not authorize inventing a PRD, design or approval.
 
-Confira README da raiz/pastas, AGENTS/CLAUDE/GEMINI, contribuição, notas de versão,
-produto/design/specs, ADRs, configuração/exemplos e comentários/docstrings
-relevantes. Atualize só o que a mudança afeta; documente comportamento real,
-pré-requisitos, comandos, compatibilidade e limites. Evite repetir instruções.
-Segurança pública depende de suporte e canal confirmado, sem dados fictícios.
+Check the root and folder READMEs, AGENTS/CLAUDE/GEMINI, contributing, release
+notes, product/design/specs, ADRs, configuration/examples and relevant
+comments/docstrings. Update only what the change affects; document actual
+behavior, prerequisites, commands, compatibility and limits. Avoid repeating
+instructions.
+Public security information depends on confirmed support and a confirmed
+channel, with no made-up data.
 
-No README principal, mantenha uma seção **Pré-requisitos** perto do início.
-Informe o que instalar em cada modo de uso, a versão mínima verificada e o
-link oficial de download. Identifique ferramentas opcionais ou específicas
-de desenvolvimento. Mantenha a seção quando a stack ou as versões mudarem.
+In the main README, keep a **Prerequisites** section near the top.
+State what to install for each way of using the project, the verified minimum
+version and the official download link. Identify optional or development-only
+tools. Keep the section when the stack or the versions change.
 
-Registre por caminho a decisão `updated`, `no-impact` ou `not-applicable`, com
-justificativa, no relatório da entrega ou no resultado da tarefa. Verifique
-links e exemplos; compare o conteúdo anterior e confirme que arquivos fora
-do plano permanecem intactos. Repetir a tarefa não deve duplicar seções.
-Código de teste é versionado, evidências ficam ignoradas.
+For each path, record the decision `updated`, `no-impact` or `not-applicable`,
+with a justification, in the delivery report or in the task result. Verify
+links and examples; compare the previous content and confirm that files outside
+the plan remain intact. Repeating the task must not duplicate sections.
+Test code is versioned, evidence stays ignored.
 
-Quando delegado, devolva ao agente principal o diff, as decisões por documento
-e as provas. Em entrega ou revisão já aberta, reúna o resultado no diff final.
-Se você for o agente principal e a documentação for a entrega inteira, abra
-a revisão, se ainda não estiver em andamento, por
-[review-delivery](../../../commands/review-delivery/COMMAND.md) para acionar
-o [reviewer](../../../agents/reviewer/AGENT.md) em leitura. Corrija achados e
-confirme o estado final antes de registrar aprovação no relatório.
+When delegated, return to the main agent the diff, the decisions per document
+and the proofs. In a delivery or review that is already open, include the result
+in the final diff. If you are the main agent and documentation is the whole
+delivery, open the review, if it is not already in progress, through
+[review-delivery](../../../commands/review-delivery/COMMAND.md) to bring in
+the [reviewer](../../../agents/reviewer/AGENT.md) in read-only mode. Fix the
+findings and confirm the final state before recording approval in the report.
 
-[inventario]: ../../../scripts/inspect-project/README.md
+[inventory]: ../../../scripts/inspect-project/README.md

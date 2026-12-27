@@ -1,22 +1,22 @@
 ---
 name: create-agent
-description: Cria ou atualiza perfis compartilhados de agentes e apontamentos.
+description: Creates or updates shared agent profiles and pointers.
 ---
 
-# Criar agente
+# Create agent
 
-Defina papel, quando delegar, entrada, resultado, ferramentas e limites. Crie
-ou atualize `.pbai4devs/agents/<nome>/AGENT.md`, com metadados apropriados e perfil
-conciso. Preserve instruções e permissões existentes.
-Vincule as skills pertinentes e diga ao perfil a quem devolver resultados.
+Define the role, when to delegate, the input, the result, the tools and the
+limits. Create or update `.pbai4devs/agents/<name>/AGENT.md`, with appropriate
+metadata and a concise profile. Preserve existing instructions and permissions.
+Link the relevant skills and tell the profile whom to return results to.
 
-Mapeie modo e permissões nos YAMLs nativos ao lado da fonte; mantenha o
-cabeçalho compartilhado portátil. Quando houver suporte,
-valide-os e informe diferenças de descoberta. Quando o formato não for
-reconhecido, peça a leitura explícita da origem.
-Para Antigravity, mantenha os YAMLs específicos junto ao `AGENT.md`.
-O manifesto é gerado: não o edite à mão. A sincronização gera apontamentos.
+Map mode and permissions in the native YAML files next to the source; keep the
+shared header portable. Where they are supported,
+validate them and report differences in discovery. When a format is not
+recognized, ask for the source to be read explicitly.
+For Antigravity, keep its specific YAML files next to `AGENT.md`.
+The manifest is generated: do not edit it by hand. Sync generates pointers.
 
-Atualize índice/guia, siga as regras de estrutura e qualidade e finalize com
-`sync-agents` pela CLI, inclusive após renomear ou remover perfis;
-confira os metadados nativos gerados para cada cliente escolhido.
+Update the index and guide, follow the structure and quality rules, and finish
+with `sync-agents` through the CLI, including after renaming or removing
+profiles; check the native metadata generated for each selected client.

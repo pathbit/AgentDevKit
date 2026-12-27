@@ -1,27 +1,33 @@
 ---
 name: create-ux-ui
-description: Define jornadas e critérios de experiência e interface, ou documenta a não aplicação de UX/UI.
+description: Defines journeys and criteria for experience and interface, or documents that UX/UI does not apply.
 ---
 
-# Criar UX/UI
+# Create UX/UI
 
-Confira a preparação e suas evidências em
-`.pbai4devs/state/configuration/STATE.md` e o PRD aprovado com evidência.
-Se houver lacunas, encaminhe a primeira a `configure-project` ou `create-prd`
-antes de escrever. Reaproveite documentos existentes com `update-documentation`.
+Check the preparation and its evidence in
+`.pbai4devs/state/configuration/STATE.md`, and that the PRD is approved with
+evidence. An installation upgraded from an earlier version keeps using
+`.pbai4devs/state/configuracao/ESTADO.md` when that file exists; never create
+both. If there are gaps, route the first one to `configure-project` or
+`create-prd` before writing. Reuse existing documents with
+`update-documentation`.
 
-Reúna dúvidas sobre usuários, jornadas, interfaces, acessibilidade,
-plataformas, estados, referências e como validar a experiência. Preencha
-lacunas em `documentos.ux_ui` pelo [modelo](../../../templates/ux-ui/TEMPLATE.md)
-e vincule o PRD. Se a interface parecer fora do escopo, confirme com o usuário
-e registre o motivo. Distinga o que existe no projeto do conteúdo do modelo.
+Gather questions about users, journeys, interfaces, accessibility,
+platforms, states, references and how to validate the experience. Fill
+gaps in `documents.ux_ui` with the
+[template](../../../templates/ux-ui/TEMPLATE.md)
+and link the PRD. If the interface seems out of scope, confirm with the user
+and record the reason. Distinguish what exists in the project from the template
+content.
 
-Documento novo ou alterado materialmente fica em `status: rascunho`.
-Resolva decisões essenciais, obtenha aprovação explícita e registre a
-evidência com `status: aprovado` ou `status: nao-aplicavel`, conforme a decisão.
-Preserve aprovações válidas. Avalie design e specs dependentes e reabra apenas
-com impacto material comprovado e autorização. Registre pendência na dúvida.
-Atualize roadmap, README e documentos afetados conforme o impacto.
+A new or materially changed document stays in `status: draft`.
+Resolve essential decisions, get explicit approval and record the evidence with
+`status: approved` or `status: not-applicable`, according to the decision.
+Preserve valid approvals. Assess dependent design and specs, and reopen them
+only with proven material impact and authorization. When in doubt, record a
+pending item. Update the roadmap, README and affected documents according to the
+impact.
 
-Após a aprovação, encaminhe a etapa pendente com `next-steps`. Siga a
-regra de qualidade. Sincronize somente se recursos dos agentes mudarem.
+After approval, route the pending step with `next-steps`. Follow the
+quality rule. Sync only if agent resources change.

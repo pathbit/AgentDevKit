@@ -1,25 +1,27 @@
 ---
 name: assess-architecture
-description: Avalia e orienta decisões de arquitetura conforme requisitos e restrições do software.
+description: Assesses and guides architecture decisions according to the software's requirements and constraints.
 ---
 
-# Avaliar arquitetura
+# Assess architecture
 
-Examine o produto, os fluxos, o design e o sistema existente. Reúna dúvidas
-que mudam decisões; quando faltar definição, encaminhe ao
-[design técnico](../../product/create-design-doc/SKILL.md). Não imponha stack.
+Examine the product, the flows, the design and the existing system. Gather the
+questions that would change decisions; when a definition is missing, route to
+[technical design](../../product/create-design-doc/SKILL.md). Do not impose a
+stack.
 
-Identifique componentes, responsabilidades, contratos, dados e fronteiras de
-confiança. Avalie operação, evolução, falhas, segurança, desempenho e custos
-conforme o contexto. Compare alternativas e consequências; registre decisões,
-compensações e migração quando necessárias. Diagramas só quando esclarecerem.
-Não atribua comportamento ao sistema inteiro pela leitura de um componente;
-registre as condições e partes ainda não verificadas de cada solução.
-Para durabilidade e idempotência, confira mecanismo, atomicidade e efeitos;
-não trate uma chave ou um tipo de armazenamento como garantia isolada.
+Identify components, responsibilities, contracts, data and trust boundaries.
+Assess operations, evolution, failures, security, performance and costs
+according to the context. Compare alternatives and consequences; record
+decisions, trade-offs and migration when necessary. Use diagrams only when they
+clarify.
+Do not attribute behavior to the whole system from reading one component;
+record the conditions and the parts of each solution not yet verified.
+For durability and idempotency, check the mechanism, atomicity and effects;
+do not treat a key or a type of storage as a guarantee on its own.
 
-Questione acoplamento, perda de dados, dependências e falhas simultâneas com
-cenários concretos. Delegue uma análise independente quando disponível e
-permitido. Entregue decisão proposta, evidências, riscos e verificações abertas;
-não apresente hipóteses como fatos. Consulte [C4](https://c4model.com/diagrams)
-quando um diagrama ajudar.
+Probe coupling, data loss, dependencies and simultaneous failures with
+concrete scenarios. Delegate an independent analysis when available and
+allowed. Deliver the proposed decision, evidence, risks and open checks;
+do not present hypotheses as facts. See [C4](https://c4model.com/diagrams)
+when a diagram helps.

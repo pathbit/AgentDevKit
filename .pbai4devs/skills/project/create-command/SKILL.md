@@ -1,35 +1,38 @@
 ---
 name: create-command
-description: Cria ou atualiza comandos compartilhados e seus apontamentos.
+description: Creates or updates shared commands and their pointers.
 ---
 
-# Criar comando
+# Create command
 
-Trate comandos como entradas de casos de uso. Crie ou atualize
-`.pbai4devs/commands/<nome>/COMMAND.md` pelo
-[modelo](../../../templates/command/TEMPLATE.md): ajuste descrição e H1,
-remova `status: modelo` e defina entrada, padrões, pré-requisitos, execução e
-saída. Reúna dúvidas que alterem esses contratos antes de executar.
+Treat commands as use case entry points. Create or update
+`.pbai4devs/commands/<name>/COMMAND.md` from the
+[template](../../../templates/command/TEMPLATE.md): adjust the description and
+H1, remove `status: template`, and define input, defaults, prerequisites,
+execution and output. Before running, gather the questions that would change
+these contracts.
 
-Reutilize skills para decisões e perfis para responsabilidades. Informe
-quem recebe a saída, com quais provas e em que condição. Indique os nomes e
-argumentos dos scripts `.mjs` e use `run-script` com Node.js 24+.
-O seletor direto não exige npm por si só; verifique os pré-requisitos do
-bootstrap e do script alvo separadamente.
-Referencie ferramentas e pastas necessárias; não copie código, binários ou
-instruções. Confira os contratos dos scripts e skills referenciados antes de
-restringir argumentos; não declare rejeições que não tenham sido verificadas.
-Confira a saída completa, incluindo mensagens do executor, `stdout`, `stderr`,
-código de saída e efeito de `--raw`; não descreva só a saída do script como se
-fosse toda a saída do comando. `--raw` e `--plan` antes do alvo são opções do
-executor; depois do alvo, são argumentos do script. `--plan` não executa o
-alvo. Documente essa distinção sem proibir opções válidas; não generalize o
-canal de erros além do que foi verificado. Preserve argumentos e documentos.
+Reuse skills for decisions and profiles for responsibilities. State
+who receives the output, with what proof and under what condition. Give the
+names and arguments of the `.mjs` scripts and use `run-script` with
+Node.js 24+.
+The direct selector does not require npm by itself; check the prerequisites of
+the bootstrap and of the target script separately.
+Reference the tools and folders needed; do not copy code, binaries or
+instructions. Check the contracts of the referenced scripts and skills before
+restricting arguments; do not claim rejections that have not been verified.
+Check the complete output, including runner messages, `stdout`, `stderr`,
+the exit code and the effect of `--raw`; do not describe only the script output
+as if it were the command's whole output. `--raw` and `--plan` before the target
+are runner options; after the target, they are script arguments. `--plan` does
+not run the target. Document this distinction without forbidding valid options;
+do not generalize about the error channel beyond what was verified. Preserve
+arguments and documents.
 
-No Copilot, confira a skill de comando em `.github/skills/<nome>/SKILL.md`.
-Ela contém metadados, título e o link para a origem. O kit gera o manifesto.
-Não prometa importação ou execução automática pelo Markdown.
+In Copilot, check the command skill in `.github/skills/<name>/SKILL.md`.
+It contains metadata, a title and the link to the source. The kit generates the
+manifest. Do not promise automatic import or execution through Markdown.
 
-Atualize índice/guia, siga as regras de estrutura e qualidade e finalize com
-`sync-agents`, inclusive após renomear ou remover comandos. Confira os
-argumentos e a descoberta; informe quando a leitura precisar ser explícita.
+Update the index and guide, follow the structure and quality rules, and finish
+with `sync-agents`, including after renaming or removing commands. Check the
+arguments and discovery; say when the source has to be read explicitly.

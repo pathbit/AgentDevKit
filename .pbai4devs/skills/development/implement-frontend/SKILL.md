@@ -1,20 +1,21 @@
 ---
 name: implement-frontend
-description: Altera interfaces web conforme o design e comprova os fluxos de uso no navegador.
+description: Changes web interfaces according to the design and proves the user flows in the browser.
 ---
 
-# Implementar frontend
+# Implement frontend
 
-Em tarefa coberta por uma spec, siga os pré-requisitos, o plano e o gate de
-configuração de [implement-spec](../../specs/implement-spec/SKILL.md), mesmo
-para correções pontuais. Em correção avulsa autorizada, siga o escopo, as decisões
-e os componentes existentes. Acione `prepare-dev` se precisar do ambiente.
+For a task covered by a spec, follow the prerequisites, the plan and the
+configuration gate of [implement-spec](../../specs/implement-spec/SKILL.md),
+even for small fixes. For an authorized standalone fix, follow the existing
+scope, decisions and components. Use `prepare-dev` if you need the environment.
 
-Esclareça comportamento, conteúdo e acessibilidade conforme o escopo.
-Considere carregamento, vazio, erro e sucesso, semântica acessível, teclado e
-tamanhos de tela. Preserve contratos com o backend e proteja dados e segredos.
+Clarify behavior, content and accessibility according to the scope.
+Consider loading, empty, error and success states, accessible semantics,
+keyboard and screen sizes. Preserve the contracts with the backend and protect
+data and secrets.
 
-Use [verify-work](../../project/verify-work/SKILL.md) para testar
-a interface real em navegador, em desktop e celular quando aplicável.
-Confira fluxo, teclado, console e rede. Combine testes automáticos e inspeção
-por teclado para acessibilidade. Registre evidências e cobertura pendente.
+Use [verify-work](../../project/verify-work/SKILL.md) to test
+the real interface in a browser, on desktop and mobile when applicable.
+Check the flow, keyboard, console and network. Combine automated tests with
+keyboard inspection for accessibility. Record evidence and pending coverage.

@@ -1,39 +1,42 @@
 ---
 name: create-spec
-description: Define com o usuário o escopo e os critérios verificáveis de um incremento para aprovação.
+description: Defines with the user the scope and verifiable criteria of an increment for approval.
 ---
 
-# Criar spec
+# Create spec
 
-Confira em `.pbai4devs/state/configuration/STATE.md` as evidências da preparação.
-PRD e design exigem aprovação. UX/UI exige aprovação ou justificativa de não
-aplicação aprovada. Antes de criar ou alterar a spec, execute:
+Check the preparation evidence in `.pbai4devs/state/configuration/STATE.md`.
+An installation upgraded from an earlier version keeps using
+`.pbai4devs/state/configuracao/ESTADO.md` when that file exists; never create
+both. PRD and design require approval. UX/UI requires approval or an approved
+justification that it does not apply. Before creating or changing the spec, run:
 
 ```sh
 node .pbai4devs/scripts/check-configuration/SCRIPT.mjs --preparacao
 ```
 
-O comando precisa passar e as evidências e decisões precisam estar válidas
-para o incremento. Se faltar verificação ou aprovação, indique a primeira etapa
-pendente com `next-steps` e suspenda a escrita, inclusive de rascunhos.
+The command must pass, and the evidence and decisions must be valid for the
+increment. If a verification or approval is missing, point to the first pending
+step with `next-steps` and stop writing, drafts included.
 
-Use `update-documentation` para reaproveitar o que existe. Reúna dúvidas sobre
-nome (até 50 caracteres), objetivo, requisitos, limites e dependências, com
-predecessoras e estado ou “Nenhuma”. Confira o incremento no roadmap e use
-`manage-roadmap` se faltar. Combine a atualização se o slug já existir.
+Use `update-documentation` to reuse what exists. Gather questions about the
+name (up to 50 characters), goal, requirements, limits and dependencies, with
+predecessors and their status or “None”. Check the increment in the roadmap and
+use `manage-roadmap` if it is missing. Agree on the update if the slug already
+exists.
 
-Preencha o [modelo de spec](../../../templates/spec/TEMPLATE.md) em
-`<documentos.specs>/<slug>/SPEC.md`, com o nome no H1 e slug em minúsculas, sem
-acentos, com números e hífens permitidos. Vincule PRD, UX/UI, design, roadmap e
-referências externas. Indique pendências, itens não aplicáveis e documentos
-afetados. Para cada aceite, registre ID (como AC-001), pré-requisito, dados,
-método ou comando, assertiva e caminho da prova em `.agent-tests/<spec>/<execucao>/`.
-Confira links relativos e identifique comandos ainda propostos.
+Fill in the [spec template](../../../templates/spec/TEMPLATE.md) in
+`<documents.specs>/<slug>/SPEC.md`, with the name in the H1 and a lowercase
+slug without accents, where numbers and hyphens are allowed. Link the PRD,
+UX/UI, design, roadmap and external references. State pending items, items that
+do not apply and affected documents. For each acceptance criterion, record the
+ID (such as AC-001), prerequisite, data, method or command, assertion and path
+of the proof in `.agent-tests/<spec>/<execution>/`.
+Check the relative links and mark the commands that are still only proposed.
 
-Uma spec nova ou alterada materialmente fica em `status: rascunho`. Resolva
-dúvidas essenciais e obtenha aprovação explícita antes de registrar
-`status: aprovado` e a evidência. Preserve a aprovação válida se a mudança
-for imaterial. Após a aprovação, combine a release se necessário e atualize
-seus links, dependências e estado, preservando outros itens. Atualize índices
-afetados e encaminhe o incremento aprovado a
-[plan-delivery](../../../commands/plan-delivery/COMMAND.md).
+A new or materially changed spec stays in `status: draft`. Resolve essential
+questions and get explicit approval before recording `status: approved` and the
+evidence. Keep a valid approval if the change is immaterial. After approval,
+agree on the release if needed and update its links, dependencies and status,
+preserving other items. Update the affected indexes and route the approved
+increment to [plan-delivery](../../../commands/plan-delivery/COMMAND.md).

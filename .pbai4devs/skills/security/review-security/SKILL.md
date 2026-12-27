@@ -1,48 +1,48 @@
 ---
 name: review-security
-description: Diagnostica riscos de segurança em código ou projeto e relata achados, prioridades e cobertura.
+description: Diagnoses security risks in code or a project and reports findings, priorities and coverage.
 ---
 
-# Revisar segurança
+# Review security
 
-Delimite projeto ou mudança, dados sensíveis, stack e ambiente autorizado.
-Siga as regras de [segurança](../../../rules/security/RULE.md) e
-[execução local](../../../rules/local-execution/RULE.md).
+Set the scope: the project or change, sensitive data, stack and authorized
+environment. Follow the [security](../../../rules/security/RULE.md) and
+[local execution](../../../rules/local-execution/RULE.md) rules.
 
-Use o resultado de coleta já recebido. Se houve falha, mesmo sem relatório,
-registre a tentativa e a lacuna de cobertura. Se ainda não houve coleta e
-a revisão exigir scanners, use o
-[script local](../../../scripts/audit-security/README.md) no modo `run`
-com os checks pertinentes. Use o [guia de segurança](../REFERENCE.md) para
-avaliar os controles do escopo recebido mesmo quando os scanners não
-detectarem sinais.
+Use the collection result you have already received. If it failed, even without
+a report, record the attempt and the coverage gap. If there has been no
+collection yet and the review requires scanners, use the
+[local script](../../../scripts/audit-security/README.md) in `run` mode
+with the relevant checks. Use the [security guide](../REFERENCE.md) to
+assess the controls of the scope you were given even when the scanners detect no
+signals.
 
-Use [review-authorization](../review-authorization/SKILL.md) para permissões,
-[model-threats](../model-threats/SKILL.md) para novas fronteiras e
-[validação adversarial](../../quality/validate-adversarially/SKILL.md) para
-testes negativos com dados sintéticos quando aplicáveis. Comprove os controles
-na API ou interface local conforme
+Use [review-authorization](../review-authorization/SKILL.md) for permissions,
+[model-threats](../model-threats/SKILL.md) for new boundaries and
+[adversarial validation](../../quality/validate-adversarially/SKILL.md) for
+negative tests with synthetic data when applicable. Prove the controls
+on the local API or interface as described in
 [verify-work](../../project/verify-work/SKILL.md).
 
-## Relatório de segurança
+## Security report
 
-Encerre a revisão no diagnóstico e nas recomendações. Apresente o relatório na
-conversa. Salve uma cópia em `.agent-tests/security/` quando o destino estiver
-ignorado e fora do índice. Se precisar de uma cópia sem esse destino, use uma
-pasta temporária privada fora do Git. Cite e preserve o `report.json` existente.
-Omita segredos e dados pessoais. Use quatro seções:
+Stop the review at diagnosis and recommendations. Present the report in the
+conversation. Save a copy in `.agent-tests/security/` when that destination is
+ignored and outside the index. If you need a copy without that destination, use
+a private temporary folder outside Git. Cite and preserve the existing
+`report.json`. Omit secrets and personal data. Use four sections:
 
-1. **Resumo e escopo** com caminhos, ambiente, verificações e contagem de
-   achados confirmados por gravidade. Identifique e justifique suspeitas e
-   falsos positivos à parte.
-2. **Achados por risco** com ID, controle, pré-condição, probabilidade e impacto.
-   Justifique a gravidade crítica, alta, média ou baixa e informe confiança e
-   evidência (arquivo e linha, configuração ou teste). Indique a prova faltante
-   em cada suspeita.
-3. **O que corrigir primeiro** com ações ligadas aos IDs, urgência pela
-   exposição e pelo impacto, esforço estimado e forma de verificar a correção.
-   Se houver apenas suspeitas, priorize obter evidência. Reparos autorizados
-   seguem [fix-vulnerability](../fix-vulnerability/SKILL.md).
-4. **Não avaliado** com escopo excluído, verificações incompletas, motivos e
-   pré-requisitos para retomá-las. Justifique à parte os itens não aplicáveis.
-   Limite a conclusão à cobertura comprovada.
+1. **Summary and scope** with paths, environment, checks and the count of
+   confirmed findings by severity. Identify and justify suspicions and
+   false positives separately.
+2. **Findings by risk** with ID, control, precondition, likelihood and impact.
+   Justify the critical, high, medium or low severity and state confidence and
+   evidence (file and line, configuration or test). For each suspicion, name
+   the missing proof.
+3. **What to fix first** with actions linked to the IDs, urgency based on
+   exposure and impact, estimated effort and how to verify the fix.
+   If there are only suspicions, prioritize getting evidence. Authorized repairs
+   follow [fix-vulnerability](../fix-vulnerability/SKILL.md).
+4. **Not assessed** with excluded scope, incomplete checks, reasons and
+   prerequisites to resume them. Justify items that do not apply separately.
+   Limit the conclusion to the proven coverage.

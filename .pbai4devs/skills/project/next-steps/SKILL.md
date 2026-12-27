@@ -1,38 +1,44 @@
 ---
 name: next-steps
-description: Identifica o estado atual e orienta a próxima ação útil do projeto.
+description: Identifies the current state and guides the next useful action in the project.
 ---
 
-# Próximos passos
+# Next steps
 
-Leia o pedido, o estado salvo e os documentos existentes. Use o idioma pedido
-em `AGENTS.md`. Sem essa indicação, veja o campo `language` no começo de
-`.pbai4devs/state/agentdevkit.json`, sem ler o arquivo inteiro, ou use português.
-Se a CLI estiver disponível, consulte `agentdevkit next --target . --json`.
-Para produto ou funcionalidade, acrescente `--intent product`; para preparar a
-execução de um projeto existente, use `--intent run`. Para documentar o que
-já existe, use `--intent document` e encaminhe a
-[document-legacy](../document-legacy/SKILL.md). Trate a resposta como
-orientação e confira documentos e evidências. Se o comando falhar, não estiver
-disponível ou não for permitido, informe a lacuna e inspecione os arquivos.
-Para produto, confira `.pbai4devs/state/configuration/STATE.md` e as evidências:
-se a preparação estiver pendente, encaminhe a `configure-project` antes do PRD;
-se não estiver comprovada, peça a confirmação necessária. Preserve documentos e
-decisões existentes. Para executar projeto existente, use `prepare-dev`.
-Quando `next` indicar referências externas, consulte `next --integrations`
-com a mesma intenção. Use somente os artefatos pertinentes como insumo e
-confira aprovações na fonte que o projeto adotou.
+Read the request, the saved state and the existing documents. Use the language
+requested in `AGENTS.md`. Without that instruction, look at the `language` field
+at the start of `.pbai4devs/state/agentdevkit.json`, without reading the whole
+file, or use Portuguese.
+If the CLI is available, run `agentdevkit next --target . --json`.
+For a product or feature, add `--intent product`; to prepare to run an
+existing project, use `--intent run`. To document what already exists, use
+`--intent document` and route to
+[document-legacy](../document-legacy/SKILL.md). Treat the response as
+guidance and check the documents and evidence. If the command fails, is not
+available or is not allowed, report the gap and inspect the files.
+For product work, check `.pbai4devs/state/configuration/STATE.md` and the
+evidence: if preparation is pending, route to `configure-project` before the
+PRD; if it is not proven, ask for the necessary confirmation. An installation
+upgraded from an earlier version keeps using
+`.pbai4devs/state/configuracao/ESTADO.md` when that file exists; never create
+both. Preserve existing documents and decisions. To run an existing project,
+use `prepare-dev`.
+When `next` points to external references, run `next --integrations`
+with the same intent. Use only the relevant artifacts as input, and
+check approvals in the source that the project adopted.
 
-Ao finalizar uma etapa, destaque: resultado, pendências/bloqueios e próxima
-ação com comando ou skill, no formato da
-[regra de próximos passos](../../../rules/next-steps/RULE.md).
-Faça apenas as perguntas que impedem avançar.
-Continue o trabalho já autorizado; não reinicie fases concluídas nem apresente
-suposições como aprovações.
+When you finish a step, highlight the result, pending items or blockers, and
+the next action with its command or skill, in the format of the
+[next-steps rule](../../../rules/next-steps/RULE.md).
+Ask only the questions that block progress.
+Continue work that is already authorized; do not restart completed phases or
+present assumptions as approvals.
 
-Projeto novo segue preparação → PRD → UX → design (arquitetura e tecnologia) →
-roadmap → spec aprovada → plano aprovado → configuração técnica → implementação
-→ revisão. UX pode ser não aplicável com justificativa aprovada.
-Projeto existente parte de suas evidências atuais;
-instalar o kit não autoriza recriar documentos ou substituir decisões.
-Se não houver pendências no escopo, diga isso claramente.
+A new project follows preparation → PRD → UX → design (architecture and
+technology) → roadmap → approved spec → approved plan → technical setup →
+implementation → review. UX can be not applicable with an approved
+justification.
+An existing project starts from its current evidence;
+installing the kit does not authorize recreating documents or replacing
+decisions.
+If nothing is pending in the scope, say so clearly.

@@ -1,45 +1,47 @@
 ---
 name: run-script
-description: Identifica ferramentas instaladas e executa scripts pelo interpretador compatível.
+description: Identifies installed tools and runs scripts with the compatible interpreter.
 ---
 
-# Executar script
+# Run script
 
-Com Node 18+ e npm, use o bootstrap para preparar Node 24+, diagnosticar e
-executar o script solicitado, nessa ordem. O mínimo 24 é do Node; verifique
-o npm separadamente e informe sua versão somente quando medida:
+With Node 18+ and npm, use the bootstrap to prepare Node 24+, diagnose and
+run the requested script, in that order. The minimum of 24 applies to Node;
+check npm separately and report its version only when you have measured it:
 
 ```sh
-node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --executar <script> [argumentos...]
+node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --executar <script> [arguments...]
 ```
 
-Se o diagnóstico falhar, inspecione a causa; o script não é executado. Seu
-sucesso indica inventário concluído, não dependências necessariamente prontas.
-`--executar --no-install`
-evita apenas o download e instalação do runtime; usa o atual, o primeiro Node
-do PATH ou o cache, se compatível. Não restringe o diagnóstico ou script filho.
-Quando rede ou
-instalações forem proibidas, só execute etapas comprovadamente compatíveis com
-essas restrições ou use isolamento adequado. Sem Node/npm, instale-os pelo
-mecanismo do SO quando autorizado. Preserve a operação e os argumentos pedidos.
+If the diagnosis fails, inspect the cause; the script is not run. A successful
+diagnosis means the inventory completed, not that dependencies are necessarily
+ready. `--executar --no-install`
+only skips downloading and installing the runtime; it uses the current one, the
+first Node on PATH or the cached one, if compatible. It does not restrict the
+diagnosis or the child script. When network access or
+installations are forbidden, run only steps proven compatible with
+those restrictions or use adequate isolation. Without Node/npm, install them
+through the OS mechanism when authorized. Preserve the requested operation and
+arguments.
 
-Prefira scripts existentes. Use `--executar --plan <script>` para consultar a
-execução sem instalar nem diagnosticar; o plano usa as mesmas opções de runtime.
-Confira pré-requisitos, efeitos e autorização, e execute sem `--plan`.
-O seletor direto continua disponível e não faz preparo nem diagnóstico.
-O bootstrap reúne na saída informações do runtime, diagnóstico e execução;
-identifique cada trecho antes de relatar o resultado do script.
-Para redirecionar metadados e diagnóstico do kit a stderr, use `--raw` antes do
-nome; erros também compartilham stderr. Sem saídas extras do ambiente, planos e
-ajuda em modo raw deixam stdout vazio. Preloads em `NODE_OPTIONS` podem escrever
-em stdout antes do kit; para bytes estritos, controle o ambiente sem alterá-lo
-automaticamente. Argumentos após o nome pertencem ao alvo.
-Consulte a [referência](../../../scripts/run-script/README.md).
+Prefer existing scripts. Use `--executar --plan <script>` to preview the
+execution without installing or diagnosing; the plan uses the same runtime
+options. Check prerequisites, effects and authorization, then run it without
+`--plan`.
+The direct selector remains available and does no preparation or diagnosis.
+The bootstrap output combines runtime information, diagnosis and execution;
+identify each part before reporting the script result.
+To redirect the kit's metadata and diagnosis to stderr, use `--raw` before the
+name; errors also share stderr. With no extra output from the environment, plans
+and help in raw mode leave stdout empty. Preloads in `NODE_OPTIONS` can write
+to stdout before the kit does; for strict bytes, control the environment without
+changing it automatically. Arguments after the name belong to the target.
+See the [reference](../../../scripts/run-script/README.md).
 
-Se indicar `playwright-mcp`, use o conector conforme a
-[referência](../../../scripts/test-browser/REFERENCE.md). Não execute esse
-arquivo como Node. Sem o conector exigido, informe o pré-requisito.
+If the output reports `playwright-mcp`, use the connector as described in the
+[reference](../../../scripts/test-browser/REFERENCE.md). Do not run that
+file as Node. Without the required connector, report the prerequisite.
 
-Versione automações reutilizáveis e seus testes; salve somente diagnósticos,
-relatórios e capturas em `.agent-tests/`. Resuma comando, resultado e falhas;
-leia saídas completas apenas para investigar problemas.
+Version reusable automations and their tests; save only diagnostics,
+reports and screenshots in `.agent-tests/`. Summarize the command, result and
+failures; read full outputs only to investigate problems.

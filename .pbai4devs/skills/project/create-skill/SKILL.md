@@ -1,23 +1,24 @@
 ---
 name: create-skill
-description: Cria ou atualiza instruções compartilhadas para uma tarefa recorrente com decisões próprias.
+description: Creates or updates shared instructions for a recurring task that has its own decisions.
 ---
 
-# Criar skill
+# Create skill
 
-Procure primeiro uma skill existente ou referência curada que cubra a tarefa.
-Crie ou atualize `.pbai4devs/skills/<grupo>/<nome>/SKILL.md`. Use `name` igual
-à pasta, com minúsculas, números e hífens. Na `description`, diga quando usar
-a skill de um jeito que a distinga das opções próximas.
+First look for an existing skill or curated reference that covers the task.
+Create or update `.pbai4devs/skills/<group>/<name>/SKILL.md`. Use a `name` equal
+to the folder name, with lowercase letters, numbers and hyphens. In
+`description`, say when to use the skill in a way that sets it apart from
+similar options.
 
-Inclua o resultado esperado, as decisões e restrições do projeto e as provas
-que mostram qualidade. Deixe o agente escolher como executar o trabalho
-quando houver alternativas válidas. Reutilize regras, scripts e modelos
-existentes. Vincule referências mais longas no ponto em que serão necessárias.
+Include the expected result, the project decisions and constraints, and the
+proofs that show quality. Let the agent choose how to do the work
+when there are valid alternatives. Reuse existing rules, scripts and templates.
+Link longer references at the point where they are needed.
 
-Siga a regra de qualidade e use `verify-work` para conferir estrutura
-e comportamento relevante. Atualize guias e pontos de entrada afetados.
-Gere os índices com `sync-agents` e confira `--check` separadamente.
-Informe código, avisos e limites. Um apontamento comprova a integração do
-arquivo. A descoberta efetiva depende do cliente. Apresente o resultado
-para revisão, respeitando aprovações já dadas.
+Follow the quality rule and use `verify-work` to check structure
+and relevant behavior. Update the affected guides and entry points.
+Generate the indexes with `sync-agents` and run `--check` separately.
+Report the exit code, warnings and limits. A pointer proves that the file is
+integrated. Actual discovery depends on the client. Present the result
+for review, respecting approvals already given.

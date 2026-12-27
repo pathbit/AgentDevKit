@@ -1,36 +1,36 @@
 ---
 name: prepare-tools
-description: Instala, atualiza ou verifica ferramentas locais do hub pelo nome ou grupo solicitado.
+description: Installs, updates or checks the hub's local tools, by name or group as requested.
 ---
 
-# Preparar ferramentas
+# Prepare tools
 
-Identifique a operação e a seleção no [catálogo de ferramentas][catalogo].
-Reutilize Node.js 24+ e confira o npm. Sem runtime compatível, siga o
-[bootstrap][bootstrap]. O bootstrap de `install-tools` chama
-`setup` uma vez. Para consultar ou executar uma ferramenta, prepare só o
-runtime quando necessário e retome a operação original.
+Identify the operation and the selection in the [tool catalog][catalog].
+Reuse Node.js 24+ and check npm. Without a compatible runtime, follow the
+[bootstrap][bootstrap]. The `install-tools` bootstrap calls
+`setup` once. To query or run a tool, prepare only the
+runtime when needed and resume the original operation.
 
-No [gerenciador][script], use `setup <seleção>` para preparar e verificar,
-`install <nome>` ou `update <nome>` para mudar uma instalação, e
-`info`, `check` ou `run <nome> [argumentos]` para usar o que existe. Veja
-o [comando de instalação][instalar] para escolher a seleção inicial.
+In the [manager][script], use `setup <selection>` to prepare and verify,
+`install <name>` or `update <name>` to change an installation, and
+`info`, `check` or `run <name> [arguments]` to use what exists. See
+the [install command][install] to choose the initial selection.
 
-Confira as plataformas no `TOOL.json`. A atualização npm usa o registro
-oficial. Scanners nativos seguem os pins revisados do catálogo. Para
-segurança, use
-[prepare-security][seguranca] para distinguir o CLI, a base e a execução
-offline. Em navegador, desktop, proxy ou gravação, consulte o guia da
-ferramenta e confira dependências e permissões conforme o fluxo real.
+Check the platforms in `TOOL.json`. npm updates use the official
+registry. Native scanners follow the pins reviewed in the catalog. For
+security, use
+[prepare-security][security] to tell apart the CLI, the database and offline
+execution. For browser, desktop, proxy or recording work, read the tool's guide
+and check dependencies and permissions against the real flow.
 
-Informe versões, resultados e itens não aplicáveis. Instalações anteriores
-saudáveis são reutilizadas ou preservadas em falhas. Um probe comprova a
-sondagem do executável. Use [verify-work][verificar] para provar
-funcionamento no caso de uso.
+Report versions, results and items that do not apply. Healthy earlier
+installations are reused, or preserved on failures. A probe only proves that
+the executable responds to the probe. Use [verify-work][verify] to prove that it
+works for the use case.
 
-[catalogo]: ../../../tools/README.md
+[catalog]: ../../../tools/README.md
 [bootstrap]: ../../../scripts/prepare-tools/BOOTSTRAP.md
 [script]: ../../../scripts/prepare-tools/README.md
-[instalar]: ../../../commands/install-tools/COMMAND.md
-[seguranca]: ../../../commands/prepare-security/COMMAND.md
-[verificar]: ../verify-work/SKILL.md
+[install]: ../../../commands/install-tools/COMMAND.md
+[security]: ../../../commands/prepare-security/COMMAND.md
+[verify]: ../verify-work/SKILL.md

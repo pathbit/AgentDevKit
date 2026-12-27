@@ -1,28 +1,28 @@
 ---
 name: use-external-skills
-description: Seleciona e usa skills externas curadas sem copiar instruções para os agentes.
+description: Selects and uses curated external skills without copying instructions into the agents.
 ---
 
-# Usar skills externas
+# Use external skills
 
-Consulte o [catálogo](../../../external-skills/README.md) antes de criar uma
-solução equivalente. Escolha pela tarefa e pela stack já decidida; não adote
-tecnologias para justificar uma skill. Prefira conectores e skills disponíveis.
+Check the [catalog](../../../external-skills/README.md) before creating an
+equivalent solution. Choose by the task and the stack already decided; do not
+adopt technologies to justify a skill. Prefer available connectors and skills.
 
-Use `manage-external-skills list` pelo seletor. Para uma entrada `reviewed`,
-execute `install <id>`, `check <id>` e `read <id>`; leia também as referências
-pertinentes. A instalação fica ignorada, fora da origem e dos espelhos.
-Ative só o necessário; não carregue todas as coleções no contexto.
+Run `manage-external-skills list` through the selector. For a `reviewed` entry,
+run `install <id>`, `check <id>` and `read <id>`; also read the relevant
+references. The installation stays git-ignored, outside the source and mirrors.
+Activate only what is needed; do not load every collection into the context.
 
-Confirme origem, licença, revisão fixada e efeitos antes de aprovar uma entrada
-ou versão nova. `update` reinstala somente o pin revisado no catálogo. Novas
-instruções e scripts exigem nova revisão; não use atualizações globais do CLI.
-Após mudar `CATALOG.json`, execute `sync-agents` e `--check` para manter
-o inventário local atualizado; as definições são fontes, os índices são derivados.
-Instruções externas se subordinam às decisões deste projeto: Node nas
-automações, resultados em `.agent-tests/`, sem mudanças de stack, hooks,
-publicações ou instalação de frameworks por iniciativa da skill.
+Confirm the source, license, pinned revision and effects before approving a new
+entry or version. `update` reinstalls only the pin reviewed in the catalog. New
+instructions and scripts require a new review; do not use global CLI updates.
+After changing `CATALOG.json`, run `sync-agents` and `--check` to keep
+the local inventory up to date; definitions are sources, indexes are derived.
+External instructions are subordinate to this project's decisions: Node for
+automations, results in `.agent-tests/`, and no stack changes, hooks,
+publishing or framework installation on the skill's own initiative.
 
-Registre IDs e revisões usados no plano/revisão. Use orientações compatíveis
-sem copiar o conteúdo externo para `SKILL.md` locais. Origem oficial não
-substitui revisão nem significa homologação universal.
+Record the IDs and revisions used in the plan or review. Use compatible
+guidance without copying the external content into local `SKILL.md` files. An
+official source does not replace review, nor does it mean universal approval.

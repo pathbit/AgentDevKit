@@ -1,57 +1,63 @@
 ---
 name: configure-project
-description: Organiza a preparação do produto e, após as aprovações, comprova a configuração técnica.
+description: Organizes product preparation and, after the approvals, proves the technical setup.
 ---
 
-# Configurar projeto
+# Configure project
 
-Inspecione somente este repositório. Para rodar ou reparar projeto existente,
-use `prepare-dev`. Se o objetivo é entender e documentar o sistema em uso,
+Inspect only this repository. To run or repair an existing project, use
+`prepare-dev`. If the goal is to understand and document the system in use,
 use [document-legacy](../document-legacy/SKILL.md).
-Enquanto o usuário configurar só os agentes, mantenha modelos
-em `.pbai4devs/templates/`. Ao configurar o kit, use os clientes do pedido ou
-do estado. Se faltar seleção, pergunte e aplique `--agents` ou `agents`
-pela CLI. Sem resposta disponível, mantenha a seleção salva ou `none`.
-No primeiro uso, `--purpose` é opcional e só muda o próximo passo que a CLI
-indica.
-Confira Node e npm e prepare somente as ferramentas necessárias à tarefa.
+While the user is configuring only the agents, keep templates
+in `.pbai4devs/templates/`. When configuring the kit, use the clients from the
+request or from the state. If there is no selection, ask and apply `--agents`
+or `agents` through the CLI. If no answer is available, keep the saved
+selection or `none`.
+On first use, `--purpose` is optional and only changes the next step that the
+CLI suggests.
+Check Node and npm, and prepare only the tools the task needs.
 
-## Preparar o produto
+## Prepare the product
 
-Faça o inventário com `update-documentation`. Quando o produto começar,
-reaproveite decisões e documentos. Crie ou retome
-`.pbai4devs/state/configuration/STATE.md` pelo modelo e combine onde ficam
-PRD, UX/UI, design, roadmap, releases, specs, tarefas e documentos de apoio.
-Evolua READMEs pelos [modelos da fase](../../../templates/README.md).
-Registre provas da preparação e encaminhe a primeira etapa pendente com
-`next-steps`. A escolha da stack acontece no design.
+Take the inventory with `update-documentation`. When the product starts,
+reuse decisions and documents. Create or resume
+`.pbai4devs/state/configuration/STATE.md` from the template, and agree on where
+the PRD, UX/UI, design, roadmap, releases, specs, tasks and supporting
+documents live. An installation upgraded from an earlier version keeps using
+`.pbai4devs/state/configuracao/ESTADO.md`, with its existing key names, when
+that file exists; never create both.
+Build up the READMEs from the [phase templates](../../../templates/README.md).
+Record proof of the preparation and route the first pending step with
+`next-steps`. The stack is chosen during design.
 
-## Configurar a tecnologia
+## Configure the technology
 
-Exija PRD, design, spec e plano aprovados. UX/UI exige aprovação ou justificativa
-de não aplicação aprovada. Preserve aprovações existentes e siga o plano.
-Decisões materiais faltantes voltam ao design.
+Require an approved PRD, design, spec and plan. UX/UI requires approval or an
+approved justification that it does not apply. Preserve existing approvals and
+follow the plan. Missing material decisions go back to design.
 
 - Use [diagnose](../../../commands/diagnose/COMMAND.md).
-  Se a consulta ao Docker falhar, relate **não verificado**. Sem rede permitida
-  e sem contexto Docker comprovadamente local, use `--no-docker-probe`.
-  Complete lacunas com as perguntas do [modelo de ambiente][ambiente].
-- Prepare ferramentas compatíveis com SO e arquitetura via `prepare-tools`.
-  Reutilize instalações, stack e lockfiles. Aplique a [estrutura obrigatória][estrutura]
-  para Makefile, Compose, dockerignore, serviços, healthchecks, portas e volumes.
-  Preserve ou configure o `.editorconfig` exigido pela estrutura. Configure
-  VS Code quando adotado e complete o ignore com padrões da stack. Confira
-  que fontes, scripts, testes e fixtures sejam versionáveis.
-- Documente versões, estrutura, comandos e origem do template ou init.
-  Verifique runtime, Compose, saúde da infraestrutura e
-  `inspect-project --check` com `verify-work`. Registre
-  `configuracao_tecnica: concluido` só com prova das dependências e serviços
-  obrigatórios. Antes disso, mantenha o código da aplicação fora da etapa.
-  Se já houver aplicação, prove o fluxo real. Se ainda não houver, mantenha
-  build, saúde e fluxo dela pendentes.
+  If the Docker query fails, report **not verified**. If network access is not
+  allowed and no Docker context is proven local, use `--no-docker-probe`.
+  Fill the gaps with the questions in the [environment template][environment].
+- Use `prepare-tools` to prepare tools compatible with the OS and architecture.
+  Reuse installations, stack and lockfiles. Apply the
+  [required structure][structure] for Makefile, Compose, dockerignore,
+  services, health checks, ports and volumes.
+  Preserve or configure the `.editorconfig` that the structure requires.
+  Configure VS Code when it is adopted and complete the ignore file with the
+  stack's patterns. Check that sources, scripts, tests and fixtures can be
+  versioned.
+- Document versions, structure, commands and the source of the template or
+  init. Check the runtime, Compose, infrastructure health and
+  `inspect-project --check` with `verify-work`. Record
+  `technical_setup: done` only with proof of the required dependencies and
+  services. Until then, keep application code out of this step.
+  If there is already an application, prove the real flow. If there is none yet,
+  keep its build, health and flow pending.
 
-Após mudanças técnicas, conclua `review-delivery`. Sincronize e confira
-`--check` somente quando recursos agênticos mudarem.
+After technical changes, complete `review-delivery`. Sync and run
+`--check` only when agent resources change.
 
-[ambiente]: ../../../templates/local-environment/TEMPLATE.md
-[estrutura]: ../../../rules/local-environment/RULE.md
+[environment]: ../../../templates/local-environment/TEMPLATE.md
+[structure]: ../../../rules/local-environment/RULE.md

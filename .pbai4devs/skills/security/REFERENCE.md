@@ -1,42 +1,44 @@
 ---
-description: Segurança com scanners locais, triagem e provas de controles.
+description: Security with local scanners, triage and proof of controls.
 ---
 
-# Segurança local
+# Local security
 
-A instalação do kit inclui skills, regras, comandos e perfis de segurança.
-Os scanners são preparados por uma ação explícita; os arquivos de instrução
-não iniciam auditorias, serviços ou downloads em segundo plano.
+The kit installation includes security skills, rules, commands and profiles.
+The scanners are prepared by an explicit action; instruction files do not start
+audits, services or background downloads.
 
-## Como os componentes trabalham juntos
+## How the components work together
 
-O comando [audit-security][audit] organiza o trabalho. A
-[skill de revisão][review] define como analisar e o [auditor][auditor] faz a
-triagem contextual. O script executa ferramentas e produz evidências; as
-[regras][rules] orientam todas as etapas. Veja o [catálogo de comandos](../../commands/README.md).
+The [audit-security][audit] command organizes the work. The
+[review skill][review] defines how to analyze, and the [auditor][auditor] does
+the contextual triage. The script runs tools and produces evidence; the
+[rules][rules] guide every step. See the [command catalog](../../commands/README.md).
 
-| Ferramenta | Pergunta que ajuda a responder |
+| Tool | Question it helps answer |
 | --- | --- |
-| [Gitleaks][gitleaks] | Há indícios de segredos nos arquivos analisados? |
-| [OSV-Scanner][osv] | A base local conhece falhas nas versões das dependências? |
-| [Opengrep][opengrep] | O código corresponde aos padrões das regras locais? |
+| [Gitleaks][gitleaks] | Are there signs of secrets in the analyzed files? |
+| [OSV-Scanner][osv] | Does the local database know of flaws in the dependency versions? |
+| [Opengrep][opengrep] | Does the code match the patterns of the local rules? |
 
-As ferramentas executam localmente e não exigem conta ou assinatura.
-Versões revisadas e suas origens ficam nos `TOOL.json`. Downloads públicos de
-binários e bases são separados da análise. A política do cliente/modelo de IA
-continua sendo própria; não coloque valores secretos no contexto da conversa.
+The tools run locally and require no account or subscription.
+Reviewed versions and their sources are in the `TOOL.json` files. Public
+downloads of binaries and databases are separate from the analysis. The AI
+client or model keeps its own policy; do not put secret values in the
+conversation context.
 
-## Preparar e executar
+## Prepare and run
 
-Use Node.js 24+ e o projeto autorizado. O fluxo de
-[prepare-security][prepare] instala os scanners e confere seu funcionamento:
+Use Node.js 24+ and the authorized project. The
+[prepare-security][prepare] flow installs the scanners and checks that they work:
 
 ```console
 node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs setup security
 ```
 
-Para dependências, baixe a base dos ecossistemas realmente utilizados. Exemplo
-para npm; substitua por `Go` ou pela seleção suportada que corresponda ao projeto:
+For dependencies, download the database of the ecosystems actually used. Example
+for npm; replace it with `Go` or the supported selection that matches the
+project:
 
 ```console
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs update-data --ecosystems npm
@@ -44,48 +46,50 @@ node .pbai4devs/scripts/audit-security/SCRIPT.mjs check
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs run
 ```
 
-`run` usa os três checks: `secrets`, `dependencies` e `sast`. Para limitar,
-use [check-secrets][secrets] ou [check-dependencies][dependencies].
-A análise usa dados locais; base ausente não autoriza enviar o projeto a uma API.
-Confira no relatório a versão da ferramenta, a base e o escopo efetivamente lido.
+`run` uses the three checks: `secrets`, `dependencies` and `sast`. To narrow it,
+use [check-secrets][secrets] or [check-dependencies][dependencies].
+The analysis uses local data; a missing database does not authorize sending the
+project to an API. In the report, check the tool version, the database and the
+scope actually read.
 
-## O que ainda precisa ser provado
+## What still needs proof
 
-O [artigo sobre falhas recorrentes][article] motiva os temas abaixo. As
-verificações dependem da arquitetura e não equivalem a uma certificação.
+The [article on recurring failures][article] motivates the topics below. The
+checks depend on the architecture and do not amount to certification.
 
-| Tema | Prova necessária no projeto |
+| Topic | Proof needed in the project |
 | --- | --- |
-| Autorização no servidor | API direta recusa visitante e papel insuficiente. |
-| Acesso por identificador | Usuário A não lê ou altera o recurso de B. |
-| Isolamento dos dados | Policies/RLS ou Security Rules restringem o acesso. |
-| Segredos | Credenciais privadas não chegam a fontes, bundles ou logs. |
-| Entradas e abuso | Testes de validação, saída, upload e limites do fluxo. |
+| Server-side authorization | The API, called directly, refuses visitors and insufficient roles. |
+| Access by identifier | User A cannot read or change B's resource. |
+| Data isolation | Policies/RLS or Security Rules restrict access. |
+| Secrets | Private credentials do not reach sources, bundles or logs. |
+| Inputs and abuse | Tests of validation, output, upload and flow limits. |
 
-RLS é um controle de PostgreSQL usado pelo Supabase; Firebase tem Security Rules.
-SDKs privilegiados podem atravessar esses controles e precisam de autorização
-no servidor. Esconder um botão de administrador não protege a API.
+RLS is a PostgreSQL control used by Supabase; Firebase has Security Rules.
+Privileged SDKs can bypass these controls and need server-side authorization.
+Hiding an administrator button does not protect the API.
 
-Use [review-authorization][authorization] com identidades sintéticas distintas,
-testes negativos e dados locais. Para entradas, prefira consultas parametrizadas,
-codificação de saída por contexto e limites de upload; sanitização genérica não
-resolve todos os casos. Teste a interface no navegador quando ela existir.
-Sem aplicação executável, registre essas provas como **não verificadas**.
+Use [review-authorization][authorization] with distinct synthetic identities,
+negative tests and local data. For inputs, prefer parameterized queries,
+context-specific output encoding and upload limits; generic sanitization does
+not solve every case. Test the interface in a browser when there is one.
+Without a runnable application, record these proofs as **not verified**.
 
-## Interpretar e corrigir
+## Interpret and fix
 
-O runner retorna `0` sem achados, `1` com achados e `2` em falha ou verificação
-incompleta. Leia o estado de cada check: não aplicável e não executado não
-significam aprovado. Regras locais e formatos suportados limitam a cobertura.
+The runner returns `0` with no findings, `1` with findings and `2` on a failure
+or an incomplete check. Read the status of each check: “not applicable” and
+“not run” do not mean passed. Local rules and supported formats limit coverage.
 
-O relatório fica em `.agent-tests/security/<execucao>/report.json`, sem valores
-secretos. O auditor distingue suspeitas, falhas confirmadas e falsos positivos.
-Use [model-threats][threats] para novos fluxos e
-[fix-vulnerability][fix] para reparar a causa com teste de regressão.
-Uma credencial real exposta precisa de revogação pelo responsável; não a teste
-contra serviços externos. Feche a entrega com [revisão independente][gate].
+The report is in `.agent-tests/security/<execution>/report.json`, without secret
+values. The auditor separates suspicions, confirmed failures and false
+positives. Use [model-threats][threats] for new flows and
+[fix-vulnerability][fix] to repair the cause with a regression test.
+A real exposed credential must be revoked by whoever is responsible for it; do
+not test it against external services. Close the delivery with an
+[independent review][gate].
 
-[Skills](../README.md) · [Ferramentas](../../tools/README.md)
+[Skills](../README.md) · [Tools](../../tools/README.md)
 
 [audit]: ../../commands/audit-security/COMMAND.md
 [review]: review-security/SKILL.md

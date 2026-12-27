@@ -1,45 +1,48 @@
 ---
 name: verify-work
-description: Valida uma alteração pronta por critério de aceite com testes, execução real e evidências.
+description: Validates a finished change against each acceptance criterion, with tests, real execution and evidence.
 ---
 
-# Verificar trabalho
+# Verify work
 
-Mapeie critérios, riscos e provas disponíveis. Reaproveite evidências do mesmo
-estado e ambiente que cubram o critério. Use [plan-qa][qa] para escolher
-casos e [validate-adversarially][adversarial] para investigar uma falha específica.
-[run-script][execucao] identifica os comandos reais do projeto.
+Map the criteria, risks and available proofs. Reuse evidence from the same
+state and environment that covers the criterion. Use [plan-qa][qa] to choose
+cases and [validate-adversarially][adversarial] to investigate a specific
+failure.
+[run-script][execution] identifies the project's real commands.
 
-- **Comportamento.** Rode os testes do projeto que cubram os aceites.
-  Confira lint, tipos e build quando aplicáveis.
-- **Recursos agênticos.** Rode [check-resources][recursos]. Em divergências,
-  [revise o plano][sync] e aplique só se a correção estiver no escopo.
-- **Automações do hub.** Com suítes em `scripts/<nome>/tests/`, rode
-  [test-infrastructure][infra]. Para catálogo, sync, instalação ou cópia,
-  rode também [`test-maturity run`][maturidade].
-- **Interface web.** [Abra a aplicação real][navegador], percorra os fluxos
-  afetados e confira tela, console e rede na matriz do projeto.
-- **Desktop ou artefato.** Abra ou renderize e inspecione o resultado.
-  Execute o fluxo afetado quando houver aplicação.
-- **Catálogo Vercel.** Rode o [teste funcional e confira seus limites][vercel].
+- **Behavior.** Run the project tests that cover the acceptance criteria.
+  Check lint, types and build when applicable.
+- **Agent resources.** Run [check-resources][resources]. If they diverge,
+  [review the plan][sync] and apply it only if the fix is in scope.
+- **Hub automations.** With test suites in `scripts/<name>/tests/`, run
+  [test-infrastructure][infra]. For catalog, sync, installation or copying,
+  also run [`test-maturity run`][maturity].
+- **Web interface.** [Open the real application][browser], go through the
+  affected flows and check the screen, console and network in the project's
+  matrix.
+- **Desktop or artifact.** Open or render the result and inspect it.
+  Run the affected flow when there is an application.
+- **Vercel catalog.** Run the [functional test and check its limits][vercel].
 
-Confirme resultados e códigos de saída. Marque cada critério como **passou**,
-**falhou** ou **não verificado**. Um aceite de comportamento exige uma execução
-que cubra o critério inteiro. Registre ambiente, comando, evidência e lacunas.
-Quando faltar uma ferramenta ou acesso, indique o pré-requisito e siga com
-as provas viáveis.
+Confirm results and exit codes. Mark each criterion **passed**,
+**failed** or **not verified**. A behavior acceptance criterion requires a run
+that covers the whole criterion. Record the environment, command, evidence and
+gaps. When a tool or access is missing, name the prerequisite and continue with
+the proofs that are feasible.
 
-Arquive as saídas em `.agent-tests/<referencia>/<execucao>/` e vincule-as a
-IDs como AC-001. Testes e fixtures podem ser versionados. Devolva falhas ao
-implementador e encaminhe as provas ao fluxo que pediu a verificação.
-Critério pendente ou revisão independente em aberto impede concluir a entrega.
+Archive outputs in `.agent-tests/<reference>/<execution>/` and link them to
+IDs such as AC-001. Tests and fixtures can be versioned. Return failures to the
+implementer and send the proofs to the workflow that requested the
+verification. A pending criterion or an open independent review blocks
+completing the delivery.
 
-[execucao]: ../run-script/SKILL.md
+[execution]: ../run-script/SKILL.md
 [qa]: ../../quality/plan-qa/SKILL.md
 [adversarial]: ../../quality/validate-adversarially/SKILL.md
-[recursos]: ../../../scripts/check-resources/README.md
+[resources]: ../../../scripts/check-resources/README.md
 [sync]: ../../../commands/sync/COMMAND.md
 [infra]: ../../../scripts/README.md#script-de-infraestrutura
-[maturidade]: ../../../scripts/test-maturity/README.md
-[navegador]: ../../../commands/test-browser/COMMAND.md
+[maturity]: ../../../scripts/test-maturity/README.md
+[browser]: ../../../commands/test-browser/COMMAND.md
 [vercel]: ../../../scripts/prepare-tools/README.md#operações-individuais

@@ -1,13 +1,13 @@
 ---
 name: sync-agents
-description: Atualiza ou verifica catálogos e apontamentos após alterações nos recursos compartilhados.
+description: Updates or checks catalogs and pointers after changes to shared resources.
 ---
 
-# Sincronizar agentes
+# Sync agents
 
-Depois de criar, alterar, mover ou retirar uma fonte agêntica, use a CLI da
-versão instalada com Node.js 24+. O [comando sync][comando] explica
-quando usar o plano da CLI e o [manual do script][script] cobre o uso direto.
+After you create, change, move or remove an agent source, use the CLI of the
+installed version with Node.js 24+. The [sync command][command] explains
+when to use the CLI plan, and the [script manual][script] covers direct use.
 
 ```sh
 agentdevkit sync --dry-run --json
@@ -15,14 +15,14 @@ agentdevkit sync --json
 agentdevkit sync --check --json
 ```
 
-Confira o plano, os conflitos e `preserved` antes de aplicar. Preserve arquivos
-próprios, links opacos, regras de ignore e o índice Git. `--force` respeita as
-mesmas fronteiras. Revise o backup antes de restaurar qualquer arquivo.
+Check the plan, the conflicts and `preserved` before applying. Preserve
+user-owned files, opaque links, ignore rules and the Git index. `--force`
+respects the same boundaries. Review the backup before restoring any file.
 
-As fontes ficam em `.pbai4devs`. O sync gera os catálogos e apontamentos para
-os clientes salvos. Para mudar a seleção, use `agents`. Trate os JSON derivados
-e o manifesto gerado como saídas. Templates, scripts, ferramentas, estado,
-testes e documentos ficam no hub ou no projeto, fora dos espelhos.
+The sources are in `.pbai4devs`. Sync generates the catalogs and pointers for
+the saved clients. To change the selection, use `agents`. Treat the derived JSON
+files and the generated manifest as outputs. Templates, scripts, tools, state,
+tests and documents stay in the hub or in the project, outside the mirrors.
 
-[comando]: ../../../commands/sync/COMMAND.md
+[command]: ../../../commands/sync/COMMAND.md
 [script]: ../../../scripts/sync-agents/README.md
