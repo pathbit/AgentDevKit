@@ -25,8 +25,9 @@ The root `.gitignore` belongs to the project and the kit does not change it. The
 [gitignore template](../../templates/gitignore/TEMPLATE.md) is optional for
 project rules. `.pbai4devs/.gitignore` controls the hub; the generator protects
 the derived files outside it in local Git. Without Git, this protection
-stays pending until `git init` and synchronization, before you add files to the
-index. Use Git to check both the allowed files and the ignored artifacts.
+stays pending until `git init` and synchronization; run both before you add
+files to the index. Use Git to check both the allowed files and the ignored
+artifacts.
 Shared scripts must be versioned; local results must be ignored.
 Ignore downloaded tool content while keeping `TOOL.json`, the tools' own
 scripts, and guides. Do not hide scripts, fixtures, or templates through generic

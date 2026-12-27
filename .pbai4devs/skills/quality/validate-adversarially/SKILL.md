@@ -1,6 +1,6 @@
 ---
 name: validate-adversarially
-description: Confirms or refutes specific failure hypotheses about the requirements, the change or the proofs.
+description: Confirms or refutes specific failure hypotheses in the requirements, the change or the proof.
 ---
 
 # Validate adversarially

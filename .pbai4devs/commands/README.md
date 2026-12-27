@@ -41,7 +41,7 @@ with the script name and its arguments, following the
 [guide](../scripts/README.md). Arguments come from the user; `$ARGUMENTS` exists
 only when the tool provides it.
 
-Markdown guides the agent; it does not run scripts by itself. Ask for it to be
-read by its path, or use the native shortcut when the tool has discovered it.
+Markdown guides the agent; it does not run scripts by itself. Ask the agent to
+read it by its path, or use the native shortcut when the tool has discovered it.
 Each command has an input and an output; it does not need a matching new skill.
 A flow can combine several profiles and procedures without duplicating content.

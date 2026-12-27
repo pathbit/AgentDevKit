@@ -5,7 +5,7 @@ description: Validates a finished change against each acceptance criterion, with
 
 # Verify work
 
-Map the criteria, risks and available proofs. Reuse evidence from the same
+Map the criteria, risks and available proof. Reuse evidence from the same
 state and environment that covers the criterion. Use [plan-qa][qa] to choose
 cases and [validate-adversarially][adversarial] to investigate a specific
 failure.
@@ -29,11 +29,11 @@ Confirm results and exit codes. Mark each criterion **passed**,
 **failed** or **not verified**. A behavior acceptance criterion requires a run
 that covers the whole criterion. Record the environment, command, evidence and
 gaps. When a tool or access is missing, name the prerequisite and continue with
-the proofs that are feasible.
+the proof that is feasible.
 
 Archive outputs in `.agent-tests/<reference>/<execution>/` and link them to
 IDs such as AC-001. Tests and fixtures can be versioned. Return failures to the
-implementer and send the proofs to the workflow that requested the
+implementer and send the proof to the workflow that requested the
 verification. A pending criterion or an open independent review blocks
 completing the delivery.
 

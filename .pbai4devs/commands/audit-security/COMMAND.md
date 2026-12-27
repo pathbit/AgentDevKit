@@ -17,9 +17,9 @@ node .pbai4devs/scripts/audit-security/SCRIPT.mjs run --checks secrets,dependenc
 
 Add `--target` only for an authorized path inside the project.
 Read the status of
-each check, even with return code `0` (no findings) or `1` (findings). Return
+each check, even with exit code `0` (no findings) or `1` (findings). Exit
 code `2` means an invalid run or incomplete coverage. A missing tool or database
-becomes an open item. Downloads use the separate
+becomes a pending item. Downloads use the separate
 [prepare-security](../prepare-security/COMMAND.md) command when requested.
 
 Output: a report without secret values in

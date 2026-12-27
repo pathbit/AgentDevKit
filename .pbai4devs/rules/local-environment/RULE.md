@@ -10,7 +10,7 @@ the selected clients. Configure `.vscode/` when that editor is adopted.
 For the application, create `src/`, `tests/`, and
 `infra/compose/compose.local.yml`. These files are required: `.gitignore`,
 `.gitattributes`, `.editorconfig`, `.dockerignore`, `Makefile`, and
-`README.md`; `scripts/` is optional for application automations. In existing
+`README.md`; `scripts/` is optional, for application automations. In existing
 projects, keep the organization until standardization is authorized, and follow
 the commands of the stack in use.
 
@@ -19,7 +19,7 @@ Clarify services and versions,
 databases, cache, queues, integrations, resources, secrets, ports, and existing
 data. Ask for the entry port; if the user does not know, choose a free one and
 record it. Publish only what is needed on localhost, with healthchecks and
-explicit persistence. Preserve volumes; do not run `down -v` as a routine.
+explicit persistence. Preserve volumes; do not run `down -v` routinely.
 
 Traefik is optional, for sharing the entry port among applications with
 different hosts. Use file configuration or a restricted proxy for discovery;

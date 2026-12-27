@@ -11,11 +11,11 @@ commits to integrate name agents as authors or co-authors, report it and do not
 integrate them.
 
 When there is an implementation or a required gate, run this by itself on the
-source:
+source branch:
 
 ```sh
 node .pbai4devs/scripts/review-delivery/SCRIPT.mjs check-merge \
-  --destino refs/heads/<branch> <review.json> [others...]
+  --target-branch refs/heads/<branch> <review.json> [others...]
 ```
 
 The check requires a fast-forward, coverage of the whole diff and snapshots that

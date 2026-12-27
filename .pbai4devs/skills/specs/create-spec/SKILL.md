@@ -1,6 +1,6 @@
 ---
 name: create-spec
-description: Defines with the user the scope and verifiable criteria of an increment for approval.
+description: Works with the user to define an increment's scope and verifiable criteria for approval.
 ---
 
 # Create spec
@@ -12,7 +12,7 @@ both. PRD and design require approval. UX/UI requires approval or an approved
 justification that it does not apply. Before creating or changing the spec, run:
 
 ```sh
-node .pbai4devs/scripts/check-configuration/SCRIPT.mjs --preparacao
+node .pbai4devs/scripts/check-configuration/SCRIPT.mjs --preparation
 ```
 
 The command must pass, and the evidence and decisions must be valid for the

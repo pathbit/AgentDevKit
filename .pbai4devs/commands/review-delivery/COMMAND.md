@@ -40,7 +40,7 @@ flow.
    refs/heads/<branch> <report> [other-reports...]` and confirm the returned
    hashes before you integrate.
 
-Output: the result for each criterion, open items, and the path of the single
+Output: the result for each criterion, pending items, and the path of the single
 `review.json` in `.agent-tests/<reference>/<execution>/`. Do not edit
 `baseline.json` or `seal.json`.
 

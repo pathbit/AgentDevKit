@@ -12,7 +12,7 @@ to the folder name, with lowercase letters, numbers and hyphens. In
 similar options.
 
 Include the expected result, the project decisions and constraints, and the
-proofs that show quality. Let the agent choose how to do the work
+proof that shows quality. Let the agent choose how to do the work
 when there are valid alternatives. Reuse existing rules, scripts and templates.
 Link longer references at the point where they are needed.
 

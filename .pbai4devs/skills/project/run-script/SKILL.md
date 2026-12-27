@@ -10,12 +10,12 @@ run the requested script, in that order. The minimum of 24 applies to Node;
 check npm separately and report its version only when you have measured it:
 
 ```sh
-node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --executar <script> [arguments...]
+node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --execute <script> [arguments...]
 ```
 
 If the diagnosis fails, inspect the cause; the script is not run. A successful
 diagnosis means the inventory completed, not that dependencies are necessarily
-ready. `--executar --no-install`
+ready. `--execute --no-install`
 only skips downloading and installing the runtime; it uses the current one, the
 first Node on PATH or the cached one, if compatible. It does not restrict the
 diagnosis or the child script. When network access or
@@ -24,7 +24,7 @@ those restrictions or use adequate isolation. Without Node/npm, install them
 through the OS mechanism when authorized. Preserve the requested operation and
 arguments.
 
-Prefer existing scripts. Use `--executar --plan <script>` to preview the
+Prefer existing scripts. Use `--execute --plan <script>` to preview the
 execution without installing or diagnosing; the plan uses the same runtime
 options. Check prerequisites, effects and authorization, then run it without
 `--plan`.

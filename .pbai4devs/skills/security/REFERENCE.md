@@ -73,7 +73,7 @@ Use [review-authorization][authorization] with distinct synthetic identities,
 negative tests and local data. For inputs, prefer parameterized queries,
 context-specific output encoding and upload limits; generic sanitization does
 not solve every case. Test the interface in a browser when there is one.
-Without a runnable application, record these proofs as **not verified**.
+Without a runnable application, record this proof as **not verified**.
 
 ## Interpret and fix
 

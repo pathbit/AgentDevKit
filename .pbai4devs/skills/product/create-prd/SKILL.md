@@ -1,6 +1,6 @@
 ---
 name: create-prd
-description: Defines with the user the product's problem, audience, scope and success criteria.
+description: Works with the user to define the product's problem, audience, scope and success criteria.
 ---
 
 # Create PRD

@@ -29,14 +29,14 @@ reusing the common code, with no variants per operating system.
 Application code follows `implement-spec`.
 
 Tools use `.pbai4devs/tools/<name>/TOOL.json` and a thin `SCRIPT.mjs` that
-delegate to `prepare-tools`. Define the official source, download method,
+delegates to `prepare-tools`. Define the official source, download method,
 update, platforms and probe; do not duplicate the installer. Only definitions,
 scripts and guides are versioned; packages and records stay in `.local/`.
 Use `envPaths` only for directories that the application supports, without
 changing `HOME`.
 
 Keep instructions short and use references for optional details. Use
-`verify-work` to choose and run the applicable proofs. Follow the
+`verify-work` to choose and run the applicable proof. Follow the
 structure and quality rules; update the indexes if the inventory changes.
 When you create a top-level folder in `.pbai4devs`, include a short README about
 its purpose, items and when to use it. Mirror only skills, agents, commands and

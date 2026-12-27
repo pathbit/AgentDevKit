@@ -17,7 +17,7 @@ content. Do not make up test results, support, architecture, or security policy.
 Use templates only for missing documents and confirmed information.
 
 Check examples and links with the available local tools. Deliver the
-decision for each document, the checks, and the open items for independent
+decision for each document, the checks, and the pending items for independent
 review. Keep your edits within the authorized documents.
 
 [legacy]: ../../skills/project/document-legacy/SKILL.md

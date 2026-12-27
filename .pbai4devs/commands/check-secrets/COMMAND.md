@@ -12,7 +12,7 @@ script offline with the tools already prepared:
 node .pbai4devs/scripts/audit-security/SCRIPT.mjs run --checks secrets
 ```
 
-Read the return codes and coverage in the
+Read the exit codes and coverage in the
 [script guide](../../scripts/audit-security/README.md).
 For triage, use [review-security](../../skills/security/review-security/SKILL.md)
 with the report and the secrets scope.

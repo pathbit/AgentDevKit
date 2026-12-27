@@ -9,4 +9,4 @@ Input: none. Prerequisite: configuration with the roadmap path.
 Use [manage-roadmap](../../skills/specs/manage-roadmap/SKILL.md) in
 read-only mode. If planning is missing, report the next step in the flow.
 
-Output: status of releases and specs, open items, and the next delivery.
+Output: status of releases and specs, pending items, and the next delivery.

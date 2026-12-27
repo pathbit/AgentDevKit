@@ -20,16 +20,16 @@ criterion. Apply the plan after approval and record the approval in the roadmap.
 With approvals up to date, complete [configure-project][configure] and run
 [check-configuration][check] before the first code patch.
 Proceed only with exit code 0, a valid state and the mandatory infrastructure
-proofs checked.
+proof checked.
 
 Implement within scope, using the project's conventions and tests.
 Check the staged and unstaged diff and preserve the index and existing edits
 under the [Git rule][git]. Resolve overlapping responsibilities before editing.
 Use the [tasks template][tasks] in
 `<documents.tasks>/<spec-slug>/TASKS.md` and link the spec, release,
-dependencies, acceptance criteria and proofs. Consult domain skills or
+dependencies, acceptance criteria and proof. Consult domain skills or
 `use-external-skills` when the decision requires it, recording the sources used.
-When delegation is authorized, assign clear files and proofs and confirm the
+When delegation is authorized, assign clear files and proof and confirm the
 integrated diff.
 
 Deliver the diff, evidence and pending items to the responsible agent. Use

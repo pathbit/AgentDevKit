@@ -36,8 +36,8 @@ present assumptions as approvals.
 
 A new project follows preparation → PRD → UX → design (architecture and
 technology) → roadmap → approved spec → approved plan → technical setup →
-implementation → review. UX can be not applicable with an approved
-justification.
+implementation → review. UX can be marked not applicable, with an
+approved justification.
 An existing project starts from its current evidence;
 installing the kit does not authorize recreating documents or replacing
 decisions.

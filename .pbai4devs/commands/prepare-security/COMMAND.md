@@ -18,5 +18,5 @@ node .pbai4devs/scripts/audit-security/SCRIPT.mjs check
 
 Choose only the ecosystems present; do not download databases on a guess.
 The update uses public downloads and sends no sources or inventories.
-Output: prepared tools and databases, versions, and open items. It does not
+Output: prepared tools and databases, versions, and pending items. It does not
 start servers or run security tests on the application.

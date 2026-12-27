@@ -12,7 +12,7 @@ first. If there is a conflict, preserve the state and resolve it only within the
 authorized scope.
 
 To integrate a reviewed implementation, follow
-[git-merge](../git-merge/SKILL.md) with the proofs for the source commit.
+[git-merge](../git-merge/SKILL.md) with the proof for the source commit.
 
 Check the result of each query and report limitations. For example, an
 inaccessible global ignore file can affect the listing of untracked files.

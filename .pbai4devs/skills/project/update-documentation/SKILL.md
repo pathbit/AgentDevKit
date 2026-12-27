@@ -43,10 +43,10 @@ For each path, record the decision `updated`, `no-impact` or `not-applicable`,
 with a justification, in the delivery report or in the task result. Verify
 links and examples; compare the previous content and confirm that files outside
 the plan remain intact. Repeating the task must not duplicate sections.
-Test code is versioned, evidence stays ignored.
+Test code is versioned; evidence stays ignored.
 
 When delegated, return to the main agent the diff, the decisions per document
-and the proofs. In a delivery or review that is already open, include the result
+and the proof. In a delivery or review that is already open, include the result
 in the final diff. If you are the main agent and documentation is the whole
 delivery, open the review, if it is not already in progress, through
 [review-delivery](../../../commands/review-delivery/COMMAND.md) to bring in

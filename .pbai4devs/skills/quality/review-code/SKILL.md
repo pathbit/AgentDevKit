@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Examines a diff and its proofs to point out defects, regressions and coverage gaps.
+description: Examines a diff and its proof to point out defects, regressions and coverage gaps.
 ---
 
 # Review code

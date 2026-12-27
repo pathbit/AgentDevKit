@@ -1,5 +1,5 @@
 ---
-description: Identifies the local environment and project structure without changes.
+description: Identifies the local environment and project structure without making changes.
 ---
 
 # Diagnose
@@ -19,6 +19,6 @@ the prerequisite. This step only inspects and does not start the application.
 Interpret the reported availability; a zero exit code does not approve missing
 dependencies or tools that are not yet verified.
 
-Output: project type, OS, available tools, and open items. Summarize the
+Output: project type, OS, available tools, and pending items. Summarize the
 results; save reports in `.agent-tests/` when needed. Use
 [prepare-dev](../prepare-dev/COMMAND.md) if the request includes repair or setup.

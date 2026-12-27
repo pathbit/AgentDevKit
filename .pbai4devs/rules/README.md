@@ -14,7 +14,8 @@ to several tasks; save it in `<name>/RULE.md` and define its scope.
 - [Documentation](documentation/RULE.md): review after every implementation.
 - [Next steps](next-steps/RULE.md): explicit continuity at each step.
 - [Security](security/RULE.md): access, data, inputs, and risk triage.
-- [Local execution](local-execution/RULE.md): local analysis without exposing sources or secrets.
+- [Local execution](local-execution/RULE.md): local analysis without exposing
+  sources or secrets.
 
 Choose the rule's activation from its scope and keep that scope in the native
 formats. See the client's [compatibility](../COMPATIBILITY.md) and

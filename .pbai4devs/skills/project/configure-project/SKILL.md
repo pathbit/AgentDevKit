@@ -24,8 +24,8 @@ reuse decisions and documents. Create or resume
 `.pbai4devs/state/configuration/STATE.md` from the template, and agree on where
 the PRD, UX/UI, design, roadmap, releases, specs, tasks and supporting
 documents live. An installation upgraded from an earlier version keeps using
-`.pbai4devs/state/configuracao/ESTADO.md`, with its existing key names, when
-that file exists; never create both.
+`.pbai4devs/state/configuracao/ESTADO.md` when that file exists, with the key
+names and values that file already uses; never create both.
 Build up the READMEs from the [phase templates](../../../templates/README.md).
 Record proof of the preparation and route the first pending step with
 `next-steps`. The stack is chosen during design.

@@ -22,6 +22,6 @@ The main agent integrates the changes, resolves interfaces, and checks the
 results. Without delegation support, run the tasks in sequence and report that
 limitation.
 
-Output: diff, criteria, run commands, preliminary proof, and open items.
+Output: diff, criteria, run commands, preliminary proof, and pending items.
 Pass this set to [validate-delivery](../validate-delivery/COMMAND.md).
 Failures go back to the implementer with the proof that failed.

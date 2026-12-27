@@ -23,7 +23,7 @@ for the gaps.
 Make authorized repairs in the environment. Preserve the product, stack and
 documents. Changes to functionality, architecture, stack versions or data
 require their own decision.
-For kit tools the task needs, use `setup <selection>` in the
+For kit tools the task needs, use `setup <selection>`, as described in
 [tool preparation](../../../commands/install-tools/COMMAND.md).
 Follow the stack's lockfiles and commands to prepare the services. If the
 project already uses Compose, follow the

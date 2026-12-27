@@ -12,7 +12,7 @@ separate operation.
 
 Do not send sources, inventories, or credentials to scanner APIs. Turn off
 telemetry and remote lookups as documented. If a tool or database
-is missing, record the open item; do not silently switch to a cloud analysis.
+is missing, record it as pending; do not silently switch to a cloud analysis.
 
 Limit tests to the authorized project and environment. Preserve settings,
 human content, and client limits. Reports hide secrets and stay in

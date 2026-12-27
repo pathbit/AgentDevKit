@@ -15,6 +15,6 @@ Validate inputs, use parameterized queries, and encode output for its context.
 Uploads and abuse limits need their own rules. Do not treat every public key
 as a secret, and do not expose real credentials in code, bundles, logs, or proof.
 
-Scanners point to signals; they do not replace analysis and authorization tests.
+Scanners surface signals; they do not replace analysis and authorization tests.
 Do not suppress findings without triage, do not disable controls to make tests
 pass, and do not claim security for a scenario that was not run.
