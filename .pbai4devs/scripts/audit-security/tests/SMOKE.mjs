@@ -14,7 +14,7 @@ const base = join(root, '.agent-tests/security-smoke'); fs.mkdirSync(base, { rec
 const work = fs.mkdtempSync(join(base, 'run-'));
 const fixture = join(work, 'project'); fs.mkdirSync(fixture);
 const write = (file, bytes) => { fs.mkdirSync(dirname(file), { recursive: true }); fs.writeFileSync(file, bytes); };
-for (const file of ['scripts/prepare-tools/SCRIPT.mjs', 'scripts/lib/native-release.mjs', 'scripts/lib/runtime.mjs', 'scripts/audit-security/rules/javascript.yml']) write(join(fixture, '.pbai4devs', file), fs.readFileSync(join(root, '.pbai4devs', file)));
+for (const file of ['scripts/prepare-tools/SCRIPT.mjs', 'scripts/lib/native-release.mjs', 'scripts/lib/runtime.mjs', 'scripts/lib/legacy-names.mjs', 'scripts/audit-security/rules/javascript.yml']) write(join(fixture, '.pbai4devs', file), fs.readFileSync(join(root, '.pbai4devs', file)));
 for (const name of ['gitleaks', 'osv-scanner', 'opengrep']) {
   const source = join(root, '.pbai4devs/tools', name), target = join(fixture, '.pbai4devs/tools', name);
   for (const file of ['TOOL.json', 'SCRIPT.mjs']) write(join(target, file), fs.readFileSync(join(source, file)));

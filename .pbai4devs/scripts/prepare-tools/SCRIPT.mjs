@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { projectRoot, requireNode, isMain } from '../lib/runtime.mjs';
+import { legacyNames } from '../lib/legacy-names.mjs';
 import { validateNativeDownload, nativeRelease, validateNativeRelease, installNative, checkNative, assertNativeVersion } from '../lib/native-release.mjs';
 
 const registry = 'https://registry.npmjs.org/';
@@ -18,6 +19,9 @@ const fail = (message, exitCode) => { const error = new Error(message); if (Numb
 const failureCode = error => Number.isInteger(error?.exitCode) && error.exitCode > 0 ? error.exitCode : 1;
 // A call this script cannot read. Nothing runs, and the process ends with 64 so that the CLI reports E_ARGS.
 const usage = message => { throw Object.assign(new Error(message), { usage: true }); };
+const launcherContent = (name, folder) => Buffer.from(`#!/usr/bin/env node\nimport { main } from '../../scripts/${folder}/SCRIPT.mjs';\ntry { process.exitCode = await main(['run', ${JSON.stringify(name)}, ...process.argv.slice(2)]); }\ncatch (error) { console.error(error.message); process.exitCode = 1; }\n`);
+// The folder of this script before the resource names changed; launchers written then still import it.
+const earlierFolder = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'prepare-tools');
 
 function selectTools(catalog, selected) {
   const grouped = Object.keys(catalog).filter(name => catalog[name].group === selected);
@@ -394,10 +398,14 @@ export class ToolManager {
     this.entry(name);
     const bin = storagePath(this.root, join(this.home, 'bin'), 'directory');
     const launcher = storagePath(this.root, join(bin, `${name}.mjs`), 'file');
-    const content = Buffer.from(`#!/usr/bin/env node\nimport { main } from '../../scripts/prepare-tools/SCRIPT.mjs';\ntry { process.exitCode = await main(['run', ${JSON.stringify(name)}, ...process.argv.slice(2)]); }\ncatch (error) { console.error(error.message); process.exitCode = 1; }\n`);
+    const content = launcherContent(name, 'prepare-tools');
     if (existsSync(launcher)) {
-      if (lstatSync(launcher).size !== content.length || !readFileSync(launcher).equals(content)) fail(`Atalho local divergente; arquivo preservado: ${launcher}`);
-      return;
+      const { size } = lstatSync(launcher);
+      const holds = expected => size === expected.length && readFileSync(launcher).equals(expected);
+      if (holds(content)) return;
+      // Only the launcher this script wrote itself is replaced; it cannot run after the folder was renamed.
+      if (!holds(launcherContent(name, earlierFolder))) fail(`Atalho local divergente; arquivo preservado: ${launcher}`);
+      if (!verifyOnly) rmSync(launcher);
     }
     if (verifyOnly) return;
     mkdirSync(bin, { recursive: true });

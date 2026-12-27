@@ -46,6 +46,7 @@ function fixture(t, catalog = { 'test-tool': tool() }, options = {}) {
   mkdirSync(join(root, '.pbai4devs/scripts/lib'), { recursive: true });
   copyFileSync(join(project, '.pbai4devs/scripts/lib/runtime.mjs'), join(root, '.pbai4devs/scripts/lib/runtime.mjs'));
   copyFileSync(join(project, '.pbai4devs/scripts/lib/native-release.mjs'), join(root, '.pbai4devs/scripts/lib/native-release.mjs'));
+  copyFileSync(join(project, '.pbai4devs/scripts/lib/legacy-names.mjs'), join(root, '.pbai4devs/scripts/lib/legacy-names.mjs'));
   const state = { version: '1.0.0', installs: 0, fetches: 0, fail: false, tamper: false, broken: false, noBin: false };
   const manager = new ToolManager({ root, catalog, fetchRelease: async name => { state.fetches++; return release(state.version, name); }, install(prefix, name, version) { state.installs++; if (state.fail) throw new Error('download de prova falhou'); packageFiles(prefix, name, version, state); }, ...options });
   return { root, manager, state, local: join(root, '.pbai4devs/tools/test-tool/.local') };
@@ -400,6 +401,27 @@ test("hub rename preserves package, caches and relative nonnetwork launcher", as
   t.after(() => rmSync(moved, { recursive: true, force: true }));
   const relocated = spawnSync(process.execPath, [join(moved, '.pbai4devs/tools/bin/test-tool.mjs'), 'echo', 'repositorio movido'], { encoding: 'utf8' });
   assert.equal(relocated.status, 0, relocated.stderr); assert.deepEqual(JSON.parse(relocated.stdout), ['repositorio movido']);
+});
+
+test('install replaces the launcher written before the script folder was renamed', async t => {
+  const { root, manager } = fixture(t);
+  await manager.install('test-tool');
+  const launcher = join(manager.home, 'bin/test-tool.mjs');
+  const current = readFileSync(launcher, 'utf8');
+  const earlier = current.replace('/scripts/prepare-tools/', '/scripts/preparar-ferramentas/');
+  assert.notEqual(earlier, current);
+  writeFileSync(launcher, earlier);
+  manager.launchers('test-tool', { verifyOnly: true });
+  assert.equal(readFileSync(launcher, 'utf8'), earlier);
+  assert.equal((await manager.install('test-tool')).changed, false);
+  assert.equal(readFileSync(launcher, 'utf8'), current);
+  const proof = spawnSync(process.execPath, [launcher, 'echo', 'launcher renewed'], { encoding: 'utf8', cwd: root });
+  assert.equal(proof.status, 0, proof.stderr); assert.deepEqual(JSON.parse(proof.stdout), ['launcher renewed']);
+  const edited = earlier.replace("['run'", "['own'");
+  assert.equal(edited.length, earlier.length);
+  writeFileSync(launcher, edited);
+  assert.throws(() => manager.launchers('test-tool'), /Atalho local divergente; arquivo preservado/);
+  assert.equal(readFileSync(launcher, 'utf8'), edited);
 });
 
 test('symlink de executavel para fora da instalacao e layout conflitante sao recusados', async t => {
