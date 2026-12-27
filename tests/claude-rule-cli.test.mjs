@@ -406,6 +406,38 @@ test("selecting Claude again recognises the rules kept while it was unselected",
   assert.equal(cli(root, 'doctor').body.error?.code, 'E_STATE');
 });
 
+// A retained record owns nothing, so what the project puts there later is left alone.
+test("a link, file or folder over a retained rule does not stop the commands", { timeout: 600000 }, t => {
+  const external = mkdtempSync(join(tmpdir(), 'adk-claude-external-'));
+  t.after(() => rmSync(external, { recursive: true, force: true }));
+  const rule = '.claude/rules/seguranca/RULE.md';
+  const replaced = {
+    'linked rules folder': root => {
+      renameSync(join(root, '.claude/rules'), join(external, 'rules'));
+      linkDirectory(join(external, 'rules'), join(root, '.claude/rules'));
+    },
+    'file in place of .claude': root => {
+      renameSync(join(root, '.claude'), join(external, 'claude'));
+      put(root, '.claude', 'project file\n');
+    },
+    'folder in place of a rule': root => {
+      renameSync(join(root, rule), join(external, 'RULE.md'));
+      mkdirSync(join(root, rule));
+    },
+  };
+  for (const [name, replace] of Object.entries(replaced)) {
+    const root = fixture(t); init(root);
+    assert.equal(cli(root, 'agents', 'none').status, 0, name);
+    replace(root);
+    const before = protectedGit(root);
+    assert.equal(cli(root, 'doctor').body.error, undefined, name);
+    const again = cli(root, 'agents', 'claude');
+    assert.equal(again.status, 0, `${name}: ${JSON.stringify(again.body)}`);
+    assert.deepEqual(protectedGit(root), before, name);
+  }
+  assert.equal(read(external, 'rules/seguranca/RULE.md').toString(), read(external, 'RULE.md').toString());
+});
+
 test("selection detects preserved rule symlink preserving the target", t => {
   const root = fixture(t); init(root);
   const external = mkdtempSync(join(tmpdir(), 'adk-claude-external-'));

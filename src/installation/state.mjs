@@ -1,6 +1,6 @@
 import { normalizeClients, adapterRoots } from '../adapters/index.mjs';
 import { normalizeLanguage } from '../i18n.mjs';
-import { fail, safePath, read, stat, hash } from './filesystem.mjs';
+import { fail, pathParts, safePath, read, stat, hash } from './filesystem.mjs';
 import { allowedManaged, nativeMarkdown, nativeToml, nativeManagedText, blockDigest } from './ownership.mjs';
 import { statePath, legacyStatePath } from '../config.mjs';
 import { canonicalEntrypoint } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
@@ -21,10 +21,15 @@ export function loadState(root, { rawClients = false } = {}) {
   // `retained` records the Claude rules kept while Claude is not selected.
   if (state.retained !== undefined && (!state.retained || typeof state.retained !== 'object' || Array.isArray(state.retained)
     || Object.keys(state.retained).some(path => !path.startsWith('.claude/rules/')))) fail('E_STATE', 'Invalid retained rule state.');
-  for (const [path, digest] of [...Object.entries(state.files), ...Object.entries(state.blocks), ...Object.entries(state.retained ?? {})]) {
-    safePath(root, path);
+  const check = (path, digest) => {
     if (!allowedManaged(path) || !/^[a-f0-9]{64}$/.test(digest)) fail('E_STATE', `Invalid managed state entry: ${path}`);
+  };
+  for (const [path, digest] of [...Object.entries(state.files), ...Object.entries(state.blocks)]) {
+    safePath(root, path); check(path, digest);
   }
+  // A retained record owns nothing, so its name alone is checked: a link or a file
+  // the project later puts there must not stop every command.
+  for (const [path, digest] of Object.entries(state.retained ?? {})) { pathParts(path); check(path, digest); }
   return state;
 }
 

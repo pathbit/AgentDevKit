@@ -106,8 +106,13 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   }
   if (!selected.length) fail('E_CLIENTS_RETIRED', 'Choose a supported client with update --agents after reviewing the plan.');
   const active = resolveAdapters(selected);
-  // Rules kept while Claude was not selected count as installed again.
-  if (previous?.retained && active.roots.includes('.claude')) previous = { ...previous, files: { ...previous.retained, ...previous.files } };
+  // Rules kept while Claude was not selected count as installed again, unless a
+  // link, file or folder now stands there: that is left to the project.
+  if (previous?.retained && active.roots.includes('.claude')) {
+    const kept = Object.entries(previous.retained)
+      .filter(([path]) => !nativePathBoundary(target, path) && !stat(safePath(target, path))?.isDirectory());
+    previous = { ...previous, files: { ...Object.fromEntries(kept), ...previous.files } };
+  }
   const changingClients = clients !== undefined || mode === 'agents' || versioned && JSON.stringify(installedState?.clients) !== JSON.stringify(selected);
   const ownedEntrypoints = new Set(), mixedPaths = new Set(), satisfiedReferences = new Set(), nativeInputs = new Map();
   const observeNative = (path, content) => {

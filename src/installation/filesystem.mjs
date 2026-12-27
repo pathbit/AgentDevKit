@@ -84,10 +84,15 @@ export function assertTargetUnchanged(target, expected) {
   }
 }
 
-export function safePath(root, path) {
+// The segments of a path that stays inside the project, checked by name only.
+export function pathParts(path) {
   if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f:]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) fail('E_PATH', `Invalid managed path: ${path}`);
+  return path.split('/');
+}
+
+export function safePath(root, path) {
   let current = root;
-  for (const part of path.split('/')) {
+  for (const part of pathParts(path)) {
     current = join(current, part);
     if (stat(current)?.isSymbolicLink()) fail('E_SYMLINK', `Symbolic link refused: ${path}`);
   }
