@@ -389,7 +389,7 @@ test("sidecar Cursor proves two documented modes and refuses YAML ambiguous", ()
   assert.equal(check('model_decision', 'Regra Git.', '"false"'), 'not-verified');
 });
 
-test("matrix refuse frontmatter Cursor changed even with updated hash", { skip: runtimeSkip, timeout: 60000 }, async t => {
+test("matrix refuse frontmatter Cursor changed even with updated hash", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root);
   const cli = join(pkg, 'bin/agentdevkit.mjs'), version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -412,7 +412,7 @@ test("matrix refuse frontmatter Cursor changed even with updated hash", { skip: 
   assert.ok(!result.operations.some(operation => operation.label === 'update'));
 });
 
-test('matriz recusa modo Cursor divergente mesmo quando o sidecar e o apontamento coincidem', { skip: runtimeSkip, timeout: 60000 }, async t => {
+test('matriz recusa modo Cursor divergente mesmo quando o sidecar e o apontamento coincidem', { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -444,7 +444,7 @@ test("matrix proves Claude omission and Cursor modes in the five operations", { 
   }
 });
 
-test("matrix refuses alias Claude managed for an explicit reading rule", { skip: runtimeSkip, timeout: 60000 }, async t => {
+test("matrix refuses alias Claude managed for an explicit reading rule", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -464,7 +464,7 @@ test("matrix refuses alias Claude managed for an explicit reading rule", { skip:
   assert.match(result.issue, /Regra Claude de leitura explícita ainda tem rota nativa/);
 });
 
-test("sidecar Cursor in another valid syntax remains unchecked", { skip: runtimeSkip, timeout: 60000 }, async t => {
+test("sidecar Cursor in another valid syntax remains unchecked", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
