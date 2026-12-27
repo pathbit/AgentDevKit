@@ -21,6 +21,6 @@ Git configuration or rewrite existing human authors. Coding agents
 never sign commits with GPG, SSH, or a trailer. When a cryptographic signature
 is required, the responsible human must sign.
 
-Before you publish, check the content, the verifications, and the remote state;
+Before you publish, review the content, the check results, and the remote state;
 do not push incomplete tasks, and do not force push. See the matching skill
 in `.pbai4devs/skills/git/`.
