@@ -115,7 +115,7 @@ export const portableProfiles = Object.freeze({
     'cli-special-mode.test.mjs', 'sync-special-mode.test.mjs', 'sync-temporary-privacy.test.mjs',
     'temporary-preservation.test.mjs',
   ]),
-  'portable-migration': Object.freeze(['linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'state-migration.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs', 'preservation-lifecycle.test.mjs', 'legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs']),
+  'portable-migration': Object.freeze(['linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'state-migration.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs', 'preservation-lifecycle.test.mjs', 'legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs', 'versioned-upgrade.test.mjs', 'installed-language.test.mjs']),
   'portable-cli-line-endings': Object.freeze(['cli-line-endings.test.mjs']),
   'portable-resources': Object.freeze([
     'json-diagnostics.test.mjs', 'compose-package-smoke.test.mjs', 'documentation-compatibility.test.mjs',
