@@ -21,7 +21,7 @@ test("models require real commands and explicit local configuration", () => {
   const setup = makefile.slice(makefile.indexOf('\nsetup:'), makefile.indexOf('\nup:'));
   assert.ok(setup.indexOf('$(SETUP_COMMAND)') < setup.indexOf('$(DOCTOR_COMMANDS)'));
   for (const command of ['SETUP_COMMAND', 'BUILD_COMMAND', 'TEST_COMMAND', 'LINT_COMMAND']) {
-    assert.ok(makefile.includes(`$(if $(strip $(${command})),,$(error Defina ${command}`));
+    assert.ok(makefile.includes(`$(if $(strip $(${command})),,$(error Set ${command}`));
   }
   assert.match(makefile, /docker version\r?\ndocker compose version\r?\n\$\(COMPOSE\) config --quiet/);
   const compose = readFileSync(join(templates, 'compose.local.yml.template'), 'utf8');
