@@ -128,4 +128,11 @@ test('a new installation is in English and an installed one keeps its language',
   put(unnamed, '.pbai4devs/state/agentdevkit.json', '{"schemaVersion":1,"files":{},"blocks":{}}\n');
   assert.equal(installedLanguage(unnamed), 'pt');
   assert.equal(json(unnamed, 'doctor').output.language, 'pt');
+  // Files a team writes before installing do not make an installation.
+  const own = folder(t);
+  put(own, '.pbai4devs/.gitignore', '*.log\n');
+  put(own, '.pbai4devs/skills/team/SKILL.md', '# Team\n');
+  assert.equal(installedLanguage(own), 'en');
+  put(own, '.pbai4devs/INSTRUCTIONS.md', '# Instructions\n');
+  assert.equal(installedLanguage(own), 'pt');
 });
