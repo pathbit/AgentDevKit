@@ -544,7 +544,7 @@ test("effect inspection cannot be activated in changeable mode", t => {
 test("description of sync effects covers creation, update and removal observed", t => {
   const root = fixture(t);
   const trickyParent = '.claude/skills/hub.sync.123e4567-e89b-42d3-a456-426614174000';
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\nnativo|.claude/skills/demo.sync.aprovado/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\nnative|.claude/skills/demo.sync.aprovado/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${name}`, import.meta.url)));
   }

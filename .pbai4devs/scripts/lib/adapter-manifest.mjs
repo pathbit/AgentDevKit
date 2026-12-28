@@ -24,7 +24,8 @@ const word = (map, value) => Object.hasOwn(map, value) ? map[value] : value;
 function translateRow(row, { types, layouts }) {
   if (!row || row.startsWith('#')) return row;
   const fields = row.split('|');
-  const layout = ['agente', 'agent'].includes(fields[0]) ? 2 : ['formato', 'format'].includes(fields[0]) ? 3 : null;
+  const type = word(legacyManifest.types, fields[0]);
+  const layout = type === 'agent' ? 2 : type === 'format' ? 3 : null;
   fields[0] = word(types, fields[0]);
   if (layout !== null && fields.length > layout) fields[layout] = word(layouts, fields[layout]);
   return fields.join('|');

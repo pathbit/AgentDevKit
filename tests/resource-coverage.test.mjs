@@ -21,16 +21,16 @@ function files(root, directory, principal) {
 // installed package's manifest and generated references.
 function clientPath(source, kind, format, skills) {
   const withoutHub = source.slice('.pbai4devs/'.length);
-  if (format === 'agrupado') return withoutHub;
+  if (format === 'grouped') return withoutHub;
   const slug = posix.basename(posix.dirname(source));
-  if (format === 'plano') return kind === 'skills' ? `skills/${slug}/SKILL.md` : `${kind}/${slug}.md`;
+  if (format === 'flat') return kind === 'skills' ? `skills/${slug}/SKILL.md` : `${kind}/${slug}.md`;
   if (format === 'command-skill') {
     const collision = skills.some(path => posix.basename(posix.dirname(path)) === slug);
     return `skills/${collision ? `command-${slug}` : slug}/SKILL.md`;
   }
-  const ext = { arquivo: '.md', mdc: '.mdc', instrucoes: '.instructions.md', prompt: '.prompt.md', agente: '.agent.md' }[format];
+  const ext = { file: '.md', mdc: '.mdc', instructions: '.instructions.md', prompt: '.prompt.md', 'agent-file': '.agent.md' }[format];
   assert.ok(ext, `Formato desconhecido: ${format}`);
-  const category = { instrucoes: 'instructions', prompt: 'prompts' }[format] || kind;
+  const category = { instructions: 'instructions', prompt: 'prompts' }[format] || kind;
   const folder = posix.dirname(withoutHub).slice(kind.length);
   return `${category}${folder}${ext}`;
 }
@@ -58,7 +58,7 @@ function verifyClaudeOmission(root, source, destination, trigger, omissions) {
       else if (entry.isDirectory()) visit(full);
       else if (entry.isFile() && /\.md$/i.test(entry.name)) {
         const text = readFileSync(full, 'utf8');
-        for (const link of text.matchAll(/\[origem\]\(([^)]+)\)/g)) {
+        for (const link of text.matchAll(/\[(?:source|origem)\]\(([^)]+)\)/g)) {
           assert.notEqual(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${full} ativa a fonte por destino alternativo`);
         }
       }
@@ -89,20 +89,20 @@ test("each installed feature points to the origin in each selected client", asyn
   assert.deepEqual(policy, JSON.parse(readFileSync(join(sourceRoot, '.pbai4devs/templates/clients/ADAPTERS.json'), 'utf8')));
   assert.deepEqual(clients, policy.adapters.map(({ root }) => ['agent', root, 'grouped']));
   const formats = policy.adapters.flatMap(adapter => Object.entries(adapter.formats)
-    .map(([kind, format]) => ['formato', adapter.root, kind, format]));
-  assert.deepEqual(rows.filter(row => row[0] === 'formato'), formats);
+    .map(([kind, format]) => ['format', adapter.root, kind, format]));
+  assert.deepEqual(rows.filter(row => row[0] === 'format'), formats);
   const sources = Object.fromEntries(Object.entries(kinds).map(([kind, principal]) => [kind, files(root, `.pbai4devs/${kind}`, principal)]));
   assert.ok(sources.skills.length >= 41 && sources.agents.length >= 11 && sources.commands.length >= 18 && sources.rules.length >= 8);
   const supportedRoutes = policy.adapters.reduce((count, adapter) => count
-    + Object.entries(sources).filter(([kind]) => adapter.formats[kind] !== 'nenhum')
+    + Object.entries(sources).filter(([kind]) => adapter.formats[kind] !== 'none')
       .reduce((subtotal, [, paths]) => subtotal + paths.length, 0), 0);
   const omissions = initialized.scopeOmissions || [];
   assert.ok(Array.isArray(omissions));
   let verified = 0, referenceOnly = 0;
   for (const [, client, baseFormat] of clients) await t.test(client, () => {
     for (const [kind, paths] of Object.entries(sources)) for (const source of paths) {
-      const format = rows.find(row => row[0] === 'formato' && row[1] === client && row[2] === kind)?.[3] || baseFormat;
-      if (format === 'nenhum') continue;
+      const format = rows.find(row => row[0] === 'format' && row[1] === client && row[2] === kind)?.[3] || baseFormat;
+      if (format === 'none') continue;
       let destination = `${client}/${clientPath(source, kind, format, sources.skills)}`;
       if (client === '.claude' && kind === 'rules') {
         const trigger = catalog.rules.find(rule => rule.path === source)?.trigger;
@@ -113,10 +113,10 @@ test("each installed feature points to the origin in each selected client", asyn
           continue;
         }
       }
-      if (client === '.github' && kind === 'rules' && format === 'instrucoes') {
+      if (client === '.github' && kind === 'rules' && format === 'instructions') {
         const trigger = catalog.rules.find(rule => rule.path === source)?.trigger;
         assert.ok(trigger, `${source} sem trigger`);
-        const native = rows.some(row => row[0] === 'nativo' && row[1] === destination && row[2] === source && row[3]);
+        const native = rows.some(row => row[0] === 'native' && row[1] === destination && row[2] === source && row[3]);
         if (['manual', 'model_decision'].includes(trigger) && !native) {
           destination = `${client}/${source.slice('.pbai4devs/'.length)}`;
         }
@@ -129,7 +129,7 @@ test("each installed feature points to the origin in each selected client", asyn
         assert.ok(text.split('\n').includes(`name: ${JSON.stringify(name)}`));
         assert.match(text, /^disable-model-invocation: true$/m);
       }
-      const link = text.match(/\[origem\]\(([^)]+)\)/);
+      const link = text.match(/\[source\]\(([^)]+)\)/);
       assert.ok(link, `${destination} sem referência`);
       assert.equal(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${destination} aponta para outra origem`);
       verified++;

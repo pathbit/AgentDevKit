@@ -125,7 +125,7 @@ console.log(JSON.stringify({ok:true}));`;
 });
 
 test("destination uses package policy instead of checkout policy", () => {
-  const policy = [{ id: 'claude', root: '.claude-outra', formats: { skills: 'agrupado', agents: 'plano' } }];
+  const policy = [{ id: 'claude', root: '.claude-outra', formats: { skills: 'grouped', agents: 'flat' } }];
   assert.equal(destination('claude', 'skills', skill, policy), '.claude-outra/skills/project/create-skill/SKILL.md');
   assert.equal(destination('claude', 'agents', agent, policy), '.claude-outra/agents/reviewer.md');
 });

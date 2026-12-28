@@ -332,7 +332,7 @@ function snapshotRefs(root) {
 
 const catalogTypes = ['skills', 'agents', 'commands', 'rules'];
 const safePath = path => typeof path === 'string' && !isAbsolute(path) && !path.includes('\\') && path.split('/').every(part => part && part !== '.' && part !== '..');
-const generatedPointer = /^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- gerado: sincronizar-agentes -->\r?\n(?:Leia e siga )?@?\[origem\]\(([^)\r\n]+)\)\.?\r?\n?$/;
+const generatedPointer = /^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- (?:generated: sync-agents|gerado: sincronizar-agentes) -->\r?\n(?:(?:Read and follow|Leia e siga) )?@?\[(?:source|origem)\]\(([^)\r\n]+)\)\.?\r?\n?$/;
 
 function sourceTrigger(bytes) {
   const text = bytes.toString('utf8');
@@ -483,11 +483,11 @@ function packageInventory(pkg) {
 }
 
 function skillDestination(adapter, entry) {
-  const format = adapter.formats?.skills || 'agrupado';
-  const root = format === 'nenhum' ? adapter.skillFallback : adapter.root;
+  const format = adapter.formats?.skills || 'grouped';
+  const root = format === 'none' ? adapter.skillFallback : adapter.root;
   if (typeof root !== 'string' || !/^\.[a-z0-9][a-z0-9-]*$/.test(root)) throw Error(`Raiz de skills inválida: ${adapter.id}.`);
-  if (format === 'plano') return `${root}/skills/${posix.basename(posix.dirname(entry.path))}/SKILL.md`;
-  if (format === 'agrupado' || format === 'nenhum') return `${root}/${entry.path.slice('.pbai4devs/'.length)}`;
+  if (format === 'flat') return `${root}/skills/${posix.basename(posix.dirname(entry.path))}/SKILL.md`;
+  if (format === 'grouped' || format === 'none') return `${root}/${entry.path.slice('.pbai4devs/'.length)}`;
   throw Error(`Formato de skills desconhecido: ${adapter.id}/${format}.`);
 }
 
@@ -544,7 +544,7 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
     const matches = policy.filter(adapter => adapter?.id === id);
     if (matches.length !== 1) throw Error(`Adaptador não encontrado: ${id}.`);
     for (const type of catalogTypes) for (const entry of inventory[type]) {
-      const adapter = matches[0], format = adapter.formats?.[type] || 'agrupado';
+      const adapter = matches[0], format = adapter.formats?.[type] || 'grouped';
       let path, hasMetadata = false, metadata = null, packageMetadata = null;
       if (type === 'skills') path = skillDestination(adapter, entry);
       else if (typeof resourcePath !== 'function') { coverage.notVerified.push(`${id}/${type}: função de destino não disponível`); continue; }
@@ -556,7 +556,7 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
         if (hasMetadata) packageMetadata = snapshot(pkg, metadata);
         const relativeTarget = resourcePath(entry.path, type, format, adapter.root, entry, Boolean(hasMetadata));
         if (relativeTarget === null) {
-          const proof = id === 'claude' && adapter.root === '.claude' && type === 'rules' && format === 'agrupado' && !hasMetadata
+          const proof = id === 'claude' && adapter.root === '.claude' && type === 'rules' && format === 'grouped' && !hasMetadata
             ? inspectClaudeOmission(root, entry, state, humanPaths, outcome) : null;
           if (proof) (coverage.ruleScopes ??= []).push(proof);
           else coverage.notVerified.push(`${id}/${type}: escopo nativo não comprovado para ${entry.path}`);
@@ -572,7 +572,7 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
         const lines = content.trimEnd().split(/\r?\n/);
         let description, prompt;
         try { description = JSON.parse(lines[1]?.slice('description = '.length)); prompt = JSON.parse(lines[2]?.slice('prompt = '.length)); } catch { /* invalid format */ }
-        if (lines.length !== 3 || lines[0] !== '# gerado: sincronizar-agentes' || !lines[1]?.startsWith('description = ') || typeof description !== 'string' || !lines[2]?.startsWith('prompt = ') || prompt !== `@{${entry.path}}\n\n{{args}}` || !state.files[path]) throw Error(`Apontamento TOML ausente ou divergente: ${id}/${path}.`);
+        if (lines.length !== 3 || !['# generated: sync-agents', '# gerado: sincronizar-agentes'].includes(lines[0]) || !lines[1]?.startsWith('description = ') || typeof description !== 'string' || !lines[2]?.startsWith('prompt = ') || prompt !== `@{${entry.path}}\n\n{{args}}` || !state.files[path]) throw Error(`Apontamento TOML ausente ou divergente: ${id}/${path}.`);
         coverage.checked[type]++; continue;
       }
       if (Object.hasOwn(expectedDocuments, path)) {

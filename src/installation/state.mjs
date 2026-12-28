@@ -175,6 +175,8 @@ export function inspect(target, { project = readProjectConfig(target) } = {}) {
   for (const [path, digest] of Object.entries(state.files)) {
     if (derived.blocks[path] || derived.removedBlocks.includes(path)) continue;
     const content = read(target, path);
+    // A direct sync moves the manifest to its current name and cannot edit this record.
+    if (path === legacyManifest.path && !content && read(target, adapterManifestPath)) continue;
     if (derived.removedFiles[path] === digest && !derived.files[path] && !derived.entries[path]) {
       if (content) issues.push({ code: 'modified', path });
       continue;

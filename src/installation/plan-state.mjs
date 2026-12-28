@@ -47,6 +47,8 @@ export function planStateRecords({
       if (files[path] === digest && !stat(safePath(target, path))) delete files[path];
     }
     for (const path of removedBlocks) delete blocks[path];
+    // A direct sync moves the manifest to its current name and cannot edit this record.
+    if (files[legacyManifest.path] && !stat(safePath(target, legacyManifest.path)) && manifest.files[adapterManifestPath]) delete files[legacyManifest.path];
     for (const [path, digest] of Object.entries({ ...derivedFiles, ...derivedOutputs, ...derivedEntries, ...derivedCatalogs, ...derivedConfigFiles })) { files[path] = digest; delete blocks[path]; }
     for (const [path, digest] of Object.entries(derivedBlocks)) { blocks[path] = digest; delete files[path]; }
     const same = (a, b) => {

@@ -53,6 +53,7 @@ function fixture(t) {
   put('.gitignore', existsSync(sourceIgnore) ? readFileSync(sourceIgnore) : '/tmp/\n/temp/\n');
   put('.pbai4devs/scripts/inspect-project/SCRIPT.mjs', readFileSync(join(projectRoot, '.pbai4devs/scripts/inspect-project/SCRIPT.mjs')));
   put('.pbai4devs/scripts/lib/adapter-manifest.mjs', readFileSync(join(projectRoot, '.pbai4devs/scripts/lib/adapter-manifest.mjs')));
+  put('.pbai4devs/scripts/lib/legacy-names.mjs', readFileSync(join(projectRoot, '.pbai4devs/scripts/lib/legacy-names.mjs')));
   put('.pbai4devs/scripts/lib/runtime.mjs', readFileSync(join(projectRoot, '.pbai4devs/scripts/lib/runtime.mjs')));
   put('.pbai4devs/scripts/lib/state-path.mjs', readFileSync(join(projectRoot, '.pbai4devs/scripts/lib/state-path.mjs')));
   put('.pbai4devs/scripts/lib/project-metadata.mjs', readFileSync(join(projectRoot, '.pbai4devs/scripts/lib/project-metadata.mjs')));

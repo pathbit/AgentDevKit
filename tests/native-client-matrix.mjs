@@ -13,14 +13,14 @@ export function destination(client, kind, item, policy = adapters) {
   const adapter = policy.find(value => value.id === client);
   if (!adapter || !['skills', 'agents'].includes(kind)) throw Error(`Cliente ou recurso não suportado: ${client}/${kind}`);
   const base = item.path.slice('.pbai4devs/'.length);
-  const configured = adapter.formats[kind] || 'agrupado';
-  const root = kind === 'skills' && configured === 'nenhum' ? adapter.skillFallback : adapter.root;
+  const configured = adapter.formats[kind] || 'grouped';
+  const root = kind === 'skills' && configured === 'none' ? adapter.skillFallback : adapter.root;
   if (!root) return null;
-  const format = kind === 'skills' && configured === 'nenhum' ? 'agrupado' : configured;
-  if (format === 'agrupado') return `${root}/${base}`;
-  if (format === 'plano') return kind === 'skills' ? `${root}/skills/${item.name}/SKILL.md` : `${root}/agents/${item.name}.md`;
-  if (format === 'arquivo' && kind === 'agents') return `${root}/agents/${item.name}.md`;
-  if (format === 'agente' && kind === 'agents') return `${root}/agents/${item.name}.agent.md`;
+  const format = kind === 'skills' && configured === 'none' ? 'grouped' : configured;
+  if (format === 'grouped') return `${root}/${base}`;
+  if (format === 'flat') return kind === 'skills' ? `${root}/skills/${item.name}/SKILL.md` : `${root}/agents/${item.name}.md`;
+  if (format === 'file' && kind === 'agents') return `${root}/agents/${item.name}.md`;
+  if (format === 'agent-file' && kind === 'agents') return `${root}/agents/${item.name}.agent.md`;
   throw Error(`Formato não suportado pelo runner: ${client}/${kind}/${format}`);
 }
 // Checking is physical in each component; it does not guarantee atomicity against concurrent exchange.
@@ -59,7 +59,7 @@ export function structural(project, client, kind, item, policy = adapters, packa
     const full = join(project, path), text = safeRead(project, path);
     // Fixtures without collisions should have the full generated pointer, not only
     // a substring that may be within code, comment or escaped text.
-    const link = text.match(/^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- gerado: sincronizar-agentes -->\r?\nLeia e siga \[origem\]\(([^)\r\n]+)\)\.\r?\n?$/);
+    const link = text.match(/^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- (?:generated: sync-agents|gerado: sincronizar-agentes) -->\r?\n(?:Read and follow \[source\]|Leia e siga \[origem\])\(([^)\r\n]+)\)\.\r?\n?$/);
     if (!link || relative(project, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/') !== item.path) return { status: 'failed', path, reason: 'apontamento gerado divergente' };
     const source = safeRead(project, item.path, null), expected = safeRead(packageRoot, item.path, null);
     const hashes = { sha256: hash(text), sourceSha256: hash(source), expectedSourceSha256: hash(expected) };
@@ -117,8 +117,8 @@ async function main() {
     policy = adapterModule.adapters;
     if (!Array.isArray(policy) || !policy.length || typeof catalogModule.buildCatalog !== 'function') throw Error('Contrato de adaptadores ou catálogo não reconhecido.');
     for (const adapter of policy) for (const kind of ['skills', 'agents']) {
-      const format = adapter.formats?.[kind] || 'agrupado';
-      if (!['agrupado', 'plano', 'arquivo', 'agente', 'nenhum'].includes(format) || format === 'nenhum' && kind !== 'skills') throw Error(`Formato não reconhecido: ${adapter.id}/${kind}/${format}.`);
+      const format = adapter.formats?.[kind] || 'grouped';
+      if (!['grouped', 'flat', 'file', 'agent-file', 'none'].includes(format) || format === 'none' && kind !== 'skills') throw Error(`Formato não reconhecido: ${adapter.id}/${kind}/${format}.`);
     }
     catalog = catalogModule.buildCatalog(pkg).catalog;
     if (!catalog.skills.length || !catalog.agents.length) throw Error('Inventário de skills ou perfis vazio.');
