@@ -12,6 +12,10 @@ const referenceLine = new RegExp(`^(?:(?:Read and follow|Read|${legacyReference.
 const followedLine = new RegExp(`(?:^|\\n)(?:(?:Read and follow \\[source\\]|${legacyReference.follow} \\[${legacyReference.label}\\])`
   + `\\(([^)\\r\\n]+)\\)\\.|@\\[(?:source|${legacyReference.label})\\]\\(([^)\\r\\n]+)\\))\\n?$`);
 export const followedTarget = text => { const match = followedLine.exec(text); return match ? match[1] ?? match[2] : null; };
+// A generated pointer as an earlier version wrote it: the same content with that version's words.
+export const earlierWording = text => text.replace(marker, legacyMarkers.markdown)
+  .replace('Read and follow [source]', `${legacyReference.follow} [${legacyReference.label}]`)
+  .replace('@[source]', `@[${legacyReference.label}]`);
 export const hasGeneratedMarker = text => text.split('\n').some(line => markers.includes(line))
   || tomlMarkers.some(candidate => text.startsWith(candidate + '\n'));
 export const legacyCopilotPrompt = path => /^\.github\/prompts\/.+\.prompt\.md$/i.test(path);

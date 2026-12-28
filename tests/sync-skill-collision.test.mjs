@@ -92,7 +92,7 @@ test("sync preserves human content and steady index in skill collision", { timeo
   assert.ok(applied.preserved.some(item => item.path === collision && item.reason === 'existing-file-extended'));
   const added = '\n<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/fixture-colisao/SKILL.md).\n<!-- END AGENTDEVKIT -->\n';
   assert.deepEqual(read(collision), Buffer.from(working + added), 'colisão deve receber somente o apontamento esperado');
-  const expectedFree = '---\nname: fixture-livre\ndescription: Skill sintética para prova.\n---\n\n# fixture-livre\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/fixture-livre/SKILL.md).\n';
+  const expectedFree = '---\nname: fixture-livre\ndescription: Skill sintética para prova.\n---\n\n# fixture-livre\n\n<!-- generated: sync-agents -->\nRead and follow [source](../../../.pbai4devs/skills/project/fixture-livre/SKILL.md).\n';
   assert.deepEqual(read(freeTarget), Buffer.from(expectedFree), 'recurso livre deve conter o apontamento esperado');
 
   const beforeCheck = treeHash(root);

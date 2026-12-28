@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { canMigrateClaudeReference, isLegacyExact } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { legacyMarkers, legacyReference } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
-import { followedTarget, marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
+import { earlierWording, followedTarget, marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { canonicalEntrypoint, localizeReference, mergeManagedContent, nativeZcodeAgent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { hash, fail, read, sameBytes } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
@@ -9,9 +9,6 @@ import { nativeMarkdown, blockDigest } from './ownership.mjs';
 
 // A pointer written by an earlier version says the same thing with its own words.
 const followedReference = new RegExp(`(?:^|\\n)(?:Read and follow \\[source\\]|${legacyReference.follow} \\[${legacyReference.label}\\])\\(([^)\\r\\n]+)\\)\\.\\n?$`);
-const earlierWording = content => Buffer.from(content.toString('utf8').replace(generatedMarker, legacyMarkers.markdown)
-  .replace('Read and follow [source]', `${legacyReference.follow} [${legacyReference.label}]`)
-  .replace('@[source]', `@[${legacyReference.label}]`));
 
 export function reconcileNativeOutputs({
   target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
@@ -120,7 +117,7 @@ export function reconcileNativeOutputs({
     // Exact bytes satisfy discovery without transferring ownership.
     if (!installedState?.files?.[path] && !installedState?.blocks?.[path]
       && !derivedFiles[path] && !derivedBlocks[path] && !derivedEntries[path] && !derivedOutputs[path] && !derivedCatalogs[path] && !removedBlocks.includes(path)
-      && !Object.hasOwn(removedFiles, path) && (current.equals(content) || current.equals(earlierWording(content)))) {
+      && !Object.hasOwn(removedFiles, path) && (current.equals(content) || current.equals(Buffer.from(earlierWording(content.toString('utf8')))))) {
       recordPreserved(path, 'existing-reference-satisfied');
       satisfiedReferences.add(path); desired.delete(path); continue;
     }

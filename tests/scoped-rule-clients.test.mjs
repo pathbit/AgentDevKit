@@ -36,7 +36,7 @@ function assertScopedPointer(root, path, key, expected) {
   const match = new RegExp(`^${key}: (.+)$`).exec(front[1]);
   assert.ok(match, `${path}: campo de escopo esperado`);
   assert.deepEqual(JSON.parse(match[1]), expected, `${path}: escopo não deve ser global`);
-  const pointers = [...text.matchAll(/\[origem\]\(([^)]+)\)/g)];
+  const pointers = [...text.matchAll(/\[source\]\(([^)]+)\)/g)];
   assert.equal(pointers.length, 1);
   assert.equal(posix.normalize(posix.join(posix.dirname(path), pointers[0][1])), source);
 }

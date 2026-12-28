@@ -19,7 +19,7 @@ import { stateDirectory } from '../lib/state-path.mjs';
 import { parseProjectConfig, projectConfigPath, readProjectConfigBytes } from '../lib/project-config.mjs';
 import { inspectProjectRecovery } from '../lib/project-recovery.mjs';
 import { auxiliary, principals, compare, sorted, fail, parseJson, normalize, read, stat } from './shared.mjs';
-import { marker, header, copilotApplyTo, isReference, legacyCopilotPrompt, link, followedTarget } from './references.mjs';
+import { marker, header, copilotApplyTo, isReference, legacyCopilotPrompt, link, followedTarget, earlierWording } from './references.mjs';
 import { indexAttributeFilesMatch, indexFileMatches } from './git-safety.mjs';
 import { readDerivedOwnership, derivedContent, validResourcePath } from './derived-state.mjs';
 import { migrateClients, parseManifest, resolveNativeTargets } from './manifest.mjs';
@@ -467,7 +467,9 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     const exactFrontmatter = rule && ['always_on', 'glob'].includes(rule.trigger)
       ? `---\napplyTo: ${JSON.stringify(rule.trigger === 'glob' ? rule.globs : '**')}\n---\n` : frontmatter;
     const exactGenerated = `${exactFrontmatter}\n${title}\n\n${wording.marker}\n${inclusion}\n`;
-    if (current && stagedLineEndingCandidates.has(target) && normalize(current.toString('utf8')) === exactGenerated) {
+    // The pointer an earlier version wrote satisfies this one too.
+    const satisfies = text => text === exactGenerated || text === earlierWording(exactGenerated);
+    if (current && stagedLineEndingCandidates.has(target) && satisfies(normalize(current.toString('utf8')))) {
       captureInput(target, current); preservedHumanFiles.add(target);
       remember(target, 'existing-reference-satisfied'); expected.set(target, current); continue;
     }
@@ -482,7 +484,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       const recorded = Boolean(installedHash) && createHash('sha256').update(normalized).digest('hex') === installedHash;
       // The recorded pointer with converted line endings also stays when only its words are from an earlier
       // version: it leads to the same source.
-      const equivalent = normalized === exactGenerated ? !installedHash || recorded
+      const equivalent = satisfies(normalized) ? !installedHash || recorded
         : recorded && followedTarget(normalized) !== null && followedTarget(normalized) === followedTarget(exactGenerated);
       if (text.includes('\r\n') && Buffer.from(text).equals(current) && equivalent) {
         captureInput(target, current); preservedHumanFiles.add(target);
@@ -493,7 +495,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       && !previousEntries.files?.[target] && !previousEntries.blocks?.[target]
       && !previousEntries.entries?.[target] && !previousOutputs[target] && !previousCatalogs[target]
       && !removedBlocks.has(target) && !Object.hasOwn(removedFiles, target)
-      && current.equals(Buffer.from(exactGenerated))) {
+      && satisfies(current.toString('utf8')) && Buffer.from(current.toString('utf8')).equals(current)) {
       captureInput(target, current); preservedHumanFiles.add(target);
       remember(target, 'existing-reference-satisfied'); expected.set(target, current); continue;
     }

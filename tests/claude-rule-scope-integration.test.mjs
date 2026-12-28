@@ -71,7 +71,7 @@ test("existing global rule Claude is generated without paths and check does not 
   const root = fixture(t), gitBefore = protectedGit(root);
   put(root, source, rule('always_on'));
   assert.equal(run(root).exitCode, 0);
-  assert.match(read(root, native).toString(), /Leia e siga \[origem\]/);
+  assert.match(read(root, native).toString(), /Read and follow \[source\]/);
   assert.doesNotMatch(read(root, native).toString(), /^paths:/m);
   const beforeCheck = snapshot(root);
   assert.equal(run(root, { check: true }).exitCode, 0);
@@ -88,7 +88,7 @@ test("glob with explicit native mapping uses paths and preserves index and exclu
   assert.deepEqual(parseClaudePaths(read(root, native).toString(), { metadataOnly: false }), {
     ok: true, paths: ['src/**/*.ts'],
   });
-  assert.match(read(root, native).toString(), /Leia e siga \[origem\]/);
+  assert.match(read(root, native).toString(), /Read and follow \[source\]/);
   const beforeCheck = snapshot(root);
   assert.equal(run(root, { check: true }).exitCode, 0);
   assert.deepEqual(snapshot(root), beforeCheck);
