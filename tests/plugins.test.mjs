@@ -142,7 +142,7 @@ test("a reviewed skill uses the installed CLI and stays in external storage", as
   const { target, put, call } = fixture(t);
   writeCatalogs(put);
   const external = '.pbai4devs/external-skills/.local';
-  await assert.rejects(call('install', candidate.id), { code: 'E_PLUGIN', message: /Revise origem/ });
+  await assert.rejects(call('install', candidate.id), { code: 'E_PLUGIN', message: /Review source/ });
   assert.equal(existsSync(join(target, external)), false);
   await assert.rejects(call('install', entry.id), { code: 'E_PLUGIN', message: /Tool not installed: skills/ });
   assert.equal(existsSync(join(target, `${skillsToolPath}/.local`)), false);
@@ -179,7 +179,7 @@ test("the facade refuses inexact IDs, corrupted catalogs, and collisions", async
   await assert.rejects(call('info'), { code: 'E_PLUGIN' });
   await assert.rejects(call('update', 'skills'), { code: 'E_PLUGIN' });
   put(skillCatalogPath, '{');
-  await assert.rejects(call('list'), { code: 'E_PLUGIN', message: /JSON invalido/ });
+  await assert.rejects(call('list'), { code: 'E_PLUGIN', message: /Invalid JSON/ });
   put(skillCatalogPath, JSON.stringify({ ...catalog, skills: [{ ...entry, id: 'skills' }] }));
   await assert.rejects(call('info', 'skills'), { code: 'E_PLUGIN', message: /Ambiguous plugin ID/ });
 });
@@ -194,6 +194,6 @@ test("a linked catalog cannot be read from outside the installed root", async t 
     if (['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) { t.skip('No privilege to create directory links.'); return; }
     throw error;
   }
-  await assert.rejects(call('list'), { code: 'E_PLUGIN', message: /Link simbolico/ });
+  await assert.rejects(call('list'), { code: 'E_PLUGIN', message: /Symbolic link/ });
   assert.deepEqual(readdirSync(outside.target), ['CATALOG.json']);
 });

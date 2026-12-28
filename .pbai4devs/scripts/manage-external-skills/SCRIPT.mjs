@@ -7,9 +7,9 @@ import { projectRoot, requireNode, isMain } from '../lib/runtime.mjs';
 import { ToolManager, binaryInvocation, toolEnvironment } from '../prepare-tools/SCRIPT.mjs';
 
 const fail = message => { throw new Error(message); };
-const json = (file, label = 'arquivo local') => {
+const json = (file, label = 'local file') => {
   const text = readFileSync(file, 'utf8');
-  try { return JSON.parse(text); } catch { throw new SyntaxError(`JSON invalido (${label}).`); }
+  try { return JSON.parse(text); } catch { throw new SyntaxError(`Invalid JSON (${label}).`); }
 };
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const repository = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*\/[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
@@ -17,35 +17,35 @@ const stat = file => { try { return lstatSync(file); } catch (error) { if (error
 
 export function safePath(root, path) {
   const full = resolve(root, path); const part = relative(root, full);
-  if (isAbsolute(part) || part === '..' || part.startsWith(`..${sep}`)) fail('Caminho fora da pasta permitida.');
+  if (isAbsolute(part) || part === '..' || part.startsWith(`..${sep}`)) fail('Path outside the allowed folder.');
   let current = root;
   for (const name of part.split(sep).filter(Boolean)) {
-    if (stat(current)?.isDirectory() && readdirSync(current).some(existing => existing !== name && existing.toLowerCase() === name.toLowerCase())) fail(`Caixa conflitante: ${full}`);
+    if (stat(current)?.isDirectory() && readdirSync(current).some(existing => existing !== name && existing.toLowerCase() === name.toLowerCase())) fail(`Conflicting letter case: ${full}`);
     current = join(current, name);
-    if (stat(current)?.isSymbolicLink()) fail(`Link simbolico nao permitido: ${full}`);
+    if (stat(current)?.isSymbolicLink()) fail(`Symbolic link not allowed: ${full}`);
   }
   return full;
 }
 
 export function validateCatalog(value) {
-  if (value?.schemaVersion !== 1 || !Array.isArray(value.allowlist) || !Array.isArray(value.skills)) fail('Catalogo externo invalido.');
+  if (value?.schemaVersion !== 1 || !Array.isArray(value.allowlist) || !Array.isArray(value.skills)) fail('Invalid external catalog.');
   const allowed = new Set(); const ids = new Set();
   for (const source of value.allowlist) {
-    if (typeof source !== 'string' || !repository.test(source) || allowed.has(source.toLowerCase())) fail('Origem duplicada ou invalida na allowlist.');
+    if (typeof source !== 'string' || !repository.test(source) || allowed.has(source.toLowerCase())) fail('Duplicated or invalid source in the allowlist.');
     allowed.add(source.toLowerCase());
   }
   for (const entry of value.skills) {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail('Entrada de skill invalida.');
-    if (!slug.test(entry.id || '') || ids.has(entry.id)) fail('Identificador de skill invalido ou duplicado.');
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail('Invalid skill entry.');
+    if (!slug.test(entry.id || '') || ids.has(entry.id)) fail('Invalid or duplicated skill identifier.');
     ids.add(entry.id);
-    if (!repository.test(entry.repository || '') || !allowed.has(entry.repository.toLowerCase())) fail(`Origem fora da allowlist: ${entry.id}`);
-    if (!/^[a-f0-9]{40}$/.test(entry.commit || '')) fail(`Use SHA completo e imutavel: ${entry.id}`);
-    if (typeof entry.path !== 'string' || !entry.path.endsWith('/SKILL.md') || entry.path.includes('\\') || /[\x00-\x1f]/.test(entry.path) || entry.path.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) fail(`Caminho de skill invalido: ${entry.id}`);
-    if (!slug.test(entry.name || '') || typeof entry.license !== 'string' || !entry.license.trim() || typeof entry.use !== 'string' || !entry.use.trim() || !['candidate', 'reviewed'].includes(entry.status)) fail(`Metadados incompletos: ${entry.id}`);
-    if (entry.notes !== undefined && typeof entry.notes !== 'string') fail(`Notas invalidas: ${entry.id}`);
+    if (!repository.test(entry.repository || '') || !allowed.has(entry.repository.toLowerCase())) fail(`Source not in the allowlist: ${entry.id}`);
+    if (!/^[a-f0-9]{40}$/.test(entry.commit || '')) fail(`Use a full, immutable SHA: ${entry.id}`);
+    if (typeof entry.path !== 'string' || !entry.path.endsWith('/SKILL.md') || entry.path.includes('\\') || /[\x00-\x1f]/.test(entry.path) || entry.path.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) fail(`Invalid skill path: ${entry.id}`);
+    if (!slug.test(entry.name || '') || typeof entry.license !== 'string' || !entry.license.trim() || typeof entry.use !== 'string' || !entry.use.trim() || !['candidate', 'reviewed'].includes(entry.status)) fail(`Incomplete metadata: ${entry.id}`);
+    if (entry.notes !== undefined && typeof entry.notes !== 'string') fail(`Invalid notes: ${entry.id}`);
     if (entry.licenseSource !== undefined) {
       const license = new URL(entry.licenseSource);
-      if (license.origin !== 'https://github.com' || !license.pathname.startsWith(`/${entry.repository}/blob/${entry.commit}/`)) fail(`Referencia de licenca deve usar a mesma origem e pin: ${entry.id}`);
+      if (license.origin !== 'https://github.com' || !license.pathname.startsWith(`/${entry.repository}/blob/${entry.commit}/`)) fail(`The license reference must use the same source and pin: ${entry.id}`);
     }
   }
   return value;
@@ -86,7 +86,7 @@ function payloadHash(folder) {
       else if (info.isFile()) {
         const label = relative(folder, file).split(sep).join('/'); const content = readFileSync(file);
         hash.update(`${Buffer.byteLength(label)}:${label}:${content.length}:`); hash.update(content);
-      } else fail(`Arquivo de skill nao regular: ${file}`);
+      } else fail(`Not a regular skill file: ${file}`);
     }
   }
   visit(folder);
@@ -100,41 +100,41 @@ export class ExternalSkills {
   }
   entry(id, reviewed = false) {
     const entry = this.catalog.skills.find(item => item.id === id);
-    if (!entry) fail(`Skill externa desconhecida: ${id}`);
-    if (reviewed && entry.status !== 'reviewed') fail(`Revise origem, pin, licenca e instrucoes antes de instalar: ${id}`);
+    if (!entry) fail(`Unknown external skill: ${id}`);
+    if (reviewed && entry.status !== 'reviewed') fail(`Review source, pin, license and instructions before installing: ${id}`);
     return entry;
   }
   local(id) { this.entry(id); return safePath(this.home, `.local/${id}`); }
   validatePayload(folder, entry) {
     safePath(this.home, relative(this.home, folder));
-    // O CLI skills usa .agents no staging universal, independentemente do hub.
+    // The skills CLI uses .agents for universal staging, whatever the hub.
     const skills = safePath(folder, '.agents/skills');
     const names = readdirSync(skills).sort();
-    if (names.length !== 1 || names[0] !== entry.name) fail(`Esperada somente a skill ${entry.name}.`);
+    if (names.length !== 1 || names[0] !== entry.name) fail(`Expected only the skill ${entry.name}.`);
     const payload = safePath(folder, `.agents/skills/${entry.name}`); const file = safePath(payload, 'SKILL.md');
     const text = readFileSync(file, 'utf8'); const lines = text.replaceAll('\r', '').split('\n'); const closing = lines.indexOf('---', 1);
-    if (lines[0] !== '---' || closing < 1 || !lines.slice(1, closing).some(line => new RegExp(`^name:\\s*['\"]?${entry.name}['\"]?\\s*$`).test(line))) fail('Nome ou frontmatter da skill instalado divergente.');
+    if (lines[0] !== '---' || closing < 1 || !lines.slice(1, closing).some(line => new RegExp(`^name:\\s*['\"]?${entry.name}['\"]?\\s*$`).test(line))) fail('The installed skill name or front matter differs.');
     const lock = json(safePath(folder, 'skills-lock.json'), 'skills-lock.json'); const source = lock.skills?.[entry.name];
-    if (lock.version !== 2 || Object.keys(lock.skills || {}).length !== 1 || source?.sourceType !== 'github' || source.source?.toLowerCase() !== entry.repository.toLowerCase() || source.ref !== entry.commit || source.skillPath !== entry.path || !/^[a-f0-9]{64}$/.test(source.computedHash || '')) fail('Proveniencia do lock diverge do catalogo revisado.');
-    for (const name of readdirSync(folder)) if (!['.agents', '.state', 'skills-lock.json', 'CURRENT.json'].includes(name)) fail(`Saida inesperada do CLI: ${name}`);
-    if (readdirSync(join(folder, '.agents')).some(name => name !== 'skills')) fail('Saida inesperada fora da origem unica da skill.');
+    if (lock.version !== 2 || Object.keys(lock.skills || {}).length !== 1 || source?.sourceType !== 'github' || source.source?.toLowerCase() !== entry.repository.toLowerCase() || source.ref !== entry.commit || source.skillPath !== entry.path || !/^[a-f0-9]{64}$/.test(source.computedHash || '')) fail('The lock provenance differs from the reviewed catalog.');
+    for (const name of readdirSync(folder)) if (!['.agents', '.state', 'skills-lock.json', 'CURRENT.json'].includes(name)) fail(`Unexpected CLI output: ${name}`);
+    if (readdirSync(join(folder, '.agents')).some(name => name !== 'skills')) fail('Unexpected output outside the single skill source.');
     return { file, hash: payloadHash(payload) };
   }
   check(id) {
     const entry = this.entry(id, true); const folder = this.local(id);
     const receiptPath = safePath(folder, 'CURRENT.json');
-    if (!existsSync(receiptPath)) fail(`Skill ausente: ${id}; use install ${id}.`);
+    if (!existsSync(receiptPath)) fail(`Missing skill: ${id}; use install ${id}.`);
     const receipt = json(receiptPath, 'CURRENT.json');
-    if (JSON.stringify(receipt.source) !== JSON.stringify(descriptor(entry))) fail(`Pin ou origem mudou; revise o catalogo e use update ${id}.`);
+    if (JSON.stringify(receipt.source) !== JSON.stringify(descriptor(entry))) fail(`The pin or source changed; review the catalog and use update ${id}.`);
     const payload = this.validatePayload(folder, entry);
-    if (payload.hash !== receipt.payloadHash) fail(`Conteudo local alterado: ${id}; use update ${id} para restaurar o pin revisado.`);
+    if (payload.hash !== receipt.payloadHash) fail(`Local content changed: ${id}; use update ${id} to restore the reviewed pin.`);
     return { id, commit: entry.commit, file: payload.file, license: entry.license };
   }
   read(id) { const info = this.check(id); return { ...info, content: readFileSync(info.file, 'utf8') }; }
   async lock(id, action) {
     this.entry(id, true); const local = safePath(this.home, '.local'); mkdirSync(local, { recursive: true });
     const lock = safePath(local, `.${id}.lock`);
-    try { mkdirSync(lock); } catch (error) { if (error.code === 'EEXIST') fail(`Operacao em andamento: ${id}`); throw error; }
+    try { mkdirSync(lock); } catch (error) { if (error.code === 'EEXIST') fail(`Operation in progress: ${id}`); throw error; }
     try { return await action(local); } finally { rmSync(lock, { recursive: true, force: true }); }
   }
   async install(id) {
@@ -172,10 +172,10 @@ export class ExternalSkills {
 
 export async function main(input = process.argv.slice(2), manager) {
   requireNode(); const [mode = 'help', id, ...extra] = input;
-  if (['help', '--help', '-h'].includes(mode)) { console.log('Uso: list | discover <id> | install <id> | check <id> | update <id> | read <id>. Atualizacoes exigem pin revisado no CATALOG.json.'); return 0; }
+  if (['help', '--help', '-h'].includes(mode)) { console.log('Usage: list | discover <id> | install <id> | check <id> | update <id> | read <id>. Updates need a reviewed pin in CATALOG.json.'); return 0; }
   manager ??= new ExternalSkills();
   if (mode === 'list' && !id && !extra.length) { for (const entry of manager.catalog.skills) console.log(JSON.stringify(entry)); return 0; }
-  if (!['discover', 'install', 'check', 'update', 'read'].includes(mode) || !id || extra.length) fail('Use uma acao e um unico id do catalogo; consulte --help.');
+  if (!['discover', 'install', 'check', 'update', 'read'].includes(mode) || !id || extra.length) fail('Use one action and a single catalog id; see --help.');
   const result = await manager[mode](id); console.log(typeof result === 'string' ? result.trim() : JSON.stringify(result)); return 0;
 }
 

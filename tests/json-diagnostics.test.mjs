@@ -41,7 +41,6 @@ function put(file, content) {
   writeFileSync(file, content);
 }
 
-// manage-external-skills still words this message in Portuguese.
 function check(error, label, root, message = `Invalid JSON (${label}).`) {
   assert.ok(error instanceof SyntaxError);
   assert.equal(error.message, message);
@@ -81,7 +80,7 @@ test("an invalid CATALOG.json is sanitized and keeps its bytes", t => {
   put(file, bad);
   assert.throws(
     () => loadExternal(root),
-    error => check(error, 'CATALOG.json', root, 'JSON invalido (CATALOG.json).'),
+    error => check(error, 'CATALOG.json', root),
   );
   assert.equal(readFileSync(file, 'utf8'), bad);
 });
@@ -108,7 +107,7 @@ test("invalid skill status and lock are sanitized", t => {
   put(current, bad);
   assert.throws(
     () => manager.check('vendor-demo'),
-    error => check(error, 'CURRENT.json', root, 'JSON invalido (CURRENT.json).'),
+    error => check(error, 'CURRENT.json', root),
   );
   assert.equal(readFileSync(current, 'utf8'), bad);
 
@@ -118,7 +117,7 @@ test("invalid skill status and lock are sanitized", t => {
   put(lock, bad);
   assert.throws(
     () => manager.validatePayload(folder, entry),
-    error => check(error, 'skills-lock.json', root, 'JSON invalido (skills-lock.json).'),
+    error => check(error, 'skills-lock.json', root),
   );
   assert.equal(readFileSync(lock, 'utf8'), bad);
 });
@@ -246,7 +245,7 @@ test("CLIs refuse invalid JSON without exposing content or paths", t => {
 
   const cases = [
     ['prepare-tools', 'list', 'Invalid JSON (TOOL.json).'],
-    ['manage-external-skills', 'list', 'JSON invalido (CATALOG.json).'],
+    ['manage-external-skills', 'list', 'Invalid JSON (CATALOG.json).'],
   ];
   for (const [script, arg, message] of cases) {
     const run = spawnSync(process.execPath, [join(scripts, script, 'SCRIPT.mjs'), arg], {
