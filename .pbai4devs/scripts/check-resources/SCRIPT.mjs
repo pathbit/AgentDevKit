@@ -236,9 +236,12 @@ export const translationLanguages = Object.freeze(['pt-BR', 'es']);
 const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE';
 // The documents that live at the root but keep their translations under docs/.
 const translatedUnderDocs = ['CHANGELOG.md', 'CONTRIBUTING.md'];
+// The hub is installed in English only; the kit's repository keeps its translations in docs/<language>/kit/.
+const hub = '.pbai4devs/';
 
 export function translationPath(source, language) {
   if (source === `${pullRequestTemplate}.md`) return `${pullRequestTemplate}/${language}.md`;
+  if (source.startsWith(hub)) return `docs/${language}/kit/${source.slice(hub.length)}`;
   if (translatedUnderDocs.includes(source)) return `docs/${language}/${source}`;
   if (source.startsWith('docs/')) return `docs/${language}/${source.slice('docs/'.length)}`;
   return source.replace(/\.md$/i, `.${language}.md`);
@@ -247,6 +250,8 @@ export function translationPath(source, language) {
 // The English document a translation belongs to, or null when the path is not a translation.
 export function translationSource(path) {
   if (/^\.github\/PULL_REQUEST_TEMPLATE\/(?:pt-BR|es)\.md$/.test(path)) return `${pullRequestTemplate}.md`;
+  const kit = /^docs\/(?:pt-BR|es)\/kit\/(.+)$/.exec(path);
+  if (kit) return `${hub}${kit[1]}`;
   const mirror = /^docs\/(?:pt-BR|es)\/(.+)$/.exec(path);
   if (mirror) return translatedUnderDocs.includes(mirror[1]) ? mirror[1] : `docs/${mirror[1]}`;
   const suffixed = /^(?!docs\/)(.+)\.(?:pt-BR|es)\.md$/.exec(path);
@@ -257,11 +262,14 @@ export function checkDocumentationLanguages(root, files) {
   if (!existsSync(join(root, 'docs/maintainers/languages.md'))) return;
   const paths = new Set(files.map(file => normalize(relative(root, file))));
   for (const path of paths) {
-    // The hub is not covered here, and the entry files at the root are local, generated files.
-    if (path.startsWith('.pbai4devs/') || canonicalEntrypoint(path)) continue;
+    // An installed project does not translate the hub (the kit's release check requires it),
+    // and the entry files at the root are local, generated files.
+    if (path.startsWith(hub) || canonicalEntrypoint(path)) continue;
     const source = translationSource(path);
     if (source) {
-      if (!paths.has(source)) fail(`Translation without source: ${path} -> ${source}`);
+      // A project may have its own docs/kit/, translated in the same folders.
+      const own = path.replace(/^docs\/(?:pt-BR|es)\/kit\//, 'docs/kit/');
+      if (!paths.has(source) && !(own !== path && paths.has(own))) fail(`Translation without source: ${path} -> ${source}`);
       continue;
     }
     for (const language of translationLanguages) {

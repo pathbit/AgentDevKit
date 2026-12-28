@@ -66,9 +66,10 @@ description: Cambios verificables de AgentDevKit por versión.
 - `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` ajusta el límite de 60 s de la
   comprobación de sincronización del script `check-resources`.
 - La documentación está en inglés, con versiones en portugués de Brasil y en
-  español. `npm run check` exige las tres fuera del kit y comprueba las anclas
-  de los enlaces y la estructura de las traducciones. Cambiaron los nombres de
-  archivo y las anclas de varias páginas.
+  español, incluidos los del kit (`docs/pt-BR/kit/` y `docs/es/kit/`).
+  `npm run check` exige las tres y comprueba las anclas de los enlaces y la
+  estructura de las traducciones. Cambiaron los nombres de archivo y las anclas
+  de varias páginas.
 - La guía de la CLI muestra los valores de `--purpose` y usa `[directorio]`
   como la ayuda de la CLI.
 - El README y las guías usan `@latest` o `<versión>` en lugar del número de

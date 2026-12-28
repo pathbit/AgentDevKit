@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Repository-only documentation checks: anchors of local links and the
-// structure of the Portuguese and Spanish documents against their English source.
+// Repository-only documentation checks: anchors of local links, the structure of
+// the Portuguese and Spanish documents against their English source, and the
+// translations of the kit's own documents.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectMarkdown, localLinks, translationSource } from '../../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
+import { collectMarkdown, localLinks, translationLanguages, translationPath, translationSource } from '../../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -74,12 +75,22 @@ export function checkTranslations(root, files) {
   return { compared, problems };
 }
 
+// The kit's documents are translated too. check-resources does not ask for this,
+// because it also runs in installed projects.
+function checkKitTranslations(root, files) {
+  if (!existsSync(join(root, 'docs/maintainers/languages.md'))) return [];
+  return files.map(file => relative(root, file).split(sep).join('/')).filter(label => label.startsWith('.pbai4devs/'))
+    .flatMap(label => translationLanguages.map(language => ({ label, language, path: translationPath(label, language) })))
+    .filter(({ path }) => !existsSync(join(root, path)))
+    .map(({ label, language, path }) => `Missing ${language} documentation for ${label}: ${path}`);
+}
+
 export function checkDocumentation(root = repositoryRoot) {
   // Always the versioned sources: a local kit state in the checkout (after a
   // sync) would restrict the collection to the hub and skip docs/ in silence.
   const files = collectMarkdown(root, { agents: [], paths: [] }, { installed: null });
   const anchors = checkAnchors(root, files), translations = checkTranslations(root, files);
-  const problems = [...anchors.problems, ...translations.problems];
+  const problems = [...checkKitTranslations(root, files), ...anchors.problems, ...translations.problems];
   if (problems.length) throw new Error(problems.join('\n'));
   return `anchors=${anchors.checked}; translations=${translations.compared}; documentation=passed`;
 }

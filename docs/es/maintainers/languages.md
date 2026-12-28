@@ -7,8 +7,8 @@ language: es
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-El inglés es la fuente de la documentación. Todo documento fuera del kit tiene
-además una versión en portugués de Brasil y otra en español:
+El inglés es la fuente de la documentación. Todo documento tiene además una
+versión en portugués de Brasil y otra en español:
 
 | Inglés | Portugués (Brasil) | Español |
 | --- | --- | --- |
@@ -16,8 +16,10 @@ además una versión en portugués de Brasil y otra en español:
 | `docs/` | `docs/pt-BR/` | `docs/es/` |
 | `CHANGELOG.md`, `CONTRIBUTING.md` | `docs/pt-BR/` | `docs/es/` |
 | `.github/PULL_REQUEST_TEMPLATE.md` | `.github/PULL_REQUEST_TEMPLATE/pt-BR.md` | `.github/PULL_REQUEST_TEMPLATE/es.md` |
+| `.pbai4devs/` (el kit) | `docs/pt-BR/kit/` | `docs/es/kit/` |
 
-El kit en `.pbai4devs/` existe solo en inglés.
+El kit se instala solo en inglés. Sus traducciones son para leer y nunca se
+instalan.
 
 Cambia las tres versiones juntas y mantén las mismas instrucciones y ejemplos.
 En una traducción, dirige los enlaces internos a la página del mismo idioma.

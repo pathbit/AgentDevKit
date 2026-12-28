@@ -46,8 +46,8 @@ publishing.
 Read the [source code guide][source] and the [design](docs/product/design.md).
 Modify sources and templates, not catalogs, state, or client files.
 
-Every document outside the kit exists in English, Portuguese and Spanish; see
-[languages](docs/maintainers/languages.md). To improve a guide, find its three
+Every document, the kit included, exists in English, Portuguese and Spanish;
+see [languages](docs/maintainers/languages.md). To improve a guide, find its three
 versions through the language switcher.
 Document what to install, where to download it, in which folder to run the
 command, and what result to expect. Run the example in a test folder. Keep the

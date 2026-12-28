@@ -46,8 +46,8 @@ publicação.
 Leia o [guia do código-fonte][source] e o [design](product/design.md).
 Modifique fontes e templates, não catálogos, estado ou arquivos dos clientes.
 
-Todo documento fora do kit existe em inglês, português e espanhol; veja
-[idiomas](maintainers/languages.md). Para melhorar um guia, localize as três
+Todo documento, inclusive os do kit, existe em inglês, português e espanhol;
+veja [idiomas](maintainers/languages.md). Para melhorar um guia, localize as três
 versões pelo seletor de idiomas.
 Documente o que instalar, onde baixar, em qual pasta executar o comando e
 qual resultado esperar. Rode o exemplo em uma pasta de teste. Mantenha os

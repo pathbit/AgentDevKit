@@ -792,8 +792,25 @@ test('docs: local link anchors and translation structure', t => {
   assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/pt-BR/guides/orphan.md', '# Orphan\n')]),
     { compared: 1, problems: ['Translation without source: docs/pt-BR/guides/orphan.md -> docs/guides/orphan.md'] });
   // Each kind of translation points back at its English document.
-  assert.deepEqual(['README.pt-BR.md', 'tests/README.es.md', 'docs/pt-BR/CHANGELOG.md', 'docs/es/CONTRIBUTING.md', '.github/PULL_REQUEST_TEMPLATE/es.md', 'docs/guides/cli.md'].map(translationSource),
-    ['README.md', 'tests/README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', '.github/PULL_REQUEST_TEMPLATE.md', null]);
+  assert.deepEqual(['README.pt-BR.md', 'tests/README.es.md', 'docs/pt-BR/CHANGELOG.md', 'docs/es/CONTRIBUTING.md', '.github/PULL_REQUEST_TEMPLATE/es.md', 'docs/pt-BR/kit/README.md', 'docs/es/kit/skills/x/SKILL.md', 'docs/guides/cli.md'].map(translationSource),
+    ['README.md', 'tests/README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', '.github/PULL_REQUEST_TEMPLATE.md', '.pbai4devs/README.md', '.pbai4devs/skills/x/SKILL.md', null]);
+  // A kit mirror has the structure of its hub document.
+  const rule = put('.pbai4devs/rules/x/RULE.md', '# Rule\n\n## Scope\n');
+  const mirror = put('docs/es/kit/rules/x/RULE.md', '# Regla\n\n## Alcance\n');
+  assert.deepEqual(checkTranslations(directory, [rule, mirror]), { compared: 1, problems: [] });
+  put('docs/es/kit/rules/x/RULE.md', '# Regla\n');
+  assert.match(checkTranslations(directory, [mirror]).problems[0], /^Structure differs from the source: docs\/es\/kit\/rules\/x\/RULE\.md vs \.pbai4devs\/rules\/x\/RULE\.md; block 2: expected h2, found end/);
+});
+
+test('docs check requires the kit documents in the three languages', t => {
+  const directory = join(fixture(t), 'docs-kit');
+  const put = (path, text) => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); };
+  put('.pbai4devs/state/README.md', '# State\n');
+  put('docs/maintainers/languages.md', '# Languages\n');
+  put('docs/pt-BR/kit/state/README.md', '# Estado\n');
+  assert.throws(() => checkDocumentation(directory), { message: 'Missing es documentation for .pbai4devs/state/README.md: docs/es/kit/state/README.md' });
+  put('docs/es/kit/state/README.md', '# Estado\n');
+  assert.equal(checkDocumentation(directory), 'anchors=0; translations=2; documentation=passed');
 });
 
 test('docs check reads the versioned sources even when the checkout has local kit state', t => {

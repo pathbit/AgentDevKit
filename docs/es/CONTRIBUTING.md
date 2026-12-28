@@ -47,8 +47,8 @@ Lee la [guía del código fuente][source] y el [diseño](product/design.md).
 Modifica fuentes y plantillas, no catálogos, estado ni archivos de los
 clientes.
 
-Todo documento fuera del kit existe en inglés, portugués y español; consulta
-[idiomas](maintainers/languages.md).
+Todo documento, incluidos los del kit, existe en inglés, portugués y español;
+consulta [idiomas](maintainers/languages.md).
 Para mejorar una guía, localiza las tres versiones con el selector de idiomas.
 Documenta qué instalar, dónde descargarlo, en qué carpeta ejecutar el comando y
 qué resultado esperar. Ejecuta el ejemplo en una carpeta de prueba. Mantén los

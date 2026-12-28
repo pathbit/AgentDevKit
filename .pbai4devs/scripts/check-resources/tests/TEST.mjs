@@ -369,6 +369,16 @@ test('every document outside the hub needs a Portuguese and a Spanish version', 
     assert.equal(translationSource(source), null);
   }
   assert.throws(() => checkDocumentationLanguages(root, [...all, file('docs/es/guides/orphan.md')]), /Translation without source: docs\/es\/guides\/orphan\.md -> docs\/guides\/orphan\.md/);
+  // docs/<language>/kit/ mirrors the hub: an installed project never has to translate it.
+  const mirror = file('docs/pt-BR/kit/skills/example/SKILL.md');
+  assert.equal(translationPath('.pbai4devs/skills/example/SKILL.md', 'pt-BR'), 'docs/pt-BR/kit/skills/example/SKILL.md');
+  assert.equal(translationSource('docs/pt-BR/kit/skills/example/SKILL.md'), '.pbai4devs/skills/example/SKILL.md');
+  checkDocumentationLanguages(root, [...all, mirror]);
+  assert.throws(() => checkDocumentationLanguages(root, [...all, file('docs/pt-BR/kit/rules/orphan.md')]), /Translation without source: docs\/pt-BR\/kit\/rules\/orphan\.md -> \.pbai4devs\/rules\/orphan\.md/);
+  // A project's own docs/kit/ keeps the usual translation folders.
+  const own = ['docs/kit/guide.md', 'docs/pt-BR/kit/guide.md', 'docs/es/kit/guide.md'].map(path => file(path));
+  checkDocumentationLanguages(root, [...all, ...own]);
+  assert.throws(() => checkDocumentationLanguages(root, [...all, own[0], own[1]]), /Missing es documentation for docs\/kit\/guide\.md/);
 });
 
 test("validates inline local links, references and encoded names", t => {

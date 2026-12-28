@@ -66,9 +66,9 @@ description: Verifiable changes in each version of AgentDevKit.
 - `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` adjusts the 60 s limit of the sync check
   in the `check-resources` script.
 - The documentation is in English, with Portuguese (Brazil) and Spanish
-  versions. `npm run check` requires all three outside the kit and checks link
-  anchors and the structure of the translations. File names and anchors of many
-  pages changed.
+  versions, the kit included (`docs/pt-BR/kit/` and `docs/es/kit/`).
+  `npm run check` requires all three and checks link anchors and the structure
+  of the translations. File names and anchors of many pages changed.
 - The CLI guide shows the `--purpose` values and uses `[directory]` like the
   CLI help.
 - The README and guides use `@latest` or `<version>` instead of the version
