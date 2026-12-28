@@ -2,7 +2,7 @@ rules:
   - id: pbai-eval-input
     languages: [javascript, typescript]
     severity: ERROR
-    message: Entrada HTTP chega a execucao dinamica de codigo.
+    message: HTTP input reaches dynamic code execution.
     mode: taint
     pattern-sources:
       - pattern-either:
@@ -16,7 +16,7 @@ rules:
   - id: pbai-shell-input
     languages: [javascript, typescript]
     severity: ERROR
-    message: Entrada HTTP chega a um comando interpretado pelo shell.
+    message: HTTP input reaches a command run by the shell.
     mode: taint
     pattern-sources:
       - pattern-either:
@@ -32,7 +32,7 @@ rules:
   - id: pbai-sql-input
     languages: [javascript, typescript]
     severity: ERROR
-    message: Entrada HTTP e concatenada numa consulta SQL.
+    message: HTTP input is concatenated into a SQL query.
     mode: taint
     pattern-sources:
       - pattern-either:
@@ -46,5 +46,5 @@ rules:
   - id: pbai-tls-verification-disabled
     languages: [javascript, typescript]
     severity: WARNING
-    message: Verificacao do certificado TLS desativada.
+    message: TLS certificate verification is disabled.
     pattern: "{..., rejectUnauthorized: false, ...}"

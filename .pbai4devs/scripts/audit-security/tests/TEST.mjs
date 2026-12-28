@@ -46,14 +46,14 @@ function fixture(t, { trailingSpace = false } = {}) {
   return { root, manager, calls, execute, audit: new SecurityAudit({ root, manager, execute }) };
 }
 
-test('argumentos limitam checks, destinos e operacoes', () => {
+test('arguments restrict checks, targets and operations', () => {
   assert.equal(parseArgs([]).command, 'help');
   assert.deepEqual(parseArgs(['run', '--checks', 'sast,secrets,secrets']).checks, ['sast', 'secrets']);
   assert.deepEqual(parseArgs(['update-data', '--ecosystems', 'NPM,go']).ecosystems, ['npm', 'Go']);
   for (const args of [['scan'], ['run', '--checks', 'cloud'], ['run', '--checks', ''], ['check', '--target', '.'], ['run', '--ecosystems', 'npm'], ['update-data'], ['update-data', '--ecosystems', '../../etc'], ['run', '--target', '.', '--target', '.'], ['run', '--checks', 'sast', '--include-history']]) assert.throws(() => parseArgs(args));
 });
 
-test('ambiente nao encaminha tokens, proxies, Node options ou configuracoes externas', () => {
+test('the environment does not forward tokens, proxies, Node options or external settings', () => {
   const env = sanitizedEnvironment({ PATH: '/bin', HOME: '/home/person', SystemRoot: 'C:\\Windows', AWS_ACCESS_KEY_ID: 'secret', GOOGLE_APPLICATION_CREDENTIALS: 'secret', SECRET: 'secret', NPM_TOKEN: 'secret', NODE_OPTIONS: '--require malicious', HTTPS_PROXY: 'secret', SEMGREP_RULES: 'https://remote', GITLEAKS_CONFIG: 'secret' });
   assert.equal(env.PATH, '/bin'); assert.equal(env.HOME, '/home/person'); assert.equal(env.SystemRoot, 'C:\\Windows');
   assert.ok(!JSON.stringify(env).includes('secret')); assert.equal(env.NODE_OPTIONS, undefined); assert.equal(env.SEMGREP_RULES, undefined);
@@ -90,7 +90,7 @@ test("Git queries do not perform fsmonitor nor modify index or configuration", a
   }
 });
 
-test('auditoria recusa repositorio ou indice Git redirecionado sem gravar evidencias', async t => {
+test('audit refuses a redirected Git repository or index without writing evidence', async t => {
   const f = fixture(t), other = fixture(t);
   assert.equal(fixtureGit(['-C', other.root, 'add', 'app/index.js']).status, 0);
   const paths = ['.git/index', '.git/config', '.git/info/exclude'];
@@ -100,7 +100,7 @@ test('auditoria recusa repositorio ou indice Git redirecionado sem gravar eviden
     const previous = process.env[name];
     process.env[name] = name.toUpperCase() === 'GIT_INDEX_FILE' ? join(other.root, '.git/index') : name.toUpperCase() === 'GIT_WORK_TREE' ? other.root : join(other.root, '.git');
     try {
-      await assert.rejects(f.audit.run({ checks: ['secrets'] }), /Ambiente Git redirecionado/);
+      await assert.rejects(f.audit.run({ checks: ['secrets'] }), /Redirected Git environment/);
       assert.equal(fs.existsSync(join(f.root, '.agent-tests')), false);
       paths.forEach((path, index) => assert.deepEqual(fs.readFileSync(join(other.root, path)), before[index], path));
     } finally {
@@ -109,9 +109,9 @@ test('auditoria recusa repositorio ou indice Git redirecionado sem gravar eviden
   }
 });
 
-test('consulta de ignore respeita configuracao Git efetiva do ambiente', async t => {
+test('the ignore query follows the effective Git configuration', async t => {
   const f = fixture(t), global = join(f.root, 'global.gitconfig'), excludes = join(f.root, 'global-ignore');
-  write(join(f.root, '.gitignore'), '# sem regra local\n');
+  write(join(f.root, '.gitignore'), '# no local rule\n');
   write(excludes, '/.agent-tests/\n');
   write(global, `[core]\n\texcludesFile = ${excludes.replaceAll('\\', '/')}\n`);
   const previous = process.env.GIT_CONFIG_GLOBAL;
@@ -124,16 +124,16 @@ test('consulta de ignore respeita configuracao Git efetiva do ambiente', async t
   }
 });
 
-test('indice Git ilegivel nao autoriza gravar evidencias', async t => {
+test('an unreadable Git index does not allow writing evidence', async t => {
   const f = fixture(t), index = join(f.root, '.git/index');
-  fs.writeFileSync(index, 'indice invalido');
+  fs.writeFileSync(index, 'invalid index');
   const before = fs.readFileSync(index);
-  await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'] }), /ignorado e fora do indice Git/);
+  await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'] }), /ignored and outside the Git index/);
   assert.deepEqual(fs.readFileSync(index), before);
   assert.equal(fs.existsSync(join(f.root, '.agent-tests')), false);
 });
 
-test('auditoria aceita raiz Git com espaco final inclusive para historico', { skip: process.platform === 'win32' && 'O teste exige um diretório Git com espaço final, incompatível com caminhos convencionais do Windows.' }, async t => {
+test('audit accepts a Git root ending in a space, also for history', { skip: process.platform === 'win32' && 'The test needs a Git directory ending in a space, which regular Windows paths do not allow.' }, async t => {
   const f = fixture(t, { trailingSpace: true });
   const result = await f.audit.run({ checks: ['secrets'], includeHistory: true });
   assert.equal(result.status, 'passed');
@@ -156,7 +156,7 @@ test("audit comparison considers Windows short names without til and distinguish
 
 test("Simulated Windows audit accepts absent exit ancestor and src staged existing", async t => {
   const f = fixture(t);
-  write(join(f.root, 'src/file.js'), 'humano\n');
+  write(join(f.root, 'src/file.js'), 'human\n');
   assert.equal(fixtureGit(['-C', f.root, 'add', '--', 'src/file.js']).status, 0);
   const index = fs.readFileSync(join(f.root, '.git/index')), descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
   try {
@@ -167,25 +167,25 @@ test("Simulated Windows audit accepts absent exit ancestor and src staged existi
     assert.equal(result.status, 'passed');
     assert.equal(fs.existsSync(join(f.root, result.report)), true);
   } finally { Object.defineProperty(process, 'platform', descriptor); }
-  assert.equal(fs.readFileSync(join(f.root, 'src/file.js'), 'utf8'), 'humano\n');
+  assert.equal(fs.readFileSync(join(f.root, 'src/file.js'), 'utf8'), 'human\n');
   assert.deepEqual(fs.readFileSync(join(f.root, '.git/index')), index);
 });
 
 test("Native or simulated Windows refusal short name staged absent before recording evidence", async t => {
   const f = fixture(t), staged = '.agent-tests/security/ALT/human', output = '.agent-tests/security/long-directory/report.json';
-  const object = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', f.root, 'hash-object', '-w', '--stdin'], { input: 'humano', encoding: 'utf8' });
+  const object = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', f.root, 'hash-object', '-w', '--stdin'], { input: 'human', encoding: 'utf8' });
   assert.equal(object.status, 0, object.stderr);
   const add = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', f.root, 'update-index', '--index-info'], { input: `100644 ${object.stdout.trim()}\t${staged}\n`, encoding: 'utf8' });
   assert.equal(add.status, 0, add.stderr);
   const index = fs.readFileSync(join(f.root, '.git/index'));
   const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
-  try { Object.defineProperty(process, 'platform', { value: 'win32' }); await assert.rejects(f.audit.run({ checks: ['secrets'], output }), /ignorado e fora do indice Git/); }
+  try { Object.defineProperty(process, 'platform', { value: 'win32' }); await assert.rejects(f.audit.run({ checks: ['secrets'], output }), /ignored and outside the Git index/); }
   finally { Object.defineProperty(process, 'platform', descriptor); }
   assert.equal(fs.existsSync(join(f.root, '.agent-tests')), false);
   assert.deepEqual(fs.readFileSync(join(f.root, '.git/index')), index);
 });
 
-test('auditoria recusa nome de evidencia ou ancestral presente no indice Git', async t => {
+test('audit refuses an evidence name or ancestor present in the Git index', async t => {
   for (const [staged, output] of [
     ['.agent-tests/security', '.agent-tests/security/report.json'],
     ['.agent-tests/security/a.json', '.agent-tests/security/A.json'],
@@ -195,11 +195,11 @@ test('auditoria recusa nome de evidencia ou ancestral presente no indice Git', a
     ['.agent-tests/security/ff.json', '.agent-tests/security/ﬀ.json'],
   ]) {
     const f = fixture(t);
-    write(join(f.root, staged), 'conteudo humano preparado');
+    write(join(f.root, staged), 'staged human content');
     assert.equal(fixtureGit(['-C', f.root, 'add', '-f', '--', staged]).status, 0);
     fs.unlinkSync(join(f.root, staged));
     const index = fs.readFileSync(join(f.root, '.git/index'));
-    await assert.rejects(f.audit.run({ checks: ['secrets'], output }), /ignorado e fora do indice Git/);
+    await assert.rejects(f.audit.run({ checks: ['secrets'], output }), /ignored and outside the Git index/);
     assert.deepEqual(fs.readFileSync(join(f.root, '.git/index')), index, staged);
     assert.equal(fs.existsSync(join(f.root, output)), false);
     if (staged === '.agent-tests/security') assert.equal(fs.existsSync(join(f.root, '.agent-tests/security')), false);
@@ -207,22 +207,22 @@ test('auditoria recusa nome de evidencia ou ancestral presente no indice Git', a
 });
 
 test("name staged ancestral to subproject is not occupied by audit", async t => {
-  const f = fixture(t), project = join(f.root, 'subprojeto');
-  write(project, 'arquivo humano preparado');
-  assert.equal(fixtureGit(['-C', f.root, 'add', '--', 'subprojeto']).status, 0);
+  const f = fixture(t), project = join(f.root, 'subproject');
+  write(project, 'staged human file');
+  assert.equal(fixtureGit(['-C', f.root, 'add', '--', 'subproject']).status, 0);
   fs.unlinkSync(project); fs.mkdirSync(project);
-  write(join(f.root, '.gitignore'), '/subprojeto/.agent-tests/\n');
+  write(join(f.root, '.gitignore'), '/subproject/.agent-tests/\n');
   const before = fs.readFileSync(join(f.root, '.git/index'));
   const audit = new SecurityAudit({ root: project, manager: f.manager, execute: f.execute });
-  await assert.rejects(audit.run({ checks: ['secrets'] }), /ignorado e fora do indice Git/);
+  await assert.rejects(audit.run({ checks: ['secrets'] }), /ignored and outside the Git index/);
   assert.equal(fs.existsSync(join(project, '.agent-tests')), false);
   assert.deepEqual(fs.readFileSync(join(f.root, '.git/index')), before);
 });
 
-test('nao cria snapshots se so o relatorio final estiver ignorado', async t => {
+test('creates no snapshot when only the final report is ignored', async t => {
   const f = fixture(t);
   write(join(f.root, '.gitignore'), '/.agent-tests/security/done/report.json\n');
-  await assert.rejects(f.audit.run({ checks: ['secrets'], output: '.agent-tests/security/done/report.json' }), /ignorado e fora do indice Git/);
+  await assert.rejects(f.audit.run({ checks: ['secrets'], output: '.agent-tests/security/done/report.json' }), /ignored and outside the Git index/);
   assert.equal(fs.existsSync(join(f.root, '.agent-tests')), false);
   assert.equal(f.calls.length, 0);
 });
@@ -234,11 +234,11 @@ test("does not remove directory replaced by human content during audit", async t
     fs.renameSync(options.cwd, original);
     fs.mkdirSync(options.cwd);
     sentinel = join(options.cwd, 'sentinel-human.txt');
-    write(sentinel, 'conteudo humano');
+    write(sentinel, 'human content');
     return { status: 1, stdout: '', stderr: '' };
   };
-  await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'] }), /Pasta temporaria da auditoria foi alterada/);
-  assert.equal(fs.readFileSync(sentinel, 'utf8'), 'conteudo humano');
+  await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'] }), /temporary audit folder changed/);
+  assert.equal(fs.readFileSync(sentinel, 'utf8'), 'human content');
   assert.ok(fs.existsSync(original));
 });
 
@@ -248,8 +248,8 @@ test("paths refuse escapes, links and output tracked before running", async t =>
   assert.throws(() => safePath(f.root, '../outside')); assert.throws(() => safePath(f.root, 'link/file.json'));
   await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'], output: 'report.json' }));
   fs.mkdirSync(join(f.root, '.agent-tests/security'), { recursive: true });
-  await assert.rejects(f.audit.run({ target: '.agent-tests', checks: ['secrets'] }), /conflita/);
-  await assert.rejects(f.audit.run({ target: '.agent-tests/security', checks: ['secrets'] }), /conflita/);
+  await assert.rejects(f.audit.run({ target: '.agent-tests', checks: ['secrets'] }), /conflicts/);
+  await assert.rejects(f.audit.run({ target: '.agent-tests/security', checks: ['secrets'] }), /conflicts/);
   write(join(f.root, '.agent-tests/tracked.json'), '{}');
   assert.equal(fixtureGit(['-C', f.root, 'add', '-f', '.agent-tests/tracked.json']).status, 0);
   await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'], output: '.agent-tests/tracked.json' }));
@@ -288,7 +288,7 @@ test("generated examples are only excluded when ignored and out of index", t => 
   write(join(damaged.root, 'examples/.gitignore'), '/generated/\n');
   write(join(damaged.root, 'examples/generated/fixture.js'), 'const example = true;\n');
   assert.equal(fixtureGit(['-C', damaged.root, 'add', 'examples/.gitignore']).status, 0);
-  fs.writeFileSync(join(damaged.root, '.git/index'), 'índice inválido');
+  fs.writeFileSync(join(damaged.root, '.git/index'), 'invalid index');
   const unverified = snapshotSources(damaged.root, join(damaged.root, 'examples'), null);
   assert.ok(unverified.files.some(item => item.path === 'generated/fixture.js'));
   assert.ok(!unverified.excluded.some(item => item.reason === 'ignored-generated-examples'));
@@ -303,22 +303,22 @@ test("global ignores, unversioned location and rule file do not hide audit examp
   assert.equal(fixtureGit(['config', '--file', global, 'core.excludesFile', excludes]).status, 0);
   const previous = process.env.GIT_CONFIG_GLOBAL;
   process.env.GIT_CONFIG_GLOBAL = global;
-  try { assert.equal(includes(), true, 'ignore global não deve ocultar conteúdo'); }
+  try { assert.equal(includes(), true, 'a global ignore must not hide content'); }
   finally { if (previous === undefined) delete process.env.GIT_CONFIG_GLOBAL; else process.env.GIT_CONFIG_GLOBAL = previous; }
   write(join(f.root, '.git/info/exclude'), 'generated/\n');
-  assert.equal(includes(), true, 'info/exclude não deve ocultar conteúdo');
+  assert.equal(includes(), true, 'info/exclude must not hide content');
   write(join(f.root, '.git/info/exclude'), '');
   write(join(examples, '.gitignore'), '/generated/\n');
-  assert.equal(includes(), true, 'regra não versionada não deve ocultar conteúdo');
-  write(join(examples, '.gitignore'), '# regra versionada anterior\n');
+  assert.equal(includes(), true, 'an untracked rule must not hide content');
+  write(join(examples, '.gitignore'), '# earlier tracked rule\n');
   assert.equal(fixtureGit(['-C', f.root, 'add', 'examples/.gitignore']).status, 0);
   write(join(examples, '.gitignore'), '/generated/\n');
-  assert.equal(includes(), true, 'regra alterada fora do índice não deve ocultar conteúdo');
+  assert.equal(includes(), true, 'a rule changed outside the index must not hide content');
   assert.equal(fixtureGit(['-C', f.root, 'add', 'examples/.gitignore']).status, 0);
-  assert.equal(includes(), false, 'regra no índice e working tree pode excluir exemplos ignorados');
+  assert.equal(includes(), false, 'a rule in the index and working tree may exclude ignored examples');
 });
 
-test('parsers redigem segredos e recusam saidas invalidas ou falsas aprovacoes', () => {
+test('parsers redact secrets and refuse invalid output or false approvals', () => {
   const secret = 'a-secret-value-that-must-not-escape';
   const gitleaks = parseGitleaks([{ RuleID: 'key', File: 'a.js', StartLine: 3, Secret: secret, Match: secret, Line: secret, Description: secret }], 1, '/tmp');
   assert.equal(gitleaks.status, 'findings'); assert.ok(!JSON.stringify(gitleaks).includes(secret));
@@ -354,7 +354,7 @@ test("Opengrep rejects unknown and similar rules without disclosing the gross ID
   const unknown = ['unknown', 'pbai-eval-input-extra', 'prefix.pbai-eval-input.extra', 'prefix.pbai-unknown', '/private/person/pbai-eval-input', ''];
   for (const check_id of unknown) {
     assert.throws(() => parseOpengrep({ results: [{ check_id, path: 'src/handler.js', start: { line: 1 } }], errors: [], paths: { scanned: ['src/handler.js'] } }, 1, '/unused'),
-      error => error.message === 'Identificador de regra Opengrep desconhecido.' && error.publicMessage === error.message);
+      error => error.message === 'Unknown Opengrep rule identifier.' && error.publicMessage === error.message);
   }
 });
 
@@ -367,7 +367,7 @@ test("Unknown Opengrep rule makes audit incomplete without leaking local path", 
   assert.doesNotMatch(JSON.stringify(report), /private-person|run-private|unrecognized/);
 });
 
-test('run usa argumentos locais e fecha incompleto quando ferramenta ou DB falta', async t => {
+test('run uses local arguments and ends incomplete when a tool or database is missing', async t => {
   const f = fixture(t);
   const result = await f.audit.run({ target: 'app', checks: ['secrets', 'sast'] });
   assert.equal(result.status, 'passed'); assert.equal(result.exitCode, 0);
@@ -384,7 +384,7 @@ test('run usa argumentos locais e fecha incompleto quando ferramenta ou DB falta
   assert.equal(missingTool.status, 'incomplete'); assert.ok(!JSON.stringify(missingTool).includes('TOKEN'));
 });
 
-test('alteracao da fonte durante a ferramenta invalida o resultado', async t => {
+test('a source change while a tool runs invalidates the result', async t => {
   const f = fixture(t), execute = f.execute;
   f.audit.execute = (...args) => { const result = execute(...args); write(join(f.root, 'app/index.js'), 'changed'); return result; };
   const result = await f.audit.run({ target: 'app', checks: ['secrets'] });
@@ -397,7 +397,7 @@ test("broken tool exit does not become clean report", async t => {
   assert.equal(result.exitCode, 2); assert.ok(!JSON.stringify(result).includes('secret'));
 });
 
-test('bases OSV atualizam explicitamente, validam hash e preservam anterior em falha', async t => {
+test('OSV databases update explicitly, check the hash and keep the previous one on failure', async t => {
   const f = fixture(t); const zip = validZip(); let calls = 0;
   f.audit.fetcher = async (url, options) => { calls++; assert.equal(url, 'https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip'); assert.equal(options.redirect, 'error'); assert.equal(options.credentials, 'omit'); assert.deepEqual(Object.keys(options.headers), ['Accept']); return new Response(zip); };
   assert.equal((await f.audit.updateData(['npm'])).status, 'passed');
@@ -412,25 +412,25 @@ test('bases OSV atualizam explicitamente, validam hash e preservam anterior em f
   fs.appendFileSync(join(cache, 'osv-scalibr/npm/all.zip'), 'tampered'); assert.throws(() => verifyDatabase(f.root, cache, 'npm'));
 });
 
-test('query check nao escreve relatorios nem instala ferramentas', t => {
+test('the check query writes no report and installs no tool', t => {
   const f = fixture(t); const before = fs.readdirSync(f.root);
   const result = f.audit.check(['secrets', 'sast']); assert.equal(result.exitCode, 0); assert.deepEqual(fs.readdirSync(f.root), before); assert.equal(f.calls.length, 0);
 });
 
-test('historico nunca amplia silenciosamente um target de subpasta', async t => {
+test('history never widens a subfolder target silently', async t => {
   const f = fixture(t);
-  await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'], includeHistory: true }), /raiz do repositorio/);
+  await assert.rejects(f.audit.run({ target: 'app', checks: ['secrets'], includeHistory: true }), /root of the Git repository/);
   assert.equal(f.calls.length, 0);
 });
 
-test('bundles de texto continuam incluidos no snapshot de segredos', t => {
+test('text bundles stay in the secrets snapshot', t => {
   const f = fixture(t); write(join(f.root, 'app/dist/app.js'), 'bundle'); write(join(f.root, 'app/build/server.js'), 'server');
   const destination = join(f.root, '.agent-tests/snapshot'); fs.mkdirSync(destination, { recursive: true });
   const data = snapshotSources(f.root, join(f.root, 'app'), destination);
   assert.ok(data.files.some(file => file.path === 'dist/app.js')); assert.ok(data.files.some(file => file.path === 'build/server.js'));
 });
 
-test('OSV recebe modo offline estrito e erro de outro scanner prevalece sobre achados', async t => {
+test('OSV runs strictly offline and another scanner error wins over findings', async t => {
   const f = fixture(t); const zip = validZip(); f.audit.fetcher = async () => new Response(zip); await f.audit.updateData(['npm']);
   write(join(f.root, 'app/package-lock.json'), '{}');
   const execute = f.execute;
@@ -458,7 +458,7 @@ test("OSV without packages uses 128 explicit; error without JSON remains incompl
   assert.equal((await f.audit.run({ target: 'app', checks: ['dependencies'] })).status, 'incomplete');
 });
 
-test('ZIP e ZIP64 exigem estrutura, CRC, JSON OSV e limites validos', () => {
+test('ZIP and ZIP64 need a valid structure, CRC, OSV JSON and limits', () => {
   for (const options of [{}, { stored: true }, { descriptor: true }, { zip64: true }, { zip64: true, descriptor: true }]) {
     const zip = zipFixture({ 'TEST-1.json': advisory(), 'TEST-2.json': advisory('TEST-2', { withdrawn: '2026-02-01T00:00:00Z', affected: undefined }) }, options);
     assert.equal(validateOsvDatabase(zip).records, 2);
@@ -477,7 +477,7 @@ test('ZIP e ZIP64 exigem estrutura, CRC, JSON OSV e limites validos', () => {
   assert.throws(() => validateOsvDatabase(validZip(), { maxTotalBytes: 2 }));
 });
 
-test('inventario final recusa adicao, remocao, renomeacao e mudanca de tipo', async t => {
+test('the final file list refuses additions, removals, renames and type changes', async t => {
   const changes = {
     addition: root => write(join(root, 'app/added-during-scan.js'), 'new'),
     removal: root => fs.unlinkSync(join(root, 'app/index.js')),
