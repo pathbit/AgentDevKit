@@ -66,6 +66,9 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   put(root, script, `${read(root, script)}// team change\n`);
   const retired = ['.claude/agents/revisor.md', '.claude/skills/revisar-codigo/SKILL.md'];
   for (const path of retired) record(path, pointer('../../.pbai4devs/agents/revisor/AGENT.md'));
+  // The Git rule pointer of very old releases is tracked here: it must not stop the update.
+  const gitRule = '.claude/rules/git/RULE.md';
+  record(gitRule, pointer('../../../.pbai4devs/rules/git/RULE.md'));
   const edited = '.claude/commands/revisar-entrega.md';
   const original = pointer('../../.pbai4devs/commands/revisar-entrega/COMMAND.md');
   record(edited, `${original}\nTeam note.\n`, original);
@@ -79,6 +82,7 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   assert.equal(update.status, 0, JSON.stringify(update.body));
   for (const path of [...retired, '.pbai4devs/espelhos.conf']) assert.equal(existsSync(join(root, path)), false, path);
   assert.equal(existsSync(join(root, '.claude/agents/reviewer.md')), true);
+  assert.equal(existsSync(join(root, gitRule)), true);
   assert.equal(read(root, edited), `${original}\nTeam note.\n`);
   assert.deepEqual(update.body.keptMirrors, [edited]);
   assert.deepEqual(update.body.keptScripts, [script]);
