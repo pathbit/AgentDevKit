@@ -27,3 +27,6 @@ The mirror check has a 60 s limit. On a slow or busy machine, raise it with
 `--source-only` validates the sources without requiring generated catalogs,
 manifest, or clients. References to derived indexes are checked against the
 in-memory catalog; links to sources that do not exist are still errors.
+When the checkout has `docs/maintainers/languages.md`, it also requires the
+Portuguese (Brazil) and Spanish versions of every document outside
+`.pbai4devs/`.
