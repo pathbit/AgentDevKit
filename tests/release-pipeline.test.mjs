@@ -190,6 +190,7 @@ test("portable profiles cover each suite once and the local command executes all
   expected.push('managed-content-lifecycle.test.mjs', 'managed-content-protection.test.mjs');
   expected.push('legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs', 'versioned-upgrade.test.mjs', 'installed-language.test.mjs');
   expected.push('mcp-adapters.test.mjs', 'mcp-config-editor.test.mjs', 'mcp-cli.test.mjs', 'mcp-sync.test.mjs');
+  expected.push('check-language.test.mjs');
   expected.sort();
   const combined = Object.values(portableProfiles).flat();
   assert.equal(new Set(combined).size, combined.length);
