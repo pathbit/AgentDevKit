@@ -1,10 +1,10 @@
 async (page) => {
   const request = page.__agentsRequest;
   delete page.__agentsRequest;
-  if (!request || (!request.url && !request.fixtureHtml)) throw new Error('Defina page.__agentsRequest com URL ou fixtureHtml.');
-  if (!request.steps?.some(step => ['visible', 'text'].includes(step.action))) throw new Error('Informe ao menos uma verificacao observavel.');
+  if (!request || (!request.url && !request.fixtureHtml)) throw new Error('Set page.__agentsRequest with a URL or fixtureHtml.');
+  if (!request.steps?.some(step => ['visible', 'text'].includes(step.action))) throw new Error('Give at least one observable check.');
   const viewports = request.viewports || [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
-  if (!viewports.length || viewports.some(size => !(size.width > 0 && size.height > 0))) throw new Error('Viewports invalidos.');
+  if (!viewports.length || viewports.some(size => !(size.width > 0 && size.height > 0))) throw new Error('Invalid viewports.');
   const errors = [];
   const cleanUrl = value => { try { const url = new URL(value); return url.origin === 'null' ? url.protocol + url.pathname : url.origin + url.pathname; } catch { return value; } };
   const onConsole = message => { if (message.type() === 'error') errors.push({ type: 'console', message: message.text().slice(0, 300) }); };
@@ -15,7 +15,7 @@ async (page) => {
     if (step.testId) return page.getByTestId(step.testId);
     if (step.role && step.name) return page.getByRole(step.role, { name: step.name, exact: true });
     if (step.label) return page.getByLabel(step.label, { exact: true });
-    throw new Error('Informe role/name, label ou testId observado na interface.');
+    throw new Error('Give a role/name, label or testId seen in the interface.');
   };
   const results = [];
   page.setDefaultTimeout(Math.min(request.timeout || 10000, 30000));
@@ -30,9 +30,9 @@ async (page) => {
         if (request.fixtureHtml) await page.setContent(request.fixtureHtml, { waitUntil: 'domcontentloaded' });
         else {
           const response = await page.goto(request.url, { waitUntil: 'domcontentloaded' });
-          if (!response || !response.ok()) throw new Error(`Navegacao falhou: ${response?.status()}`);
+          if (!response || !response.ok()) throw new Error(`Navigation failed: ${response?.status()}`);
         }
-        if (request.title && await page.title() !== request.title) throw new Error('Titulo divergente.');
+        if (request.title && await page.title() !== request.title) throw new Error('The title differs.');
         for (const step of request.steps || []) {
           const locator = locate(step);
           switch (step.action) {
@@ -45,13 +45,13 @@ async (page) => {
             case 'text':
               const escaped = step.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
               await locator.filter({ hasText: new RegExp(`^\\s*${escaped}\\s*$`) }).waitFor({ state: 'visible' });
-              if ((await locator.innerText()).trim() !== step.value) throw new Error('Texto divergente.');
+              if ((await locator.innerText()).trim() !== step.value) throw new Error('The text differs.');
               break;
-            default: throw new Error(`Acao desconhecida: ${step.action}`);
+            default: throw new Error(`Unknown action: ${step.action}`);
           }
           result.steps++;
         }
-        if (errors.length) throw new Error('Erros de console, pagina ou rede.');
+        if (errors.length) throw new Error('Console, page or network errors.');
         result.passed = true;
       } catch (error) { result.failure = error.message.slice(0, 300); }
       result.errors = [...errors]; results.push(result);

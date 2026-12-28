@@ -41,7 +41,7 @@ export function diagnose({ root = projectRoot, environment = process.env, probe 
 if (isMain(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
-    if (args.length > 1 || args.some(arg => arg !== '--no-docker-probe')) throw new Error('Uso: diagnose-environment [--no-docker-probe]');
+    if (args.length > 1 || args.some(arg => arg !== '--no-docker-probe')) throw new Error('Usage: diagnose-environment [--no-docker-probe]');
     console.log(JSON.stringify(diagnose({ probeDocker: args.length === 0 }), null, 2));
   }
   catch (error) { console.error(error.message); process.exitCode = 1; }

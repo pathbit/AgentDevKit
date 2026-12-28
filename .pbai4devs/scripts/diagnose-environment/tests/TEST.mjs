@@ -7,11 +7,11 @@ import { spawnSync } from 'node:child_process';
 import { diagnose } from '../SCRIPT.mjs';
 import { findExecutable, projectRoot, requireNode } from '../../lib/runtime.mjs';
 
-test('diagnostico funciona so com Node e informa dependencias opcionais ausentes', t => {
+test('diagnosis works with Node only and reports missing optional dependencies', t => {
   const output = join(projectRoot, '.agent-tests'); mkdirSync(output, { recursive: true });
   const root = mkdtempSync(join(output, 'diagnose-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const report = diagnose({ root, environment: { PATH: '' }, probe: () => { throw new Error('Nenhum processo opcional esperado.'); } });
+  const report = diagnose({ root, environment: { PATH: '' }, probe: () => { throw new Error('No optional process expected.'); } });
   assert.equal(report.runtime.name, 'node'); assert.equal(report.runtime.executable, process.execPath);
   assert.equal(report.npm, null); assert.equal(report.git, null);
   assert.equal(report.docker.executable, null); assert.equal(report.docker.compose, false);
@@ -27,9 +27,9 @@ test("Docker query failure does not prove that daemon or Compose are stopped", t
   writeFileSync(docker, process.platform === 'win32' ? 'fixture' : '#!/bin/sh\nbase=${0%/*}\nprintf called > "$base/docker-invoked"\n'); chmodSync(docker, 0o755);
   const environment = { PATH: root };
   for (const outcome of [
-    { status: 1, stderr: 'detalhe privado' },
-    { status: null, error: Object.assign(new Error('detalhe privado'), { code: 'EACCES' }) },
-    { status: null, error: Object.assign(new Error('detalhe privado'), { code: 'ETIMEDOUT' }) },
+    { status: 1, stderr: 'private detail' },
+    { status: null, error: Object.assign(new Error('private detail'), { code: 'EACCES' }) },
+    { status: null, error: Object.assign(new Error('private detail'), { code: 'ETIMEDOUT' }) },
     { status: null, signal: 'SIGTERM' },
   ]) {
     const failed = diagnose({ root, environment, probe: (_file, _args, options) => { assert.equal(options.env, environment); return outcome; } });
@@ -37,7 +37,7 @@ test("Docker query failure does not prove that daemon or Compose are stopped", t
     assert.equal(failed.docker.compose, false);
     assert.equal(failed.docker.daemonStatus, 'unverified');
     assert.equal(failed.docker.composeStatus, 'unverified');
-    assert.ok(!JSON.stringify(failed).includes('detalhe privado'));
+    assert.ok(!JSON.stringify(failed).includes('private detail'));
   }
   const calls = [];
   const success = diagnose({ root, environment, probe: (file, args, options) => { calls.push({ file, args, options }); return { status: 0 }; } });
@@ -50,18 +50,18 @@ test("Docker query failure does not prove that daemon or Compose are stopped", t
   const mixed = diagnose({ root, environment, probe: (_file, args) => ({ status: args[0] === 'compose' ? 0 : 1 }) });
   assert.equal(mixed.docker.composeStatus, 'available');
   assert.equal(mixed.docker.daemonStatus, 'unverified');
-  const skipped = diagnose({ root, environment, probeDocker: false, probe: () => { throw new Error('Não deve chamar Docker.'); } });
+  const skipped = diagnose({ root, environment, probeDocker: false, probe: () => { throw new Error('Must not call Docker.'); } });
   assert.equal(skipped.docker.daemon, false);
   assert.equal(skipped.docker.daemonStatus, 'not-requested');
   assert.equal(skipped.docker.composeStatus, 'not-requested');
-  const absent = diagnose({ root, environment: { PATH: '' }, probeDocker: false, probe: () => { throw new Error('Não deve chamar Docker.'); } });
+  const absent = diagnose({ root, environment: { PATH: '' }, probeDocker: false, probe: () => { throw new Error('Must not call Docker.'); } });
   assert.equal(absent.docker.executable, null);
   assert.equal(absent.docker.daemonStatus, 'not-found');
   assert.equal(absent.docker.composeStatus, 'not-found');
   const sentinel = join(root, 'docker-invoked');
   if (process.platform !== 'win32') {
     assert.equal(spawnSync(docker, [], { env: {} }).status, 0);
-    assert.equal(existsSync(sentinel), true, 'o controle deve registrar a execução');
+    assert.equal(existsSync(sentinel), true, 'the control must record the run');
     rmSync(sentinel);
   }
   const cli = spawnSync(process.execPath, [join(projectRoot, '.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs'), '--no-docker-probe'], {
@@ -82,13 +82,13 @@ test("Docker query failure does not prove that daemon or Compose are stopped", t
     encoding: 'utf8', timeout: 10000, env: { ...process.env, PATH: root, Path: root },
   });
   assert.notEqual(typo.status, 0);
-  assert.match(typo.stderr, /Uso:/);
+  assert.match(typo.stderr, /Usage:/);
   assert.equal(existsSync(sentinel), false);
   const selectorTypo = spawnSync(process.execPath, [join(projectRoot, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), '--raw', 'diagnose-environment', '--no-docker-probee'], {
     encoding: 'utf8', timeout: 10000, env: { ...process.env, PATH: root, Path: root },
   });
   assert.notEqual(selectorTypo.status, 0);
-  assert.match(selectorTypo.stderr, /Uso:/);
+  assert.match(selectorTypo.stderr, /Usage:/);
   assert.equal(existsSync(sentinel), false);
 });
 
@@ -125,7 +125,7 @@ syncBuiltinESMExports();
   ]) {
     const control = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, '--input-type=module', '-e', source], { encoding: 'utf8', timeout: 10000, env: guardEnv });
     assert.equal(control.status, 0, control.stderr);
-    assert.equal(existsSync(marker), true, 'o controle deve detectar a operação');
+    assert.equal(existsSync(marker), true, 'the control must detect the operation');
     rmSync(marker);
   }
   const result = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, join(projectRoot, '.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs'), '--no-docker-probe'], {
@@ -133,10 +133,10 @@ syncBuiltinESMExports();
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).docker.daemonStatus, 'not-requested');
-  assert.equal(existsSync(marker), false, 'nenhuma API monitorada deve ser chamada');
+  assert.equal(existsSync(marker), false, 'no monitored API may be called');
 });
 
-test('requisito comum recusa Node antigo e procura executaveis sem shell', t => {
+test('the common requirement refuses old Node and finds executables without a shell', t => {
   assert.throws(() => requireNode(24, '22.22.0'), /Node.js >=24/);
   assert.doesNotThrow(() => requireNode(24, '24.13.0', 'linux'));
   assert.throws(() => requireNode(24, '24.13.0', 'win32'), /24\.13\.1/);
@@ -152,17 +152,17 @@ test('requisito comum recusa Node antigo e procura executaveis sem shell', t => 
 
 test("isMain recognizes main path by alias without executing imports as input", t => {
   const output = join(projectRoot, '.agent-tests'); mkdirSync(output, { recursive: true });
-  const root = mkdtempSync(join(output, 'runtime alias espaço-'));
+  const root = mkdtempSync(join(output, 'runtime alias naïve-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const real = join(root, 'real'), alias = join(root, 'alias'); mkdirSync(real);
   try { symlinkSync(real, alias, process.platform === 'win32' ? 'junction' : 'dir'); }
   catch (error) {
     if (!['EPERM', 'EACCES'].includes(error.code)) throw error;
-    t.skip('Sistema sem permissão para criar alias de diretório.'); return;
+    t.skip('The system does not allow creating a directory alias.'); return;
   }
   const script = join(real, 'entry.mjs');
   const runtime = pathToFileURL(join(projectRoot, '.pbai4devs/scripts/lib/runtime.mjs')).href;
-  writeFileSync(script, `import { isMain } from ${JSON.stringify(runtime)};\nconst main = isMain(import.meta.url);\nconsole.log(main ? 'entrada' : 'importado');\nif (main && process.env.ADK_RUNTIME_IMPORT) { const target = process.env.ADK_RUNTIME_IMPORT; delete process.env.ADK_RUNTIME_IMPORT; await import(target); }\n`);
+  writeFileSync(script, `import { isMain } from ${JSON.stringify(runtime)};\nconst main = isMain(import.meta.url);\nconsole.log(main ? 'entry' : 'imported');\nif (main && process.env.ADK_RUNTIME_IMPORT) { const target = process.env.ADK_RUNTIME_IMPORT; delete process.env.ADK_RUNTIME_IMPORT; await import(target); }\n`);
   const run = (args, extra = {}) => {
     const env = { ...process.env, ...extra }; if (!Object.hasOwn(extra, 'NODE_OPTIONS')) delete env.NODE_OPTIONS;
     if (!Object.hasOwn(extra, 'NODE_PRESERVE_SYMLINKS_MAIN')) delete env.NODE_PRESERVE_SYMLINKS_MAIN;
@@ -170,39 +170,39 @@ test("isMain recognizes main path by alias without executing imports as input", 
     const result = spawnSync(process.execPath, args, { encoding: 'utf8', env, timeout: 30000, windowsHide: true });
     assert.equal(result.status, 0, result.stderr); return result.stdout.trim().split(/\r?\n/);
   };
-  assert.deepEqual(run([script]), ['entrada']);
-  assert.deepEqual(run([join(alias, 'entry.mjs')]), ['entrada']);
+  assert.deepEqual(run([script]), ['entry']);
+  assert.deepEqual(run([join(alias, 'entry.mjs')]), ['entry']);
   const fileAlias = join(root, 'entry-link.mjs');
   try {
     symlinkSync(script, fileAlias, 'file');
-    assert.deepEqual(run([fileAlias]), ['entrada']);
+    assert.deepEqual(run([fileAlias]), ['entry']);
   } catch (error) { if (!['EPERM', 'EACCES'].includes(error.code)) throw error; }
   const importer = join(root, 'importer.mjs');
   writeFileSync(importer, `await import(${JSON.stringify(pathToFileURL(join(alias, 'entry.mjs')).href)});\n`);
-  assert.deepEqual(run([importer]), ['importado']);
-  writeFileSync(importer, `await import(${JSON.stringify(pathToFileURL(script).href + '?importado')});\n`);
-  assert.deepEqual(run([importer]), ['importado']);
-  assert.deepEqual(run(['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)});`, script]), ['importado']);
-  assert.deepEqual(run(['--input-type=module', `--eval=await import(${JSON.stringify(pathToFileURL(script).href)});`, script]), ['importado']);
+  assert.deepEqual(run([importer]), ['imported']);
+  writeFileSync(importer, `await import(${JSON.stringify(pathToFileURL(script).href + '?imported')});\n`);
+  assert.deepEqual(run([importer]), ['imported']);
+  assert.deepEqual(run(['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)});`, script]), ['imported']);
+  assert.deepEqual(run(['--input-type=module', `--eval=await import(${JSON.stringify(pathToFileURL(script).href)});`, script]), ['imported']);
   const physical = pathToFileURL(script).href, logical = pathToFileURL(join(alias, 'entry.mjs')).href;
-  assert.deepEqual(run(['--preserve-symlinks-main', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
-  assert.deepEqual(run(['--preserve-symlinks-main=false', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
-  assert.deepEqual(run(['--preserve-symlinks-main=ignored', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
-  assert.deepEqual(run(['--preserve-symlinks', script], { ADK_RUNTIME_IMPORT: logical }), ['entrada', 'importado']);
-  assert.deepEqual(run(['--preserve-symlinks', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: logical }), ['entrada', 'importado']);
-  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: '--preserve-symlinks', ADK_RUNTIME_IMPORT: logical }), ['entrada', 'importado']);
-  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: '--preserve-symlinks-main', ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
-  assert.deepEqual(run(['--no-preserve-symlinks-main', join(alias, 'entry.mjs')], { NODE_OPTIONS: '--preserve-symlinks-main' }), ['entrada']);
-  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_PRESERVE_SYMLINKS_MAIN: '1', ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
-  assert.deepEqual(run(['--no-preserve-symlinks-main', join(alias, 'entry.mjs')], { NODE_PRESERVE_SYMLINKS_MAIN: '1' }), ['entrada']);
+  assert.deepEqual(run(['--preserve-symlinks-main', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
+  assert.deepEqual(run(['--preserve-symlinks-main=false', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
+  assert.deepEqual(run(['--preserve-symlinks-main=ignored', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
+  assert.deepEqual(run(['--preserve-symlinks', script], { ADK_RUNTIME_IMPORT: logical }), ['entry', 'imported']);
+  assert.deepEqual(run(['--preserve-symlinks', join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: logical }), ['entry', 'imported']);
+  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: '--preserve-symlinks', ADK_RUNTIME_IMPORT: logical }), ['entry', 'imported']);
+  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: '--preserve-symlinks-main', ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
+  assert.deepEqual(run(['--no-preserve-symlinks-main', join(alias, 'entry.mjs')], { NODE_OPTIONS: '--preserve-symlinks-main' }), ['entry']);
+  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_PRESERVE_SYMLINKS_MAIN: '1', ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
+  assert.deepEqual(run(['--no-preserve-symlinks-main', join(alias, 'entry.mjs')], { NODE_PRESERVE_SYMLINKS_MAIN: '1' }), ['entry']);
   const positiveText = join(root, 'preload --preserve-symlinks-main');
   const negativeText = join(root, 'preload --no-preserve-symlinks-main');
-  for (const file of [positiveText, negativeText]) writeFileSync(file, '// preload sem efeitos\n');
-  assert.deepEqual(run(['--require', positiveText, join(alias, 'entry.mjs')]), ['entrada']);
-  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: `--require ${JSON.stringify(positiveText)}` }), ['entrada']);
-  assert.deepEqual(run(['--preserve-symlinks-main', '--require', negativeText, join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
-  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: `--preserve-symlinks-main --require ${JSON.stringify(negativeText)}`, ADK_RUNTIME_IMPORT: physical }), ['entrada', 'importado']);
+  for (const file of [positiveText, negativeText]) writeFileSync(file, '// preload without effects\n');
+  assert.deepEqual(run(['--require', positiveText, join(alias, 'entry.mjs')]), ['entry']);
+  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: `--require ${JSON.stringify(positiveText)}` }), ['entry']);
+  assert.deepEqual(run(['--preserve-symlinks-main', '--require', negativeText, join(alias, 'entry.mjs')], { ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
+  assert.deepEqual(run([join(alias, 'entry.mjs')], { NODE_OPTIONS: `--preserve-symlinks-main --require ${JSON.stringify(negativeText)}`, ADK_RUNTIME_IMPORT: physical }), ['entry', 'imported']);
   const toolAlias = join(root, 'tool');
   symlinkSync(join(projectRoot, '.pbai4devs/scripts/manage-external-skills'), toolAlias, process.platform === 'win32' ? 'junction' : 'dir');
-  assert.match(run([join(toolAlias, 'SCRIPT.mjs'), '--help']).join('\n'), /Uso:/);
+  assert.match(run([join(toolAlias, 'SCRIPT.mjs'), '--help']).join('\n'), /Usage:/);
 });
