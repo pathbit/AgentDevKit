@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { applyPlan, planInstallation } from '../src/install.mjs';
 import { cli, fixture, put } from './fixtures/client-selection-helpers.mjs';
+import { localizeReference } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
 const timeout = 180000;
 const cliEntry = resolve(dirname(fileURLToPath(import.meta.url)), '../bin/agentdevkit.mjs');
@@ -134,9 +135,10 @@ for (const variant of ['valid', 'missing', 'wrong-digest']) {
     const overlay = JSON.parse(readFileSync(join(root, derived), 'utf8'));
     const original = readFileSync(join(root, target), 'utf8');
     assert.ok(overlay.files[target]);
-    const reference = original.split('\n').find(line => line.startsWith('Leia e siga [origem]('));
+    const reference = original.split('\n').find(line => line.startsWith('Read and follow [source]('));
     assert.ok(reference);
-    const block = `<!-- BEGIN AGENTDEVKIT -->\n${reference}\n<!-- END AGENTDEVKIT -->`;
+    // A managed block carries the reference in the installation language, here the default.
+    const block = `<!-- BEGIN AGENTDEVKIT -->\n${localizeReference(reference, 'pt')}\n<!-- END AGENTDEVKIT -->`;
     const body = variant === 'missing' ? original + '\nNota humana.\n' : original.replace(reference, 'Nota humana.') + '\n' + block + '\n';
     put(root, target, body);
     overlay.blocks = { ...(overlay.blocks || {}), [target]: variant === 'valid' ? digest(block) : 'a'.repeat(64) };

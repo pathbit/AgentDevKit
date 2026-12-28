@@ -106,7 +106,7 @@ test("doctor with another problem informs xattr of legacy directory", {timeout:1
  const f=fixture(t),{root}=f,relative=oldRoot+'/configuracao',dir=join(root,relative),set=xattr('-w',xattrName,xattrValue,dir);assert.equal(set.error,undefined);assert.equal(set.signal,null);assert.equal(set.status,0,'fixture requer suporte a xattr');
  const attr=xattr('-p',xattrName,dir);assert.equal(attr.status,0);fs.appendFileSync(join(root,'.pbai4devs/INSTRUCTIONS.md'),'\nObservação humana sintética.\n');
  const paths=['.git/index','.git/config','.git/info/exclude','.gitignore','.pbai4devs/INSTRUCTIONS.md',oldRoot+'/agentdevkit.json',relative+'/ESTADO.md'],before=new Map(paths.map(p=>[p,read(root,p)]));
- const result=cli(root,['doctor'],1);assert.equal(result.ok,false);assert.ok(result.issues.some(i=>i.code==='plan-inspection-failed'&&i.causeCode==='E_PROTECTED_METADATA'));assert.ok(result.issues.some(i=>i.code==='state-directory-xattr-present'&&i.path===relative));assert.equal(result.next[0].stage,'revisao');assert.ok(!result.next.some(step=>step.skill==='configure-project'));
+ const result=cli(root,['doctor'],1);assert.equal(result.ok,false);assert.ok(result.issues.some(i=>i.code==='plan-inspection-failed'&&i.causeCode==='E_PROTECTED_METADATA'));assert.ok(result.issues.some(i=>i.code==='state-directory-xattr-present'&&i.path===relative));assert.equal(result.next[0].stage,'review');assert.ok(!result.next.some(step=>step.skill==='configure-project'));
  const after=xattr('-p',xattrName,dir);assert.equal(after.status,0);assert.deepEqual(after.stdout,attr.stdout);assert.equal(fs.existsSync(join(root,newRoot)),false);for(const [p,b]of before)assert.deepEqual(read(root,p),b,p);
 });
 
