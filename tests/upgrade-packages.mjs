@@ -421,7 +421,8 @@ function runScenario(work, env, scenario, from, to) {
 }
 
 // A hub installed before the English names and then changed by its team: the edits move with the new
-// names after a backup, and what the team wrote is never replaced.
+// names after a backup, and what the team wrote is never replaced. A versioned project (project.json)
+// keeps its mirrors in Git: the earlier ones leave too, except one the team edited, which is reported.
 const teamHub = {
   skill: ['.pbai4devs/skills/qualidade/revisar-codigo/SKILL.md', '.pbai4devs/skills/quality/review-code/SKILL.md'],
   agent: ['.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/agents/reviewer/claude.yaml'],
@@ -433,8 +434,8 @@ const teamHub = {
     '.claude/commands/review-delivery.md', '.claude/commands/equipe-revisao.md'],
 };
 
-function runTeamHubScenario(work, env, from, to) {
-  const id = 'claude-team-hub';
+function runTeamHubScenario(work, env, from, to, { versioned = false } = {}) {
+  const id = versioned ? 'claude-versioned-team-hub' : 'claude-team-hub';
   const root = join(work, 'projects', id), evidence = join(work, 'results', id);
   mkdirSync(root, { recursive: true }); mkdirSync(evidence, { recursive: true });
   const { run, commands } = recorder(evidence, env, limits);
@@ -466,6 +467,10 @@ function runTeamHubScenario(work, env, from, to) {
 
     stage = 'init-origin';
     cli(from, 'init-origin', ['init', '--yes', '--agents', 'claude']);
+    if (versioned) {
+      write('.pbai4devs/project.json', JSON.stringify({ schemaVersion: 1, language: stateJson(root, statePath).language, clients: ['claude'] }) + '\n');
+      cli(from, 'versioned-origin', ['update', '--yes']);
+    }
 
     stage = 'team-changes';
     write(teamHub.skill[0], read(teamHub.skill[0]) + '\nTeam note: keep this step.\n');
@@ -478,6 +483,13 @@ function runTeamHubScenario(work, env, from, to) {
     git('add', '-A');
     git('add', '-f', '--', '.claude', '.pbai4devs/agents', '.pbai4devs/commands', '.pbai4devs/rules', '.pbai4devs/skills');
     commit('Team commits the hub and its mirrors');
+    // Only a versioned project keeps an edited earlier mirror beside the current one.
+    const editedMirror = '.claude/commands/diagnosticar.md', mirrorNote = '\nTeam note in a committed mirror.\n';
+    if (versioned) {
+      write(editedMirror, read(editedMirror) + mirrorNote);
+      git('add', '-f', '--', editedMirror);
+      commit('Team edits a mirror');
+    }
     const tracked = git('ls-files', '-z').split('\0');
     for (const path of [...teamHub.earlierMirrors, '.claude/commands/equipe-revisao.md']) assert.ok(tracked.includes(path), 'Mirror was not committed: ' + path);
     const before = Object.fromEntries([teamHub.skill[0], teamHub.agent[0], teamHub.command].map(path => [path, read(path)]));
@@ -498,6 +510,10 @@ function runTeamHubScenario(work, env, from, to) {
     assert.equal(read('.pbai4devs/state/configuracao/ESTADO.md'), configuration, 'The configuration file must keep its bytes.');
     missing('.pbai4devs/state/configuration/STATE.md');
     for (const path of teamHub.earlierMirrors) missing(path);
+    if (versioned) {
+      assert.ok(read(editedMirror).endsWith(mirrorNote), 'The edited mirror was changed.');
+      assert.deepEqual(update.keptMirrors, [editedMirror]);
+    }
     for (const path of teamHub.currentMirrors) assert.equal(fileSnapshot(root, path).kind, 'file', 'Mirror is missing: ' + path);
     assert.match(read('.claude/agents/reviewer.md'), /^model: sonnet$/m);
     assert.match(read('.claude/agents/reviewer.md'), /^name: reviewer$/m);
@@ -651,12 +667,14 @@ export function main(args = process.argv.slice(2)) {
       report.outcomes.push(runTeamHubScenario(work, env, from, to));
       prepared.verifyOutput();
       report.outcomes.push(runCloneScenario(work, env, from, to));
+      prepared.verifyOutput();
+      report.outcomes.push(runTeamHubScenario(work, env, from, to, { versioned: true }));
     }
     report.artifactsUnchanged = [from, to].every(({ evidence }) =>
       [evidence.source, evidence.staged].every(path => artifactDigest(path).sha256 === evidence.sha256));
     report.controllerUnchanged = hash(readFileSync(controller)) === controllerSha256;
     report.status = report.artifactsUnchanged && report.controllerUnchanged
-      && report.outcomes.length === scenarios.length + 2 * Number(earlierHub)
+      && report.outcomes.length === scenarios.length + 3 * Number(earlierHub)
       && report.outcomes.every(item => item.status === 'passed') ? 'passed' : 'failed';
   } catch (error) {
     report.failure = { message: error.message, ...(error.code ? { code: error.code } : {}) };
