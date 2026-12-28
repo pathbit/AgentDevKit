@@ -8,6 +8,10 @@ export const tomlMarker = '# generated: sync-agents';
 const markers = [marker, legacyMarkers.markdown], tomlMarkers = [tomlMarker, legacyMarkers.toml];
 const referenceLine = new RegExp(`^(?:(?:Read and follow|Read|${legacyReference.follow}|${legacyReference.read}) \\[[^\\]]+\\]\\([^)]*\\))`
   + `(?: (?:when performing Git operations|${legacyReference.gitOperations}))?\\.$`);
+// Where a generated pointer leads, in the words of this version or of an earlier one.
+const followedLine = new RegExp(`(?:^|\\n)(?:(?:Read and follow \\[source\\]|${legacyReference.follow} \\[${legacyReference.label}\\])`
+  + `\\(([^)\\r\\n]+)\\)\\.|@\\[(?:source|${legacyReference.label})\\]\\(([^)\\r\\n]+)\\))\\n?$`);
+export const followedTarget = text => { const match = followedLine.exec(text); return match ? match[1] ?? match[2] : null; };
 export const hasGeneratedMarker = text => text.split('\n').some(line => markers.includes(line))
   || tomlMarkers.some(candidate => text.startsWith(candidate + '\n'));
 export const legacyCopilotPrompt = path => /^\.github\/prompts\/.+\.prompt\.md$/i.test(path);

@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { canMigrateClaudeReference, isLegacyExact } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { legacyMarkers, legacyReference } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
-import { marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
+import { followedTarget, marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { canonicalEntrypoint, localizeReference, mergeManagedContent, nativeZcodeAgent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { hash, fail, read, sameBytes } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
@@ -17,7 +17,7 @@ export function reconcileNativeOutputs({
   target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
   synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
   stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
-  blockHash, stagedHuman, satisfiedReferences, mixedPaths, language,
+  blockHash, stagedHuman, satisfiedReferences, mixedPaths, language, keptRecords,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, removedBlocks, removedFiles } = derived;
@@ -95,8 +95,13 @@ export function reconcileNativeOutputs({
       && !derivedFiles[path] && !derivedBlocks[path] && !derivedEntries[path] && !derivedOutputs[path] && !derivedCatalogs[path]
       && !removedBlocks.includes(path) && !Object.hasOwn(removedFiles, path)) {
       const text = current.toString('utf8'), normalized = Buffer.from(text.replaceAll('\r\n', '\n'));
-      if (text.includes('\r\n') && Buffer.from(text).equals(current) && normalized.equals(content)
-        && (!installedState?.files?.[path] || hash(normalized) === installedState.files[path])) {
+      const record = installedState?.files?.[path], recorded = Boolean(record) && hash(normalized) === record;
+      const leads = followedTarget(normalized.toString('utf8'));
+      // The recorded pointer with converted line endings also stays when only its words are from an
+      // earlier version: it leads to the same source.
+      const same = normalized.equals(content);
+      const equivalent = same ? !record || recorded : recorded && leads !== null && leads === followedTarget(content.toString('utf8'));
+      if (text.includes('\r\n') && Buffer.from(text).equals(current) && equivalent) {
         const match = normalized.toString('utf8').match(followedReference);
         let sourcePath;
         try { if (match) sourcePath = posix.normalize(posix.join(posix.dirname(path), decodeURIComponent(match[1]))); } catch { /* Ambiguous references remain on the normal preservation path. */ }
@@ -106,6 +111,8 @@ export function reconcileNativeOutputs({
           stageDependencies.set(path, hash(current));
           stageDependencies.set(sourcePath, sourceBytes ? hash(sourceBytes) : null);
           recordPreserved(path, 'existing-reference-satisfied');
+          // The record stays while the words differ, so a later sync still recognizes the pointer.
+          if (!same) keptRecords.set(path, record);
           satisfiedReferences.add(path); desired.delete(path); continue;
         }
       }

@@ -118,7 +118,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
     previous = { ...previous, files: { ...Object.fromEntries(kept), ...previous.files } };
   }
   const changingClients = clients !== undefined || mode === 'agents' || versioned && JSON.stringify(installedState?.clients) !== JSON.stringify(selected);
-  const ownedEntrypoints = new Set(), mixedPaths = new Set(), satisfiedReferences = new Set(), nativeInputs = new Map();
+  const ownedEntrypoints = new Set(), mixedPaths = new Set(), satisfiedReferences = new Set(), nativeInputs = new Map(), keptRecords = new Map();
   const observeNative = (path, content) => {
     if (nativeInputs.has(path)) {
       const original = nativeInputs.get(path);
@@ -306,7 +306,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
       synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
       stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
-      blockHash, stagedHuman, satisfiedReferences, mixedPaths, language,
+      blockHash, stagedHuman, satisfiedReferences, mixedPaths, language, keptRecords,
     });
     // Files moved to their current names and links rewritten in the project's files are planned
     // one by one; neither becomes a kit record.
@@ -331,7 +331,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
       target, desired, mode, language, bundled, previous, installedState, clients, local: localHub,
       versioned, sourceVersion: sourceLock?.version ?? previous?.version ?? packageInfo.version,
       selected, claudeSelected: active.roots.includes('.claude'), migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
-      migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative, retiredClaude,
+      migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative, retiredClaude, keptRecords,
     });
     if (versioned && mode === 'update') {
       const nextLock = updatedSourceLock(sourceLock, desired, bundled, new Set([...preservedHub, ...migratedHuman]));

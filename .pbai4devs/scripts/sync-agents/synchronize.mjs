@@ -19,7 +19,7 @@ import { stateDirectory } from '../lib/state-path.mjs';
 import { parseProjectConfig, projectConfigPath, readProjectConfigBytes } from '../lib/project-config.mjs';
 import { inspectProjectRecovery } from '../lib/project-recovery.mjs';
 import { auxiliary, principals, compare, sorted, fail, parseJson, normalize, read, stat } from './shared.mjs';
-import { marker, header, copilotApplyTo, isReference, legacyCopilotPrompt, link } from './references.mjs';
+import { marker, header, copilotApplyTo, isReference, legacyCopilotPrompt, link, followedTarget } from './references.mjs';
 import { indexAttributeFilesMatch, indexFileMatches } from './git-safety.mjs';
 import { readDerivedOwnership, derivedContent, validResourcePath } from './derived-state.mjs';
 import { migrateClients, parseManifest, resolveNativeTargets } from './manifest.mjs';
@@ -479,8 +479,12 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       && !previousOutputs[target] && !previousCatalogs[target] && !removedBlocks.has(target)
       && !Object.hasOwn(removedFiles, target)) {
       const text = current.toString('utf8'), normalized = text.replaceAll('\r\n', '\n');
-      if (text.includes('\r\n') && Buffer.from(text).equals(current) && normalized === exactGenerated
-        && (!installedHash || createHash('sha256').update(normalized).digest('hex') === installedHash)) {
+      const recorded = Boolean(installedHash) && createHash('sha256').update(normalized).digest('hex') === installedHash;
+      // The recorded pointer with converted line endings also stays when only its words are from an earlier
+      // version: it leads to the same source.
+      const equivalent = normalized === exactGenerated ? !installedHash || recorded
+        : recorded && followedTarget(normalized) !== null && followedTarget(normalized) === followedTarget(exactGenerated);
+      if (text.includes('\r\n') && Buffer.from(text).equals(current) && equivalent) {
         captureInput(target, current); preservedHumanFiles.add(target);
         remember(target, 'existing-reference-satisfied'); expected.set(target, current); continue;
       }

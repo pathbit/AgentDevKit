@@ -14,6 +14,8 @@ import {
 } from './oss-compatibility.mjs';
 
 const packageName = '@pathbit/agentdevkit';
+// An upgrade from the earlier names replaces hundreds of files, each checked and backed up on macOS.
+const limits = { timeout: 900000 };
 const cliPath = 'bin/agentdevkit.mjs';
 const statePath = '.pbai4devs/state/agentdevkit.json';
 const excludePath = '.git/info/exclude';
@@ -99,8 +101,10 @@ function installArtifact({ work, run, npm, fromVersion, expectedVersion, input, 
   let published, generated, provenance;
   if (fromVersion) {
     const specification = packageName + '@' + fromVersion;
-    published = JSON.parse(npmRun('npm-view', ['view', specification, 'name', 'version', 'dist.tarball', 'dist.integrity',
+    const metadata = JSON.parse(npmRun('npm-view', ['view', specification, 'name', 'version', 'dist.tarball', 'dist.integrity',
       '--json', '--offline=false', '--prefer-online', '--registry', registry]));
+    // npm 12 wraps a single matching version in an array.
+    published = Array.isArray(metadata) && metadata.length === 1 ? metadata[0] : metadata;
     assert.equal(published.name, packageName);
     assert.equal(published.version, fromVersion);
     assert.match(published['dist.integrity'], /^sha512-[A-Za-z0-9+/]{86}==$/, 'Integridade SHA-512 pública ausente ou inválida.');
@@ -108,7 +112,8 @@ function installArtifact({ work, run, npm, fromVersion, expectedVersion, input, 
     assert.ok(publishedUrl.origin === registry && !publishedUrl.username && !publishedUrl.password
       && !publishedUrl.search && !publishedUrl.hash, 'Origem do tarball publicado diverge do npm público.');
     if (!input) {
-      generated = packedFile(npmRun('npm-pack', ['pack', publishedUrl.href, '--json', '--ignore-scripts',
+      // The registry specification, not the tarball URL: npm 12 refuses URLs. The integrity is checked below.
+      generated = packedFile(npmRun('npm-pack', ['pack', specification, '--json', '--ignore-scripts',
         '--offline=false', '--prefer-online', '--registry', registry, '--pack-destination', directory]), directory);
       input = generated.path;
     }
@@ -239,7 +244,7 @@ export function readRegularEntrypoint(root, path, original) {
 function runScenario(work, env, scenario, from, to) {
   const root = join(work, 'projects', scenario.id), evidence = join(work, 'results', scenario.id);
   mkdirSync(root, { recursive: true }); mkdirSync(evidence, { recursive: true });
-  const { run, commands } = recorder(evidence, env);
+  const { run, commands } = recorder(evidence, env, limits);
   const report = { id: scenario.id, client: scenario.client, status: 'failed', checks: [] };
   const legacy021 = from.evidence.version === '0.0.21' && from.evidence.sha256 === published021;
   const book = (name, value) => put(join(evidence, name + '.json'), JSON.stringify(value, null, 2) + '\n');
@@ -432,7 +437,7 @@ function runTeamHubScenario(work, env, from, to) {
   const id = 'claude-team-hub';
   const root = join(work, 'projects', id), evidence = join(work, 'results', id);
   mkdirSync(root, { recursive: true }); mkdirSync(evidence, { recursive: true });
-  const { run, commands } = recorder(evidence, env);
+  const { run, commands } = recorder(evidence, env, limits);
   const report = { id, client: 'claude', status: 'failed', checks: [] };
   const passed = name => { report.checks.push(name); console.log(id + ': ' + name + '=passed'); };
   const git = (...args) => run('git-' + args[0], 'git', ['-C', root, ...args], root);
@@ -448,6 +453,7 @@ function runTeamHubScenario(work, env, from, to) {
   try {
     git('init', '--quiet', '--template=');
     git('config', 'core.autocrlf', 'false');
+    git('remote', 'add', 'origin', 'https://example.invalid/agentdevkit-upgrade.git');
     const human = {
       'README.md': '# Team project\n',
       'src/app.mjs': 'export const teamWork = true;\n',

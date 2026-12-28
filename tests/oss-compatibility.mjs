@@ -152,13 +152,13 @@ function environment(output) {
     GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'https', GIT_OPTIONAL_LOCKS: '0' };
 }
 
-function recorder(output, env) {
+function recorder(output, env, { timeout = 240000 } = {}) {
   const commands = [];
   const run = (name, command, args, cwd, expected = 0) => {
     assert.ok(command !== 'git' || !args.includes('push'), 'O runner não permite git push.');
     const number = String(commands.length + 1).padStart(3, '0'), prefix = join(output, 'logs', `${number}-${name}`);
     const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', shell: false, windowsHide: true,
-      timeout: command === 'git' ? 180000 : 240000, maxBuffer: 64 * 1024 * 1024 });
+      timeout: command === 'git' ? 180000 : timeout, maxBuffer: 64 * 1024 * 1024 });
     put(`${prefix}.stdout.log`, result.stdout || ''); put(`${prefix}.stderr.log`, result.stderr || '');
     commands.push({ name, command, args, cwd, status: result.status, error: result.error?.code || null,
       stdout: portable(relative(output, `${prefix}.stdout.log`)), stderr: portable(relative(output, `${prefix}.stderr.log`)) });

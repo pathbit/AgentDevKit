@@ -12,7 +12,7 @@ export function planStateRecords({
   target, desired, mode, language, bundled, previous, installedState, clients, local,
   versioned, sourceVersion,
   selected, claudeSelected, migration, changingClients, derived, derivedConfigFiles, unknownRemovedFiles,
-  migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative, retiredClaude,
+  migratedHuman, preservedHub, mixedPaths, preserved, synchronized, stagedHuman, observeNative, retiredClaude, keptRecords,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, config: derivedConfig, removedBlocks, removedFiles } = derived;
@@ -26,6 +26,7 @@ export function planStateRecords({
     if (block) manifest.blocks[path] = block;
     else manifest.files[path] = hash(content);
   }
+  for (const [path, digest] of keptRecords) manifest.files[path] = digest;
   // Claude rules stay on disk when Claude is deselected. Keep their records
   // so that selecting it again recognises the unchanged ones.
   const retained = claudeSelected ? [] : Object.entries({ ...previous?.retained, ...previous?.files })

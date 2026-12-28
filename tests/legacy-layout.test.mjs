@@ -33,20 +33,23 @@ test('each earlier resource name maps to its current one, and the project state 
   ]) assert.equal(currentHubPath(earlier), current);
 });
 
-test('only edited files of resources the kit recorded move, and never onto an occupied name', t => {
+test('only edited files of an earlier installation move, and never onto an occupied name', t => {
   const target = folder(t);
   const existing = ['agents/revisor/AGENT.md', 'agents/revisor/claude.yaml', 'agents/validador/AGENT.md', 'agents/planejador/AGENT.md'];
   for (const relative of existing) put(target, `.pbai4devs/${relative}`, relative);
   const supplied = new Set(['agents/reviewer/AGENT.md', 'agents/reviewer/claude.yaml', 'agents/validator/AGENT.md', 'agents/planner/AGENT.md']);
-  // The kit never recorded `planejador`: that folder belongs to the project.
+  // The earlier `sync` had dropped the record of the edited `planejador`.
   const recorded = ['.pbai4devs/agents/revisor/AGENT.md', '.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/agents/validador/AGENT.md'];
   const edited = path => path === '.pbai4devs/agents/revisor/claude.yaml' || path.includes('planejador');
   const options = { target, existing, supplied, recorded, edited };
+  const planner = { from: '.pbai4devs/agents/planejador/AGENT.md', to: '.pbai4devs/agents/planner/AGENT.md' };
   assert.deepEqual(planLegacyMoves(options), {
-    moves: [{ from: '.pbai4devs/agents/revisor/claude.yaml', to: '.pbai4devs/agents/reviewer/claude.yaml' }], occupied: [],
+    moves: [{ from: '.pbai4devs/agents/revisor/claude.yaml', to: '.pbai4devs/agents/reviewer/claude.yaml' }, planner], occupied: [],
   });
   put(target, '.pbai4devs/agents/reviewer/claude.yaml', 'taken');
-  assert.deepEqual(planLegacyMoves(options), { moves: [], occupied: ['.pbai4devs/agents/revisor/claude.yaml'] });
+  assert.deepEqual(planLegacyMoves(options), { moves: [planner], occupied: ['.pbai4devs/agents/revisor/claude.yaml'] });
+  // Without a record of an earlier name the folder is the project's own, whatever it is called.
+  assert.deepEqual(planLegacyMoves({ ...options, recorded: ['.pbai4devs/agents/reviewer/AGENT.md'] }), { moves: [], occupied: [] });
 });
 
 test('the stage gets the moved files, new link targets outside code blocks and current tool wrappers', t => {

@@ -38,12 +38,16 @@ export function planLegacyMoves({ target, existing, supplied, recorded, edited }
     const parts = relative.split('/');
     while (parts.length) { destinations.add(parts.join('/')); parts.pop(); }
   }
-  const installed = new Set(recorded.filter(path => path.startsWith(hub)).map(path => unitOf(path.slice(hub.length))));
+  const records = recorded.filter(path => path.startsWith(hub)).map(path => path.slice(hub.length));
+  const installed = new Set(records.map(unitOf));
+  // The earlier `sync` dropped the record of every file the project had edited. In an installation with
+  // earlier names, a resource folder with an earlier kit name is therefore the kit's, recorded or not.
+  const earlier = records.some(path => currentHubPath(path) !== path);
+  const resource = unit => kinds.includes(unit.split('/')[0]) || unit.startsWith('skills/');
   const units = new Map();
   for (const relative of existing) {
     const from = unitOf(relative), to = currentHubPath(from);
-    // A folder the kit never recorded belongs to the project and stays where it is.
-    if (from === to || !installed.has(from) || !destinations.has(to)) continue;
+    if (from === to || !destinations.has(to) || !(installed.has(from) || earlier && resource(from))) continue;
     if (!units.has(from)) units.set(from, { to, files: [] });
     units.get(from).files.push(relative);
   }
