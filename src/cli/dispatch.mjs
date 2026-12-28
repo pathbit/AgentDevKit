@@ -17,7 +17,7 @@ import { classifyRecoveryEffects } from '../../.pbai4devs/scripts/lib/recovery-e
 import { inspectProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { projectConfigPath, readProjectConfig } from '../../.pbai4devs/scripts/lib/project-config.mjs';
 import { usage, selectedClients, parseArgs } from './arguments.mjs';
-import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, movedProjectWarning, retainedCopilotPromptsWarning, retainedClaudeWarning, claudeScopeWarning } from './warnings.mjs';
+import { worktreeWarning, linuxXattrWarning, claudeInspectionWarning, movedProjectWarning, retainedCopilotPromptsWarning, retainedClaudeWarning, claudeScopeWarning, keptMirrorsWarning, keptScriptsWarning } from './warnings.mjs';
 import { print } from './output.mjs';
 import { recoverySummary, publishedOperation, recoveryReport } from './recovery-report.mjs';
 import { cancelledPrompt, canShowClientMenu, selectClientsFromMenu } from './client-menu.mjs';
@@ -290,6 +290,9 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (plan.xattrUnverified.length) { result.xattrUnverified = plan.xattrUnverified; (result.warnings ||= []).push(linuxXattrWarning(language)); }
       if (plan.scopeOmissions.length) { result.scopeOmissions = plan.scopeOmissions; (result.warnings ||= []).push(claudeScopeWarning(language, plan.scopeOmissions)); }
       if (plan.retainedClaudeRules.length) { result.retainedClaudeRules = plan.retainedClaudeRules; (result.warnings ||= []).push(retainedClaudeWarning(language)); }
+      // With a conflict nothing is applied, so there is nothing under the current names to move edits into yet.
+      if (plan.keptMirrors.length && !plan.conflicts.length) { result.keptMirrors = plan.keptMirrors; (result.warnings ||= []).push(keptMirrorsWarning(language, plan.keptMirrors)); }
+      if (plan.keptScripts.length && !plan.conflicts.length) { result.keptScripts = plan.keptScripts; (result.warnings ||= []).push(keptScriptsWarning(language, plan.keptScripts)); }
       result.plan = plan.changes.map(({ path, action }) => ({ path, action, conflict: plan.conflicts.includes(path) }));
       result.localIgnore = { status: plan.localIgnore.status, trackedOutputs: plan.localIgnoreCheck.trackedOutputs };
       if (plan.localIgnore.worktreeScope) {

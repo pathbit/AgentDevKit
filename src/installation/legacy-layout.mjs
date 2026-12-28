@@ -106,15 +106,20 @@ function renameFrontMatter(text, from, to) {
     .replace(/^(name:[ \t]*)(["']?)([a-z0-9-]+)\2(?=[ \t]*\r?$)/m, (line, key, quote, name) => name === from ? `${key}${quote}${to}${quote}` : line));
 }
 
-// Writes the moves and the rewritten links into the stage. `rewritten` lists the files changed in place.
+// Writes the moves and the rewritten links into the stage. `rewritten` lists the files changed in place;
+// `originals` keeps the bytes they had in the project, which later checks still compare against.
 export function applyLegacyLayout({ target, stage, existing, supplied, moves, preservedHub }) {
   const sources = new Map(moves.map(({ from, to }) => [to, from]));
   for (const { from, to } of moves) {
     write(stage, to, read(target, from), stat(safePath(target, from)).mode & 0o777);
     rmSync(safePath(stage, from), { force: true });
   }
-  const exists = path => Boolean(stat(safePath(stage, path)));
-  const rewritten = [];
+  // Retired and moved files leave empty folders behind in the stage; a link to one of those is still broken.
+  const exists = path => {
+    const info = stat(safePath(stage, path));
+    return Boolean(info) && (!info.isDirectory() || walk(safePath(stage, path)).length > 0);
+  };
+  const rewritten = [], originals = new Map();
   function update(path, from, transform) {
     const current = read(stage, path) ?? read(target, path);
     const source = current.toString('utf8');
@@ -122,7 +127,7 @@ export function applyLegacyLayout({ target, stage, existing, supplied, moves, pr
     const next = transform(source, href => relink(href, from, path, exists));
     if (next === source) return;
     write(stage, path, Buffer.from(next), stat(safePath(target, from)).mode & 0o777);
-    if (!sources.has(path)) rewritten.push(path);
+    if (!sources.has(path)) { originals.set(path, read(target, path)); rewritten.push(path); }
   }
   const code = path => /^\.pbai4devs\/scripts\/.+\.(?:mjs|cjs|js)$/.test(path);
   // Links in the files the project keeps: moved ones, edited kit files and its own.
@@ -152,7 +157,8 @@ export function applyLegacyLayout({ target, stage, existing, supplied, moves, pr
     const written = current.toString('utf8');
     if (written.replace(/\r\n/g, '\n') !== earlierToolWrapper(name)) continue;
     write(stage, path, written.includes('\r\n') ? toolWrapper(name).replaceAll('\n', '\r\n') : toolWrapper(name), stat(safePath(target, path)).mode & 0o777);
+    originals.set(path, current);
     rewritten.push(path);
   }
-  return rewritten;
+  return { rewritten, originals };
 }

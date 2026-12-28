@@ -13,7 +13,7 @@ const syncUpgrade = path => Object.assign(new Error(`The installed synchronizati
 const earlierSync = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'sync-agents');
 
 // An unedited kit block of the hub ignore file also has to ignore the manifest under its current name.
-function ignoreCurrentManifest(content, blockHash) {
+export function ignoreCurrentManifest(content, blockHash) {
   const text = content.toString('utf8');
   const start = text.indexOf('# BEGIN AGENT IGNORE'), end = text.indexOf('# END AGENT IGNORE');
   if (start < 0 || end < start || !Buffer.from(text).equals(content)) return content;
@@ -122,7 +122,8 @@ export function prepareInstallationStage({
   const ownIgnore = read(target, '.pbai4devs/.gitignore');
   const ignoreBlock = derivedBlocks['.pbai4devs/.gitignore'] ?? previousBlocks['.pbai4devs/.gitignore'];
   if (ownIgnore) write(stage, '.pbai4devs/.gitignore', bundled.length && !versioned ? ignoreCurrentManifest(ownIgnore, ignoreBlock) : ownIgnore);
-  const rewritten = bundled.length ? applyLegacyLayout({ target, stage, existing, supplied, moves: layout.moves, preservedHub }) : [];
+  const applied = bundled.length ? applyLegacyLayout({ target, stage, existing, supplied, moves: layout.moves, preservedHub })
+    : { rewritten: [], originals: new Map() };
   writeAdapterManifest(stage, { clients: selected });
   // Supply the already-validated ownership records to the private stage so
   // the synchronizer can distinguish an owned ignore block from a user's.
@@ -162,5 +163,5 @@ export function prepareInstallationStage({
   }
   const synchronized = synchronizeStage(false);
   rmSync(join(stage, stagingState), { force: true }); rmSync(join(stage, stagingDerived), { force: true });
-  return { existing, bundled, supplied, internal, preservedHub, synchronized, legacyLayout: { ...layout, rewritten } };
+  return { existing, bundled, supplied, internal, preservedHub, synchronized, legacyLayout: { ...layout, ...applied } };
 }

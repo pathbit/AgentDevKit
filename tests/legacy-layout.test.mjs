@@ -67,7 +67,11 @@ test('the stage gets the moved files, new link targets outside code blocks and c
   }
   put(stage, '.pbai4devs/rules/quality/RULE.md', '# Quality\n');
   const command = '.pbai4devs/commands/team/COMMAND.md';
-  put(target, command, '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/qualidade/revisar-codigo/SKILL.md\n');
+  // A moved or retired script leaves its empty folder behind; a link to that folder is as broken as any other.
+  mkdirSync(join(stage, '.pbai4devs/scripts/diagnosticar-ambiente/tests'), { recursive: true });
+  put(stage, '.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs', '// current script\n');
+  const folderLink = root => put(root, command, '# Team\n\nUse [the skill][s] and [the check](../../scripts/diagnosticar-ambiente/).\n\n[s]: ../../skills/qualidade/revisar-codigo/SKILL.md\n');
+  folderLink(target);
   put(stage, command, read(target, command));
   const configuration = '.pbai4devs/state/configuracao/ESTADO.md';
   put(target, configuration, '---\npreparacao: concluido\n---\n');
@@ -76,7 +80,7 @@ test('the stage gets the moved files, new link targets outside code blocks and c
     put(root, wrapper, earlierToolWrapper('my-tool').replaceAll('\n', '\r\n'));
     put(root, changed, `${earlierToolWrapper('other-tool')}// team change\n`);
   }
-  const rewritten = applyLegacyLayout({
+  const { rewritten, originals } = applyLegacyLayout({
     target, stage, existing: ['tools/my-tool/SCRIPT.mjs', 'tools/other-tool/SCRIPT.mjs'],
     supplied: new Set(['rules/quality/RULE.md', 'skills/quality/review-code/SKILL.md']),
     moves: [{ from, to }, { from: sidecar[0], to: sidecar[1] }, { from: ownName[0], to: ownName[1] }], preservedHub: new Set([command]),
@@ -86,10 +90,13 @@ test('the stage gets the moved files, new link targets outside code blocks and c
   // A name the project chose is not the folder's and stays.
   assert.equal(read(stage, ownName[1]), '---\nname: team-reviewer\n---\n');
   assert.throws(() => read(stage, from), { code: 'ENOENT' });
-  assert.equal(read(stage, command), '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/quality/review-code/SKILL.md\n');
+  assert.equal(read(stage, command), '# Team\n\nUse [the skill][s] and [the check](../../scripts/diagnose-environment/).\n\n[s]: ../../skills/quality/review-code/SKILL.md\n');
   assert.equal(read(stage, wrapper), toolWrapper('my-tool').replaceAll('\n', '\r\n'));
   assert.equal(read(stage, changed), read(target, changed));
   assert.deepEqual(rewritten.sort(), [command, wrapper].sort());
+  // The bytes the project had, for the checks that still compare against them.
+  assert.deepEqual([...originals.keys()].sort(), [command, wrapper].sort());
+  assert.equal(originals.get(command).toString('utf8'), read(target, command));
   // Planning only reads the project.
   assert.match(read(target, from), /rules\/qualidade/);
 });

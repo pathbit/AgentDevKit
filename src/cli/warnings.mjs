@@ -66,3 +66,23 @@ export function claudeScopeWarning(language, omissions) {
     es: 'Algunas reglas no tienen un alcance equivalente comprobado en Claude. Consulte sus fuentes y revise las reglas existentes y los conflictos antes de suponer su activación.',
   }[language];
 }
+
+// Client files under earlier names that stayed: edited, not the kit's, staged or linked by a project command.
+export function keptMirrorsWarning(language, paths) {
+  const list = `${paths.slice(0, 10).join(', ')}${paths.length > 10 ? ` (+${paths.length - 10}; --json)` : ''}`;
+  return {
+    pt: `Arquivos de agente com nomes anteriores foram mantidos porque diferem do que o kit gerou: ${list}. Leve suas alterações para os arquivos com os nomes atuais e remova os antigos.`,
+    en: `Agent files under earlier names were kept because they differ from what the kit generated: ${list}. Move your changes to the files under the current names and remove the old ones.`,
+    es: `Los archivos de agente con nombres anteriores se conservaron porque difieren de lo que generó el kit: ${list}. Lleve sus cambios a los archivos con los nombres actuales y elimine los antiguos.`,
+  }[language];
+}
+
+// Kit scripts the project edited, moved or kept with their earlier code beside the current libraries.
+export function keptScriptsWarning(language, paths) {
+  const list = `${paths.slice(0, 10).join(', ')}${paths.length > 10 ? ` (+${paths.length - 10}; --json)` : ''}`;
+  return {
+    pt: `Scripts do kit que o projeto editou mantêm o código anterior e podem não funcionar com esta versão: ${list}. Para usar o atual, mova sua cópia para fora do projeto, execute update e reaplique a alteração.`,
+    en: `Kit scripts the project edited keep their earlier code and may not work with this version: ${list}. To use the current one, move your copy out of the project, run update and apply your change again.`,
+    es: `Los scripts del kit que el proyecto editó conservan el código anterior y pueden no funcionar con esta versión: ${list}. Para usar el actual, mueva su copia fuera del proyecto, ejecute update y vuelva a aplicar su cambio.`,
+  }[language];
+}

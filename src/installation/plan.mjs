@@ -30,15 +30,26 @@ import { loadState, actualStatePath, readDerivedState } from './state.mjs';
 import { legacyStateMigration } from './legacy-state.mjs';
 import { hasEarlierHub } from './earlier-hub.mjs';
 import { installedLanguage } from '../installed-language.mjs';
-import { prepareInstallationStage } from './prepare-stage.mjs';
+import { ignoreCurrentManifest, prepareInstallationStage } from './prepare-stage.mjs';
 import { planStateRecords } from './plan-state.mjs';
 import { cleanupInstallationStage } from './stage-cleanup.mjs';
 import { legacyCopilotPrompt } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { reconcileNativeOutputs } from './native-outputs.mjs';
+import { earlierMirrors, hasEarlierSync, isMirrorPath, sameGeneratedBytes } from './earlier-mirrors.mjs';
 import { isHubSource, mergeSourceOwnership, parseSourceLock, sourceLockPath, updatedSourceLock } from './source-lock.mjs';
 
 const hubIgnore = '.pbai4devs/.gitignore';
 const earlierSync = Object.keys(legacyNames.scripts).find(folder => legacyNames.scripts[folder] === 'sync-agents');
+
+// The ignore block the installed hub's own template produces, to tell it from an edited one.
+function earlierKitIgnoreBlock(target, current) {
+  const template = read(target, '.pbai4devs/templates/gitignore/shared.ignore');
+  if (!template) return null;
+  try {
+    const block = extractBlock(mergeGitignore('', template.toString('utf8')).text, ignoreBegin, ignoreEnd);
+    return hash(current.includes('\r\n') ? block.replaceAll('\n', '\r\n') : block);
+  } catch { return null; }
+}
 
 function keepHubLocal(stage) {
   const bytes = read(stage, hubIgnore);
@@ -315,7 +326,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
       synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
       stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
-      blockHash, stagedHuman, satisfiedReferences, mixedPaths, language, keptRecords,
+      blockHash, stagedHuman, satisfiedReferences, mixedPaths, language, keptRecords, originals: legacyLayout.originals,
     });
     // Files moved to their current names and links rewritten in the project's files are planned
     // one by one; neither becomes a kit record.
@@ -336,6 +347,28 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       const digest = hash(read(target, path));
       return [previous?.retained?.[path], previous?.files?.[path], derivedFiles[path], derivedEntries[path]].includes(digest);
     }));
+    // Client files under earlier names leave when the bytes are proven to be the kit's, even if the
+    // project tracks them; the rest stay where they are and are listed for the user.
+    const retiredMirrors = new Set(), keptMirrors = [];
+    if (['init', 'update'].includes(mode) && hasEarlierSync(target)) {
+      const generated = earlierMirrors(target, { language, clients: selected });
+      const records = [previous?.files, previous?.retained, derivedFiles, derivedEntries].map(record => record ?? {});
+      const produced = new Set([...paths, ...synchronized.ownedOutputs]);
+      const recorded = [...records, previousBlocks].flatMap(record => Object.keys(record)).filter(isMirrorPath);
+      for (const path of [...new Set([...generated.keys(), ...recorded])].sort()) {
+        if (produced.has(path) || handled.has(path) || retiredClaude.has(path) || boundary(path)) continue;
+        if (!stat(safePath(target, path))?.isFile()) continue;
+        const current = read(target, path), digest = hash(current);
+        const proven = !knownBlocks[path] && (records.some(record => record[path] === digest)
+          || sameGeneratedBytes(current, generated.get(path)));
+        if (!proven || stagedContains(target, stagedHuman, path) || hasCatalogReference(target, projectCatalogReferences, path)) {
+          keptMirrors.push(path);
+          continue;
+        }
+        retiredMirrors.add(path); handled.add(path); preserved.delete(path);
+        if (path.startsWith('.claude/rules/')) retiredClaude.add(path);
+      }
+    }
     const { manifest, derivedPath, derivedBytes } = planStateRecords({
       target, desired, mode, language, bundled, previous, installedState, clients, local: localHub,
       versioned, sourceVersion: sourceLock?.version ?? previous?.version ?? packageInfo.version,
@@ -348,6 +381,8 @@ export function planInstallation({ target, language, mode = 'init', force = fals
     }
     const changes = [], conflicts = projectionConflicts;
     const removal = (path, current) => ({ path, action: 'remove', content: null, beforeHash: hash(current) });
+    // An update may change these although the project tracks them: apply refuses any other such change.
+    const upgradesTracked = versioned && mode === 'update' ? { approvedTracked: true } : {};
     for (const path of occupied) { conflicts.push(path); recordPreserved(path, 'earlier-name-occupied'); }
     for (const { from, to } of moves) {
       recordPreserved(to, 'moved-from-earlier-name');
@@ -359,12 +394,24 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       const current = read(target, path);
       changes.push({ path, action: 'update', content: read(stage, path), beforeHash: hash(current) });
     }
-    for (const path of retiredClaude) changes.push(removal(path, read(target, path)));
+    for (const path of new Set([...retiredClaude, ...retiredMirrors])) changes.push({ ...removal(path, read(target, path)), ...(retiredMirrors.has(path) ? upgradesTracked : {}) });
     if (staleManifest) {
       const path = legacyManifest.path;
+      const generated = [previous?.files?.[path], derivedConfig].includes(hash(staleManifest));
       if (stagedContains(target, stagedHuman, path)) recordPreserved(path, 'staged-content-differs');
-      else if (![previous?.files?.[path], derivedConfig].includes(hash(staleManifest))) { conflicts.push(path); recordPreserved(path, 'edited-managed-file'); }
-      else if (!preserveTracked(path)) changes.push(removal(path, staleManifest));
+      else if (!generated) {
+        // A versioned project builds its manifest from project.json, so an earlier one left behind blocks nothing.
+        if (!versioned) conflicts.push(path);
+        recordPreserved(path, 'edited-managed-file');
+      } else if (versioned && mode === 'update' || !preserveTracked(path)) changes.push({ ...removal(path, staleManifest), ...upgradesTracked });
+    }
+    if (versioned && mode === 'update') {
+      // The project owns its hub ignore file: only an untouched kit block gains the current manifest name.
+      const current = read(target, hubIgnore);
+      const next = current && ignoreCurrentManifest(current, earlierKitIgnoreBlock(target, current));
+      if (next && !next.equals(current) && !stagedContains(target, stagedHuman, hubIgnore)) {
+        changes.push({ path: hubIgnore, action: 'update', content: next, beforeHash: hash(current), ...upgradesTracked });
+      }
     }
     const mcp = planMcpSync({
       read: path => {
@@ -464,6 +511,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
     const claudeScopeBoundaries = new Set();
     for (const omission of synchronized.claudeRetiredTargets || []) {
       const path = omission.target;
+      if (retiredMirrors.has(path)) continue;
       if (preserveTracked(path)) { claudeScopeBoundaries.add(path); continue; }
       if (boundary(path)) { claudeScopeBoundaries.add(path); continue; }
       const item = stat(safePath(target, path));
@@ -665,10 +713,18 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       const current = read(target, path);
       if (!sameBytes(expected, current)) fail('E_CHANGED', `MCP input changed after planning: ${path}`);
     }
+    const removedPaths = new Set(changes.filter(change => change.action === 'remove').map(change => change.path));
+    // A kit script the project edited keeps its earlier code, while the libraries it imports are the current ones.
+    const keptScripts = !['init', 'update'].includes(mode) || !hasEarlierSync(target) ? []
+      : [...preservedHub, ...moves.map(move => move.to)].filter(path => {
+        if (!/^\.pbai4devs\/scripts\/(?!.*\/tests\/).*\.[cm]?js$/.test(path) || !supplied.has(path.slice(11))) return false;
+        return !sameBytes(read(stage, path), read(packageRoot, path));
+      }).sort();
     // A conflict means ownership or the managed bytes could not be proven.
     // Backups do not authorize replacing user content, even with --force.
     return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, mcpDiagnostics: mcp.issues, mcpInputPaths: [...mcp.inputs.keys()], mcpRegistrations: mcp.registrations,
       projectCatalogReferences: [...projectCatalogReferences],
+      keptMirrors: keptMirrors.filter(path => !removedPaths.has(path)), keptScripts,
       stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }
   finally {
