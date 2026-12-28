@@ -109,10 +109,10 @@ The caller can check the backup and give the manifest hash to `begin`.
 Manual resolution requires the generation and ID of the pending item and
 preserves the manifest, the blobs, and the public files. Integrating these
 operations into the CLI and sync and the decision on rollback belong to the scope
-of conservative recovery. [Resolution in the journal][resolucao] ·
+of conservative recovery. [Resolution in the journal][journal-resolution] ·
 [Integration spec](../conservative-recovery/SPEC.md)
 
-[resolucao]: ../disk-journal/SPEC.md#implementation-under-review
+[journal-resolution]: ../disk-journal/SPEC.md#implementation-under-review
 
 ## Acceptance criteria
 

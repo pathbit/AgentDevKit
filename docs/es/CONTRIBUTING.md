@@ -57,8 +57,9 @@ mismos requisitos previos, comandos y resultados en PT-BR, inglés y español.
 ## Verificar y enviar
 
 Para cambios solo en Markdown, empieza con `npm run check`. Comprueba la
-estructura del kit y los enlaces. Para cambios en el código, sigue además la
-rutina de pruebas siguiente.
+estructura del kit, los enlaces y el
+[idioma de los archivos](maintainers/languages.md). Para cambios en el código,
+sigue además la rutina de pruebas siguiente.
 
 ```console
 npm test

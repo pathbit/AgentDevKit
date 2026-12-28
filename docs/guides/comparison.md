@@ -93,7 +93,7 @@ to start or advance PREVC. Each engine applies its own criteria. Use
   the generated pointers as the installation guide says. OpenSpec offers
   `init --tools none` and lets you repeat `init` to add clients.
   Spec Kit records the installed integrations and offers `--integration none`.
-  [AgentDevKit CLI][cli] · [Installation and Git][instalacao] ·
+  [AgentDevKit CLI][cli] · [Installation and Git][install-guide] ·
   [OpenSpec setup][openspec-setup] ·
   [Spec Kit integrations][speckit-integrations] ·
   [Spec Kit `none` mode][speckit-none]
@@ -117,7 +117,7 @@ to start or advance PREVC. Each engine applies its own criteria. Use
   conflicts. OpenSpec 2 preserves changes in the old paths during the migration
   and warns that the update replaces direct edits to skills in
   `.agents/skills`. Recovery of dotcontext sessions belongs to the workflow.
-  [Preservation and recovery in AgentDevKit][instalacao] ·
+  [Preservation and recovery in AgentDevKit][install-guide] ·
   [Spec Kit integration cycle][speckit-integrations] ·
   [OpenSpec 2 migration][openspec-upgrade] ·
   [dotcontext runtime][dotcontext-runtime]
@@ -208,11 +208,11 @@ In an existing project, first look at the plan with `init --dry-run` and limit
 the AgentDevKit pointers with `--agents`. Install and configure each
 external tool in a separate action, following its documentation when
 it uses the same clients or paths.
-[AgentDevKit installation][instalacao]
+[AgentDevKit installation][install-guide]
 
 [cli]: cli.md
 [workflow-guide]: workflow.md
-[instalacao]: installation.md
+[install-guide]: installation.md
 [legacy]: documentation.md#document-a-system-in-use
 [compatibility]: ../../.pbai4devs/COMPATIBILITY.md
 [review]: ../../.pbai4devs/commands/review-delivery/COMMAND.md

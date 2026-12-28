@@ -34,6 +34,13 @@ English source. It also checks the Markdown structure and the paths and anchors
 of local links. Each translation needs the headings (same level) and code blocks
 (same language) of the source, in the same order.
 
+It also runs the language gate, `scripts/check-language.mjs`, which CI repeats
+on every change. The gate fails on Portuguese in names and text outside the
+translations. Record a deliberate exception, with its reason, in
+`scripts/language-config.json`; for an earlier name that code must keep, a
+`legacy-name:` comment covers its line and the next one. The gate works from a
+word list and can miss a Portuguese word that stands alone.
+
 [reading-en]: languages.md
 [reading-pt]: ../pt-BR/maintainers/languages.md
 [reading-es]: ../es/maintainers/languages.md

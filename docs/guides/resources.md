@@ -139,7 +139,7 @@ human-written documents.
 
 Only the four agentic types have pointers: skills, rules, commands and agents.
 Templates, scripts, tools, tests, state and guides stay in the source.
-Tool downloads and [external skills][externas] stay local and ignored.
+Tool downloads and [external skills][external-skills] stay local and ignored.
 Test code and the fixtures it needs are sources that can be versioned; results
 are not. See the [ignore templates][ignore] and check with Git that the change
 neither hid files that are needed nor included artifacts. Keep a concise README
@@ -154,7 +154,7 @@ For real proof, see [tools and tests](tools-and-testing.md).
 [command]: ../../.pbai4devs/skills/project/create-command/SKILL.md
 [agent]: ../../.pbai4devs/skills/project/create-agent/SKILL.md
 [compatibility]: ../../.pbai4devs/COMPATIBILITY.md
-[externas]: ../../.pbai4devs/external-skills/README.md
+[external-skills]: ../../.pbai4devs/external-skills/README.md
 [ignore]: ../../.pbai4devs/templates/gitignore/TEMPLATE.md
 [reviewer]: ../../.pbai4devs/agents/reviewer/AGENT.md
 

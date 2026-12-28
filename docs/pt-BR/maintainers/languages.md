@@ -34,6 +34,14 @@ Também confere a estrutura Markdown e os caminhos e âncoras dos links locais.
 Cada tradução precisa ter os títulos (mesmo nível) e os blocos de código (mesma
 linguagem) da fonte, na mesma ordem.
 
+Ele também roda a conferência de idioma, `scripts/check-language.mjs`, que o CI
+repete em toda mudança. Ela falha com português em nomes e textos fora das
+traduções. Registre uma exceção intencional, com o motivo, em
+`scripts/language-config.json`; para um nome antigo que o código precisa
+manter, um comentário `legacy-name:` cobre a própria linha e a seguinte. A
+conferência usa uma lista de palavras e pode não ver uma palavra em português
+isolada.
+
 [reading-en]: ../../maintainers/languages.md
 [reading-pt]: languages.md
 [reading-es]: ../../es/maintainers/languages.md

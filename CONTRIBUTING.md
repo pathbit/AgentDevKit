@@ -56,7 +56,9 @@ same prerequisites, commands, and results in PT-BR, English, and Spanish.
 ## Check and submit
 
 For Markdown-only changes, start with `npm run check`. It checks the kit
-structure and the links. For code changes, also follow the test routine below.
+structure, the links and the
+[language of the files](docs/maintainers/languages.md). For code changes, also
+follow the test routine below.
 
 ```console
 npm test

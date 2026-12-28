@@ -44,7 +44,7 @@ npx @pathbit/agentdevkit plugins check vercel-writing-guidelines
 
 The tools are kept in `.pbai4devs/tools/<id>/.local/`. The copies of skills
 are kept in `.pbai4devs/external-skills/.local/`. See the
-[tool manager][ferramentas] for the requirements per platform and the
+[tool manager][tool-manager] for the requirements per platform and the
 [catalog of external skills][catalog] for the commit, the path and the license
 of each entry.
 
@@ -127,7 +127,7 @@ respective sources.
 
 [Back to the documentation](../README.md)
 
-[ferramentas]: ../../.pbai4devs/scripts/prepare-tools/README.md
+[tool-manager]: ../../.pbai4devs/scripts/prepare-tools/README.md
 [manifests]: ../../.pbai4devs/tools/README.md
 [catalog]: ../../.pbai4devs/external-skills/CATALOG.json
 [comparison]: comparison.md

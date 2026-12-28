@@ -259,7 +259,7 @@ See every command in the [CLI reference](cli.md) and the `E_UPGRADE` code in
 [troubleshooting](troubleshooting.md).
 
 To update installations that have old Antigravity, Kimi or Gemini CLI folders,
-see [client migration][migracao].
+see [client migration][client-migration].
 
 ## Preserving files
 
@@ -297,7 +297,7 @@ If there is an error, see [troubleshooting](troubleshooting.md).
 
 [clients]: ../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagnosis-and-synchronization
-[migracao]: ../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
+[client-migration]: ../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
 [spec]: ../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation

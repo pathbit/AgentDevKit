@@ -34,6 +34,14 @@ inglés. También comprueba la estructura Markdown y las rutas y anclas de los
 enlaces locales. Cada traducción necesita los títulos (mismo nivel) y los
 bloques de código (mismo lenguaje) de la fuente, en el mismo orden.
 
+También ejecuta el control de idioma, `scripts/check-language.mjs`, que CI
+repite en cada cambio. Falla si hay portugués en nombres o textos fuera de las
+traducciones. Registra una excepción intencionada, con su motivo, en
+`scripts/language-config.json`; para un nombre anterior que el código debe
+conservar, un comentario `legacy-name:` cubre su línea y la siguiente. El
+control usa una lista de palabras y puede no ver una palabra portuguesa
+aislada.
+
 [reading-en]: ../../maintainers/languages.md
 [reading-pt]: ../../pt-BR/maintainers/languages.md
 [reading-es]: languages.md
