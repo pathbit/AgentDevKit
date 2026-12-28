@@ -1,17 +1,17 @@
 ---
-description: Inventário inicial da configuração do AgentDevKit.
-preparacao: concluido
-configuracao_tecnica: concluido
-ambiente_local:
+description: Initial inventory of the AgentDevKit configuration.
+preparation: done
+technical_setup: done
+local_environment:
   compose: infra/compose/compose.local.yml
-  porta: null
+  port: null
   host: null
-  ferramentas: .pbai4devs/tools/
-documentos:
+  tools: .pbai4devs/tools/
+documents:
   readme: README.md
-  contribuicao: CONTRIBUTING.md
+  contributing: CONTRIBUTING.md
   changelog: CHANGELOG.md
-  seguranca: docs/guides/security.md
+  security: docs/guides/security.md
   adrs: null
   prd: docs/product/prd.md
   ux_ui: docs/product/ux-ui.md
@@ -19,84 +19,82 @@ documentos:
   roadmap: docs/product/roadmap.md
   releases: null
   specs: docs/specs
-  tarefas: docs/tasks
+  tasks: docs/tasks
 ---
 
-# Configuração do projeto
+# Project configuration
 
-## Inventário
+## Inventory
 
-O PRD, a experiência da CLI e o design existentes estão registrados como
-aprovados. O roadmap e o índice de specs registram o trabalho e suas auditorias.
-O inventário não comprova a implementação de cada critério.
-Uma inspeção local com `inspect-project` identificou os documentos existentes;
-os resultados precisam ser novamente registrados como evidência compartilhável.
+The PRD, the CLI experience and the existing design are recorded as approved.
+The roadmap and the spec index record the work and its audits. This inventory
+does not prove that each criterion is implemented. A local inspection with
+`inspect-project` identified the existing documents; its results have to be
+recorded again as shareable evidence.
 
-## Preparação e configuração técnica
+## Preparation and technical setup
 
-- A preparação e a configuração técnica foram conferidas no ambiente local
-  descrito abaixo. Sua conclusão não atesta que o produto esteja sem defeitos.
-- O projeto é uma CLI Node.js; não foi identificado servidor, porta ou serviço
-  persistente. O Compose registrado executa a CLI e termina.
-- Pré-requisitos, ferramentas, build e fluxo básico foram verificados no
-  ambiente utilizado; os limites de plataforma e os testes pendentes são reais.
-- Conciliar os critérios históricos de rollback com a evolução de recuperação
-  antes de considerá-la pronta para implementação.
+- Preparation and technical setup were checked in the local environment described
+  below. Completing them does not certify that the product has no defects.
+- The project is a Node.js CLI; no server, port or persistent service was found.
+  The registered Compose file runs the CLI and exits.
+- Prerequisites, tools, build and the basic flow were verified in the environment
+  used; the platform limits and the pending tests are real.
+- Reconcile the historical rollback criteria with the evolution of recovery
+  before treating it as ready to implement.
 
-## Evidências locais de preparação
+## Local preparation evidence
 
-Em 15 de novembro de 2026, o diagnóstico identificou macOS ARM64, Node
-`26.13.0`, npm `11.20.0`, Git disponível e Docker/Compose com daemon acessível.
-O `setup all` instalou ou reutilizou as 11 ferramentas compatíveis e confirmou
-suas versões; o diagnóstico posterior não apontou ferramentas ausentes.
-As evidências locais estão em `.agent-tests/preparacao-recuperacao-o83wpC/`.
+On November 15, 2026 the diagnosis identified macOS ARM64, Node `26.13.0`, npm
+`11.20.0`, Git available and Docker/Compose with a reachable daemon. `setup all`
+installed or reused the 11 compatible tools and confirmed their versions; the
+later diagnosis reported no missing tools. The local evidence is in
+`.agent-tests/preparacao-recuperacao-o83wpC/`.
 
-O teste do gerenciador de ferramentas passou em 115 casos. As sete provas
-funcionais de ferramentas da Vercel passaram com fixtures; elas não executam
-navegador, produto, proxy, TLS ou gravação de vídeo. O relatório local está em
+The tool manager test passed 115 cases. The seven functional proofs of the
+Vercel tools passed with fixtures; they run no browser, product, proxy, TLS or
+video recording. The local report is at
 `.agent-tests/vercel-labs/smoke-vKkYOM/REPORT.json`.
 
-Seis testes estritos de recuperação falharam ao reproduzir a perda de
-substitutos humanos no instalador e no sync, inclusive após atualização no
-instalador. Um sétimo identificou chamadas mutadoras após a falha. Essas provas
-reproduzem defeitos do produto, não indisponibilidade de Docker ou do runtime.
-Elas impedem declarar a recuperação segura ou aprovar uma release. A conciliação
-do contrato histórico de rollback continua pendente.
+Six strict recovery tests failed when they reproduced the loss of human
+replacements in the installer and in sync, also after an update in the
+installer. A seventh one found mutating calls after the failure. These proofs
+reproduce product defects, not the unavailability of Docker or of the runtime.
+They prevent declaring recovery safe or approving a release. The historical
+rollback contract still has to be reconciled.
 
-Uma fixture com conteúdo humano sintético confirmou que um backup pode ficar
-visível ao Git quando o projeto não o ignora; índice e ignores permaneceram
-intactos. Os guias agora orientam conferir a visibilidade antes de adicionar
-arquivos ao Git.
+A fixture with synthetic human content confirmed that a backup can be visible to
+Git when the project does not ignore it; the index and the ignore rules stayed
+intact. The guides now say to check visibility before adding files to Git.
 
-Uma prova temporária com Compose executou o pacote candidato local `0.0.30`
-em Node 24, sem rede, sobre um projeto sintético preexistente. As seis operações
-preservaram arquivos humanos e os arquivos Git monitorados. Isso não comprova
-recuperação concorrente, Windows ou configuração permanente do projeto.
+A temporary Compose proof ran the local candidate package `0.0.30` on Node 24,
+without network, over a synthetic existing project. The six operations kept the
+human files and the watched Git files. This does not prove concurrent recovery,
+Windows or a permanent project configuration.
 
-Em 15 de novembro de 2026, antes da configuração permanente,
-`inspect-project --check` identificou ausência
-de `infra/compose/compose.local.yml`, `.dockerignore` e `Makefile` e retornou
-contrato incompleto. O inventário documental terminou sem avisos ou truncamento.
-O relatório local está em `.agent-tests/revisao-recuperacao-2a5Fou/inventario.json`.
-A aplicação é uma CLI de execução curta, sem servidor ou porta.
+On November 15, 2026, before the permanent configuration,
+`inspect-project --check` reported that `infra/compose/compose.local.yml`,
+`.dockerignore` and `Makefile` were missing and returned an incomplete contract.
+The document inventory finished without warnings or truncation. The local report
+is at `.agent-tests/revisao-recuperacao-2a5Fou/inventario.json`. The application
+is a short-running CLI, with no server or port.
 
-Foram acrescentados Compose, `.dockerignore` e `Makefile`. O diagnóstico,
-`make setup`, `make up` e `make lint` passaram no macOS; a CLI foi executada
-no container Linux Node 24, sem rede. O build passou em cópia temporária; o
-artefato anterior de `0.0.30` foi preservado. A prova do contexto Docker
-confirmou sete arquivos mantidos e 37 excluídos em fixture sintética.
-Após esses ajustes, `inspect-project --check` registrou contrato estrutural
-completo. As revisões identificaram riscos no build direto e na recuperação;
-os achados permanecem abertos e impedem declarar a entrega completa.
+Compose, `.dockerignore` and `Makefile` were added. The diagnosis, `make setup`,
+`make up` and `make lint` passed on macOS; the CLI ran in the Linux Node 24
+container, without network. The build passed on a temporary copy; the earlier
+`0.0.30` artifact was preserved. The Docker context proof confirmed seven files
+kept and 37 excluded in a synthetic fixture. After these adjustments,
+`inspect-project --check` recorded a complete structural contract. The reviews
+found risks in the direct build and in recovery; the findings stay open and
+prevent declaring the delivery complete.
 
-Antes da correção pontual de permissões, `make test` terminou com 658
-aprovações, uma prova NTFS ignorada e oito TODOs. A reprodução de permissões
-passou após a correção em macOS e Linux; na época, sete TODOs de recuperação
-não executavam as fixtures na suíte padrão e falhavam em modo estrito. Hoje são
-onze casos portáteis pendentes após incluir atualização concorrente no sync e
-limpeza após publicação, dois casos adicionais de backup concorrente, quatro
-de metadados e seis de proteção de arquivo em macOS, e três de xattr em Linux.
-As seis novas provas verificam recusa por ACL ou flag imutável no estado
-observado; o update usa legado sintético. A suíte padrão anterior não comprova
-a correção. Logs estão em
-`.agent-tests/configuracao-cli-8AkUjb/`.
+Before the targeted permission fix, `make test` ended with 658 passes, one
+skipped NTFS proof and eight TODOs. The permission reproduction passed after the
+fix on macOS and Linux; at the time, seven recovery TODOs did not run their
+fixtures in the default suite and failed in strict mode. Today there are eleven
+portable cases pending after adding the concurrent update in sync and the
+cleanup after publication, two more cases of concurrent backup, four of metadata
+and six of file protection on macOS, and three of xattr on Linux. The six new
+proofs verify the refusal for an ACL or immutable flag in the observed state; the
+update uses synthetic legacy content. The earlier default suite does not prove
+the fix. Logs are in `.agent-tests/configuracao-cli-8AkUjb/`.
