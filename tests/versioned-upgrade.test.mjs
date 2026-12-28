@@ -37,7 +37,11 @@ test('the kept mirrors warning names them in the project language and stays shor
   }
 });
 
-test('update of a versioned earlier hub retires its own mirrors and keeps the edited ones', { timeout: 900000 }, t => {
+const pointer = source => `---\ndescription: "Kit."\n---\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](${source}).\n`;
+
+// A versioned project whose hub looks installed before the English names: the earlier synchronization
+// script in place of the current one. `record` adds a file the state says the kit wrote.
+function earlierHub(t) {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'adk-versioned-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => {
@@ -53,15 +57,34 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   git('config', 'core.autocrlf', 'false');
   assert.equal(cli('init', '--agents', 'claude', '--lang', 'pt', '--yes').status, 0);
   put(root, '.pbai4devs/project.json', `${JSON.stringify({ schemaVersion: 1, language: 'pt', clients: ['claude'] })}\n`);
-
-  // Turn it into an earlier hub: its script in place of the current one and pointers under the earlier names.
   const state = JSON.parse(read(root, statePath));
   for (const path of Object.keys(state.files)) if (path.startsWith('.pbai4devs/scripts/sync-agents/')) delete state.files[path];
   rmSync(join(root, '.pbai4devs/scripts/sync-agents'), { recursive: true });
   const record = (path, content, recorded = content) => { put(root, path, content); state.files[path] = sha(recorded); };
-  const pointer = source => `---\ndescription: "Kit."\n---\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](${source}).\n`;
   record('.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs', '// earlier synchronization script\n');
   record('.pbai4devs/espelhos.conf', '# earlier manifest\n');
+  const commit = (...paths) => {
+    put(root, statePath, `${JSON.stringify(state, null, 2)}\n`);
+    git('add', '-f', '--', '.claude', '.pbai4devs/espelhos.conf', '.pbai4devs/project.json', ...paths);
+    git('commit', '--quiet', '-m', 'Team commits the mirrors');
+  };
+  return { root, cli, record, commit };
+}
+
+// apply refuses to remove this tracked file, so the retirement of earlier mirrors must not plan it.
+test('an old Git rule pointer that the team tracks does not stop the update', { timeout: 900000 }, t => {
+  const { root, cli, record, commit } = earlierHub(t);
+  const gitRule = '.claude/rules/git/RULE.md';
+  record(gitRule, pointer('../../../.pbai4devs/rules/git/RULE.md'));
+  commit();
+  const update = cli('update', '--yes');
+  assert.equal(update.status, 0, JSON.stringify(update.body));
+  assert.equal(existsSync(join(root, gitRule)), true);
+  assert.equal(existsSync(join(root, '.pbai4devs/espelhos.conf')), false);
+});
+
+test('update of a versioned earlier hub retires its own mirrors and keeps the edited ones', { timeout: 900000 }, t => {
+  const { root, cli, record, commit } = earlierHub(t);
   const script = '.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
   put(root, script, `${read(root, script)}// team change\n`);
   const retired = ['.claude/agents/revisor.md', '.claude/skills/revisar-codigo/SKILL.md'];
@@ -71,9 +94,7 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   record(edited, `${original}\nTeam note.\n`, original);
   const rule = '.pbai4devs/rules/team-rule/RULE.md';
   put(root, rule, '---\ntrigger: always_on\ndescription: Team rule.\n---\n\n# Team rule\n\nFollow [quality](../qualidade/RULE.md).\n');
-  put(root, statePath, `${JSON.stringify(state, null, 2)}\n`);
-  git('add', '-f', '--', '.claude', '.pbai4devs/espelhos.conf', rule, '.pbai4devs/project.json');
-  git('commit', '--quiet', '-m', 'Team commits the mirrors');
+  commit(rule);
 
   const update = cli('update', '--yes');
   assert.equal(update.status, 0, JSON.stringify(update.body));
