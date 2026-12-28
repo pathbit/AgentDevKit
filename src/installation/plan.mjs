@@ -9,7 +9,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createPrivateSyncStage, synchronizePrivateStage, isReference } from '../../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { assertCatalogReference, hasCatalogReference } from '../../.pbai4devs/scripts/lib/catalog.mjs';
-import { legacyClaudeGitSource } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
+import { legacyClaudeGitSource, legacyClaudeGitTarget } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { planLocalIgnore, checkLocalIgnore, planUntrack, mergeGitignore, ignoreBegin, ignoreEnd } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
 import { nativePathBoundary } from '../../.pbai4devs/scripts/lib/native-paths.mjs';
 import { inspectMacWriteProtection, nativeMetadataCopySupported } from '../../.pbai4devs/scripts/lib/native-metadata.mjs';
@@ -357,7 +357,8 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       const produced = new Set([...paths, ...synchronized.ownedOutputs]);
       const recorded = [...records, previousBlocks].flatMap(record => Object.keys(record)).filter(isMirrorPath);
       for (const path of [...new Set([...generated.keys(), ...recorded])].sort()) {
-        if (produced.has(path) || handled.has(path) || retiredClaude.has(path) || boundary(path)) continue;
+        // The old Git rule has its own stricter retirement below: apply refuses to remove a tracked one.
+        if (path === legacyClaudeGitTarget || produced.has(path) || handled.has(path) || retiredClaude.has(path) || boundary(path)) continue;
         if (!stat(safePath(target, path))?.isFile()) continue;
         const current = read(target, path), digest = hash(current);
         const proven = !knownBlocks[path] && (records.some(record => record[path] === digest)

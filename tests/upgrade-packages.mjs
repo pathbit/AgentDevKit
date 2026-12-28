@@ -377,7 +377,7 @@ function runScenario(work, env, scenario, from, to) {
       assert.equal(migration.path, excludePath);
       assert.equal(migration.removedMarkers, 2);
       assert.equal(migration.removedDuplicates, legacyIgnore.removedDuplicates);
-      assert.match(migration.backup, /^\.agent-tests\/agentdevkit\/ignore-migrations\/[a-f0-9-]{36}$/);
+      assert.match(migration.backup, /^\.git\/info\/agentdevkit-ignore-migrations\/[a-f0-9-]{36}$/);
       const backup = migration.backup + '/exclude';
       const original = beforeUpdate.raw[excludePath];
       const file = fileSnapshot(root, backup);
