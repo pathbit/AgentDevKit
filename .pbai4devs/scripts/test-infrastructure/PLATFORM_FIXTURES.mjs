@@ -18,7 +18,7 @@ export const platformFixtures = [
     platforms: ['linux'],
     suite: 'sync-agents',
     file: 'PRESERVATION.mjs',
-    names: ['sync recusa apontamento CRLF com xattr no macOS', 'sync recusa apontamento CRLF com acl no macOS'],
+    names: ['sync refuses a CRLF reference with xattr on macOS', 'sync refuses a CRLF reference with acl on macOS'],
   },
   {
     native: 'darwin',

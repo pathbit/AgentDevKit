@@ -19,10 +19,10 @@ export function createPrivateSyncStage() {
 
 export function assertPrivateSyncStage(root, handle) {
   const saved = privateStages.get(handle);
-  if (!saved || resolve(root || '') !== handle.path) fail('Estágio privado inválido.');
+  if (!saved || resolve(root || '') !== handle.path) fail('Invalid private stage.');
   const current = lstatSync(handle.path, { bigint: true });
   if (!current.isDirectory() || current.isSymbolicLink() || current.dev !== saved.dev || current.ino !== saved.ino ||
       realpathSync(handle.path) !== handle.path || process.platform !== 'win32' &&
-      (current.uid !== BigInt(process.geteuid()) || current.mode & 0o077n)) fail('Estágio privado alterado.');
+      (current.uid !== BigInt(process.geteuid()) || current.mode & 0o077n)) fail('The private stage changed.');
   assertPrivateRecoveryPaths([handle.path], 'directory');
 }

@@ -16,17 +16,17 @@ const run = (root, options = {}) => synchronize({ root, localIgnores: false, out
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'agentdevkit-coexist-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\nagente|.codex|plano\nagente|.agents|plano\ndescoberta|.agents|antigravity\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\nagent|.codex|flat\nagent|.agents|flat\ndiscovery|.agents|antigravity\n');
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Demo.\n---\n\n# Demo\n');
-  put(root, '.pbai4devs/agents/reviewer/AGENT.md', '---\nname: reviewer\ndescription: Revisor.\n---\n\n# Revisor\n');
+  put(root, '.pbai4devs/agents/reviewer/AGENT.md', '---\nname: reviewer\ndescription: Reviewer.\n---\n\n# Reviewer\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(join(projectRoot, '.pbai4devs/templates/gitignore', name)));
-  for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) put(root, `.pbai4devs/templates/entrypoints/${name}`, `---\ndescription: Entry.\n---\n\n# ${name}\n\nLeia AGENTS.md.\n`);
+  for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) put(root, `.pbai4devs/templates/entrypoints/${name}`, `---\ndescription: Entry.\n---\n\n# ${name}\n\nRead AGENTS.md.\n`);
   return root;
 }
 function link(t, root, target, path, type = 'file') {
   fs.mkdirSync(dirname(join(root, path)), { recursive: true });
   try { fs.symlinkSync(target, join(root, path), type); return true; }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Sistema não permite criar este link simbólico.'); return false; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('This system cannot create this symbolic link.'); return false; } throw error; }
 }
 function snapshot(root) {
   const result = {};
@@ -40,7 +40,7 @@ function snapshot(root) {
   visit(); return result;
 }
 
-test("coexists with native aliases and complements collisions without losing human content", t => {
+test('coexists with native aliases and extends collisions without losing human content', t => {
   const root = fixture(t);
   put(root, '.claude/skills/existing/SKILL.md', '# Human skill\n');
   put(root, '.claude/agents/reviewer.md', '# Human reviewer\n');
@@ -64,7 +64,7 @@ test("coexists with native aliases and complements collisions without losing hum
   assert.deepEqual(snapshot(root), stable);
 });
 
-test("preserves external symbolic root, pending link and loop without opening them", t => {
+test('preserves an external symbolic root, a dangling link and a loop without opening them', t => {
   for (const targetKind of ['external', 'dangling', 'loop']) {
     const root = fixture(t), outside = fixture(t);
     put(outside, 'sentinel.txt', 'outside\n');
@@ -79,7 +79,7 @@ test("preserves external symbolic root, pending link and loop without opening th
   }
 });
 
-test("Ignore symbolic native remains opaque in local Git politics", t => {
+test('a symbolic native ignore file stays opaque to the local Git policy', t => {
   const root = fixture(t), outside = fixture(t);
   const git = spawnSync('git', ['-C', root, 'init', '-q'], { encoding: 'utf8' });
   assert.equal(git.status, 0, git.stderr);
@@ -92,19 +92,19 @@ test("Ignore symbolic native remains opaque in local Git politics", t => {
   assert.equal(run(root, { localIgnores: true, check: true }).exitCode, 0);
 });
 
-test("link on recorded path remains error before any writing", t => {
+test('a link on a recorded path is still an error before any write', t => {
   for (const source of ['files', 'blocks', 'derived', 'outputs']) {
     const root = fixture(t), path = source === 'derived' ? 'CLAUDE.md' : source === 'outputs' ? '.agents/skills.json' : '.claude/skills/demo/SKILL.md';
     if (!link(t, root, 'missing', path)) return;
     if (source === 'derived' || source === 'outputs') put(root, '.pbai4devs/state/derived.json', JSON.stringify({ schemaVersion: 1, entries: source === 'derived' ? { [path]: 'a'.repeat(64) } : {}, ...(source === 'outputs' ? { outputs: { [path]: 'a'.repeat(64) } } : {}) }));
     else put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, files: source === 'files' ? { [path]: 'a'.repeat(64) } : {}, blocks: source === 'blocks' ? { [path]: 'a'.repeat(64) } : {} }));
     const before = snapshot(root);
-    assert.throws(() => run(root, { force: true }), /Link simbolico em caminho gerenciado/);
+    assert.throws(() => run(root, { force: true }), /Symbolic link in a managed path/);
     assert.deepEqual(snapshot(root), before);
   }
 });
 
-test("manifesto standalone edited by the user will be preserved", t => {
+test('a standalone manifest edited by the user is preserved', t => {
   const root = fixture(t); run(root);
   const path = '.agents/skills.json', original = fs.readFileSync(join(root, path), 'utf8');
   const derived = JSON.parse(fs.readFileSync(join(root, '.pbai4devs/state/derived.json')));
@@ -117,7 +117,7 @@ test("manifesto standalone edited by the user will be preserved", t => {
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test('manifesto nativo inclui recursos humanos complementados com apontamento', t => {
+test('the native manifest lists human resources extended with a reference', t => {
   const root = fixture(t), collision = '.agents/skills/demo/SKILL.md';
   put(root, collision, '# Human demo\n');
   const result = run(root);
@@ -127,7 +127,7 @@ test('manifesto nativo inclui recursos humanos complementados com apontamento', 
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test("preserves human directories in place of indexes, ignores and entries, and file in place of root", t => {
+test('preserves human directories in place of indexes, ignore files and entry points, and a file in place of a root', t => {
   const root = fixture(t);
   for (const path of ['.agents/skills.json', '.claude/.gitignore', 'CLAUDE.md']) put(root, `${path}/keep.txt`, 'Human data\n');
   put(root, '.codex', 'Human native configuration\n');
@@ -143,7 +143,7 @@ test("preserves human directories in place of indexes, ignores and entries, and 
   assert.deepEqual(snapshot(root), stable);
 });
 
-test("changed type on registered native path continues refused before recording", t => {
+test('a changed type on a recorded native path is still refused before any write', t => {
   for (const [path, owned] of [
     ['.agents/skills.json', '.agents/skills.json'],
     ['.claude/.gitignore', '.claude/.gitignore'],
@@ -159,21 +159,21 @@ test("changed type on registered native path continues refused before recording"
       assert.ok(result.preserved.some(item => item.path === path));
       assert.deepEqual(snapshot(root)[`${path}/keep.txt`], before[`${path}/keep.txt`]);
     } else {
-      assert.throws(() => run(root, { force: true }), /caminho gerenciado/);
+      assert.throws(() => run(root, { force: true }), /managed path/);
       assert.deepEqual(snapshot(root), before);
     }
   }
 });
 
-test("Preservable classification does not cover aliases per box or paths outside the scope", t => {
+test('preservation does not cover letter-case aliases or paths outside the scope', t => {
   const root = fixture(t);
   put(root, '.Claude/notes.txt', 'human\n');
-  assert.throws(() => nativePathBoundary(root, '.claude/skills'), /maiusculas\/minusculas/);
-  assert.throws(() => nativePathBoundary(root, '.claude/skills', [], { preserveRootAliases: true }), /maiusculas\/minusculas/);
-  for (const path of ['../outside', '/outside', '.claude//skills', '.claude/./skills', '.claude/skills\n']) assert.throws(() => nativePathBoundary(root, path), /Caminho invalido/);
+  assert.throws(() => nativePathBoundary(root, '.claude/skills'), /letter case/);
+  assert.throws(() => nativePathBoundary(root, '.claude/skills', [], { preserveRootAliases: true }), /letter case/);
+  for (const path of ['../outside', '/outside', '.claude//skills', '.claude/./skills', '.claude/skills\n']) assert.throws(() => nativePathBoundary(root, path), /Invalid path/);
 });
 
-test("human variants of root inputs are preserved without creating duplicates", t => {
+test('human case variants of root entry points are preserved without creating duplicates', t => {
   const root = fixture(t);
   for (const path of ['Readme.md', 'agents.md', 'claude.md', 'gemini.md']) put(root, path, `# Human ${path}\n`);
   const before = snapshot(root), result = run(root, { force: true });
@@ -194,10 +194,10 @@ test("human variants of root inputs are preserved without creating duplicates", 
   assert.deepEqual(snapshot(root), stable);
 });
 
-test("unique variant of registered entry saves content as mixed file", t => {
+test('a single case variant of a recorded entry point keeps its content as a mixed file', t => {
   for (const owned of ['AGENTS.md', 'agents.md']) {
     const root = fixture(t); put(root, 'agents.md', '# Renamed human entry\n');
-    assert.throws(() => nativePathBoundary(root, 'AGENTS.md', [owned], { preserveRootAliases: true }), /maiusculas\/minusculas/);
+    assert.throws(() => nativePathBoundary(root, 'AGENTS.md', [owned], { preserveRootAliases: true }), /letter case/);
     put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, files: { [owned]: 'a'.repeat(64) }, blocks: {} }));
     run(root, { force: true });
     assert.ok(fs.readFileSync(join(root, 'agents.md'), 'utf8').startsWith('# Renamed human entry\n'));

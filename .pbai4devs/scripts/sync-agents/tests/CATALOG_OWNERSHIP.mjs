@@ -15,13 +15,13 @@ const original = '.pbai4devs/skills/demo/SKILL.md';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const get = (root, path) => readFileSync(join(root, path));
 const put = (root, path, bytes) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), bytes); };
-const gitEnvironment = root => ({ ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_CONFIG_GLOBAL: join(root, '.git-config-ausente'), GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' });
+const gitEnvironment = root => ({ ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_CONFIG_GLOBAL: join(root, '.git-config-missing'), GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' });
 const sync = (root, options = {}) => {
   // synchronize is synchronous and launches Git internally. Isolate only for
   // this call so an inherited GIT_INDEX_FILE/GIT_DIR cannot touch another repo.
   const saved = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^GIT_/i.test(key)));
   for (const key of Object.keys(saved)) delete process.env[key];
-  Object.assign(process.env, { GIT_CONFIG_GLOBAL: join(root, '.git-config-ausente'), GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' });
+  Object.assign(process.env, { GIT_CONFIG_GLOBAL: join(root, '.git-config-missing'), GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' });
   try { return synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {}, ...options }); }
   finally {
     for (const key of Object.keys(process.env)) if (/^GIT_/i.test(key)) delete process.env[key];
@@ -37,7 +37,7 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '-q');
   put(root, '.gitignore', 'node_modules/\n');
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n');
   put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
   put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n/tools/*/.local/\n');
@@ -47,19 +47,19 @@ function fixture(t) {
 }
 
 for (const path of catalogs) for (const force of [false, true]) {
-  test(`catálogo editado permanece intacto na sincronização direta: ${path}, force=${force}`, t => {
+  test(`an edited catalog stays intact in a direct sync: ${path}, force=${force}`, t => {
     const root = fixture(t);
     assert.equal(sync(root).exitCode, 0);
-    put(root, path, '{"human":"preservar"}\n');
+    put(root, path, '{"human":"preserve"}\n');
     git(root, 'add', '-f', '--', path);
     const before = Object.fromEntries([path, state, '.gitignore', '.git/index'].map(name => [name, get(root, name)]));
     assert.notEqual(sync(root, { check: true, force }).exitCode, 0);
-    assert.throws(() => sync(root, { force }), /Conteudo proprio preservado/);
+    assert.throws(() => sync(root, { force }), /User content preserved/);
     for (const [name, content] of Object.entries(before)) assert.deepEqual(get(root, name), content, name);
   });
 }
 
-test("previous identical catalog is not assumed as own without state", t => {
+test('an earlier identical catalog is not adopted without state', t => {
   const root = fixture(t);
   assert.equal(sync(root).exitCode, 0);
   const recorded = JSON.parse(get(root, state));
@@ -70,39 +70,39 @@ test("previous identical catalog is not assumed as own without state", t => {
   for (const path of catalogs) assert.ok(result.preserved.some(entry => entry.path === path && entry.reason === 'existing-catalog'), path);
   assert.equal(JSON.parse(get(root, state)).catalogs, undefined);
   for (const [name, content] of Object.entries(before)) assert.deepEqual(get(root, name), content, name);
-  put(root, original, '---\nname: demo\ndescription: Mudança humana.\n---\n\n# Demo\n');
-  assert.throws(() => sync(root, { force: true }), /Conteudo proprio preservado/);
+  put(root, original, '---\nname: demo\ndescription: Human change.\n---\n\n# Demo\n');
+  assert.throws(() => sync(root, { force: true }), /User content preserved/);
   for (const [name, content] of Object.entries(before)) assert.deepEqual(get(root, name), content, name);
 });
 
-test("successive direct synchronisations record hashes of the created catalogs", t => {
+test('successive direct syncs record the hashes of the catalogs they create', t => {
   const root = fixture(t);
   assert.equal(sync(root).exitCode, 0);
   for (const path of catalogs) assert.equal(JSON.parse(get(root, state)).catalogs[path], digest(get(root, path)), path);
-  put(root, original, '---\nname: demo\ndescription: Nova descrição.\n---\n\n# Demo\n');
+  put(root, original, '---\nname: demo\ndescription: New description.\n---\n\n# Demo\n');
   assert.equal(sync(root).exitCode, 0);
   for (const path of catalogs) assert.equal(JSON.parse(get(root, state)).catalogs[path], digest(get(root, path)), path);
   assert.equal(sync(root, { check: true }).exitCode, 0);
 });
 
-test("unknown catalog log or invalid hash blocks before changing files", t => {
+test('an unknown catalog record or an invalid hash blocks before any file changes', t => {
   const root = fixture(t);
   assert.equal(sync(root).exitCode, 0);
   const registry = JSON.parse(get(root, state));
   registry.catalogs['.pbai4devs/other.json'] = 'a'.repeat(64);
   put(root, state, JSON.stringify(registry));
   const before = Object.fromEntries([...catalogs, state, '.gitignore', '.git/index'].map(name => [name, get(root, name)]));
-  assert.throws(() => sync(root, { force: true }), /Registro de catalogos derivados invalido/);
+  assert.throws(() => sync(root, { force: true }), /Invalid record of derived catalogs/);
   for (const [name, content] of Object.entries(before)) assert.deepEqual(get(root, name), content, name);
   assert.ok(existsSync(join(root, original)));
 });
 
 for (const path of ['.pbai4devs/.gitignore', '.claude/.gitignore']) for (const force of [false, true]) {
-  test(`bloco ignore editado permanece intacto: ${path}, force=${force}`, t => {
+  test(`an edited ignore block stays intact: ${path}, force=${force}`, t => {
     const root = fixture(t);
     assert.equal(sync(root).exitCode, 0);
     if (path.startsWith('.claude/')) put(root, path, '# BEGIN AGENT IGNORE\n/cache/\n# END AGENT IGNORE\n');
-    const content = get(root, path).toString('utf8').replace('# BEGIN AGENT IGNORE', '# BEGIN AGENT IGNORE\n# Regra humana\n!/conteudo-humano/');
+    const content = get(root, path).toString('utf8').replace('# BEGIN AGENT IGNORE', '# BEGIN AGENT IGNORE\n# Human rule\n!/human-content/');
     put(root, path, content);
     git(root, 'add', '-f', '--', path);
     const before = Object.fromEntries([path, '.gitignore', '.git/index'].map(name => [name, get(root, name)]));
@@ -115,7 +115,7 @@ for (const path of ['.pbai4devs/.gitignore', '.claude/.gitignore']) for (const f
 }
 
 for (const path of ['.pbai4devs/.gitignore', '.claude/.gitignore']) {
-  test(`bloco ignore igual sem comprovante não é adotado: ${path}`, t => {
+  test(`an identical ignore block without a record is not adopted: ${path}`, t => {
     const root = fixture(t);
     assert.equal(sync(root).exitCode, 0);
     if (path.startsWith('.claude/')) put(root, path, '# BEGIN AGENT IGNORE\n/cache/\n# END AGENT IGNORE\n');
@@ -129,16 +129,16 @@ for (const path of ['.pbai4devs/.gitignore', '.claude/.gitignore']) {
     assert.deepEqual(get(root, path), originalIgnore);
     const template = path.startsWith('.pbai4devs/') ? 'shared.ignore' : 'agents.ignore';
     const templatePath = `.pbai4devs/templates/gitignore/${template}`;
-    put(root, templatePath, Buffer.concat([get(root, templatePath), Buffer.from('/novo-item/\n')]));
+    put(root, templatePath, Buffer.concat([get(root, templatePath), Buffer.from('/new-item/\n')]));
     sync(root, { force: true });
     assert.deepEqual(get(root, path), originalIgnore);
   });
 }
 
-test("identical block on AGENTS.md without registration is not adopted", t => {
+test('an identical block in AGENTS.md is not adopted without a record', t => {
   const root = fixture(t), path = 'AGENTS.md';
-  put(root, '.pbai4devs/templates/entrypoints/AGENTS.md', '# Instruções\n');
-  const content = mergeManagedContent('# Instruções humanas\n', entrypointReference(root, path)).text;
+  put(root, '.pbai4devs/templates/entrypoints/AGENTS.md', '# Instructions\n');
+  const content = mergeManagedContent('# Human instructions\n', entrypointReference(root, path)).text;
   put(root, path, content);
   const result = sync(root, { force: true, generateEntrypoints: true });
   assert.ok(result.preserved.some(entry => entry.path === path && entry.reason === 'existing-managed-block'));
@@ -150,9 +150,13 @@ test("identical block on AGENTS.md without registration is not adopted", t => {
   assert.equal(get(root, path).toString('utf8'), content);
 });
 
-test("Markdown identical native block without registration is not adopted", t => {
+// The second line is the one an earlier version wrote.
+for (const [words, line] of [
+  ['current words', 'Read and follow [source](../../../.pbai4devs/skills/demo/SKILL.md).'],
+  ['earlier words', 'Leia e siga [origem](../../../.pbai4devs/skills/demo/SKILL.md).'],
+]) test(`an identical native Markdown block is not adopted without a record: ${words}`, t => {
   const root = fixture(t), path = '.claude/skills/demo/SKILL.md';
-  const content = mergeManagedContent('# Instruções humanas\n', 'Leia e siga [origem](../../../.pbai4devs/skills/demo/SKILL.md).').text;
+  const content = mergeManagedContent('# Human instructions\n', line).text;
   put(root, path, content);
   const result = sync(root, { force: true });
   assert.ok(result.preserved.some(entry => entry.path === path && entry.reason === 'existing-managed-block'));
@@ -164,10 +168,10 @@ test("Markdown identical native block without registration is not adopted", t =>
   assert.equal(get(root, path).toString('utf8'), content);
 });
 
-test("TOML of the previous Gemini without registration remains intact and without assigned property", t => {
+test('an unrecorded TOML file from the earlier Gemini client stays intact and unowned', t => {
   const root = fixture(t), path = '.gemini/commands/demo.toml';
-  const prompt = 'Meu prompt\n\n<!-- BEGIN AGENTDEVKIT -->\n@{.pbai4devs/commands/demo/COMMAND.md}\n<!-- END AGENTDEVKIT -->';
-  const content = `description = "Humano"\nprompt = ${JSON.stringify(prompt)}\n`;
+  const prompt = 'My prompt\n\n<!-- BEGIN AGENTDEVKIT -->\n@{.pbai4devs/commands/demo/COMMAND.md}\n<!-- END AGENTDEVKIT -->';
+  const content = `description = "Human"\nprompt = ${JSON.stringify(prompt)}\n`;
   put(root, path, content);
   for (const force of [false, true]) {
     const result = sync(root, { force });
@@ -180,28 +184,34 @@ test("TOML of the previous Gemini without registration remains intact and withou
   }
 });
 
-for (const force of [false, true]) test(`configuração humana não é alterada nem adotada: force=${force}`, t => {
-  const root = fixture(t), path = '.pbai4devs/espelhos.conf';
+// The second manifest keeps the name and words of an earlier version.
+for (const [path, rows, extraRow] of [
+  ['.pbai4devs/mirrors.conf', 'agent|.claude|flat\n', 'document|human-manual\n'],
+  ['.pbai4devs/espelhos.conf', 'agente|.claude|plano\n', 'documento|manual-humano\n'],
+]) for (const force of [false, true]) test(`a human configuration is neither changed nor adopted: ${path}, force=${force}`, t => {
+  const root = fixture(t);
+  rmSync(join(root, '.pbai4devs/mirrors.conf'));
+  put(root, path, rows);
   const identical = get(root, path);
   const result = sync(root, { force });
   assert.ok(result.preserved.some(entry => entry.path === path && entry.reason === 'existing-configuration'));
   assert.equal(JSON.parse(get(root, state)).config, undefined);
   assert.deepEqual(get(root, path), identical);
-  put(root, path, Buffer.concat([identical, Buffer.from('documento|manual-humano\n')]));
+  put(root, path, Buffer.concat([identical, Buffer.from(extraRow)]));
   git(root, 'add', '-f', '--', path);
   const before = Object.fromEntries([path, state, '.gitignore', '.git/index'].map(name => [name, get(root, name)]));
   assert.notEqual(sync(root, { check: true, force }).exitCode, 0);
-  assert.throws(() => sync(root, { force }), /Conteudo proprio preservado/);
+  assert.throws(() => sync(root, { force }), /User content preserved/);
   for (const [name, content] of Object.entries(before)) assert.deepEqual(get(root, name), content, name);
 });
 
-test("invalid configuration overlay does not authorize writing", t => {
+test('an invalid configuration hash does not authorize writing', t => {
   const root = fixture(t);
   assert.equal(sync(root).exitCode, 0);
   const registry = JSON.parse(get(root, state));
-  registry.config = 'nao-e-sha256';
+  registry.config = 'not-a-sha256';
   put(root, state, JSON.stringify(registry));
   const before = get(root, state);
-  assert.throws(() => sync(root, { force: true }), /Registro de configuracao derivada invalido/);
+  assert.throws(() => sync(root, { force: true }), /Invalid record of derived configuration/);
   assert.deepEqual(get(root, state), before);
 });

@@ -34,16 +34,16 @@ function snapshot(root) {
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'agentdevkit-mixed-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\nagente|.cursor|plano\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\nagent|.cursor|flat\n');
   put(root, '.pbai4devs/skills/old/demo/SKILL.md', '---\nname: demo\ndescription: Demo.\n---\n\n# Demo\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(join(projectRoot, '.pbai4devs/templates/gitignore', name)));
-  for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) put(root, `.pbai4devs/templates/entrypoints/${name}`, `---\ndescription: Entry.\n---\n\n# ${name}\n\nLeia AGENTS.md.\n`);
+  for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) put(root, `.pbai4devs/templates/entrypoints/${name}`, `---\ndescription: Entry.\n---\n\n# ${name}\n\nRead AGENTS.md.\n`);
   return root;
 }
 
-test("sync complements human Markdown, preserves CRLF/metadados and follows only the block", t => {
+test('sync extends human Markdown, keeps CRLF and metadata, and manages only its block', t => {
   const root = fixture(t), path = '.claude/skills/demo/SKILL.md';
-  const human = '\ufeff---\r\nname: meu-demo\r\ncustom: manter\r\n---\r\n\r\n# Minhas instrucoes\r\n\r\nTexto humano sem newline';
+  const human = '\ufeff---\r\nname: my-demo\r\ncustom: keep\r\n---\r\n\r\n# My instructions\r\n\r\nHuman text without newline';
   put(root, path, human);
   if (process.platform !== 'win32') fs.chmodSync(join(root, path), 0o640);
   const mode = fs.statSync(join(root, path)).mode & 0o777;
@@ -61,23 +61,23 @@ test("sync complements human Markdown, preserves CRLF/metadados and follows only
   assert.equal(run(root, { check: true }).exitCode, 0);
   run(root, { force: true });
   assert.equal(read(root, path), actual);
-  put(root, path, actual + '\r\nOutro texto humano.\r\n');
+  put(root, path, actual + '\r\nMore human text.\r\n');
   assert.equal(run(root, { check: true }).exitCode, 0);
   fs.mkdirSync(join(root, '.pbai4devs/skills/new'), { recursive: true });
   fs.renameSync(join(root, '.pbai4devs/skills/old/demo'), join(root, '.pbai4devs/skills/new/demo'));
   run(root);
   const updated = read(root, path);
   assert.ok(updated.startsWith(human));
-  assert.ok(updated.endsWith('\r\nOutro texto humano.\r\n'));
+  assert.ok(updated.endsWith('\r\nMore human text.\r\n'));
   assert.match(extractManagedBlock(updated), /new\/demo\/SKILL\.md/);
   assert.equal(updated.split('<!-- BEGIN AGENTDEVKIT -->').length, 2);
 });
 
-test("sync refusal edited note and never altered human block strength", t => {
+test('sync refuses an edited reference and an altered block, also with force', t => {
   const root = fixture(t), path = '.claude/skills/demo/SKILL.md';
   run(root);
   const generated = read(root, path);
-  const edited = generated.replace('description: Demo.', 'description: Escolha humana.') + '\nMinhas regras extras.\n';
+  const edited = generated.replace('description: Demo.', 'description: Human choice.') + '\nMy extra rules.\n';
   assert.notEqual(edited, generated);
   put(root, path, edited);
   const before = snapshot(root);
@@ -86,18 +86,18 @@ test("sync refusal edited note and never altered human block strength", t => {
     assert.notEqual(check.exitCode, 0);
     assert.ok(check.conflictPaths.includes(path));
     assert.deepEqual(snapshot(root), before);
-    assert.throws(() => run(root, { force }), /Conteudo proprio preservado/);
+    assert.throws(() => run(root, { force }), /User content preserved/);
     assert.deepEqual(snapshot(root), before);
     assert.equal(read(root, path), edited);
   }
 
-  const second = fixture(t), human = '# Minhas instruções humanas\n';
+  const second = fixture(t), human = '# My human instructions\n';
   put(second, path, human);
   run(second);
   const mixed = read(second, path), block = extractManagedBlock(mixed);
   assert.ok(block);
   assert.ok(mixed.startsWith(human));
-  const changed = mixed.replace(block, block.replace('Leia e siga [origem]', 'Leia [origem humana]'));
+  const changed = mixed.replace(block, block.replace(/\[(?:source|origem)\]/, '[human source]'));
   assert.notEqual(changed, mixed);
   put(second, path, changed);
   const beforeChanged = snapshot(second);
@@ -108,13 +108,13 @@ test("sync refusal edited note and never altered human block strength", t => {
   }
 });
 
-test("Remove feature or client only removes own block from mixed Markdown", t => {
+test('removing a resource or a client removes only the owned block from mixed Markdown', t => {
   for (const change of ['resource', 'client']) {
-    const root = fixture(t), path = '.claude/skills/demo/SKILL.md', human = '# Humano\n\nMinha skill.\n';
+    const root = fixture(t), path = '.claude/skills/demo/SKILL.md', human = '# Human\n\nMy skill.\n';
     put(root, path, human); run(root);
     assert.ok(extractManagedBlock(read(root, path)));
     if (change === 'resource') fs.rmSync(join(root, '.pbai4devs/skills/old/demo'), { recursive: true });
-    else put(root, '.pbai4devs/espelhos.conf', 'agente|.cursor|plano\n');
+    else put(root, '.pbai4devs/mirrors.conf', 'agent|.cursor|flat\n');
     run(root);
     assert.equal(read(root, path), human);
     assert.equal(JSON.parse(read(root, '.pbai4devs/state/derived.json')).blocks?.[path], undefined);
@@ -122,10 +122,10 @@ test("Remove feature or client only removes own block from mixed Markdown", t =>
   }
 });
 
-test("root inputs with existing box receive only the reference and maintain human changes", t => {
+test('root entry points in another letter case only receive the reference and keep human changes', t => {
   const root = fixture(t), paths = ['agents.md', 'claude.md', 'Gemini.md'];
-  put(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + 'agente|.agents|plano\ndescoberta|.agents|antigravity\n');
-  for (const path of paths) put(root, path, `# Minhas instrucoes de ${path}\n\nNao apague.\n`);
+  put(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + 'agent|.agents|flat\ndiscovery|.agents|antigravity\n');
+  for (const path of paths) put(root, path, `# My instructions for ${path}\n\nDo not delete.\n`);
   const before = Object.fromEntries(paths.map(path => [path, read(root, path)]));
   const result = run(root);
   for (const path of paths) {
@@ -136,25 +136,25 @@ test("root inputs with existing box receive only the reference and maintain huma
   assert.match(extractManagedBlock(read(root, 'claude.md')), /@agents\.md/);
   assert.match(extractManagedBlock(read(root, 'Gemini.md')), /@\.\/agents\.md/);
   for (const path of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) assert.ok(!fs.readdirSync(root).includes(path));
-  put(root, 'agents.md', read(root, 'agents.md') + '\nTexto depois.\n');
+  put(root, 'agents.md', read(root, 'agents.md') + '\nText added later.\n');
   assert.equal(run(root, { check: true }).exitCode, 0);
   const beforeRepeat = hash(read(root, 'agents.md')); run(root, { force: true });
   assert.equal(hash(read(root, 'agents.md')), beforeRepeat);
 });
 
-test("sync removes block only TOML proven legacy and restores human bytes", t => {
+test('sync removes only a proven legacy TOML block and restores the human bytes', t => {
   const root = fixture(t), path = '.gemini/commands/check.toml';
-  const before = 'description = "Escolha humana"\r\nprompt = \'Meu comando {{args}}\'\r\n# Comentario humano\r\n';
-  // Fixture congelada no formato V3 antes de aposentar o escritor Gemini CLI.
+  const before = 'description = "Human choice"\r\nprompt = \'My command {{args}}\'\r\n# Human comment\r\n';
+  // Fixture frozen in the V3 format, written before the Gemini CLI writer was retired.
   const metadata = [
     'eyJ2IjozLCJvcmlnaW4iOiJsaXRlcmFsLW9uZSIsInN0eWxlIjoibGl0ZXJhbC1tdWx0aSIs',
     'InNlcGFyYXRvciI6IlxuXG4iLCJlb2wiOiJcbiIsInByZSI6IiIsInN0bXRFb2wiOiIiLCJi',
     'bG9ja0hhc2giOiIzOWI4MTlkN2VmODk3YTIxNDkyOGIzN2Q2MWJjMmMwMjQxNTEzZWU4NmE2',
     'ZWRhMDM1YmRiMjhlNjQ4ODExMGRkIiwibGluZUVvbCI6IlxyXG4ifQ',
   ].join('');
-  const legacy = `description = "Escolha humana"\r\n# ADK-TOML-META-V3 ${metadata}\r\n`
-    + "prompt = '''Meu comando {{args}}\n\n<!-- BEGIN AGENTDEVKIT -->\n"
-    + "@{.pbai4devs/commands/check/COMMAND.md}\n<!-- END AGENTDEVKIT -->\n'''\r\n# Comentario humano\r\n";
+  const legacy = `description = "Human choice"\r\n# ADK-TOML-META-V3 ${metadata}\r\n`
+    + "prompt = '''My command {{args}}\n\n<!-- BEGIN AGENTDEVKIT -->\n"
+    + "@{.pbai4devs/commands/check/COMMAND.md}\n<!-- END AGENTDEVKIT -->\n'''\r\n# Human comment\r\n";
   const digest = 'f674f511d9461e9038c62c2f97caac940b508f5d7c942292db5f8a16d0336f29';
   put(root, path, legacy);
   assert.match(extractTomlManagedBlock(read(root, path)), /@\{\.pbai4devs\/commands\/check\/COMMAND\.md\}/);
@@ -169,7 +169,7 @@ test("sync removes block only TOML proven legacy and restores human bytes", t =>
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test('retirada standalone registra tombstone para bloco do estado instalado', t => {
+test('a standalone removal records a tombstone for a block from the installed state', t => {
   const root = fixture(t), path = '.claude/skills/demo/SKILL.md';
   put(root, path, '# Human\n'); run(root);
   const block = managedBlockDigest(read(root, path));
@@ -182,18 +182,18 @@ test('retirada standalone registra tombstone para bloco do estado instalado', t 
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test("stage can generate references without recording derived state", t => {
+test('stage can generate references without recording derived state', t => {
   const root = fixture(t);
   run(root, { generateEntrypoints: false, recordDerivedState: false });
   assert.ok(fs.existsSync(join(root, '.claude/skills/demo/SKILL.md')));
   assert.ok(!fs.existsSync(join(root, '.pbai4devs/state/derived.json')));
 });
 
-test("Cursor rule maintains human globs and mode when receiving reference", t => {
+test('a Cursor rule keeps human globs and mode when it receives the reference', t => {
   const root = fixture(t), path = '.cursor/rules/code.mdc';
-  put(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + 'formato|.cursor|rules|mdc\n');
+  put(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + 'format|.cursor|rules|mdc\n');
   put(root, '.pbai4devs/rules/code/RULE.md', '---\ntrigger: always_on\ndescription: Canonical.\n---\n\n# Rule\n');
-  const human = '---\ndescription: Minha regra\nglobs: src/custom/**\nalwaysApply: false\n---\n\n# Regra própria\n\nConserve isto.\n';
+  const human = '---\ndescription: My rule\nglobs: src/custom/**\nalwaysApply: false\n---\n\n# Own rule\n\nKeep this.\n';
   put(root, path, human);
   const result = run(root);
   assert.ok(read(root, path).startsWith(human));
@@ -202,8 +202,8 @@ test("Cursor rule maintains human globs and mode when receiving reference", t =>
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test("Human edition during planning is not overwritten by the merge calculated before", t => {
-  const root = fixture(t), path = '.claude/skills/demo/SKILL.md', before = '# Humano antes\n', concurrent = '# Humano durante planejamento\n';
+test('a human edit during planning is not overwritten by the earlier merge', t => {
+  const root = fixture(t), path = '.claude/skills/demo/SKILL.md', before = '# Human before\n', concurrent = '# Human during planning\n';
   put(root, path, before);
   const originalRead = fs.readFileSync;
   let injected = false;
@@ -217,14 +217,14 @@ test("Human edition during planning is not overwritten by the merge calculated b
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  assert.throws(() => run(root), /Arquivo mudou apos planejar/);
+  assert.throws(() => run(root), /File changed after planning/);
   assert.equal(injected, true);
   assert.equal(read(root, path), concurrent);
   assert.ok(!fs.existsSync(join(root, '.pbai4devs/catalog.json')));
 });
 
-test("generated pointer receiving concurrent editing before snapshot is preserved", t => {
-  const root = fixture(t), path = '.claude/skills/demo/SKILL.md', concurrent = '# Novo texto humano\n';
+test('a generated pointer edited concurrently before the snapshot is preserved', t => {
+  const root = fixture(t), path = '.claude/skills/demo/SKILL.md', concurrent = '# New human text\n';
   run(root);
   const previousCatalog = read(root, '.pbai4devs/catalog.json');
   put(root, '.pbai4devs/skills/old/demo/SKILL.md', '---\nname: demo\ndescription: Updated.\n---\n\n# Demo\n');
@@ -240,16 +240,16 @@ test("generated pointer receiving concurrent editing before snapshot is preserve
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  assert.throws(() => run(root), /Arquivo mudou apos planejar/);
+  assert.throws(() => run(root), /File changed after planning/);
   assert.equal(injected, true);
   assert.equal(read(root, path), concurrent);
   assert.equal(read(root, '.pbai4devs/catalog.json'), previousCatalog);
 });
 
-test("custom native destination maintains compatibility and complements the human file", t => {
-  const root = fixture(t), path = '.claude/custom.md', human = '# Meu documento\n';
+test('a custom native target stays compatible and extends the human file', t => {
+  const root = fixture(t), path = '.claude/custom.md', human = '# My document\n';
   put(root, path, human);
-  put(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + `nativo|${path}|.pbai4devs/skills/old/demo/SKILL.md\n`);
+  put(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + `native|${path}|.pbai4devs/skills/old/demo/SKILL.md\n`);
   const result = run(root, { force: true });
   assert.ok(read(root, path).startsWith(human));
   assert.match(read(root, path), /<!-- BEGIN AGENTDEVKIT -->/);
@@ -258,12 +258,12 @@ test("custom native destination maintains compatibility and complements the huma
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test("human YAML is preserved with and without origin, including force", t => {
+test('human YAML is preserved with and without its source, also with force', t => {
   for (const stale of [false, true]) for (const force of [false, true]) {
     const root = fixture(t), path = '.claude/skills/demo/SKILL.md';
     run(root);
     const generated = read(root, path);
-    const human = generated.replace('description: Demo.', 'description: Metadado humano.');
+    const human = generated.replace('description: Demo.', 'description: Human metadata.');
     assert.notEqual(human, generated);
     put(root, path, human);
     if (stale) fs.rmSync(join(root, '.pbai4devs/skills/old/demo'), { recursive: true });
@@ -273,7 +273,7 @@ test("human YAML is preserved with and without origin, including force", t => {
     assert.deepEqual(snapshot(root), before);
     if (!stale) {
       assert.ok(check.conflictPaths.includes(path));
-      assert.throws(() => run(root, { force }), /Conteudo proprio preservado/);
+      assert.throws(() => run(root, { force }), /User content preserved/);
       assert.deepEqual(snapshot(root), before);
     } else {
       assert.ok(check.preserved.some(item => item.path === path && item.reason === 'edited-generated-file'));
@@ -284,20 +284,24 @@ test("human YAML is preserved with and without origin, including force", t => {
   }
 });
 
-test("Markdown destination with uppercase extension also preserves human content", t => {
-  const root = fixture(t), path = '.claude/custom.MD', human = '# Humano\n';
+test('a Markdown target with an uppercase extension also preserves human content', t => {
+  const root = fixture(t), path = '.claude/custom.MD', human = '# Human\n';
   put(root, path, human);
-  put(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + `nativo|${path}|.pbai4devs/skills/old/demo/SKILL.md\n`);
+  put(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + `native|${path}|.pbai4devs/skills/old/demo/SKILL.md\n`);
   const result = run(root);
   assert.ok(result.managedBlocks[path]);
   assert.ok(read(root, path).startsWith(human));
   assert.equal(run(root, { check: true }).exitCode, 0);
 });
 
-test("legacy marker without hash does not authorize to replace or remove human text", t => {
+// The second pair of lines is what an earlier version wrote.
+for (const [words, lines] of [
+  ['current words', '<!-- generated: sync-agents -->\nRead and follow [source](../../source.md).'],
+  ['earlier words', '<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../origem.md).'],
+]) test(`a generated marker without a hash does not allow replacing or removing human text: ${words}`, t => {
   for (const stale of [false, true]) {
     const root = fixture(t), path = '.claude/skills/demo/SKILL.md';
-    const human = '---\ndescription: Metadado humano\n---\n\n# Escolha humana\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../origem.md).\n';
+    const human = `---\ndescription: Human metadata\n---\n\n# Human choice\n\n${lines}\n`;
     assert.equal(isReference(human), true);
     put(root, path, human);
     if (stale) fs.rmSync(join(root, '.pbai4devs/skills/old/demo'), { recursive: true });
@@ -312,10 +316,10 @@ test("legacy marker without hash does not authorize to replace or remove human t
   }
 });
 
-test("Human file created during planning is not replaced by predicted output", t => {
+test('a human file created during planning is not replaced by the planned output', t => {
   for (const path of ['.claude/skills/demo/SKILL.md', '.agents/skills.json', '.claude/.gitignore']) {
-    const root = fixture(t), human = path.endsWith('.json') ? '{"entries":[],"human":true}\n' : '# Criado durante planejamento\n';
-    if (path.startsWith('.agents/')) put(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + 'agente|.agents|plano\ndescoberta|.agents|antigravity\n');
+    const root = fixture(t), human = path.endsWith('.json') ? '{"entries":[],"human":true}\n' : '# Created during planning\n';
+    if (path.startsWith('.agents/')) put(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + 'agent|.agents|flat\ndiscovery|.agents|antigravity\n');
     const originalRead = fs.readFileSync;
     let injected = false;
     t.mock.method(fs, 'readFileSync', (file, ...options) => {
@@ -329,7 +333,7 @@ test("Human file created during planning is not replaced by predicted output", t
     syncBuiltinESMExports();
     try {
       if (path === '.claude/.gitignore') run(root, { force: true });
-      else assert.throws(() => run(root, { force: true }), /Arquivo mudou apos planejar/);
+      else assert.throws(() => run(root, { force: true }), /File changed after planning/);
       assert.equal(injected, true, path);
       assert.equal(read(root, path), human, path);
       if (path !== '.claude/.gitignore') assert.ok(!fs.existsSync(join(root, '.pbai4devs/catalog.json')), path);
@@ -339,10 +343,10 @@ test("Human file created during planning is not replaced by predicted output", t
   }
 });
 
-test("Removed mixed file is recreated without preserving missing block property", t => {
+test('a removed mixed file is recreated without keeping ownership of the missing block', t => {
   for (const path of ['.claude/skills/demo/SKILL.md', 'AGENTS.md']) {
     const root = fixture(t);
-    put(root, path, '# Humano\n'); run(root);
+    put(root, path, '# Human\n'); run(root);
     const hash = managedBlockDigest(read(root, path));
     put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, clients: ['claude'], files: {}, blocks: { [path]: hash } }));
     fs.rmSync(join(root, path));
@@ -355,8 +359,8 @@ test("Removed mixed file is recreated without preserving missing block property"
   }
 });
 
-test("rename mixed inbox transfers only block property", t => {
-  const root = fixture(t), before = '# Humano\n';
+test('renaming a mixed entry point transfers only block ownership', t => {
+  const root = fixture(t), before = '# Human\n';
   put(root, 'AGENTS.md', before); run(root);
   const hash = managedBlockDigest(read(root, 'AGENTS.md'));
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, files: {}, blocks: { 'AGENTS.md': hash } }));

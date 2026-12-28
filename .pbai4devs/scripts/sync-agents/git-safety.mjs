@@ -77,7 +77,7 @@ export function assertGitReadableForChanges(root) {
     encoding: 'utf8', env, windowsHide: true, timeout: 20000,
   });
   if (probe.error || probe.status !== 0 || probe.stdout.trim() !== 'true') {
-    fail('Nao foi possivel consultar o Git deste projeto; sincronizacao bloqueada para preservar arquivos e indice.');
+    fail('Could not query Git for this project; the sync was blocked to preserve files and the index.');
   }
   return true;
 }

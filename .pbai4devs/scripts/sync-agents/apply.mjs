@@ -39,12 +39,12 @@ export function applySynchronization({
   }
   function mutate(value, action, text) {
     const boundary = transactionRoots.find(root => value === root || value.startsWith(root + '/'));
-    if (!boundary || fingerprint(capture(boundary)) !== currentHashes.get(boundary)) fail(`Arquivo mudou apos planejar: ${value}`);
+    if (!boundary || fingerprint(capture(boundary)) !== currentHashes.get(boundary)) fail(`File changed after planning: ${value}`);
     touched.add(value);
     action();
     const result = stat(safe(value));
     const matches = text === null ? !result : result?.isFile() && readFileSync(absolute(value)).equals(Buffer.from(text));
-    if (!matches) fail(`Mudanca concorrente preservada: ${value}`);
+    if (!matches) fail(`Concurrent change preserved: ${value}`);
     currentHashes.set(boundary, fingerprint(capture(boundary)));
   }
 
@@ -66,7 +66,7 @@ export function applySynchronization({
       if (fd !== undefined) {
         try { closeSync(fd); }
         catch (error) {
-          if (failed) primary = new AggregateError([primary, error], 'Falha ao gravar e fechar arquivo.', { cause: primary });
+          if (failed) primary = new AggregateError([primary, error], 'Could not write and close the file.', { cause: primary });
           else primary = error;
           failed = true;
         }
@@ -74,13 +74,13 @@ export function applySynchronization({
       if (failed) throw withUncertainPath(primary, value);
       const published = lstatSync(target, { bigint: true });
       if (!published.isFile() || published.isSymbolicLink() || !identity.ino || published.dev !== identity.dev || published.ino !== identity.ino) {
-        throw withUncertainPath(Object.assign(new Error('Identidade de publicação incerta.'), { code: 'E_CHANGED' }), value);
+        throw withUncertainPath(Object.assign(new Error('The identity of the published file is uncertain.'), { code: 'E_CHANGED' }), value);
       }
       return;
     }
 
     const current = stat(target);
-    if (!current?.isFile() || (current.mode & 0o777) !== original.mode) fail(`Arquivo mudou apos planejar: ${value}`);
+    if (!current?.isFile() || (current.mode & 0o777) !== original.mode) fail(`File changed after planning: ${value}`);
     assertNoSharedHardlinks(safe, value);
     const stagedTarget = transaction ? join(transaction.stage, ...value.split('/')) : target;
     if (transaction) mkdirSync(dirname(stagedTarget), { recursive: true, mode: 0o700 });
@@ -96,7 +96,7 @@ export function applySynchronization({
       assertLinuxXattrsUnchanged(target, current, beforePublication, value);
       if (!beforePublication.isFile() || beforePublication.dev !== current.dev || beforePublication.ino !== current.ino ||
           beforePublication.mode !== current.mode || !readFileSync(target).equals(original.data)) {
-        throw Object.assign(new Error('Arquivo mudou antes da publicação.'), { code: 'E_CHANGED', path: value });
+        throw Object.assign(new Error('File changed before publication.'), { code: 'E_CHANGED', path: value });
       }
       const windows = process.platform === 'win32';
       const expected = windows ? lstatSync(target, { bigint: true }) : staged;
@@ -107,7 +107,7 @@ export function applySynchronization({
       publishFileReplacement(temporary, target, value, hashes);
       const published = lstatSync(target, { bigint: true });
       if (!published.isFile() || published.isSymbolicLink() || !expected.ino || published.dev !== expected.dev || published.ino !== expected.ino) {
-        throw withUncertainPath(Object.assign(new Error('Identidade de publicação incerta.'), { code: 'E_CHANGED' }), value);
+        throw withUncertainPath(Object.assign(new Error('The identity of the published file is uncertain.'), { code: 'E_CHANGED' }), value);
       }
     } catch (error) { throw withUncertainPath(error, temporary); }
   }
@@ -118,20 +118,20 @@ export function applySynchronization({
     assertClaudeMigrationInputs();
     if (localPlan) assertLocalIgnoreUnchanged(localPlan);
     if (Object.keys(affectedHashes).length) {
-      if (!assertGitReadableForChanges(root) && hadGit) fail('Git deixou de estar disponivel antes da sincronizacao; arquivos preservados.');
+      if (!assertGitReadableForChanges(root) && hadGit) fail('Git became unavailable before the sync; files were preserved.');
       const current = planUntrack(root, affectedHashes);
-      if (current.conflicts.length || current.index !== affectedIndex.index || current.paths.some(path => removals.some(value => path === value || path.startsWith(value + '/')))) fail('Indice Git mudou antes da sincronizacao; conteudo preservado.');
+      if (current.conflicts.length || current.index !== affectedIndex.index || current.paths.some(path => removals.some(value => path === value || path.startsWith(value + '/')))) fail('The Git index changed before the sync; content preserved.');
     }
     if (!privateStage && logicalOperations.length) {
       for (const [path, expected] of currentHashes) {
-        if (fingerprint(capture(path)) !== expected) fail(`Arquivo mudou antes da captura de recuperação: ${path}`);
+        if (fingerprint(capture(path)) !== expected) fail(`File changed before the recovery capture: ${path}`);
       }
       const fileChanges = new Map();
       for (const { path, action } of logicalOperations) {
         const boundary = transactionRoots.find(item => path === item || path.startsWith(item + '/'));
         let before = originals.get(boundary);
         for (const segment of path.slice(boundary.length).split('/').filter(Boolean)) before = before?.children?.[segment];
-        if (before && !before.data) fail(`Tipo de arquivo não suportado na recuperação: ${path}`);
+        if (before && !before.data) fail(`Recovery does not support this file type: ${path}`);
         fileChanges.set(path, { path, action: action === 'remove' ? 'remove' : before ? 'update' : 'create', before: before || null });
       }
       const entries = buildRecoveryEntries(root, [...fileChanges.values()]);
@@ -149,7 +149,7 @@ export function applySynchronization({
       if (action === 'remove') mutate(path, () => {
         if (retiredClaude.has(path)) {
           const index = planUntrack(root, { [path]: affectedBefore.get(path) });
-          if (index.paths.length || index.conflicts.length) fail(`Arquivo Claude rastreado no indice Git; remocao bloqueada: ${path}`);
+          if (index.paths.length || index.conflicts.length) fail(`A Claude file is tracked in the Git index; removal blocked: ${path}`);
         }
         if (process.platform === 'darwin') assertWritableMetadata([{ path, action }], safe, output);
         else assertNoSharedHardlinks(safe, path);
@@ -162,12 +162,12 @@ export function applySynchronization({
         rmSync(target, { force: true });
       }, null);
       else if (action === 'write') mutate(path, () => atomic(path, content, parents), content);
-      else fail(`Operacao logica desconhecida: ${action}`);
+      else fail(`Unknown logical operation: ${action}`);
     }
     assertFallbackChecks(true);
     // Directory ownership is not recorded: keep even empty parent directories.
     const migratedIgnore = localPlan && applyLocalIgnore(localPlan, { migrateLegacy: true }).migration;
-    if (migratedIgnore) output(`Exclusao legada migrada. Backup local: ${migratedIgnore.backup}`);
+    if (migratedIgnore) output(`Legacy exclude migrated. Local backup: ${migratedIgnore.backup}`);
     if (transaction) completeProjectRecovery(transaction);
   } catch (cause) {
     let error = cause;

@@ -64,7 +64,7 @@ export function assertWritableMetadata(logicalOperations, safe, output) {
       }
     }
   }
-  if (xattrUnverified.length) output('Atributos estendidos Linux nao foram totalmente verificados; a substituicao pode perde-los. Revise e mantenha uma copia que os preserve.');
+  if (xattrUnverified.length) output('Linux file extended attributes were not fully verified; replacement may lose them. Review metadata and keep a copy that preserves it.');
 }
 
 export function inspectSyncMetadata(logicalOperations, safe, output) {
@@ -93,14 +93,14 @@ export function inspectSyncMetadata(logicalOperations, safe, output) {
       } else xattrUnverified.push(path);
     }
   }
-  if (hardlinkBlockers.length) output(`Hardlinks compartilhados exigem revisao: ${sorted(hardlinkBlockers).join(', ')}`);
-  if (hardlinkUnverified.length) output(`Contagem de hardlinks nao verificada: ${sorted(hardlinkUnverified).join(', ')}`);
-  if (aclBlockers.length) output(`ACL presente ou nao verificada; revise: ${sorted(aclBlockers.map(item => item.path)).join(', ')}`);
-  if (ownerBlockers.length) output(`Proprietario ou leitura do arquivo exige revisao: ${sorted(ownerBlockers.map(item => item.path)).join(', ')}`);
+  if (hardlinkBlockers.length) output(`Shared hardlinks need review: ${sorted(hardlinkBlockers).join(', ')}`);
+  if (hardlinkUnverified.length) output(`Hardlink count could not be verified: ${sorted(hardlinkUnverified).join(', ')}`);
+  if (aclBlockers.length) output(`ACL present or not verified; review: ${sorted(aclBlockers.map(item => item.path)).join(', ')}`);
+  if (ownerBlockers.length) output(`File owner or read access needs review: ${sorted(ownerBlockers.map(item => item.path)).join(', ')}`);
   if (xattrBlockers.length) {
-    const reason = process.platform === 'darwin' ? 'presentes ou nao verificados' : 'detectados';
-    output(`Atributos estendidos ${reason}; revise: ${sorted(xattrBlockers).join(', ')}`);
+    const reason = process.platform === 'darwin' ? 'present or not verified' : 'detected';
+    output(`Extended attributes ${reason}; review: ${sorted(xattrBlockers).join(', ')}`);
   }
-  if (xattrUnverified.length) output('Atributos estendidos Linux nao foram totalmente verificados; a substituicao pode perde-los. Revise e mantenha uma copia que os preserve.');
+  if (xattrUnverified.length) output('Linux file extended attributes were not fully verified; replacement may lose them. Review metadata and keep a copy that preserves it.');
   return { hardlinkBlockers, hardlinkUnverified, aclBlockers, xattrBlockers, xattrUnverified, ownerBlockers };
 }

@@ -7,7 +7,7 @@ export const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 export const sorted = values => [...new Set(values)].sort(compare);
 export const fail = message => { throw new Error(message); };
 export const parseJson = (text, label) => {
-  try { return JSON.parse(text); } catch { throw new SyntaxError(`JSON invalido: ${label}`); }
+  try { return JSON.parse(text); } catch { throw new SyntaxError(`Invalid JSON: ${label}`); }
 };
 export const normalize = text => text.replace(/\r\n?/g, '\n');
 export const read = file => normalize(readFileSync(file, 'utf8'));

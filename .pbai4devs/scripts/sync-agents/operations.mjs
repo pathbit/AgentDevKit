@@ -21,7 +21,7 @@ function captureSyncInputs(logicalOperations, mergedInputs, safe) {
     const file = safe(value), info = stat(file);
     if (!info) return null;
     if (info.isFile()) return { mode: info.mode & 0o777, data: readFileSync(file) };
-    if (!info.isDirectory()) fail(`Tipo de arquivo nao suportado: ${value}`);
+    if (!info.isDirectory()) fail(`Unsupported file type: ${value}`);
     return { mode: info.mode & 0o777, children: Object.fromEntries(readdirSync(file).sort(compare).map(name => [name, capture(`${value}/${name}`)])) };
   }
   function fingerprint(value) {
@@ -34,7 +34,7 @@ function captureSyncInputs(logicalOperations, mergedInputs, safe) {
     if (!boundary) continue;
     let snapshot = originals.get(boundary);
     for (const segment of path.slice(boundary.length).split('/').filter(Boolean)) snapshot = snapshot?.children?.[segment];
-    if (bytes === null ? snapshot != null : !snapshot?.data?.equals(bytes)) fail(`Arquivo mudou apos planejar: ${path}`);
+    if (bytes === null ? snapshot != null : !snapshot?.data?.equals(bytes)) fail(`File changed after planning: ${path}`);
   }
   const currentHashes = new Map([...originals].map(([value, content]) => [value, fingerprint(content)]));
   return { capture, fingerprint, transactionRoots, originals, currentHashes };
@@ -56,7 +56,7 @@ export function planSyncOperations({
   for (const operation of logicalOperations) {
     if (typeof operation.path !== 'string' || !['remove', 'write'].includes(operation.action)
       || operation.action === 'write' && typeof operation.content !== 'string' && !Buffer.isBuffer(operation.content)) {
-      fail('Plano de operacoes logicas invalido; nenhuma alteracao foi aplicada.');
+      fail('Invalid logical operation plan; no changes were applied.');
     }
   }
   const backupCandidate = backups.length ? `.pbai4devs/.local/sync-backup.${randomUUID()}` : null;

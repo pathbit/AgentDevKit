@@ -25,10 +25,10 @@ export function main(args = process.argv.slice(2)) {
     if (option === '--check') options.check = true;
     else if (option === '--force') options.force = true;
     else if (option === '--root') {
-      if (!args[index + 1] || args[index + 1].startsWith('--')) fail('--root exige um caminho.');
+      if (!args[index + 1] || args[index + 1].startsWith('--')) fail('--root requires a path.');
       options.root = args[++index];
-    } else if (option === '--documento') fail('--documento foi removido: somente skills, agents, commands e rules sao sincronizados.');
-    else fail(`Opcao desconhecida: ${option}`);
+    } else if (option === '--documento') fail('--documento was removed: only skills, agents, commands, and rules are synced.');
+    else fail(`Unknown option: ${option}`);
   }
   return synchronize(options).exitCode;
 }
@@ -38,28 +38,28 @@ if (isMain(import.meta.url)) {
   catch (error) {
     const knownCode = /^(EIO|EACCES|EPERM|ENOENT|EEXIST|ENOSPC|EXDEV|ENOTSUP|EOPNOTSUPP|E_CHANGED|E_PROTECTED_METADATA|E_METADATA_COPY|E_METADATA_UNSUPPORTED|E_RECOVERY_[A-Z_]{1,40})$/.test(error.code);
     if (error.recovery) {
-      console.error(`Sincronização interrompida. Causa: ${knownCode ? error.code : 'falha de operação'}.`);
+      console.error(`Sync stopped. Cause: ${knownCode ? error.code : 'operation failure'}.`);
       const state = error.recovery;
-      if (Number.isSafeInteger(state.generation)) console.error(`Geração observada: ${state.generation}.`);
-      if (state.phase === 'claim' || state.phase === 'begin') console.error(`Fase observada: ${state.phase}.`);
+      if (Number.isSafeInteger(state.generation)) console.error(`Observed generation: ${state.generation}.`);
+      if (state.phase === 'claim' || state.phase === 'begin') console.error(`Observed phase: ${state.phase}.`);
       if (error.operation?.publication === 'possible' && ['claim', 'begin', 'done', 'resolved'].includes(error.operation.kind)) {
-        console.error(`Publicação do registro ${error.operation.kind} incerta. Estado observado do diário: ${error.recovery.status}.`);
+        console.error(`Publication of the ${error.operation.kind} record is uncertain. Observed journal status: ${error.recovery.status}.`);
       }
       const backup = error.transaction?.backup ?? error.recovery.backup;
-      if (backup) console.error(`Backup da operação: ${JSON.stringify(backup)}`);
-      console.error('Interrompa outros escritores, preserve uma cópia do projeto e compare os caminhos com o manifesto. Consulte agentdevkit recovery.');
+      if (backup) console.error(`Operation backup: ${JSON.stringify(backup)}`);
+      console.error('Stop other processes that write to the project, keep a copy of it, and compare the paths with the manifest. Run agentdevkit recovery.');
     } else if (knownCode && error.metadataTargetVerified === true && typeof error.path === 'string') {
-      console.error(`Sincronização interrompida. Causa: ${error.code}. Caminho: ${JSON.stringify(error.path)}.`);
+      console.error(`Sync stopped. Cause: ${error.code}. Path: ${JSON.stringify(error.path)}.`);
     } else {
       const message = String(error.message), limit = 1200;
-      console.error(message.length <= limit ? message : `${message.slice(0, limit)}… (${message.length - limit} caracteres adicionais)`);
+      console.error(message.length <= limit ? message : `${message.slice(0, limit)}… (${message.length - limit} more characters)`);
     }
     const diagnostics = collectErrorDiagnostics(error);
     const paths = [...new Set([...diagnostics.preservedPaths, ...diagnostics.cleanupFailures.map(item => item.path)])];
-    if (paths.length) console.error(`Revise os caminhos preservados: ${paths.slice(0, 5).map(path => JSON.stringify(path)).join(', ')}${paths.length > 5 ? ` (+${paths.length - 5})` : ''}`);
-    if (paths.length) console.error('Os caminhos podem conter dados parciais ou de outra origem; preserve-os e revise antes de recuperar.');
-    if (diagnostics.possiblePartial) console.error('A operação pode ter deixado alterações; interrompa outros processos e revise o projeto antes de tentar novamente.');
-    if (diagnostics.truncated) console.error('Diagnosticos adicionais foram limitados.');
+    if (paths.length) console.error(`Review preserved paths: ${paths.slice(0, 5).map(path => JSON.stringify(path)).join(', ')}${paths.length > 5 ? ` (+${paths.length - 5})` : ''}`);
+    if (paths.length) console.error('These paths may hold partial data or data from another source. Keep them and review them before recovering.');
+    if (diagnostics.possiblePartial) console.error('The operation may have left changes behind. Stop other processes and review the project before trying again.');
+    if (diagnostics.truncated) console.error('Additional diagnostics were limited.');
     process.exitCode = 2;
   }
 }

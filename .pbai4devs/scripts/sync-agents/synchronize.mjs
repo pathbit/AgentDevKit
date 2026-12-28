@@ -43,16 +43,16 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   const stageHandle = privateAccess?.handle;
   if (privateStage) assertPrivateSyncStage(root, stageHandle);
   requireNode();
-  if (inspectEffects && !check) fail('Inspecao de efeitos exige modo de consulta.');
+  if (inspectEffects && !check) fail('Effect inspection requires check mode.');
   assertUnredirectedGitEnvironment();
   root = realpathSync(resolve(root));
   if (!privateStage) {
     const recovery = inspectProjectRecovery(root);
     if (recovery.status !== 'ready') {
-      const message = 'A recuperação precisa de revisão antes da sincronização. Consulte agentdevkit recovery.';
+      const message = 'Recovery needs review before the sync. Run agentdevkit recovery.';
       if (check) {
         output(message);
-        if (recovery.backup) output(`Backup da operação: ${JSON.stringify(recovery.backup)}`);
+        if (recovery.backup) output(`Operation backup: ${JSON.stringify(recovery.backup)}`);
         return { recovery, exitCode: 2 };
       }
       throw Object.assign(new Error(message), {
@@ -60,7 +60,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       });
     }
     // An idle journal follows a moved or copied folder; say so, as the CLI does.
-    if (recovery.movedFrom) output(`A pasta do projeto mudou de caminho (antes: ${JSON.stringify(recovery.movedFrom)}). O diário de recuperação não tinha operação pendente e passa a valer para o caminho atual.`);
+    if (recovery.movedFrom) output(`The project folder changed path (before: ${JSON.stringify(recovery.movedFrom)}). The recovery journal had no pending operation and now applies to the current path.`);
   }
   const workspace = openSyncWorkspace(root, force && !check && !privateStage);
   const { absolute, safe, firstFileStats, captureInput } = workspace;
@@ -82,7 +82,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   const stateRoot = stateDirectory(root);
   const stateFile = `${stateRoot}/agentdevkit.json`;
   const installedBytes = stat(safe(stateFile)) ? readFileSync(safe(stateFile)) : null;
-  const installed = installedBytes ? parseJson(normalize(installedBytes.toString('utf8')), 'estado instalado') : null;
+  const installed = installedBytes ? parseJson(normalize(installedBytes.toString('utf8')), 'installed state') : null;
   if (!privateStage && !projectConfig && Array.isArray(installed?.clients) && installed.clients.some(id => typeof id === 'string' && id.split(',').some(value => value.trim().toLowerCase() === 'gemini'))) {
     fail(migrateClients);
   }
@@ -109,10 +109,10 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   });
   const { agents, discoveries, ignoreRoots, legacy } = manifest;
   const readMcpFile = path => {
-    if (unavailable(path)) fail(`Caminho de configuracao MCP exige revisao: ${path}`);
+    if (unavailable(path)) fail(`The MCP configuration path needs review: ${path}`);
     const file = safe(path), info = stat(file);
     if (!info) return null;
-    if (!info.isFile()) fail(`MCP exige arquivo regular: ${path}`);
+    if (!info.isFile()) fail(`MCP requires a regular file: ${path}`);
     return readFileSync(file);
   };
   const mcp = privateStage ? null : planMcpSync({
@@ -156,7 +156,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     if (useProjectConfig) claudeMigrationInputs.set(projectConfigPath, projectBytes);
     for (const [path, expected] of claudeRuleInputs.get(target)) {
       const previous = claudeMigrationInputs.get(path);
-      if (previous && !previous.equals(expected)) fail(`Arquivo mudou apos planejar: ${path}`);
+      if (previous && !previous.equals(expected)) fail(`File changed after planning: ${path}`);
       claudeMigrationInputs.set(path, expected);
     }
   }
@@ -164,13 +164,13 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     if (useProjectConfig) {
       const current = readProjectConfigBytes(root);
       if (projectBytes === null ? current !== null : !current?.equals(projectBytes)) {
-        fail(`Arquivo mudou apos planejar: ${projectConfigPath}`);
+        fail(`File changed after planning: ${projectConfigPath}`);
       }
     }
     for (const [path, original] of mcp?.inputs ?? []) {
       const expected = afterWrites ? mcp.writes.get(path) ?? original : original;
       const current = readMcpFile(path);
-      if (expected === null ? current !== null : !current?.equals(expected)) fail(`Arquivo mudou apos planejar: ${path}`);
+      if (expected === null ? current !== null : !current?.equals(expected)) fail(`File changed after planning: ${path}`);
     }
     if (mcp && !projectConfig) {
       const selectionInputs = [[stateFile, installedBytes]];
@@ -182,7 +182,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   function assertClaudeMigrationInputs(inputs = claudeMigrationInputs) {
     for (const [path, expected] of inputs) {
       const file = safe(path), info = stat(file);
-      if (expected ? !info?.isFile() || !readFileSync(file).equals(expected) : info) fail(`Arquivo mudou apos planejar: ${path}`);
+      if (expected ? !info?.isFile() || !readFileSync(file).equals(expected) : info) fail(`File changed after planning: ${path}`);
     }
   }
   const omittedStagedConflicts = [];
@@ -232,7 +232,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     if (unknownRemovedFiles.has(value)) { remember(value, 'removed-file-unverified'); conflicts.add(value); protectedConflicts.add(value); return; }
     if ((omittedClaude.has(value) && !retiredClaude.has(value)) || protectedClaudeStale.has(value)) { remember(value, 'claude-scope-preserved'); conflicts.add(value); protectedConflicts.add(value); return; }
     if (isGeneratedOutput(value)) { remember(value, 'local-output'); return; }
-    if (!managed(value) || protectedPath(value)) fail(`Limpeza fora dos espelhos ou caminho protegido: ${value}`);
+    if (!managed(value) || protectedPath(value)) fail(`Cleanup is outside the mirrors or hits a protected path: ${value}`);
     // Directories, unowned files and edited references can contain project
     // data even when --force is used. Only a recorded, unchanged reference
     // may be removed; empty directories are never removed recursively.
@@ -267,8 +267,8 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   });
   const ignoreFiles = new Map();
   const clientSettingsPath = '.pbai4devs/templates/gitignore/clients.json';
-  if (!stat(safe(clientSettingsPath))?.isFile()) fail(`Configuracao .gitignore ausente: ${clientSettingsPath}`);
-  const ignoreClients = validateIgnoreClients(parseJson(read(absolute(clientSettingsPath)), 'configuracao de clientes'));
+  if (!stat(safe(clientSettingsPath))?.isFile()) fail(`Missing .gitignore configuration: ${clientSettingsPath}`);
+  const ignoreClients = validateIgnoreClients(parseJson(read(absolute(clientSettingsPath)), 'client configuration'));
   const ignoreTemplates = new Map([
     ['.pbai4devs/.gitignore', '.pbai4devs/templates/gitignore/shared.ignore'],
   ]);
@@ -278,10 +278,10 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
   }
   for (const [target, template] of ignoreTemplates) {
     if (preserveBoundary(target)) continue;
-    if (!stat(safe(template))?.isFile()) fail(`Template .gitignore ausente ou invalido: ${template}`);
+    if (!stat(safe(template))?.isFile()) fail(`Missing or invalid .gitignore template: ${template}`);
     const info = stat(safe(target));
     if (target !== '.pbai4devs/.gitignore' && preserveNativeType(target, info, 'isFile')) continue;
-    if (info && !info.isFile()) fail(`.gitignore nao e arquivo: ${target}`);
+    if (info && !info.isFile()) fail(`.gitignore is not a file: ${target}`);
     let merged;
     const current = info ? readFileSync(absolute(target), 'utf8') : '';
     captureInput(target, info ? Buffer.from(current) : null);
@@ -405,7 +405,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
         claudeScopeBoundaries.add(target); continue;
       }
       const scope = planClaudeRule({ trigger: claudeRule.trigger, nativeMetadata, ...(mixed ? { humanFile: targetBytes.toString('utf8') } : {}) });
-      if (scope.status === 'blocked' || scope.status === 'reference-only') fail(`Escopo Claude invalido ou nao comprovado: ${target}: ${scope.reason || scope.status}.`);
+      if (scope.status === 'blocked' || scope.status === 'reference-only') fail(`Claude scope is invalid or unverified: ${target}: ${scope.reason || scope.status}.`);
       if (mixed) {
         if (priorBlocks[target]) managedBlocks[target] = priorBlocks[target];
         remember(target, 'claude-scope-preserved');
@@ -440,7 +440,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     let frontmatter;
     if (claudeRule) {
       const scope = planClaudeRule({ trigger: claudeRule.trigger, nativeMetadata });
-      if (scope.status !== 'ready') fail(`Escopo Claude invalido ou nao comprovado: ${target}.`);
+      if (scope.status !== 'ready') fail(`Claude scope is invalid or unverified: ${target}.`);
       frontmatter = scope.activation === 'paths' ? serializeClaudePaths(scope.paths) : `---\ndescription: ${JSON.stringify(claudeRule.description)}\n---\n`;
     } else if (commandSkill) {
       const name = posix.basename(posix.dirname(target));
@@ -449,15 +449,15 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     } else if (metadata) frontmatter = header(read(safe(metadata)));
     else if (target.endsWith('.mdc')) {
       const rule = built.catalog.rules.find(entry => entry.path === source);
-      if (!rule) fail(`Regra Cursor exige RULE.md: ${source}`);
+      if (!rule) fail(`A Cursor rule requires RULE.md: ${source}`);
       frontmatter = `---\ndescription: ${JSON.stringify(rule.trigger === 'manual' ? '' : rule.description)}\nalwaysApply: ${rule.trigger === 'always_on'}\n${rule.trigger === 'glob' ? `globs: ${JSON.stringify(rule.globs)}\n` : ''}---\n`;
     } else if (target.startsWith('.github/instructions/') && target.endsWith('.instructions.md') && rules.has(source)) {
       const rule = rules.get(source);
-      if (!['always_on', 'glob'].includes(rule.trigger) && !mixed) fail(`Regra ${rule.trigger} exige metadados nativos explicitos: ${target}`);
+      if (!['always_on', 'glob'].includes(rule.trigger) && !mixed) fail(`A ${rule.trigger} rule requires explicit native metadata: ${target}`);
       frontmatter = mixed ? '' : `---\napplyTo: ${JSON.stringify(rule.trigger === 'glob' ? rule.globs : '**')}\n---\n`;
     } else frontmatter = target.endsWith('.instructions.md') ? "---\napplyTo: '**'\n---\n" : header(sourceText);
     const title = sourceText.match(/^# .+$/m)?.[0];
-    if (!title) fail(`Titulo ausente: ${source}`);
+    if (!title) fail(`Missing title: ${source}`);
     const ruleInclusion = /^\.(?:agents|agent)\/rules\//.test(target);
     const inclusion = ruleInclusion ? `@[${wording.label}](${link(target, source)})` : `${wording.follow} [${wording.label}](${link(target, source)}).`;
     const current = mixed ? targetBytes : null;
@@ -637,7 +637,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     if (expected.has(target) || rootEntries.has(target) || preserveBoundary(target)) continue;
     const info = stat(safe(target));
     if (!info) continue;
-    if (!info.isFile()) fail(`Tipo alterado em caminho gerenciado: ${target}`);
+    if (!info.isFile()) fail(`File type changed in a managed path: ${target}`);
     const current = readFileSync(absolute(target));
     const content = target.endsWith('.toml') ? stripTomlContent(current, digest) : stripManagedContent(current, digest);
     captureInput(target, current);
@@ -725,36 +725,36 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     (path === '.claude' || path === '.claude/rules' || path.startsWith('.claude/rules/'))
       && ['symbolic-link', 'non-directory', 'non-file'].includes(item.reason)) : [];
   const dirty = Object.values(summary).some(Boolean) || unverifiedRemovals.length > 0 || retainedClaudeRules.length > 0 || claudeScopeBoundaries.size > 0 || activeClaudeBoundaries.length > 0;
-  if (retainedClaudeRules.length || claudeScopeBoundaries.size || activeClaudeBoundaries.length) output('Escopo Claude nao verificado: regras preservadas podem continuar ativas globalmente; revise-as.');
-  output(`${summary.changed} desatualizadas; ${summary.stale} obsoletas; ${summary.conflicts} conflitos; ${summary.missing} origens nativas ausentes; ${summary.legacy} documentos antigos; ${summary.registries} indices derivados; ${summary.gitignores} gitignores; ${summary.localIgnores} exclusoes locais.`);
+  if (retainedClaudeRules.length || claudeScopeBoundaries.size || activeClaudeBoundaries.length) output('Claude scope not verified: preserved rules may still load globally; review them.');
+  output(`${summary.changed} outdated; ${summary.stale} stale; ${summary.conflicts} conflicts; ${summary.missing} missing native sources; ${summary.legacy} old documents; ${summary.registries} derived indexes; ${summary.gitignores} gitignores; ${summary.localIgnores} local excludes.`);
   const conflictPaths = sorted(conflicts);
   if (conflictPaths.length) {
-    output(`Conflitos preservados: ${conflictPaths.slice(0, 10).map(path => JSON.stringify(path)).join(', ')}${conflictPaths.length > 10 ? ` (+${conflictPaths.length - 10})` : ''}`);
+    output(`Preserved conflicts: ${conflictPaths.slice(0, 10).map(path => JSON.stringify(path)).join(', ')}${conflictPaths.length > 10 ? ` (+${conflictPaths.length - 10})` : ''}`);
   }
-  if (localPlan?.worktreeScope) output('Apontamentos, artefatos e dados privados podem ficar visíveis. Confira o status antes de adicionar arquivos. Regras antigas podem afetar outras worktrees.');
+  if (localPlan?.worktreeScope) output('References, artifacts and private data may remain visible to Git. Check status before adding files. Older rules may affect other worktrees.');
   const pending = localStatus.pending || [];
   const displayedPending = [...pending.filter(isBlockingLocalIgnore), ...pending.filter(item => !isBlockingLocalIgnore(item))];
-  for (const item of displayedPending.slice(0, 12)) output(`${isBlockingLocalIgnore(item) ? 'Pendente' : 'Aviso'}: ${item.code}: ${item.path}`);
-  if (pending.length > 12) output(`+${pending.length - 12}; use agentdevkit sync --check --json para detalhes.`);
+  for (const item of displayedPending.slice(0, 12)) output(`${isBlockingLocalIgnore(item) ? 'Pending' : 'Warning'}: ${item.code}: ${item.path}`);
+  if (pending.length > 12) output(`+${pending.length - 12}; use agentdevkit sync --check --json for details.`);
   assertSelectionUnchanged();
-  if (localStatus.status === 'no-git') output('Git indisponivel ou nao inicializado: apos instalar e iniciar Git, execute sync --check para verificar arquivos visiveis.');
+  if (localStatus.status === 'no-git') output('Git is unavailable or not initialized; after installing and initializing Git, run sync --check to inspect visible files.');
   const preservedPaths = sorted(preserved.keys()).map(path => preserved.get(path));
   const lineEndingConflicts = preservedPaths.filter(item => item.reason === 'line-ending-diverged').map(item => item.path);
-  if (lineEndingConflicts.length) output(`Finais de linha divergentes preservados; revise antes de sincronizar: ${lineEndingConflicts.slice(0, 10).map(path => JSON.stringify(path)).join(', ')}${lineEndingConflicts.length > 10 ? ` (+${lineEndingConflicts.length - 10})` : ''}`);
+  if (lineEndingConflicts.length) output(`Files with different line endings were preserved; review them before syncing: ${lineEndingConflicts.slice(0, 10).map(path => JSON.stringify(path)).join(', ')}${lineEndingConflicts.length > 10 ? ` (+${lineEndingConflicts.length - 10})` : ''}`);
   const claudeRetiredTargets = [...omittedClaude.entries()].map(([target, item]) => ({ target, source: item.source, trigger: item.trigger }));
-  // Um alvo legado preservado pode continuar sendo carregado globalmente.
-  // An omission describes the plan, does not prove the active status of the client.
+  // A preserved legacy target may still be loaded globally.
+  // An omission describes the plan. It does not prove what the client has active.
   const claudeScopeConflicted = claudeScopeBoundaries.size > 0 || activeClaudeBoundaries.length > 0 || [...conflicts].some(path => path.startsWith('.claude/rules/'));
   const scopeOmissions = [...omittedClaude.entries()]
     .filter(([, item]) => ![...entries].some(([target, entry]) => target.startsWith('.claude/rules/') && entry.source === item.source))
     .map(([target, item]) => ({ target, source: item.source, trigger: item.trigger, status: claudeScopeConflicted ? 'activation-unverified' : 'explicit-reference-planned' }));
   if (scopeOmissions.length) output(claudeScopeConflicted
-    ? 'Escopo Claude nao verificado: arquivos preservados podem continuar ativos globalmente; revise as regras e o escopo.'
-    : `Plano Claude sem nova ativacao automatica: ${scopeOmissions.map(item => item.source).join(', ')}. Leia as fontes explicitamente; outras regras podem estar ativas e a equivalencia de escopo nao foi comprovada.`);
+    ? 'Claude scope not verified: preserved files may still load globally; review the rules and their scope.'
+    : `The Claude plan adds no automatic activation: ${scopeOmissions.map(item => item.source).join(', ')}. Read these sources explicitly; other rules may be active, and equivalent scope was not verified.`);
   const copilotCollisions = preservedPaths.filter(item => item.reason === 'copilot-scope-preserved').map(item => item.path);
-  if (copilotCollisions.length) output(`Escopo Copilot humano diferente ou ambiguo; arquivos preservados para revisao: ${copilotCollisions.join(', ')}`);
+  if (copilotCollisions.length) output(`Human Copilot scope differs or is ambiguous; files were preserved for review: ${copilotCollisions.join(', ')}`);
   const zcodeCollisions = preservedPaths.filter(item => item.reason === 'zcode-agent-preserved').map(item => item.path);
-  if (zcodeCollisions.length) output(`Perfis ZCode do projeto preservados (${zcodeCollisions.slice(0, 10).map(path => JSON.stringify(path)).join(', ')}${zcodeCollisions.length > 10 ? ` e mais ${zcodeCollisions.length - 10}` : ''}).`);
+  if (zcodeCollisions.length) output(`Project ZCode profiles preserved (${zcodeCollisions.slice(0, 10).map(path => JSON.stringify(path)).join(', ')}${zcodeCollisions.length > 10 ? ` and ${zcodeCollisions.length - 10} more` : ''}).`);
   if (check) {
     const { hardlinkBlockers, hardlinkUnverified, aclBlockers, xattrBlockers, xattrUnverified, ownerBlockers } = inspectSyncMetadata(logicalOperations, safe, output);
     return {
@@ -768,17 +768,17 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       } } : {}),
     };
   }
-  if (affectedIndex.gitlinkConflicts?.length) fail(`Backup em submódulo Git; arquivos preservados: ${affectedIndex.gitlinkConflicts.join(', ')}`);
-  if (omittedStagedConflicts.length) fail(`Indice Git contem alteracoes proprias; arquivos preservados: ${sorted(omittedStagedConflicts).join(', ')}`);
-  if (affectedIndex.conflicts.length) fail(`Indice Git contem alteracoes proprias; arquivos preservados: ${sorted(affectedIndex.conflicts).join(', ')}`);
-  if (affectedIndex.paths.some(path => removals.includes(path))) fail(`Arquivo obsoleto rastreado no indice Git; remocao bloqueada: ${affectedIndex.paths.filter(path => removals.includes(path)).join(', ')}`);
+  if (affectedIndex.gitlinkConflicts?.length) fail(`The backup would be inside a Git submodule; files were preserved: ${affectedIndex.gitlinkConflicts.join(', ')}`);
+  if (omittedStagedConflicts.length) fail(`The Git index holds user changes; files were preserved: ${sorted(omittedStagedConflicts).join(', ')}`);
+  if (affectedIndex.conflicts.length) fail(`The Git index holds user changes; files were preserved: ${sorted(affectedIndex.conflicts).join(', ')}`);
+  if (affectedIndex.paths.some(path => removals.includes(path))) fail(`A stale file is tracked in the Git index; removal blocked: ${affectedIndex.paths.filter(path => removals.includes(path)).join(', ')}`);
   if (protectedConflicts.size) {
     const prefix = [...protectedConflicts].some(path => unknownRemovedFiles.has(path))
-      ? 'Conteudo preservado ou historico de remocao pendente; revise antes de sincronizar'
-      : 'Conteudo proprio preservado; resolva a colisao antes de sincronizar';
+      ? 'Preserved content or pending removal history; review before syncing'
+      : 'User content preserved; resolve the collision before syncing';
     fail(`${prefix}: ${sorted(protectedConflicts).join(', ')}`);
   }
-  if (conflicts.size) fail(`Use --force para reconstruir somente os caminhos gerenciados: ${sorted(conflicts).join(', ')}`);
+  if (conflicts.size) fail(`Use --force to rebuild only the managed paths: ${sorted(conflicts).join(', ')}`);
   if (localPlan) assertLocalIgnoreUnchanged(localPlan);
   const mcpRegistrations = stageMcpRegistrations(mcp?.registrations, root);
   const backupRoot = applySynchronization({

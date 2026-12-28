@@ -24,29 +24,29 @@ function git(root, args, input) {
   assert.ifError(result.error); assert.equal(result.status, 0, result.stderr); return result.stdout;
 }
 
-test("without Git preserves ignore; after git init informs visible outputs", t => {
+test('without Git the ignore file is kept; after git init, visible outputs are reported', t => {
   const root = fixture(t), outputs = ['.github/skills/generated/SKILL.md', '.vscode/.gitignore', 'AGENTS.md'];
-  put(root, '.gitignore', '# Regras humanas\n*.own-cache\n');
+  put(root, '.gitignore', '# Human rules\n*.own-cache\n');
   const plan = planLocalIgnore(root, { outputs });
   assert.equal(plan.status, 'no-git'); assert.equal(checkLocalIgnore(plan).ok, false);
   applyLocalIgnore(plan);
   assert.equal(checkLocalIgnore(planLocalIgnore(root, { outputs })).ok, false);
-  assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '# Regras humanas\n*.own-cache\n');
+  assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '# Human rules\n*.own-cache\n');
   git(root, ['init', '-q']);
-  put(root, '.git/info/exclude', '# Exclusoes humanas\n*.local-backup\n');
+  put(root, '.git/info/exclude', '# Human excludes\n*.local-backup\n');
   applyLocalIgnore(planLocalIgnore(root, { outputs }));
   assert.doesNotMatch(readFileSync(join(root, '.gitignore'), 'utf8'), /AGENTDEVKIT LOCAL/);
-  assert.match(readFileSync(join(root, '.git/info/exclude'), 'utf8'), /^# Exclusoes humanas/);
+  assert.match(readFileSync(join(root, '.git/info/exclude'), 'utf8'), /^# Human excludes/);
   assert.equal(checkLocalIgnore(planLocalIgnore(root, { outputs })).ok, true);
-  for (const path of outputs) put(root, path, 'gerado\n');
-  for (const path of ['.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug.yml', '.vscode/settings.json', '.github/skills/human/SKILL.md']) put(root, path, 'humano\n');
+  for (const path of outputs) put(root, path, 'generated\n');
+  for (const path of ['.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug.yml', '.vscode/settings.json', '.github/skills/human/SKILL.md']) put(root, path, 'human\n');
   git(root, ['add', '--all']);
   const tracked = git(root, ['ls-files', '-z']).split('\0').filter(Boolean);
   for (const path of outputs) assert.equal(tracked.includes(path), true, path);
   for (const path of ['.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug.yml', '.vscode/settings.json', '.github/skills/human/SKILL.md']) assert.equal(tracked.includes(path), true, path);
 });
 
-test("different prefixes and projects do not change shared exclusion", t => {
+test('different prefixes and projects do not change the shared exclude file', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const before = readFileSync(join(root, '.git/info/exclude'));
   const template = readFileSync(join(root, '.pbai4devs/templates/gitignore/local.ignore'));
@@ -58,19 +58,19 @@ test("different prefixes and projects do not change shared exclusion", t => {
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), before);
 });
 
-test("nested project respects ignored ancestor without changing indexes or exclusions", t => {
+test('a nested project respects an ignored ancestor without changing the index or excludes', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, '.gitignore', '/.github/\n');
   const child = join(root, '.github/project');
   put(child, '.gitignore', '!/.claude/\n');
-  put(child, '.claude/custom.md', 'instruções próprias\n');
+  put(child, '.claude/custom.md', 'own instructions\n');
   const exclude = readFileSync(join(root, '.git/info/exclude'));
   const index = git(root, ['ls-files', '--stage', '-z']);
   const plan = planLocalIgnore(child, { outputs: ['.claude/custom.md'] });
   applyLocalIgnore(plan);
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), exclude);
   assert.equal(git(root, ['ls-files', '--stage', '-z']), index);
-  assert.equal(readFileSync(join(child, '.claude/custom.md'), 'utf8'), 'instruções próprias\n');
+  assert.equal(readFileSync(join(child, '.claude/custom.md'), 'utf8'), 'own instructions\n');
   put(root, '.gitignore', '/.github/\n!/.github/\n');
   const opened = planLocalIgnore(child, { outputs: ['.claude/custom.md'] });
   applyLocalIgnore(opened);
@@ -78,23 +78,23 @@ test("nested project respects ignored ancestor without changing indexes or exclu
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', '.github/project/.claude/custom.md']).status, 1);
 });
 
-test("nested design preserves user-configured exclusionsFile", t => {
+test('a nested project keeps the user-configured excludesFile', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, 'global-ignore', '/.private/\n');
   git(root, ['config', '--local', 'core.excludesFile', join(root, 'global-ignore')]);
   const child = join(root, '.private/project');
   put(child, '.gitignore', '!/.claude/\n');
-  put(child, '.claude/custom.md', 'instruções próprias\n');
+  put(child, '.claude/custom.md', 'own instructions\n');
   const before = readFileSync(join(root, '.git/info/exclude'));
   const plan = planLocalIgnore(child);
   applyLocalIgnore(plan);
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), before);
-  assert.equal(readFileSync(join(child, '.claude/custom.md'), 'utf8'), 'instruções próprias\n');
+  assert.equal(readFileSync(join(child, '.claude/custom.md'), 'utf8'), 'own instructions\n');
 });
 
-test("check identifies human denial without altering or diagnosing legitimate tracked content", t => {
+test('check finds a human negation without changing or reporting legitimately tracked content', t => {
   const root = fixture(t), outputs = ['generated.md']; git(root, ['init', '-q']);
-  put(root, 'generated.md', 'gerado'); git(root, ['add', 'generated.md']);
+  put(root, 'generated.md', 'generated'); git(root, ['add', 'generated.md']);
   applyLocalIgnore(planLocalIgnore(root, { outputs }));
   put(root, '.gitignore', '!/generated.md\n');
   const result = checkLocalIgnore(planLocalIgnore(root, { outputs }));
@@ -102,10 +102,10 @@ test("check identifies human denial without altering or diagnosing legitimate tr
   assert.equal(git(root, ['ls-files', 'generated.md']).trim(), 'generated.md');
 });
 
-test("template exceptions preserve ignore root and warn about visible private data", t => {
+test('template exceptions keep the root ignore file and warn about visible private data', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   git(root, ['config', 'core.ignorecase', 'false']);
-  const original = '# Regras do projeto\n.env.*\n!.env.example\n!.env.*.example\n';
+  const original = '# Project rules\n.env.*\n!.env.example\n!.env.*.example\n';
   put(root, '.gitignore', original); git(root, ['add', '.gitignore']);
   const index = git(root, ['ls-files', '--stage', '-z']);
   const plan = planLocalIgnore(root);
@@ -125,19 +125,19 @@ test("template exceptions preserve ignore root and warn about visible private da
   assert.equal(visible.status, 1);
   applyLocalIgnore(planLocalIgnore(root));
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), updated);
-  put(root, '.gitignore', updated + '# edição humana posterior\n');
+  put(root, '.gitignore', updated + '# later human edit\n');
   assert.ok(checkLocalIgnore(planLocalIgnore(root)).pending.some(item => item.code === 'private-file-visible'));
 });
 
-test('bloco legado na raiz pertence ao projeto e permanece intacto', t => {
+test('a legacy block in the root belongs to the project and stays intact', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  const original = '# BEGIN AGENTDEVKIT PRIVATE legado\n# edição humana\n# END AGENTDEVKIT PRIVATE legado\n';
+  const original = '# BEGIN AGENTDEVKIT PRIVATE legacy\n# human edit\n# END AGENTDEVKIT PRIVATE legacy\n';
   put(root, '.gitignore', original);
   applyLocalIgnore(planLocalIgnore(root));
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), original);
 });
 
-test("Denial with mixed box informs visible caching in capital sensitive Git", t => {
+test('a mixed-case negation reports a visible cache in case-sensitive Git', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   git(root, ['config', 'core.ignorecase', 'false']);
   put(root, '.gitignore', '!*.CaChE/\n');
@@ -147,66 +147,66 @@ test("Denial with mixed box informs visible caching in capital sensitive Git", t
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '!*.CaChE/\n');
 });
 
-test("literal and mixed-box denials report visible private status", t => {
+test('literal and mixed-case negations report visible private files', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   git(root, ['config', 'core.ignorecase', 'false']);
   put(root, '.gitignore', '!*.LoCaL/\n!/.cursor/.env.production\n');
-  for (const path of ['.cursor/.LoCaL/private.json', '.cursor/.env.production']) put(root, path, 'privado');
+  for (const path of ['.cursor/.LoCaL/private.json', '.cursor/.env.production']) put(root, path, 'private');
   const plan = planLocalIgnore(root); applyLocalIgnore(plan);
   const pending = checkLocalIgnore(plan).pending;
   for (const path of ['.cursor/.LoCaL/private.json', '.cursor/.env.production']) assert.ok(pending.some(item => item.code === 'private-file-visible' && item.path === path));
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '!*.LoCaL/\n!/.cursor/.env.production\n');
 });
 
-test("negation on the first line with BOM preserves bytes and informs visible secret", t => {
+test('a negation on the first line after a BOM keeps the bytes and reports a visible secret', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const original = '\uFEFF!/.cursor/.env.production\r\n';
-  put(root, '.gitignore', original); put(root, '.cursor/.env.production', 'privado');
+  put(root, '.gitignore', original); put(root, '.cursor/.env.production', 'private');
   const plan = planLocalIgnore(root); applyLocalIgnore(plan);
   assert.ok(checkLocalIgnore(plan).pending.some(item => item.code === 'private-file-visible' && item.path === '.cursor/.env.production'));
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), original);
 });
 
-test("Later human denial is informed without rewriting the root", t => {
+test('a later human negation is reported without rewriting the root file', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  put(root, '.gitignore', '# humano\n'); applyLocalIgnore(planLocalIgnore(root));
+  put(root, '.gitignore', '# human\n'); applyLocalIgnore(planLocalIgnore(root));
   const path = join(root, '.gitignore');
   writeFileSync(path, readFileSync(path, 'utf8') + '!/.cursor/\n!/.cursor/.env.production\n');
-  put(root, '.cursor/.env.production', 'privado');
+  put(root, '.cursor/.env.production', 'private');
   const plan = planLocalIgnore(root);
   assert.ok(checkLocalIgnore(plan).pending.some(item => item.code === 'private-file-visible' && item.path === '.cursor/.env.production'));
   applyLocalIgnore(plan);
-  assert.equal(readFileSync(path, 'utf8'), '# humano\n!/.cursor/\n!/.cursor/.env.production\n');
+  assert.equal(readFileSync(path, 'utf8'), '# human\n!/.cursor/\n!/.cursor/.env.production\n');
 });
 
-test("planning without Git does not modify ignore or later human edition", t => {
-  const root = fixture(t); put(root, '.gitignore', 'antes\r\n');
+test('planning without Git changes neither the ignore file nor a later human edit', t => {
+  const root = fixture(t); put(root, '.gitignore', 'before\r\n');
   const plan = planLocalIgnore(root, { outputs: ['generated.md'] });
-  assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), 'antes\r\n');
-  put(root, '.gitignore', 'depois\r\n');
+  assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), 'before\r\n');
+  put(root, '.gitignore', 'after\r\n');
   applyLocalIgnore(plan);
-  assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), 'depois\r\n');
-  for (const path of ['../outside', '/absolute', 'line\nname', 'a\\b']) assert.throws(() => planLocalIgnore(root, { outputs: [path] }), /invalida/);
+  assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), 'after\r\n');
+  for (const path of ['../outside', '/absolute', 'line\nname', 'a\\b']) assert.throws(() => planLocalIgnore(root, { outputs: [path] }), /Invalid local output/);
 });
 
-test("desigradation plan is refused and preserves staged index", t => {
+test('planning an untrack leaves the staged index and the files as they are', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  put(root, 'generated [1].md', 'gerado\n'); put(root, 'human.md', 'humano\n');
+  put(root, 'generated [1].md', 'generated\n'); put(root, 'human.md', 'human\n');
   git(root, ['add', '--all']);
-  const hash = createHash('sha256').update('gerado\n').digest('hex');
+  const hash = createHash('sha256').update('generated\n').digest('hex');
   const plan = planUntrack(root, { 'generated [1].md': hash });
   assert.deepEqual(plan.paths, ['generated [1].md']);
   const index = readFileSync(join(root, '.git/index'));
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
-  assert.equal(readFileSync(join(root, 'generated [1].md'), 'utf8'), 'gerado\n');
+  assert.equal(readFileSync(join(root, 'generated [1].md'), 'utf8'), 'generated\n');
   assert.equal(git(root, ['ls-files', 'human.md']).trim(), 'human.md');
   git(root, ['add', 'generated [1].md']);
   const pending = planUntrack(root, { 'generated [1].md': hash });
-  put(root, 'generated [1].md', 'editado\n');
+  put(root, 'generated [1].md', 'edited\n');
   assert.equal(git(root, ['ls-files', 'generated [1].md']).trim(), 'generated [1].md');
 });
 
-test("non-existent target installation plan does not create files", t => {
+test('planning an installation into a missing target creates no files', t => {
   const root = fixture(t);
   const target = join(root, 'new project', 'nested');
   const fallback = planLocalIgnore(target, { outputs: ['AGENTS.md'] });
@@ -219,22 +219,22 @@ test("non-existent target installation plan does not create files", t => {
   assert.equal(existsSync(target), false);
 });
 
-test("disindication does not rule out human edition staged with workingtree restored", t => {
+test('untracking does not discard a staged human edit after the worktree is restored', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  put(root, 'generated.md', 'edição humana\n'); git(root, ['add', 'generated.md']);
-  put(root, 'generated.md', 'gerado\n');
-  const hash = createHash('sha256').update('gerado\n').digest('hex');
+  put(root, 'generated.md', 'human edit\n'); git(root, ['add', 'generated.md']);
+  put(root, 'generated.md', 'generated\n');
+  const hash = createHash('sha256').update('generated\n').digest('hex');
   const plan = planUntrack(root, { 'generated.md': hash });
   assert.deepEqual(plan.paths, []); assert.deepEqual(plan.conflicts, ['generated.md']);
-  assert.equal(git(root, ['show', ':generated.md']), 'edição humana\n');
-  assert.equal(readFileSync(join(root, 'generated.md'), 'utf8'), 'gerado\n');
+  assert.equal(git(root, ['show', ':generated.md']), 'human edit\n');
+  assert.equal(readFileSync(join(root, 'generated.md'), 'utf8'), 'generated\n');
 });
 
-test("human configurations can be versioned after explicit exception", t => {
+test('human configuration files can be committed after an explicit exception', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   applyLocalIgnore(planLocalIgnore(root));
   put(root, '.codex/config.toml', 'local'); put(root, '.claude/settings.json', 'local');
-  put(root, '.github/settings.json', 'fonte'); put(root, '.vscode/settings.json', 'fonte');
+  put(root, '.github/settings.json', 'source'); put(root, '.vscode/settings.json', 'source');
   put(root, '.gitignore', '!/.codex/\n!/.claude/\n!/.github/\n!/.vscode/\n');
   assert.equal(checkLocalIgnore(planLocalIgnore(root)).ok, true);
   git(root, ['add', '--all']);
@@ -244,13 +244,13 @@ test("human configurations can be versioned after explicit exception", t => {
   assert.ok(tracked.includes('.github/settings.json')); assert.ok(tracked.includes('.vscode/settings.json'));
 });
 
-test("exceptions use royal precedence and visible credentials are informed", t => {
+test('exceptions follow real Git precedence and visible credentials are reported', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, '.gitignore', '!/.claude/\n!/.github/\n');
-  put(root, '.claude/skills/team/SKILL.md', 'skill humana\n');
-  put(root, '.claude/auth.json', 'segredo');
-  put(root, '.github/workflows/ci.yml', 'workflow humano\n');
-  put(root, '.vscode/settings.json', 'configuração humana\n');
+  put(root, '.claude/skills/team/SKILL.md', 'human skill\n');
+  put(root, '.claude/auth.json', 'secret');
+  put(root, '.github/workflows/ci.yml', 'human workflow\n');
+  put(root, '.vscode/settings.json', 'human configuration\n');
   const original = readFileSync(join(root, '.gitignore'));
   const plan = planLocalIgnore(root, { outputs: ['.claude/skills/team/SKILL.md', '.github/workflows/ci.yml'] });
   assert.ok(plan.optedRoots.includes('.claude'));
@@ -271,11 +271,11 @@ test("exceptions use royal precedence and visible credentials are informed", t =
   assert.ok(checkLocalIgnore(planLocalIgnore(root)).pending.some(item => item.code === 'private-file-visible'));
 });
 
-test("derivatives and legitimate entries already tracked remain in the index with or without opt-in", t => {
+test('tracked generated files and entry points stay in the index with or without opt-in', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  put(root, '.claude/skills/team/SKILL.md', 'skill rastreada\n');
-  put(root, '.github/workflows/ci.yml', 'workflow rastreado\n');
-  put(root, 'AGENTS.md', 'instruções rastreadas\n');
+  put(root, '.claude/skills/team/SKILL.md', 'tracked skill\n');
+  put(root, '.github/workflows/ci.yml', 'tracked workflow\n');
+  put(root, 'AGENTS.md', 'tracked instructions\n');
   git(root, ['add', '--all']);
   const before = git(root, ['ls-files', '--stage', '-z']);
   const outputs = ['.claude/skills/team/SKILL.md', '.github/workflows/ci.yml', 'AGENTS.md'];
@@ -290,9 +290,9 @@ test("derivatives and legitimate entries already tracked remain in the index wit
   assert.equal(git(root, ['ls-files', '--stage', '-z']), before);
 });
 
-test("artifacts come from shared and tracked politics are informed", t => {
+test('artifact rules come from the shared template and tracked artifacts are reported', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  put(root, '.agent-tests/human.txt', 'evidência humana'); git(root, ['add', '-f', '.agent-tests/human.txt']);
+  put(root, '.agent-tests/human.txt', 'human evidence'); git(root, ['add', '-f', '.agent-tests/human.txt']);
   const plan = planLocalIgnore(root, { outputs: ['AGENTS.md'] });
   assert.ok(plan.artifacts.some(pattern => pattern.includes('[Aa][Gg][Ee][Nn][Tt]')));
   assert.ok(plan.trackedOutputs.includes('.agent-tests/human.txt'));
@@ -301,11 +301,11 @@ test("artifacts come from shared and tracked politics are informed", t => {
     assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', path]).status, 1, path);
   }
   assert.equal(git(root, ['ls-files', '.agent-tests/human.txt']).trim(), '.agent-tests/human.txt');
-  assert.equal(readFileSync(join(root, '.agent-tests/human.txt'), 'utf8'), 'evidência humana');
+  assert.equal(readFileSync(join(root, '.agent-tests/human.txt'), 'utf8'), 'human evidence');
   assert.ok(checkLocalIgnore(planLocalIgnore(root, { outputs: ['AGENTS.md'] })).trackedOutputs.includes('.agent-tests/human.txt'));
 });
 
-test("nested project does not change ignores in monorepo", t => {
+test('a nested project does not change ignores elsewhere in a monorepo', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const child = join(root, 'apps', 'my project'); mkdirSync(child, { recursive: true });
   applyLocalIgnore(planLocalIgnore(child, { outputs: ['AGENTS.md'] }));
@@ -318,7 +318,7 @@ test("nested project does not change ignores in monorepo", t => {
   }
 });
 
-test("Ignore global does not mask the absence of local artifact rules", t => {
+test('a global ignore does not hide missing local artifact rules', t => {
   const root = fixture(t), outside = fixture(t); git(root, ['init', '-q']);
   put(outside, 'global.ignore', '*\n');
   git(root, ['config', 'core.excludesFile', join(outside, 'global.ignore')]);
@@ -330,7 +330,7 @@ test("Ignore global does not mask the absence of local artifact rules", t => {
   assert.equal(checkLocalIgnore(planLocalIgnore(root, { outputs: ['AGENTS.md'] })).ok, true);
 });
 
-test("Human denial of artifacts warns without changing rules or index", t => {
+test('a human negation of artifacts warns without changing rules or the index', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const human = '!/.agent-tests/**\n'; put(root, '.gitignore', human);
   const exclude = readFileSync(join(root, '.git/info/exclude'));
@@ -341,7 +341,7 @@ test("Human denial of artifacts warns without changing rules or index", t => {
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), human);
 });
 
-test("probes recognize human exceptions to actual Playwright names", async t => {
+test('probes detect human exceptions for real Playwright names', async t => {
   for (const path of ['.playwright-mcp', 'playwright-report', 'playwright/.cache']) await t.test(path, subtest => {
     const root = fixture(subtest); git(root, ['init', '-q']);
     const prefixes = path.split('/').map((_part, index, parts) => '!/' + parts.slice(0, index + 1).join('/') + '/');
@@ -354,7 +354,7 @@ test("probes recognize human exceptions to actual Playwright names", async t => 
   });
 });
 
-test("thousands of paths use stdin without amplifying already ignored area metadata", t => {
+test('thousands of paths use stdin without growing metadata for an already ignored area', t => {
   const root = fixture(t); git(root, ['init', '-q']); put(root, '.gitignore', '/ignored/\n');
   const before = readFileSync(join(root, '.git/info/exclude'), 'utf8');
   const target = join(root, 'ignored'); mkdirSync(target);
@@ -366,27 +366,27 @@ test("thousands of paths use stdin without amplifying already ignored area metad
   assert.deepEqual(planUntrack(target, Object.fromEntries(outputs.map(path => [path, 'a'.repeat(64)]))).paths, []);
 });
 
-test("Denied plan preserves lock and human exclusion change", t => {
-  const root = fixture(t); git(root, ['init', '-q']); put(root, 'generated.md', 'gerado\n'); git(root, ['add', 'generated.md']);
-  const plan = planUntrack(root, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  put(root, '.git/index.lock', 'lock alheio');
-  assert.equal(readFileSync(join(root, '.git/index.lock'), 'utf8'), 'lock alheio');
+test('planning keeps a foreign index lock and a later exclude change', t => {
+  const root = fixture(t); git(root, ['init', '-q']); put(root, 'generated.md', 'generated\n'); git(root, ['add', 'generated.md']);
+  const plan = planUntrack(root, { 'generated.md': createHash('sha256').update('generated\n').digest('hex') });
+  put(root, '.git/index.lock', 'foreign lock');
+  assert.equal(readFileSync(join(root, '.git/index.lock'), 'utf8'), 'foreign lock');
   const metadata = planLocalIgnore(root, { outputs: ['generated.md'] });
-  put(root, '.git/info/exclude', 'mudou\n');
+  put(root, '.git/info/exclude', 'changed\n');
   assert.doesNotThrow(() => assertLocalIgnoreUnchanged(metadata));
-  assert.equal(readFileSync(join(root, '.git/info/exclude'), 'utf8'), 'mudou\n');
+  assert.equal(readFileSync(join(root, '.git/info/exclude'), 'utf8'), 'changed\n');
 });
 
-test("nested project does not change relative paths in the Git index", t => {
+test('a nested project does not change relative paths in the Git index', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  put(root, 'nested/generated.md', 'gerado\n'); put(root, 'human.md', 'humano\n'); git(root, ['add', '--all']);
+  put(root, 'nested/generated.md', 'generated\n'); put(root, 'human.md', 'human\n'); git(root, ['add', '--all']);
   const child = join(root, 'nested');
-  const plan = planUntrack(child, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.equal(git(root, ['show', ':nested/generated.md']), 'gerado\n');
-  assert.equal(git(root, ['show', ':human.md']), 'humano\n');
+  const plan = planUntrack(child, { 'generated.md': createHash('sha256').update('generated\n').digest('hex') });
+  assert.equal(git(root, ['show', ':nested/generated.md']), 'generated\n');
+  assert.equal(git(root, ['show', ':human.md']), 'human\n');
 });
 
-test("human denial is detected before applying new exclusions and remains intact", t => {
+test('a human negation is detected before new excludes are applied and stays intact', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, '.gitignore', '!/AGENTS.md\n');
   const before = readFileSync(join(root, '.git/info/exclude'), 'utf8');
@@ -398,36 +398,36 @@ test("human denial is detected before applying new exclusions and remains intact
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '!/AGENTS.md\n');
 });
 
-test("client not selected with own symlink is not crossed by probe", t => {
+test('a probe does not cross the symlink of a client that is not selected', t => {
   const root = fixture(t), outside = fixture(t); git(root, ['init', '-q']);
   try { symlinkSync(outside, join(root, '.opencode'), process.platform === 'win32' ? 'junction' : 'dir'); }
-  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar symlink.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No permission to create a symlink.'); return; } throw error; }
   const before = readdirSync(outside);
   applyLocalIgnore(planLocalIgnore(root, { outputs: ['AGENTS.md'] }));
   assert.equal(checkLocalIgnore(planLocalIgnore(root, { outputs: ['AGENTS.md'] })).ok, true);
   assert.deepEqual(readdirSync(outside), before);
 });
 
-test("Ignore chosen client remains intact without replacement plans", t => {
+test('a selected client ignore file stays intact without replacement plans', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const block = '# BEGIN AGENT IGNORE\r\n!/generated.md\r\n# END AGENT IGNORE';
   put(root, '.gitignore', '!/.github/\n');
-  put(root, '.github/.gitignore', `# Humano\r\n${block}\r\n!/human.md\r\n`);
+  put(root, '.github/.gitignore', `# Human\r\n${block}\r\n!/human.md\r\n`);
   const plan = planLocalIgnore(root, { outputs: ['.github/generated.md', '.github/human.md'] });
   const replacement = { path: join(root, '.github/.gitignore'), firstLine: 2, lastLine: 4, sha256: createHash('sha256').update(block).digest('hex') };
   checkLocalIgnore(plan);
   checkLocalIgnore(plan, { replacedBlocks: [replacement] });
-  assert.throws(() => checkLocalIgnore(plan, { replacedBlocks: [{ ...replacement, sha256: '0'.repeat(64) }] }), /Bloco de ignore mudou/);
+  assert.throws(() => checkLocalIgnore(plan, { replacedBlocks: [{ ...replacement, sha256: '0'.repeat(64) }] }), /ignore block changed/);
   assert.deepEqual(plan.edits, []);
   assert.doesNotThrow(() => applyLocalIgnore(plan));
-  assert.equal(readFileSync(join(root, '.github/.gitignore'), 'utf8'), `# Humano\r\n${block}\r\n!/human.md\r\n`);
+  assert.equal(readFileSync(join(root, '.github/.gitignore'), 'utf8'), `# Human\r\n${block}\r\n!/human.md\r\n`);
 });
 
-test("ancestral aliases use native paths in exclusion, deconditation and rollback", t => {
+test('ancestor aliases resolve to native paths for excludes, untracking and future folders', t => {
   const base = fixture(t), project = join(base, 'project'), alias = join(base, 'alias');
   mkdirSync(project);
   try { symlinkSync(base, alias, process.platform === 'win32' ? 'junction' : 'dir'); }
-  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar alias.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No permission to create an alias.'); return; } throw error; }
   git(project, ['init', '-q']);
   const native = realpathSync.native;
   const canonical = native(project), viaAlias = join(alias, 'project');
@@ -440,16 +440,16 @@ test("ancestral aliases use native paths in exclusion, deconditation and rollbac
   const future = planLocalIgnore(join(viaAlias, 'future', 'nested'), { outputs: ['generated.md'] });
   assert.equal(future.root, join(canonical, 'future', 'nested'));
   assert.equal(future.worktreeLocation.prefix, 'future/nested'); assert.equal(existsSync(future.root), false);
-  put(project, 'generated.md', 'gerado\n'); git(project, ['add', '-f', 'generated.md']);
-  const untrack = planUntrack(viaAlias, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
+  put(project, 'generated.md', 'generated\n'); git(project, ['add', '-f', 'generated.md']);
+  const untrack = planUntrack(viaAlias, { 'generated.md': createHash('sha256').update('generated\n').digest('hex') });
   assert.equal(untrack.root, canonical);
-  assert.equal(git(project, ['show', ':generated.md']), 'gerado\n');
-  assert.ok(nativeCalls > 3, 'As comparações devem usar realpathSync.native.');
+  assert.equal(git(project, ['show', ':generated.md']), 'generated\n');
+  assert.ok(nativeCalls > 3, 'Comparisons must use realpathSync.native.');
 });
 
-test("canonicalization resorts to realpath when native operation is not supported", t => {
+test('canonicalization falls back to realpath when the native operation is unsupported', t => {
   const root = fixture(t), expected = realpathSync(root);
-  t.mock.method(realpathSync, 'native', () => { throw Object.assign(new Error('Sem suporte'), { code: 'ENOSYS' }); });
+  t.mock.method(realpathSync, 'native', () => { throw Object.assign(new Error('Not supported'), { code: 'ENOSYS' }); });
   const plan = planLocalIgnore(join(root, 'future'), { outputs: ['generated.md'] });
   assert.equal(plan.root, join(expected, 'future')); assert.equal(existsSync(plan.root), false);
 });
@@ -464,9 +464,9 @@ test("Windows normalizes temporary aliases 8.3 before comparing the Git root", {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const alias = result.stdout.trim().match(/^"([^"\r\n]+)"$/)?.[1];
-  assert.ok(alias, 'O Windows deve retornar o caminho completo da fixture.');
+  assert.ok(alias, 'Windows must return the full fixture path.');
   if (alias.toLowerCase() === canonical.toLowerCase()) {
-    t.skip('O volume temporário não forneceu um alias 8.3 distinto.');
+    t.skip('The temporary volume did not provide a distinct 8.3 alias.');
     return;
   }
   assert.equal(realpathSync.native(alias), canonical);
@@ -475,26 +475,26 @@ test("Windows normalizes temporary aliases 8.3 before comparing the Git root", {
   assert.equal(plan.root, canonical); assert.equal(plan.worktreeLocation.top, canonical); assert.equal(plan.worktreeLocation.prefix, '');
   const future = planLocalIgnore(join(alias, 'future'), { outputs: ['generated.md'] });
   assert.equal(future.root, join(canonical, 'future')); assert.equal(future.worktreeLocation.prefix, 'future');
-  put(canonical, 'generated.md', 'gerado\n'); git(canonical, ['add', 'generated.md']);
-  const untrack = planUntrack(alias, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.equal(git(canonical, ['show', ':generated.md']), 'gerado\n');
+  put(canonical, 'generated.md', 'generated\n'); git(canonical, ['add', 'generated.md']);
+  const untrack = planUntrack(alias, { 'generated.md': createHash('sha256').update('generated\n').digest('hex') });
+  assert.equal(git(canonical, ['show', ':generated.md']), 'generated\n');
 });
 
-test("index canonicalization keeps symlink rejection before solving the destination", t => {
-  const root = fixture(t); git(root, ['init', '-q']); put(root, 'generated.md', 'gerado\n'); git(root, ['add', 'generated.md']);
-  const plan = planUntrack(root, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
+test('index canonicalization still rejects a symlink before resolving the target', t => {
+  const root = fixture(t); git(root, ['init', '-q']); put(root, 'generated.md', 'generated\n'); git(root, ['add', 'generated.md']);
+  const plan = planUntrack(root, { 'generated.md': createHash('sha256').update('generated\n').digest('hex') });
   const index = join(root, '.git/index'), saved = join(root, '.git/saved-index');
   renameSync(index, saved);
   try { symlinkSync(saved, index); }
-  catch (error) { renameSync(saved, index); if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar symlink.'); return; } throw error; }
+  catch (error) { renameSync(saved, index); if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No permission to create a symlink.'); return; } throw error; }
   const before = readFileSync(saved);
   assert.throws(() => checkLocalIgnore({ root, location: null, paths: [], edits: [], trackedOutputs: [] }, {
     replacedBlocks: [{ path: index, firstLine: 1, lastLine: 1, sha256: '0'.repeat(64) }],
-  }), /Link simbolico/);
+  }), /Symbolic link/);
   assert.deepEqual(readFileSync(saved), before);
 });
 
-test("worktree uses the native root, common exclusion and its own index", t => {
+test('a linked worktree uses its native root, the common exclude file and its own index', t => {
   const root = fixture(t); git(root, ['init', '-q']); put(root, 'seed.txt', 'base\n'); git(root, ['add', 'seed.txt']);
   git(root, ['-c', 'user.name=Test User', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=disabled-hooks', 'commit', '-q', '-m', 'test: worktree fixture']);
   const linked = join(root, 'linked-worktree');
@@ -504,13 +504,13 @@ test("worktree uses the native root, common exclusion and its own index", t => {
   assert.equal(plan.worktreeLocation.top, realpathSync.native(linked));
   assert.equal(plan.worktreeLocation.exclude, realpathSync.native(join(root, '.git/info/exclude')));
   applyLocalIgnore(plan); assert.equal(checkLocalIgnore(planLocalIgnore(linked, { outputs: ['generated.md'] })).ok, true);
-  put(linked, 'generated.md', 'gerado\n'); git(linked, ['add', '-f', 'generated.md']);
-  const untrack = planUntrack(linked, { 'generated.md': createHash('sha256').update('gerado\n').digest('hex') });
-  assert.equal(git(linked, ['show', ':generated.md']), 'gerado\n');
+  put(linked, 'generated.md', 'generated\n'); git(linked, ['add', '-f', 'generated.md']);
+  const untrack = planUntrack(linked, { 'generated.md': createHash('sha256').update('generated\n').digest('hex') });
+  assert.equal(git(linked, ['show', ':generated.md']), 'generated\n');
   assert.equal(git(root, ['ls-files', 'generated.md']), '');
 });
 
-test("exceptions with arbitrary names of artifacts do not undergo sampling", t => {
+test('exceptions for arbitrary artifact names are not missed by sampling', t => {
   for (const [name, directory] of [['.playwright-custom', true], ['.playwright-report.json', false], ['playwright-e2e', true]]) {
     const root = fixture(t); git(root, ['init', '-q']);
     const human = `!/${name}${directory ? '/' : ''}\n${directory ? `!/${name}/**\n` : ''}`;
@@ -524,17 +524,17 @@ test("exceptions with arbitrary names of artifacts do not undergo sampling", t =
   }
 });
 
-test("real file reopened by glob is also detected if it appears after plan", t => {
+test('a real file reopened by a glob is detected even if it appears after planning', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, '.gitignore', '!/.playwright-report-*.json\n');
   const plan = planLocalIgnore(root), path = '.playwright-report-real.json';
-  put(root, path, 'artefato local\n');
+  put(root, path, 'local artifact\n');
   assert.ok(checkLocalIgnore(plan).pending.some(item => item.code === 'artifact-unprotected'));
   applyLocalIgnore(plan);
-  assert.equal(readFileSync(join(root, path), 'utf8'), 'artefato local\n');
+  assert.equal(readFileSync(join(root, path), 'utf8'), 'local artifact\n');
 });
 
-test("global and nested denials are informed and preserved", t => {
+test('global and nested negations are reported and preserved', t => {
   for (const [file, rule] of [['.gitignore', '!/.claude/s*.json'], ['.claude/.gitignore', '!s*.json'], ['.claude/.gitignore', '!/settings.local.json'], ['.pbai4devs/.gitignore', '!.playwright-*/'], ['.pbai4devs/module/.gitignore', '!.playwright-*/'], ['logs/.gitignore', '!.playwright-*/'], ['.gitignore', '!**/foo/s*.json'], ['.gitignore', '!**/foo/.playwright-*.png'], ['.gitignore', '!/docs/.playwright-*.png'], ['docs/.gitignore', '!.playwright-*/'], ['.gitignore', '!*.CaChE/'], ['.gitignore', '!/.playwright-*.png']]) {
     const root = fixture(t); git(root, ['init', '-q']);
     put(root, file, `\uFEFF${rule}\n`);
@@ -549,7 +549,7 @@ test("global and nested denials are informed and preserved", t => {
   }
 });
 
-test("NuGet and Visual Studio denials preserve metadata and only release proven directories", t => {
+test('NuGet and Visual Studio negations keep metadata and only release proven folders', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const nuget = '!**/[Pp]ackages/build/';
   const cache = '!?*.[Cc]ache/';
@@ -559,7 +559,7 @@ test("NuGet and Visual Studio denials preserve metadata and only release proven 
     '**/[Pp][Ll][Aa][Yy][Ww][Rr][Ii][Gg][Hh][Tt]*/',
   ];
   put(root, '.gitignore', fragment);
-  put(root, 'tracked.txt', 'humano\n'); git(root, ['add', 'tracked.txt']);
+  put(root, 'tracked.txt', 'human\n'); git(root, ['add', 'tracked.txt']);
   const protectedPaths = ['.git/index', '.git/config', '.git/info/exclude'];
   const before = protectedPaths.map(path => readFileSync(join(root, path)));
   const diagnosticLines = (code = 'ignore-ambiguous') => checkLocalIgnore(planLocalIgnore(root)).pending
@@ -570,7 +570,7 @@ test("NuGet and Visual Studio denials preserve metadata and only release proven 
   assert.deepEqual(diagnosticLines('artifact-ignore-ambiguous'), cacheWarning);
 
   const visiblePrivate = '.claude/nested/playwright-e2e.cache/result.txt';
-  put(root, visiblePrivate, 'artefato conhecido\n');
+  put(root, visiblePrivate, 'known artifact\n');
   const privateCheck = checkLocalIgnore(planLocalIgnore(root));
   assert.ok(privateCheck.pending.some(item => item.code === 'private-file-visible' && item.path === visiblePrivate));
   assert.equal(privateCheck.ok, false);
@@ -583,11 +583,11 @@ test("NuGet and Visual Studio denials preserve metadata and only release proven 
   const covered = `${fragment}${playwright.join('\n')}\n`;
   put(root, '.gitignore', covered);
   for (const file of ['packages/build/project.targets', 'nested/deep/tool.cache/config.txt']) {
-    put(root, file, 'humano\n');
+    put(root, file, 'human\n');
     assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', '--', file]).status, 1, file);
   }
   for (const file of ['nested/deep/.playwright-e2e.cache/result.txt', '.claude/nested/playwright-e2e.cache/result.txt']) {
-    put(root, file, 'artefato\n');
+    put(root, file, 'artifact\n');
     assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', '--', file]).status, 0, file);
   }
   assert.deepEqual(diagnosticLines(), aliases);
@@ -603,10 +603,10 @@ test("NuGet and Visual Studio denials preserve metadata and only release proven 
   protectedPaths.forEach((path, index) => assert.deepEqual(readFileSync(join(root, path)), before[index], path));
 });
 
-test("Generic denials preserve configuration and inform unproven Windows aliases", t => {
+test('generic negations keep configuration and report unproven Windows aliases', t => {
   for (const platform of new Set([process.platform, 'win32'])) for (const [file, rule] of [['.gitignore', '!*.md'], ['.gitignore', '!docs/*.md'], ['.gitignore', '!**/*.mdx'], ['docs/.gitignore', '!*.txt'], ['.gitignore', '!*.json'], ['.gitignore', '!*.yaml'], ['.gitignore', '!docs/*.json']]) {
     const root = fixture(t); git(root, ['init', '-q']); put(root, file, `${rule}\n`);
-    put(root, 'humano.txt', 'conteúdo staged\n'); git(root, ['add', 'humano.txt']);
+    put(root, 'human.txt', 'staged content\n'); git(root, ['add', 'human.txt']);
     const protectedPaths = ['.git/index', '.git/config', '.git/info/exclude'];
     const before = protectedPaths.map(path => readFileSync(join(root, path)));
     const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
@@ -625,7 +625,7 @@ test("Generic denials preserve configuration and inform unproven Windows aliases
   }
 });
 
-test("Interior globstars in directory exceptions preserve ordinary build paths", t => {
+test('interior globstars in folder exceptions keep ordinary build paths', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const ordinary = '!src/**/build/';
   const restricted = ['!src/**/.cache/', '!src/**/playwright-report/', '!.claude/**/build/'];
@@ -695,7 +695,7 @@ test('Ignore diagnostics follow the selected worktree and still inspect ordinary
   assert.deepEqual(warnings(root).sort(), [`projects/linked/.gitignore: ${rule}`, `${unrelated}: ${rule}`]);
 });
 
-test("Generic denials do not suppress relevant denials or visible credentials", t => {
+test('generic negations do not hide relevant negations or visible credentials', t => {
   for (const [file, rule] of [['.gitignore', '!/.claude/*.json'], ['.gitignore', '!/.claude/*.md'], ['.claude/.gitignore', '!*.md'], ['.gitignore', '!/.playwright-report/*.md']]) {
     const root = fixture(t); git(root, ['init', '-q']); put(root, file, `${rule}\n`);
     assert.ok(checkLocalIgnore(planLocalIgnore(root)).pending.some(item => item.code === 'ignore-ambiguous'), rule);
@@ -713,7 +713,7 @@ test("Generic denials do not suppress relevant denials or visible credentials", 
   }
 });
 
-test("ancestral glob of the subproject is detected before altering the exclusion", t => {
+test('an ancestor glob that reaches a subproject is detected before excludes change', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const child = join(root, 'packages/app'); mkdirSync(child, { recursive: true });
   put(root, '.gitignore', '!/packages/app/.claude/s*.json\n');
@@ -724,16 +724,16 @@ test("ancestral glob of the subproject is detected before altering the exclusion
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), before);
 });
 
-test("already ignored dependencies do not cause conflict, but visible ignores are verified", t => {
+test('ignored dependencies cause no conflict, but visible ignore files are checked', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, '.gitignore', 'node_modules/\n');
-  put(root, 'node_modules/pacote/.gitignore', '!.playwright-*/\n');
+  put(root, 'node_modules/package/.gitignore', '!.playwright-*/\n');
   assert.equal(checkLocalIgnore(planLocalIgnore(root)).pending.some(item => item.code === 'ignore-ambiguous' && item.path.includes('!.playwright-*/')), false);
-  put(root, '.gitignore', '# dependências visíveis\n');
+  put(root, '.gitignore', '# visible dependencies\n');
   assert.ok(checkLocalIgnore(planLocalIgnore(root)).pending.some(item => item.code === 'ignore-ambiguous' && item.path.includes('!.playwright-*/')));
 });
 
-test("block of another worktree does not block local customer policy", t => {
+test('a block from another worktree does not block the local policy', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const old = '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n';
   put(root, '.git/info/exclude', old);
@@ -743,7 +743,7 @@ test("block of another worktree does not block local customer policy", t => {
   assert.ok(readFileSync(join(root, '.git/info/exclude'), 'utf8').startsWith(old));
 });
 
-test("already versioned artifacts are reported without changing the index", t => {
+test('already committed artifacts are reported without changing the index', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const artifacts = ['.playwright-mcp/trace.zip', 'playwright-report/index.html', 'test-results/result.txt', '.agent-tests/log.txt', '.claude/settings.local.json', '.codex/.env'];
   for (const path of artifacts) put(root, path, 'trace');
@@ -755,7 +755,7 @@ test("already versioned artifacts are reported without changing the index", t =>
   assert.equal(git(root, ['ls-files', '--stage', '-z']), before);
 });
 
-test("Custom nested rules remain valid and include hidden parents", t => {
+test('custom nested rules stay valid and include hidden parents', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const policy = readFileSync(join(projectRoot, '.pbai4devs/templates/gitignore/agents.ignore'), 'utf8');
   put(root, '.pbai4devs/templates/gitignore/agents.ignore', `${policy}\n**/reports/cache*/\n`);
@@ -768,17 +768,17 @@ test("Custom nested rules remain valid and include hidden parents", t => {
   assert.equal(readFileSync(join(root, path), 'utf8'), 'local\n');
 });
 
-test("literal keys in Git patterns did not see glob expansion", t => {
+test('literal braces in Git patterns are not expanded as a glob', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const policy = readFileSync(join(projectRoot, '.pbai4devs/templates/gitignore/agents.ignore'), 'utf8');
   put(root, '.pbai4devs/templates/gitignore/agents.ignore', `${policy}\n**/cache{keep,archive}/\n`);
-  put(root, 'cachekeep/source.txt', 'código humano\n');
+  put(root, 'cachekeep/source.txt', 'human code\n');
   put(root, '.gitignore', '!cachekeep/source.txt\n');
   assert.doesNotThrow(() => applyLocalIgnore(planLocalIgnore(root)));
-  assert.equal(readFileSync(join(root, 'cachekeep/source.txt'), 'utf8'), 'código humano\n');
+  assert.equal(readFileSync(join(root, 'cachekeep/source.txt'), 'utf8'), 'human code\n');
 });
 
-test("nominal exception of an ancestral ignore is checked in the subproject", t => {
+test('a named exception in an ancestor ignore file is checked in the subproject', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   put(root, '.gitignore', '!/modules/app/.playwright-personal/\n!/modules/app/.playwright-personal/**\n');
   const child = join(root, 'modules/app'); mkdirSync(child, { recursive: true });
@@ -787,7 +787,7 @@ test("nominal exception of an ancestral ignore is checked in the subproject", t 
   applyLocalIgnore(plan);
 });
 
-test("human permissions of exclusions are not changed", { skip: process.platform === 'win32' && 'A fixture verifica modos POSIX de leitura e escrita.' }, t => {
+test('human permissions on the exclude file are not changed', { skip: process.platform === 'win32' && 'This fixture checks POSIX read and write modes.' }, t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const exclude = join(root, '.git/info/exclude'); chmodSync(exclude, 0o600);
   applyLocalIgnore(planLocalIgnore(root));
@@ -798,21 +798,21 @@ test("human permissions of exclusions are not changed", { skip: process.platform
   assert.equal(statSync(exclude).mode & 0o777, 0o640);
 });
 
-test("human exclusion altered after planning remains intact", t => {
+test('a human exclude file changed after planning stays intact', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const file = join(root, '.git/info/exclude'), plan = planLocalIgnore(root);
   const index = git(root, ['ls-files', '--stage', '-z']);
-  put(root, '.git/info/exclude', '# regra humana concorrente\n');
+  put(root, '.git/info/exclude', '# concurrent human rule\n');
   const write = fs.writeFileSync; let writes = 0;
   try {
     fs.writeFileSync = (path, ...args) => { if (String(path).startsWith(file)) writes++; return write(path, ...args); };
     syncBuiltinESMExports(); applyLocalIgnore(plan);
   } finally { fs.writeFileSync = write; syncBuiltinESMExports(); }
-  assert.equal(writes, 0); assert.equal(readFileSync(file, 'utf8'), '# regra humana concorrente\n');
+  assert.equal(writes, 0); assert.equal(readFileSync(file, 'utf8'), '# concurrent human rule\n');
   assert.equal(git(root, ['ls-files', '--stage', '-z']), index);
 });
 
-test("no renaming or rollback is done in human exclusions", t => {
+test('human excludes are never renamed or rolled back', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const file = join(root, '.git/info/exclude'), plan = planLocalIgnore(root), before = readFileSync(file);
   const rename = fs.renameSync; let renamed = false;
@@ -823,9 +823,9 @@ test("no renaming or rollback is done in human exclusions", t => {
   assert.equal(renamed, false); assert.deepEqual(readFileSync(file), before);
 });
 
-test("Ignore root keeps mode and bytes before and after git init", { skip: process.platform === 'win32' && 'A fixture verifica modos POSIX de leitura e escrita.' }, t => {
+test('the root ignore file keeps its mode and bytes before and after git init', { skip: process.platform === 'win32' && 'This fixture checks POSIX read and write modes.' }, t => {
   const root = fixture(t), ignore = join(root, '.gitignore');
-  put(root, '.gitignore', '# humano\n'); chmodSync(ignore, 0o600);
+  put(root, '.gitignore', '# human\n'); chmodSync(ignore, 0o600);
   applyLocalIgnore(planLocalIgnore(root));
   assert.equal(statSync(ignore).mode & 0o777, 0o600);
   const original = readFileSync(ignore); git(root, ['init', '-q']);
@@ -835,9 +835,9 @@ test("Ignore root keeps mode and bytes before and after git init", { skip: proce
   assert.deepEqual(readFileSync(ignore), original); assert.equal(statSync(ignore).mode & 0o777, 0o600);
 });
 
-test("Ignore root read only does not prevent local deletion in Git", { skip: process.platform === 'win32' && 'A fixture verifica modos POSIX de leitura e escrita.' }, t => {
+test('a read-only root ignore file does not block planning the local exclude in Git', { skip: process.platform === 'win32' && 'This fixture checks POSIX read and write modes.' }, t => {
   const root = fixture(t), ignore = join(root, '.gitignore');
-  put(root, '.gitignore', '# humano\n'); chmodSync(ignore, 0o444);
+  put(root, '.gitignore', '# human\n'); chmodSync(ignore, 0o444);
   applyLocalIgnore(planLocalIgnore(root));
   const original = readFileSync(ignore); git(root, ['init', '-q']);
   const exclude = join(root, '.git/info/exclude');
@@ -848,7 +848,7 @@ test("Ignore root read only does not prevent local deletion in Git", { skip: pro
   assert.deepEqual(readFileSync(ignore), original); assert.equal(statSync(ignore).mode & 0o777, 0o444);
 });
 
-test("nested project does not read inaccessible gitignore of the brother project", { skip: process.platform === 'win32' && 'A fixture verifica modos POSIX de leitura e escrita.' }, t => {
+test('a nested project does not read the unreadable gitignore of a sibling project', { skip: process.platform === 'win32' && 'This fixture checks POSIX read and write modes.' }, t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const other = join(root, 'other/.gitignore'); put(root, 'other/.gitignore', 'tmp/\n');
   git(root, ['add', 'other/.gitignore']); chmodSync(other, 0o000);
@@ -859,17 +859,17 @@ test("nested project does not read inaccessible gitignore of the brother project
   assert.equal(checkLocalIgnore(planLocalIgnore(child)).ok, true);
 });
 
-test("old plan that would alter exclusion is refused without writing", t => {
+test('an old plan that would change the exclude file is refused without writing', t => {
   const root = fixture(t); git(root, ['init', '-q']);
   const file = join(root, '.git/info/exclude'), before = readFileSync(file), plan = planLocalIgnore(root);
-  plan.edits.push({ path: file, before: before.toString(), after: 'mudança indevida\n' });
-  assert.throws(() => applyLocalIgnore(plan), /desabilitado/);
+  plan.edits.push({ path: file, before: before.toString(), after: 'unwanted change\n' });
+  assert.throws(() => applyLocalIgnore(plan), /disabled/);
   assert.deepEqual(readFileSync(file), before);
 });
 
-test("validation failure keeps original error and deletion intact", t => {
+test('a validation failure keeps the original error and leaves the exclude file intact', t => {
   const root = fixture(t); git(root, ['init', '-q']);
-  const file = join(root, '.git/info/exclude'), before = readFileSync(file), original = new Error('falha de validação');
+  const file = join(root, '.git/info/exclude'), before = readFileSync(file), original = new Error('validation failure');
   assert.throws(() => applyLocalIgnore(planLocalIgnore(root), { validate() { throw original; } }), error => error === original);
   assert.deepEqual(readFileSync(file), before);
 });

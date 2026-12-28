@@ -7,7 +7,7 @@ import { auxiliary, fail, read, stat, reserved, principals, sorted } from './sha
 import { header, legacyCopilotPrompt } from './references.mjs';
 
 const layouts = new Set(['grouped', 'flat', 'file', 'mdc', 'instructions', 'prompt', 'command-skill', 'agent-file', 'none']);
-export const migrateClients = 'Revise os clientes legados com agentdevkit update --dry-run e selecione clientes ativos com --agents.';
+export const migrateClients = 'Review legacy clients with agentdevkit update --dry-run and select active clients with --agents.';
 
 export function parseManifest(rows, configText, { absolute, safe, preserveBoundary, preserveNativeType, installed, privateStage }) {
   const agents = new Map();
@@ -18,46 +18,46 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
   const natives = [];
   const legacy = [];
   function ignoreRoot(target) {
-    if (!/^\.[^/]+$/.test(target) || reserved.has(target.toLowerCase())) fail(`Pasta de agente invalida: ${target}`);
+    if (!/^\.[^/]+$/.test(target) || reserved.has(target.toLowerCase())) fail(`Invalid agent folder: ${target}`);
     const info = preserveBoundary(target) ? null : stat(safe(target));
     preserveNativeType(target, info, 'isDirectory');
-    for (const known of ignoreRoots) if (known !== target && known.toLowerCase() === target.toLowerCase()) fail('Raizes de agentes diferem somente por maiusculas/minusculas.');
+    for (const known of ignoreRoots) if (known !== target && known.toLowerCase() === target.toLowerCase()) fail('Agent roots differ only in letter case.');
     ignoreRoots.add(target);
   }
   for (const [index, saved] of rows.entries()) {
     const row = currentManifestRow(saved);
     if (!row || row.startsWith('#')) continue;
     const fields = row.split('|');
-    if (fields.length < 2 || fields.length > 4) fail('Campos invalidos no manifesto.');
+    if (fields.length < 2 || fields.length > 4) fail('Invalid fields in the manifest.');
     if (fields.slice(1).some(field => field.split('/')[0].toLowerCase() === '.gemini')) fail(migrateClients);
     const [type, target, source = '', metadata = ''] = fields;
     if (!preserveBoundary(target)) safe(target);
     if (type === 'agent') {
-      if (fields.length > 3) fail(`Pasta de agente invalida: ${target}`);
+      if (fields.length > 3) fail(`Invalid agent folder: ${target}`);
       ignoreRoot(target);
       const mode = source || 'grouped';
-      if (!['grouped', 'flat'].includes(mode)) fail(`Layout invalido: ${mode}`);
-      for (const known of agents.keys()) if (known !== target && known.toLowerCase() === target.toLowerCase()) fail('Raizes de agentes diferem somente por maiusculas/minusculas.');
-      if (agents.has(target) && agents.get(target) !== mode) fail(`Layouts conflitantes: ${target}`);
+      if (!['grouped', 'flat'].includes(mode)) fail(`Invalid layout: ${mode}`);
+      for (const known of agents.keys()) if (known !== target && known.toLowerCase() === target.toLowerCase()) fail('Agent roots differ only in letter case.');
+      if (agents.has(target) && agents.get(target) !== mode) fail(`Conflicting layouts: ${target}`);
       agents.set(target, mode);
     } else if (type === 'format') {
-      if (fields.length !== 4 || !Object.hasOwn(principals, source) || !layouts.has(metadata)) fail(`Formato invalido: ${row}`);
-      if (source === 'skills' && !['grouped', 'flat', 'none'].includes(metadata)) fail(`Skills exigem formato grouped, flat ou none: ${row}`);
-      if ((metadata === 'mdc' || metadata === 'instructions') && source !== 'rules' || metadata === 'prompt' && source !== 'commands' || metadata === 'agent-file' && source !== 'agents') fail(`Formato incompativel com recurso: ${row}`);
+      if (fields.length !== 4 || !Object.hasOwn(principals, source) || !layouts.has(metadata)) fail(`Invalid format: ${row}`);
+      if (source === 'skills' && !['grouped', 'flat', 'none'].includes(metadata)) fail(`Skills require the grouped, flat, or none format: ${row}`);
+      if ((metadata === 'mdc' || metadata === 'instructions') && source !== 'rules' || metadata === 'prompt' && source !== 'commands' || metadata === 'agent-file' && source !== 'agents') fail(`The format does not fit the resource: ${row}`);
       if (metadata === 'command-skill' && (target !== '.github' || source !== 'commands')) fail(`Command skills require the Copilot command layout: ${row}`);
       const key = `${target}/${source}`;
-      if (formats.has(key)) fail(`Formato duplicado: ${key}`);
+      if (formats.has(key)) fail(`Duplicate format: ${key}`);
       // Older project manifests still use the prompt format. Treat it as
       // the current layout so direct sync cannot reintroduce legacy prompts.
       formats.set(key, target === '.github' && metadata === 'prompt' ? 'command-skill' : metadata);
     } else if (type === 'discovery') {
-      if (fields.length !== 3 || target !== '.agents' || source !== 'antigravity' || discoveries.has(target)) fail(`Descoberta invalida: ${row}`);
+      if (fields.length !== 3 || target !== '.agents' || source !== 'antigravity' || discoveries.has(target)) fail(`Invalid discovery: ${row}`);
       discoveries.add(target);
     } else if (type === 'fallback') {
-      if (fields.length !== 4 || metadata !== 'skills' || target === source || fallbacks.has(target)) fail(`Fallback invalido: ${row}`);
+      if (fields.length !== 4 || metadata !== 'skills' || target === source || fallbacks.has(target)) fail(`Invalid fallback: ${row}`);
       fallbacks.set(target, source);
     } else if (type === 'gitignore') {
-      if (fields.length !== 2) fail('gitignore aceita somente a pasta de destino.');
+      if (fields.length !== 2) fail('gitignore accepts only the target folder.');
       ignoreRoot(target);
     } else if (type === 'document') legacy.push(index);
     else if (type === 'native') {
@@ -67,18 +67,18 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
       safe(source);
       if (metadata) {
         safe(metadata);
-        if (posix.dirname(metadata) !== posix.dirname(source) || !/\.ya?ml$/.test(metadata)) fail(`Metadados fora da pasta da origem ou sem YAML: ${metadata}`);
+        if (posix.dirname(metadata) !== posix.dirname(source) || !/\.ya?ml$/.test(metadata)) fail(`Metadata is outside the source folder or is not YAML: ${metadata}`);
         if (stat(absolute(source))?.isFile()) {
-          if (!stat(absolute(metadata))?.isFile()) fail(`Metadados ausentes: ${metadata}`);
+          if (!stat(absolute(metadata))?.isFile()) fail(`Missing metadata: ${metadata}`);
           const text = read(absolute(metadata));
-          if (text.slice(header(text).length).trim()) fail(`Metadados devem conter apenas YAML: ${metadata}`);
+          if (text.slice(header(text).length).trim()) fail(`Metadata must contain only YAML: ${metadata}`);
         }
       }
       natives.push({ target, source, metadata, index });
-    } else fail(`Tipo invalido no manifesto: ${type}`);
+    } else fail(`Invalid type in the manifest: ${type}`);
   }
   const generatedConfig = isGeneratedManifest(configText);
-  if (!agents.size && !isEmptyManifest(configText)) fail('Nenhum agente cadastrado; confira o manifesto.');
+  if (!agents.size && !isEmptyManifest(configText)) fail('No agent is registered; check the manifest.');
   if (!privateStage && installed?.clients) {
     const active = resolveAdapters(installed.clients, { stored: true });
     const invalidSkillRoot = active.skillRoots.some(root => agents.has(root) && (
@@ -88,12 +88,12 @@ export function parseManifest(rows, configText, { absolute, safe, preserveBounda
     if ((generatedConfig || !active.roots.length) && (
       active.roots.some(root => !ignoreRoots.has(root)) || [...ignoreRoots].some(root => !active.roots.includes(root))
     ) || invalidSkillRoot) {
-      fail('O manifesto diverge dos clientes selecionados. Confira agentdevkit sync --dry-run antes de sincronizar.');
+      fail('The manifest differs from the selected clients. Check agentdevkit sync --dry-run before syncing.');
     }
   }
-  for (const key of formats.keys()) if (!agents.has(key.split('/')[0])) fail(`Formato fora dos agentes: ${key}`);
-  for (const [target, source] of fallbacks) if (!agents.has(target) || !agents.has(source) || formats.get(`${target}/skills`) !== 'none' || formats.get(`${source}/skills`) === 'none') fail(`Fallback fora dos agentes: ${target}`);
-  for (const root of discoveries) if (!agents.has(root)) fail(`Descoberta fora dos agentes: ${root}`);
+  for (const key of formats.keys()) if (!agents.has(key.split('/')[0])) fail(`Format outside the agents: ${key}`);
+  for (const [target, source] of fallbacks) if (!agents.has(target) || !agents.has(source) || formats.get(`${target}/skills`) !== 'none' || formats.get(`${source}/skills`) === 'none') fail(`Fallback outside the agents: ${target}`);
+  for (const root of discoveries) if (!agents.has(root)) fail(`Discovery outside the agents: ${root}`);
   return { agents, formats, fallbacks, discoveries, ignoreRoots, natives, legacy };
 }
 
@@ -144,9 +144,9 @@ export function resolveNativeTargets({ agents, formats, fallbacks, natives }, bu
     }
     safe(target);
     const alias = folded.get(target.toLowerCase());
-    if (alias && alias !== target) fail(`Destinos diferem somente por maiusculas/minusculas: ${target}`);
+    if (alias && alias !== target) fail(`Targets differ only in letter case: ${target}`);
     const previous = entries.get(target);
-    if (previous && (previous.source !== source || (previous.metadata && metadata && previous.metadata !== metadata))) fail(`Destinos ou metadados em conflito: ${target}`);
+    if (previous && (previous.source !== source || (previous.metadata && metadata && previous.metadata !== metadata))) fail(`Conflicting targets or metadata: ${target}`);
     entries.set(target, { source, metadata: metadata || previous?.metadata || '', ...(commandSkill || previous?.commandSkill ? { commandSkill: true } : {}) });
     folded.set(target.toLowerCase(), target);
   }
@@ -160,7 +160,7 @@ export function resolveNativeTargets({ agents, formats, fallbacks, natives }, bu
         const primaryTarget = `${primary}/${resourcePath(source, kind, primaryFormat)}`;
         if (!unavailable(primaryTarget)) continue;
         const target = `${agent}/${resourcePath(source, kind, mode)}`;
-        if (unavailable(target)) fail(`Skill indisponivel: ${source}; caminhos ${primaryTarget} e ${target} obstruidos.`);
+        if (unavailable(target)) fail(`Skill unavailable: ${source}; paths ${primaryTarget} and ${target} are blocked.`);
         add(target, source);
         continue;
       }
@@ -183,15 +183,15 @@ export function resolveNativeTargets({ agents, formats, fallbacks, natives }, bu
   const missing = [];
   for (const native of natives) {
     const { target, source, metadata } = native;
-    if (!Object.entries(principals).some(([kind, name]) => source.startsWith(`.pbai4devs/${kind}/`) && source.slice(`.pbai4devs/${kind}/`.length).includes('/') && posix.basename(source) === name)) fail(`Origem exclusiva de .pbai4devs ou documento nao permitido: ${source}`);
-    if (stat(absolute(source))?.isFile() && !sources.has(source)) fail(`Origem nativa fora do catalogo canonico: ${source}`);
-    if (!managed(target)) fail(`Destino nativo fora dos agentes: ${target}`);
+    if (!Object.entries(principals).some(([kind, name]) => source.startsWith(`.pbai4devs/${kind}/`) && source.slice(`.pbai4devs/${kind}/`.length).includes('/') && posix.basename(source) === name)) fail(`A source must be a resource in .pbai4devs; this document is not allowed: ${source}`);
+    if (stat(absolute(source))?.isFile() && !sources.has(source)) fail(`Native source is not in the canonical catalog: ${source}`);
+    if (!managed(target)) fail(`Native target is outside the agents: ${target}`);
     const scope = target.split('/')[1].toLowerCase();
-    if ([...auxiliary, 'workflows'].includes(scope) || ['readme.md', 'instructions.md'].includes(posix.basename(target).toLowerCase()) || !/\.(md|mdc)$/i.test(target)) fail(`Destino nativo nao permitido: ${target}`);
+    if ([...auxiliary, 'workflows'].includes(scope) || ['readme.md', 'instructions.md'].includes(posix.basename(target).toLowerCase()) || !/\.(md|mdc)$/i.test(target)) fail(`Native target is not allowed: ${target}`);
     if (target.startsWith('.claude/rules/') && rules.has(source)) {
       const scope = planClaudeRule({ trigger: rules.get(source).trigger, nativeMetadata: metadata ? read(safe(metadata)) : undefined });
       if (scope.status !== 'ready') {
-        if (!check) fail(`Escopo Claude invalido ou nao comprovado: ${target}: ${scope.reason || scope.status}.`);
+        if (!check) fail(`Claude scope is invalid or unverified: ${target}: ${scope.reason || scope.status}.`);
         invalidClaude.set(target, scope.reason || scope.status);
         entries.delete(target); folded.delete(target.toLowerCase());
         continue;
@@ -201,18 +201,18 @@ export function resolveNativeTargets({ agents, formats, fallbacks, natives }, bu
       const existing = stat(safe(target));
       // A human's existing frontmatter remains authoritative. Creating or
       // refreshing a native instruction without metadata would broaden it.
-      if (!existing?.isFile() || referenceFile(target)) fail(`Regra ${rules.get(source).trigger} exige YAML nativo explicito para ${target}.`);
+      if (!existing?.isFile() || referenceFile(target)) fail(`A ${rules.get(source).trigger} rule requires explicit native YAML for ${target}.`);
     }
     if (stat(absolute(source))?.isFile()) add(target, source, metadata);
     else missing.push(native);
   }
-  for (const target of omittedClaude.keys()) if (entries.has(target)) fail(`Destino Claude ambiguo entre regra sem escopo e outra origem: ${target}.`);
+  for (const target of omittedClaude.keys()) if (entries.has(target)) fail(`Ambiguous Claude target between an unscoped rule and another source: ${target}.`);
   const targets = sorted(entries.keys());
   for (const target of targets) {
     const parts = target.split('/');
     while (parts.length > 1) {
       parts.pop();
-      if (folded.has(parts.join('/').toLowerCase())) fail(`Destino e ancestral de outro destino: ${target}`);
+      if (folded.has(parts.join('/').toLowerCase())) fail(`A target is also an ancestor of another target: ${target}`);
     }
   }
   return { sources, rules, entries, omittedClaude, invalidClaude, claudeScopeBoundaries, missing, targets, commandSkillTargets };

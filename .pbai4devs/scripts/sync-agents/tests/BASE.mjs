@@ -13,22 +13,22 @@ import { toolWrapper } from '../../prepare-tools/SCRIPT.mjs';
 import { mergeGitignore, ignoreBegin, ignoreEnd, validateIgnoreClients } from '../../lib/gitignore.mjs';
 import { validateCatalog as validateExternalCatalog } from '../../manage-external-skills/SCRIPT.mjs';
 import { stateDirectory } from '../../lib/state-path.mjs';
-import { project, cli, marker, skill, source, read, write, pointer, recordOwned, toolConfig, externalConfig, run, snapshot, fixture, rejected, assertCheckReadonly } from './fixtures.mjs';
+import { project, cli, legacyMarker, skill, source, read, write, legacyPointer, legacyManifestText, recordOwned, toolConfig, externalConfig, run, snapshot, fixture, rejected, assertCheckReadonly } from './fixtures.mjs';
 
-test("authenticated private internship only can dispense the diary", t => {
+test('only an authenticated private stage can skip the recovery journal', t => {
   const root = fixture(t, true);
   const handle = createPrivateSyncStage();
   t.after(() => rmSync(handle.path, { recursive: true, force: true }));
   const before = snapshot(root);
   assert.equal(Object.hasOwn(syncEngine, 'runSynchronization'), false);
   for (const invalid of [true, { path: root }, handle]) {
-    assert.throws(() => synchronizePrivateStage({ root }, invalid), /Estágio privado inválido/);
-    assert.throws(() => applySynchronization({ root, stageHandle: invalid }), /Estágio privado inválido/);
+    assert.throws(() => synchronizePrivateStage({ root }, invalid), /Invalid private stage/);
+    assert.throws(() => applySynchronization({ root, stageHandle: invalid }), /Invalid private stage/);
   }
   assert.deepEqual(snapshot(root), before);
 });
 
-test("direct synchronization preserves legacy state and refuses two status folders", t => {
+test('direct sync keeps the earlier state folder and refuses two state folders', t => {
   const root = fixture(t, true);
   write(root, source, skill);
   write(root, '.pbai4devs/estado/agentdevkit.json', JSON.stringify({
@@ -37,28 +37,28 @@ test("direct synchronization preserves legacy state and refuses two status folde
   assert.equal(run(root).exitCode, 0);
   assert.equal(existsSync(join(root, '.pbai4devs/estado/derived.json')), true);
   assert.equal(existsSync(join(root, '.pbai4devs/state')), false);
-  write(root, '.pbai4devs/state/configuration/STATE.md', '# Decisões próprias\n');
+  write(root, '.pbai4devs/state/configuration/STATE.md', '# Own decisions\n');
   const before = snapshot(root);
-  assert.throws(() => run(root), /coexistem/);
+  assert.throws(() => run(root), /Both \.pbai4devs\/state and \.pbai4devs\/estado exist/);
   assert.deepEqual(snapshot(root), before);
 });
 
-test("state detection refusal symbolic link without opening destination", t => {
+test('state detection refuses a symbolic link without opening its target', t => {
   const root = fixture(t, true);
-  const external = join(root, 'externo');
+  const external = join(root, 'external');
   mkdirSync(external);
   symlinkSync(external, join(root, '.pbai4devs/estado'), process.platform === 'win32' ? 'junction' : 'dir');
-  assert.throws(() => stateDirectory(root), /Link simbolico/);
+  assert.throws(() => stateDirectory(root), /Symbolic link/);
   assert.equal(existsSync(join(root, '.pbai4devs/state')), false);
 });
-test("synchronises only majors, preserves metadata and uses references UTF-8 relative", t => {
+test('syncs only main files, preserves metadata and writes relative UTF-8 references', t => {
   const root = fixture(t);
   assertCheckReadonly(root);
   assert.equal(run(root).exitCode, 0);
   assertCheckReadonly(root, {}, 0);
   assert.match(read(root, '.codex/skills/demo/SKILL.md'), /name: demo/);
-  assert.doesNotMatch(read(root, '.codex/skills/demo/SKILL.md'), /NAO_DUPLICAR_INSTRUCOES/);
-  assert.match(read(root, '.codex/skills/outro/SKILL.md'), /grupo%20com%20espa%C3%A7o/);
+  assert.doesNotMatch(read(root, '.codex/skills/demo/SKILL.md'), /DO_NOT_DUPLICATE_INSTRUCTIONS/);
+  assert.match(read(root, '.codex/skills/other/SKILL.md'), /group%20with%20caf%C3%A9/);
   assert.match(read(root, '.opencode/agents/reviewer/AGENT.md'), /edit: deny/);
   assert.match(read(root, '.kimi-code/agents/reviewer.md'), /tools: \[Read, Grep, Glob\]/);
   assert.ok(existsSync(join(root, '.claude/skills/project/demo/SKILL.md')));
@@ -66,30 +66,30 @@ test("synchronises only majors, preserves metadata and uses references UTF-8 rel
     for (const kind of ['templates', 'scripts', 'tools', 'external-skills', 'state', 'estado', 'tests', 'docs', 'adapters', 'extra', 'README.md', 'INSTRUCTIONS.md']) {
       if (client === '.claude' && ['templates', 'scripts', 'tools', 'external-skills', 'state', 'tests', 'docs', 'adapters'].includes(kind)) {
         assert.equal(existsSync(join(root, client, kind, 'demo/REFERENCE.md')), false);
-        assert.ok(existsSync(join(root, client, kind)), 'diretório sem prova de propriedade permanece');
+        assert.ok(existsSync(join(root, client, kind)), 'a folder without proof of ownership remains');
       } else assert.equal(existsSync(join(root, client, kind)), false, `${client}/${kind}`);
     }
   }
   assert.deepEqual(JSON.parse(read(root, '.pbai4devs/agents.json')).entries, [{ path: '.pbai4devs/agents/reviewer/AGENT.md' }]);
-  assert.ok(JSON.parse(read(root, '.pbai4devs/skills.json')).entries.some(entry => entry.path === '.pbai4devs/skills/grupo com espaço/outro'));
+  assert.ok(JSON.parse(read(root, '.pbai4devs/skills.json')).entries.some(entry => entry.path === '.pbai4devs/skills/group with café/other'));
   assert.deepEqual(JSON.parse(read(root, '.pbai4devs/rules.json')).entries, [{ path: '.pbai4devs/rules/example/RULE.md' }]);
-  assert.match(read(root, '.github/workflows/ci.yml'), /workflow-preservado/);
-  assert.match(read(root, '.vscode/settings.json'), /config-preservada/);
+  assert.match(read(root, '.github/workflows/ci.yml'), /preserved-workflow/);
+  assert.match(read(root, '.vscode/settings.json'), /preserved-config/);
   assert.ok(existsSync(join(root, '.vscode/extensions.json')));
-  assert.match(read(root, '.codex/config.toml'), /config-native-preservada/);
+  assert.match(read(root, '.codex/config.toml'), /preserved-native-config/);
   assert.ok(existsSync(join(root, '.github/prompts/custom.prompt.md')));
-  assert.ok(existsSync(join(root, '.claude/notas.md')));
+  assert.ok(existsSync(join(root, '.claude/notes.md')));
   const before = snapshot(root);
   run(root);
-  assert.deepEqual(snapshot(root), before, 'A segunda sincronização deve ser idempotente.');
+  assert.deepEqual(snapshot(root), before, 'The second sync must be idempotent.');
 });
 
-test("Single hub derives rules by inclusion and native metadata from Antigravity", t => {
+test('a single hub derives included rules and native Antigravity metadata', t => {
   const root = fixture(t);
   write(root, '.pbai4devs/agents/reviewer/antigravity.yaml', '---\nname: reviewer\nmainAgent: false\nsubagent: true\n---\n');
-  write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + [
-    'nativo|.agents/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/antigravity.yaml',
-    'nativo|.agent/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/antigravity.yaml',
+  write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + [
+    'native|.agents/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/antigravity.yaml',
+    'native|.agent/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/antigravity.yaml',
   ].join('\n') + '\n');
   run(root);
   for (const client of ['.agents', '.agent']) {
@@ -113,64 +113,69 @@ test("Single hub derives rules by inclusion and native metadata from Antigravity
   assert.throws(() => validateIgnoreClients({ '.pbai4devs': {} }));
 });
 
-test("manifest without state refuses the retired root with any capitalisation", t => {
-  const config = '.pbai4devs/espelhos.conf';
+test('a manifest without state refuses the retired root in any letter case', t => {
+  const config = '.pbai4devs/mirrors.conf';
   for (const row of [
-    'agente|.gemini|plano', 'agente|.Gemini|plano', 'gitignore|.GEMINI',
-    'formato|.gemini|commands|arquivo', 'fallback|.codex|.Gemini|skills',
-    'nativo|.Gemini/commands/check.toml|.pbai4devs/commands/check/COMMAND.md',
-    'nativo|.codex/commands/check.md|.gemini/commands/check/COMMAND.md',
+    'agent|.gemini|flat', 'agent|.Gemini|flat', 'gitignore|.GEMINI',
+    'format|.gemini|commands|file', 'fallback|.codex|.Gemini|skills',
+    'native|.Gemini/commands/check.toml|.pbai4devs/commands/check/COMMAND.md',
+    'native|.codex/commands/check.md|.gemini/commands/check/COMMAND.md',
+    // The same rows in the words of an earlier version.
+    'agente|.gemini|plano', 'formato|.gemini|commands|arquivo',
   ]) {
     const root = fixture(t, true);
     write(root, config, read(root, config) + row + '\n');
-    write(root, '.gemini/commands/human.toml', 'description = "Humano"\nprompt = "Meu comando"\n');
+    write(root, '.gemini/commands/human.toml', 'description = "Human"\nprompt = "My command"\n');
     for (const options of [{ check: true }, { force: true }]) rejected(root, options, /agentdevkit update --dry-run/);
     assert.equal(existsSync(join(root, '.pbai4devs/state/agentdevkit.json')), false);
   }
 });
 
-test("TOML new is not native destination and false legacy references are not recognized", t => {
+test('a new TOML file is not a native target and false old references are not recognized', t => {
   const root = fixture(t);
-  const row = 'nativo|.claude/commands/check.toml|.pbai4devs/commands/check/COMMAND.md';
-  write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + row + '\n');
-  rejected(root, { force: true }, /Destino nativo nao permitido/);
-  assert.equal(isReference('# gerado: sincronizar-agentes\ndescription = "teste"\nprompt = "!{comando-local}"\n'), false);
-  assert.equal(isReference('# gerado: sincronizar-agentes\ndescription = "teste"\nprompt = "@{.pbai4devs/commands/../private/COMMAND.md}\\n\\n{{args}}"\n'), false);
-  assert.equal(isReference('---\ndescription: regra\n---\n\n# Regra\n\n@[../../.pbai4devs/rules/demo/RULE.md]\nTexto proprio\n'), false);
+  const row = 'native|.claude/commands/check.toml|.pbai4devs/commands/check/COMMAND.md';
+  write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + row + '\n');
+  rejected(root, { force: true }, /Native target is not allowed/);
+  // The TOML marker of this version and the one of an earlier version.
+  for (const tomlMarker of ['# generated: sync-agents', '# gerado: sincronizar-agentes']) {
+    assert.equal(isReference(`${tomlMarker}\ndescription = "test"\nprompt = "!{local-command}"\n`), false);
+    assert.equal(isReference(`${tomlMarker}\ndescription = "test"\nprompt = "@{.pbai4devs/commands/../private/COMMAND.md}\\n\\n{{args}}"\n`), false);
+  }
+  assert.equal(isReference('---\ndescription: rule\n---\n\n# Rule\n\n@[../../.pbai4devs/rules/demo/RULE.md]\nOwn text\n'), false);
 });
 
-test("generates ignore the kit without creating customers ignores or hide features", t => {
+test('generates the kit ignore file without creating client ignore files or hiding resources', t => {
   const root = fixture(t, true);
   write(root, source, skill);
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.codex|plano\ngitignore|.vscode\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.codex|flat\ngitignore|.vscode\n');
   write(root, '.pbai4devs/templates/gitignore/clients.json', JSON.stringify({ '.vscode': { resources: false, allow: ['settings.json'] } }));
   write(root, '.vscode/settings.json', '{"preserved":true}\n');
-  write(root, '.gitignore', '# Somente regras gerais\n*.tmp\n');
+  write(root, '.gitignore', '# General rules only\n*.tmp\n');
   const result = run(root);
   assert.equal(result.gitignores, 1);
   assert.equal(read(root, '.pbai4devs/.gitignore'), `${ignoreBegin}\n${read(root, '.pbai4devs/templates/gitignore/shared.ignore')}${ignoreEnd}\n`);
   for (const target of ['.codex', '.vscode']) assert.equal(existsSync(join(root, target, '.gitignore')), false);
   assert.equal(existsSync(join(root, '.vscode/skills')), false);
   assert.equal(read(root, '.vscode/settings.json'), '{"preserved":true}\n');
-  assert.equal(read(root, '.gitignore'), '# Somente regras gerais\n*.tmp\n');
+  assert.equal(read(root, '.gitignore'), '# General rules only\n*.tmp\n');
   assertCheckReadonly(root, {}, 0);
 });
 
-test("preserves customer block gitignore even when the template changes", t => {
+test('preserves a client gitignore block even when the template changes', t => {
   const root = fixture(t, true); run(root);
-  const prefix = '# Regras do usuario\r\n/private-cache/\r\n';
-  const suffix = '# Excecao local\r\n!keep.log\r\n';
+  const prefix = '# User rules\r\n/private-cache/\r\n';
+  const suffix = '# Local exception\r\n!keep.log\r\n';
   const old = `${prefix}${ignoreBegin}\r\n/custom-inside/\r\n${ignoreEnd}\r\n${suffix}`;
   write(root, '.codex/.gitignore', old);
   run(root, { force: true });
   assert.equal(read(root, '.codex/.gitignore'), old);
-  write(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Novo padrao\n{{ALLOWLIST}}\n/cache/\n/session/\n');
+  write(root, '.pbai4devs/templates/gitignore/agents.ignore', '# New default\n{{ALLOWLIST}}\n/cache/\n/session/\n');
   run(root, { force: true });
   assert.equal(read(root, '.codex/.gitignore'), old);
   assertCheckReadonly(root, {}, 0);
 });
 
-test("preserves gigignore itself, detects exclusion from shared ignorance and maintains idempotencia", t => {
+test('preserves a custom gitignore, detects a removed shared ignore file and stays idempotent', t => {
   const root = fixture(t, true);
   const custom = '# Local\n/custom/\n!custom/keep'; write(root, '.codex/.gitignore', custom);
   run(root); assert.equal(read(root, '.codex/.gitignore'), custom);
@@ -179,11 +184,11 @@ test("preserves gigignore itself, detects exclusion from shared ignorance and ma
   assert.equal(run(root).gitignores, 1); assertCheckReadonly(root, {}, 0);
 });
 
-test('ignores existentes e indice staged sobrevivem a template compartilhado alterado', t => {
+test('existing ignore files and the staged index survive a changed shared template', t => {
   const root = fixture(t, true);
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-  write(root, '.gitignore', '# regra humana\n'); write(root, 'humano.txt', 'conteudo staged\n');
-  assert.equal(spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'humano.txt']).status, 0);
+  write(root, '.gitignore', '# human rule\n'); write(root, 'human.txt', 'staged content\n');
+  assert.equal(spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt']).status, 0);
   for (const name of ['local.ignore', 'agents.ignore']) {
     write(root, `.pbai4devs/templates/gitignore/${name}`, readFileSync(join(project, '.pbai4devs/templates/gitignore', name), 'utf8'));
   }
@@ -197,9 +202,9 @@ test('ignores existentes e indice staged sobrevivem a template compartilhado alt
   };
   run(root, { localIgnores: true }); assertGitPreserved();
   const shared = readFileSync(join(root, '.pbai4devs/.gitignore'));
-  write(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Modelo alterado\n/novo-cache/\n');
+  write(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Changed template\n/new-cache/\n');
   const check = run(root, { check: true, localIgnores: true });
-  assert.equal(check.gitignores, 0, 'check nao compara ignore existente ao novo modelo');
+  assert.equal(check.gitignores, 0, 'check does not compare an existing ignore file with the new template');
   assertGitPreserved(); assert.deepEqual(readFileSync(join(root, '.pbai4devs/.gitignore')), shared);
   run(root, { force: true, localIgnores: true });
   assert.deepEqual(readFileSync(join(root, '.pbai4devs/.gitignore')), shared);
@@ -207,27 +212,27 @@ test('ignores existentes e indice staged sobrevivem a template compartilhado alt
   assertGitPreserved();
 });
 
-test("gitignore refuses invalid markers and missing sources before any mutation", t => {
+test('gitignore refuses invalid markers and missing sources before any change', t => {
   for (const text of [ignoreBegin, ignoreEnd, `${ignoreEnd}\n${ignoreBegin}\n`, `${ignoreBegin}\na\n${ignoreEnd}\n${ignoreBegin}\nb\n${ignoreEnd}\n`]) {
     const root = fixture(t, true); write(root, '.codex/.gitignore', text);
     run(root, { force: true }); assert.equal(read(root, '.codex/.gitignore'), text);
   }
   for (const text of ['', `${ignoreBegin}\n/cache/\n${ignoreEnd}\n`]) {
     const root = fixture(t, true); write(root, '.pbai4devs/templates/gitignore/shared.ignore', text);
-    rejected(root, { force: true }, /Template/);
+    rejected(root, { force: true }, /\.gitignore template/);
   }
   const missing = fixture(t, true); rmSync(join(missing, '.pbai4devs/templates/gitignore/agents.ignore'));
   assert.doesNotThrow(() => run(missing, { force: true }));
   for (const row of ['gitignore|.vscode|extra', 'gitignore|.pbai4devs', 'gitignore|../outside', 'gitignore|.git', 'gitignore|.CODEX']) {
-    const root = fixture(t, true); write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + row + '\n');
+    const root = fixture(t, true); write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + row + '\n');
     rejected(root, { force: true });
   }
 });
 
-test('gitignore gerado funciona no Git sem esconder definicoes versionadas', t => {
+test('the generated gitignore works in Git without hiding versioned definitions', t => {
   const root = fixture(t);
   const git = spawnSync('git', ['init', '-q', root], { encoding: 'utf8' });
-  if (git.error?.code === 'ENOENT') { t.skip('Git ausente: prova de regras delegada a integracao.'); return; }
+  if (git.error?.code === 'ENOENT') { t.skip('Git is missing; the integration tests cover these rules.'); return; }
   assert.equal(git.status, 0, git.stderr); run(root);
   write(root, '.pbai4devs/tools/demo/.local/state.json', '{}\n');
   assert.equal(spawnSync('git', ['check-ignore', '--no-index', '.pbai4devs/tools/demo/.local/state.json'], { cwd: root }).status, 0);
@@ -247,13 +252,13 @@ test("mergeGitignore preserves external bytes and does not interpret the file as
   assert.equal(merged.text, `---\r\ncustom: true\r\n---\r\n${ignoreBegin}\n*.log\n${ignoreEnd}\n**/other\r\n`);
 });
 
-test("allowlist opens only settings and directories declared in Git", t => {
+test('the allowlist opens in Git only the settings and folders it declares', t => {
   const root = fixture(t, true);
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.codex|plano\ngitignore|.vscode\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.codex|flat\ngitignore|.vscode\n');
   write(root, '.pbai4devs/templates/gitignore/clients.json', JSON.stringify({ '.codex': { allow: ['config.toml', 'native/file.json'] }, '.vscode': { resources: false, allow: ['settings.json', 'snippets/'] } }));
   write(root, '.gitignore', '.DS_Store\n*.swp\nThumbs.db\n');
   const git = spawnSync('git', ['init', '-q', root], { encoding: 'utf8' });
-  if (git.error?.code === 'ENOENT') { t.skip('Git ausente: prova de allowlist delegada a integracao.'); return; }
+  if (git.error?.code === 'ENOENT') { t.skip('Git is missing; the integration tests cover the allowlist.'); return; }
   assert.equal(git.status, 0, git.stderr); run(root);
   for (const file of ['.codex/config.toml', '.codex/native/file.json', '.codex/skills/demo/SKILL.md', '.vscode/settings.json', '.vscode/snippets/example.code-snippets']) {
     write(root, file, 'fixture\n'); assert.equal(spawnSync('git', ['check-ignore', '--no-index', file], { cwd: root }).status, 1, file);
@@ -264,9 +269,9 @@ test("allowlist opens only settings and directories declared in Git", t => {
   assert.equal(existsSync(join(root, '.codex/clients.json')), false);
 });
 
-test('allowlist invalida ou token ausente falha antes de mutacoes', t => {
+test('an invalid allowlist or a missing token fails before any change', t => {
   for (const config of [[], null, { '.pbai4devs': {} }, { '../outside': {} }, { '.codex': [], '.vscode': {} }, { '.codex': { resources: 'false' } }, { '.codex': { allow: null } }, { '.codex': { extra: true } }, { '.codex': {}, '.CODEX': {} }]) assert.throws(() => validateIgnoreClients(config));
-  for (const path of ['/absolute', '../outside', 'nested/../outside', './file', 'C:/file', 'back\\slash', 'double//slash', '*', '*.json', '!file', '#file', 'ends ', '']) assert.throws(() => validateIgnoreClients({ '.codex': { allow: [path] } }), /relativo/);
+  for (const path of ['/absolute', '../outside', 'nested/../outside', './file', 'C:/file', 'back\\slash', 'double//slash', '*', '*.json', '!file', '#file', 'ends ', '']) assert.throws(() => validateIgnoreClients({ '.codex': { allow: [path] } }), /relative and literal/);
   for (const body of ['{{ALLOWLIST}}\n{{ALLOWLIST}}\n']) {
     const root = fixture(t, true); write(root, '.pbai4devs/templates/gitignore/agents.ignore', body); run(root, { force: true });
     assert.equal(existsSync(join(root, '.codex/.gitignore')), false);
@@ -274,13 +279,13 @@ test('allowlist invalida ou token ausente falha antes de mutacoes', t => {
   const root = fixture(t, true); write(root, '.pbai4devs/templates/gitignore/clients.json', '{broken'); rejected(root, { force: true });
 });
 
-test("records are derived, deterministic and --check never corrects them", t => {
+test('indexes are derived and deterministic, and --check never fixes them', t => {
   const root = fixture(t);
   run(root);
-  write(root, '.pbai4devs/skills.json', '{"incorreto":true}\n');
+  write(root, '.pbai4devs/skills.json', '{"wrong":true}\n');
   assertCheckReadonly(root);
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
-  assert.equal(read(root, '.pbai4devs/skills.json'), '{"incorreto":true}\n');
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
+  assert.equal(read(root, '.pbai4devs/skills.json'), '{"wrong":true}\n');
   rmSync(join(root, '.pbai4devs/skills.json'));
   run(root);
   assert.ok(Array.isArray(JSON.parse(read(root, '.pbai4devs/skills.json')).entries));
@@ -293,73 +298,73 @@ test("records are derived, deterministic and --check never corrects them", t => 
   assertCheckReadonly(empty, {}, 0);
 });
 
-test("Downloaded external skills do not enter the indexes; human copies remain intact", t => {
+test('downloaded external skills stay out of the indexes and human copies stay intact', t => {
   const root = fixture(t);
-  write(root, '.pbai4devs/external-skills/README.md', '# Catálogo externo\n');
+  write(root, '.pbai4devs/external-skills/README.md', '# External catalog\n');
   write(root, '.pbai4devs/external-skills/CATALOG.json', JSON.stringify(externalConfig()));
-  for (let index = 0; index < 80; index++) write(root, `.pbai4devs/external-skills/.local/upstream-${index}/SKILL.md`, '# Skill upstream sem frontmatter\n');
+  for (let index = 0; index < 80; index++) write(root, `.pbai4devs/external-skills/.local/upstream-${index}/SKILL.md`, '# Upstream skill without front matter\n');
   run(root);
   const index = JSON.parse(read(root, '.pbai4devs/skills.json')).entries;
   assert.equal(index.length, 2);
   assert.ok(index.every(entry => entry.path.startsWith('.pbai4devs/skills/')));
   assert.equal(existsSync(join(root, '.codex/skills/upstream-0')), false);
   const sourceBefore = read(root, '.pbai4devs/external-skills/.local/upstream-0/SKILL.md');
-  write(root, '.codex/external-skills/.local/upstream-0/SKILL.md', '# Cópia indevida\n');
-  write(root, '.claude/external-skills/README.md', pointer('../../.pbai4devs/external-skills/README.md'));
+  write(root, '.codex/external-skills/.local/upstream-0/SKILL.md', '# Unwanted copy\n');
+  write(root, '.claude/external-skills/README.md', legacyPointer('../../.pbai4devs/external-skills/README.md'));
   assertCheckReadonly(root, {}, 0);
   const result = run(root, { force: true });
-  assert.equal(read(root, '.claude/external-skills/README.md'), pointer('../../.pbai4devs/external-skills/README.md'));
+  assert.equal(read(root, '.claude/external-skills/README.md'), legacyPointer('../../.pbai4devs/external-skills/README.md'));
   assert.ok(result.preserved.some(item => item.path === '.codex/external-skills'));
   assert.equal(read(root, '.pbai4devs/external-skills/.local/upstream-0/SKILL.md'), sourceBefore);
-  assert.equal(read(root, '.codex/external-skills/.local/upstream-0/SKILL.md'), '# Cópia indevida\n');
+  assert.equal(read(root, '.codex/external-skills/.local/upstream-0/SKILL.md'), '# Unwanted copy\n');
   assertCheckReadonly(root, {}, 0);
 });
 
-test('sync e --force recusam apontamentos editados preservando recursos humanos', t => {
+test('sync and --force refuse edited references and preserve human resources', t => {
   const root = fixture(t);
   run(root);
   const paths = ['.claude/skills/project/demo/SKILL.md', '.kimi-code/agents/reviewer.md'];
   recordOwned(root, paths);
-  write(root, '.claude/scripts/local.sh', 'script humano\n');
+  write(root, '.claude/scripts/local.sh', 'human script\n');
   write(root, '.claude/tools/program.exe', Buffer.from([1, 2, 3]));
-  write(root, '.claude/docs/plain.md', '# Documento auxiliar\n');
+  write(root, '.claude/docs/plain.md', '# Supporting document\n');
   write(root, '.claude/skills/local.bin', 'custom\n');
-  for (const path of paths) write(root, path, 'corrompido\n');
-  write(root, '.github/prompts/edited.prompt.md', pointer() + '\nRevisar [manual](bar).\n');
+  for (const path of paths) write(root, path, 'corrupted\n');
+  write(root, '.github/prompts/edited.prompt.md', legacyPointer() + '\nReview [manual](bar).\n');
   for (const force of [false, true]) {
     const before = snapshot(root), check = run(root, { check: true, force });
     assert.notEqual(check.exitCode, 0);
     for (const path of paths) assert.ok(check.conflictPaths.includes(path));
     assert.deepEqual(snapshot(root), before);
-    rejected(root, { force }, /Conteudo proprio preservado/);
-    for (const path of paths) assert.equal(read(root, path), 'corrompido\n');
+    rejected(root, { force }, /User content preserved/);
+    for (const path of paths) assert.equal(read(root, path), 'corrupted\n');
   }
   assert.deepEqual(readFileSync(join(root, '.claude/tools/program.exe')), Buffer.from([1, 2, 3]));
-  assert.equal(read(root, '.claude/scripts/local.sh'), 'script humano\n');
+  assert.equal(read(root, '.claude/scripts/local.sh'), 'human script\n');
   assert.equal(read(root, '.claude/skills/local.bin'), 'custom\n');
-  assert.match(read(root, '.github/prompts/edited.prompt.md'), /Revisar \[manual\]/);
-  assert.ok(existsSync(join(root, '.codex/skills/outro/SKILL.md')));
-  assert.match(read(root, '.codex/skills/outro/SKILL.md'), /name: outro/);
-  assert.match(read(root, '.github/workflows/ci.yml'), /workflow-preservado/);
-  assert.match(read(root, '.codex/config.toml'), /config-native-preservada/);
+  assert.match(read(root, '.github/prompts/edited.prompt.md'), /Review \[manual\]/);
+  assert.ok(existsSync(join(root, '.codex/skills/other/SKILL.md')));
+  assert.match(read(root, '.codex/skills/other/SKILL.md'), /name: other/);
+  assert.match(read(root, '.github/workflows/ci.yml'), /preserved-workflow/);
+  assert.match(read(root, '.codex/config.toml'), /preserved-native-config/);
 });
 
-test("preserves human legacy lines without proof of ownership", t => {
+test('preserves old human manifest rows without proof of ownership', t => {
   const root = fixture(t);
   run(root);
-  write(root, 'docs/produto/prd/demo/PRD.md', '# Produto real\n');
-  write(root, 'manual/guia com espaço/DOC.md', '# Documento real\n');
-  write(root, '.claude/manual/DOC.md', pointer('../../manual/guia%20com%20espa%C3%A7o/DOC.md'));
-  write(root, '.claude/commands/missing.md', pointer());
-  write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + 'documento|manual\n' + 'nativo|.claude/commands/missing.md|.pbai4devs/commands/missing/COMMAND.md\n');
-  const config = read(root, '.pbai4devs/espelhos.conf');
+  write(root, 'docs/product/prd/demo/PRD.md', '# Real product\n');
+  write(root, 'manual/guide with café/DOC.md', '# Real document\n');
+  write(root, '.claude/manual/DOC.md', legacyPointer('../../manual/guide%20with%20caf%C3%A9/DOC.md'));
+  write(root, '.claude/commands/missing.md', legacyPointer());
+  write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + 'document|manual\n' + 'native|.claude/commands/missing.md|.pbai4devs/commands/missing/COMMAND.md\n');
+  const config = read(root, '.pbai4devs/mirrors.conf');
   assertCheckReadonly(root);
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
-  assert.equal(read(root, '.pbai4devs/espelhos.conf'), config);
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
+  assert.equal(read(root, '.pbai4devs/mirrors.conf'), config);
   assert.equal(existsSync(join(root, '.claude/manual/DOC.md')), true);
   assert.equal(existsSync(join(root, '.claude/commands/missing.md')), true);
-  assert.ok(existsSync(join(root, 'docs/produto/prd/demo/PRD.md')));
-  assert.ok(existsSync(join(root, 'manual/guia com espaço/DOC.md')));
+  assert.ok(existsSync(join(root, 'docs/product/prd/demo/PRD.md')));
+  assert.ok(existsSync(join(root, 'manual/guide with café/DOC.md')));
   assertCheckReadonly(root);
 });
 
@@ -367,9 +372,9 @@ test('explicit legacy Copilot prompt mappings require review without modifying t
   const root = fixture(t, true);
   write(root, '.pbai4devs/commands/check/COMMAND.md', '---\ndescription: Check the project.\n---\n\n# Check\n');
   write(root, '.github/prompts/check.prompt.md', '# Project prompt\n');
-  write(root, '.pbai4devs/espelhos.conf', [
-    'agente|.github|agrupado',
-    'nativo|.github/prompts/check.prompt.md|.pbai4devs/commands/check/COMMAND.md',
+  write(root, '.pbai4devs/mirrors.conf', [
+    'agent|.github|grouped',
+    'native|.github/prompts/check.prompt.md|.pbai4devs/commands/check/COMMAND.md',
   ].join('\n') + '\n');
   const diagnostic = /Copilot legacy prompt mappings require review.*format\|\.github\|commands\|command-skill/;
   rejected(root, { check: true }, diagnostic);
@@ -377,120 +382,143 @@ test('explicit legacy Copilot prompt mappings require review without modifying t
   rejected(root, { force: true }, diagnostic);
 });
 
-test("clean legate configuration provenly managed and registers new hash", t => {
+test('migrates a proven earlier manifest, drops document rows and records the new hash', t => {
   const root = fixture(t);
   const earlier = '.pbai4devs/espelhos.conf', path = '.pbai4devs/mirrors.conf';
-  write(root, earlier, read(root, earlier) + 'documento|manual\n');
+  rmSync(join(root, path));
+  write(root, earlier, legacyManifestText + 'documento|manual\n');
   recordOwned(root, [earlier]);
   run(root);
   assert.equal(existsSync(join(root, earlier)), false);
-  assert.doesNotMatch(read(root, path), /documento\||document\|/);
+  assert.match(read(root, path), /^agent\|\.claude$/m);
+  assert.match(read(root, path), /^agent\|\.codex\|flat$/m);
+  assert.match(read(root, path), /^native\|/m);
+  assert.doesNotMatch(read(root, path), /documento\||document\||agente\||nativo\|/);
   const derived = JSON.parse(read(root, '.pbai4devs/state/derived.json'));
   assert.equal(derived.config, createHash('sha256').update(readFileSync(join(root, path))).digest('hex'));
   assertCheckReadonly(root, {}, 0);
 });
 
-test("rejects manifests outside the scope, extra fields, conflicting paths and boxes without mutation", t => {
+test('an unrecorded manifest from an earlier version stays in use under its name and words', t => {
+  const root = fixture(t);
+  const earlier = '.pbai4devs/espelhos.conf';
+  rmSync(join(root, '.pbai4devs/mirrors.conf'));
+  write(root, earlier, legacyManifestText);
+  assert.equal(run(root).exitCode, 0);
+  assert.equal(read(root, earlier), legacyManifestText);
+  assert.equal(existsSync(join(root, '.pbai4devs/mirrors.conf')), false);
+  assert.ok(existsSync(join(root, '.claude/skills/project/demo/SKILL.md')));
+  assert.ok(existsSync(join(root, '.codex/skills/demo/SKILL.md')));
+  assertCheckReadonly(root, {}, 0);
+});
+
+test('rejects manifest rows outside the scope, extra fields and conflicting or letter-case paths without changes', t => {
   const rows = [
-    'agente|.git', 'agente|.AGENTS|plano', 'agente|.GIT|plano', 'agente|.AgEnT-TeStS|plano', 'agente|.CLAUDE|plano', 'agente|.claude|plano', 'agente|.other|invalid', 'agente|.other|plano|extra',
-    'agente|../outside|plano', 'agente|C:/outside|plano', 'agente|.test//dir|plano', 'agente|.test\\dir|plano', 'agente|.test|plano|extra|another',
-    `nativo|.github/workflows/unsafe.md|${source}`, `nativo|.github/WorkFlows/unsafe.md|${source}`, `nativo|.claude/templates/unsafe.md|${source}`, `nativo|.claude/external-skills/unsafe.md|${source}`, `nativo|.claude/README.md|${source}`, `nativo|.outside/prompts/unsafe.md|${source}`,
-    'nativo|.claude/prompts/aux.md|.pbai4devs/templates/demo/REFERENCE.md', 'nativo|.github/prompts/aux.md|.pbai4devs/skills/project/demo/REFERENCE.md', 'nativo|.claude/prompts/wrong.md|.pbai4devs/commands/check/COMMAND.md|.pbai4devs/agents/reviewer/kimi-code.yaml',
+    'agent|.git', 'agent|.AGENTS|flat', 'agent|.GIT|flat', 'agent|.AgEnT-TeStS|flat', 'agent|.CLAUDE|flat', 'agent|.claude|flat', 'agent|.other|invalid', 'agent|.other|flat|extra',
+    'agent|../outside|flat', 'agent|C:/outside|flat', 'agent|.test//dir|flat', 'agent|.test\\dir|flat', 'agent|.test|flat|extra|another',
+    `native|.github/workflows/unsafe.md|${source}`, `native|.github/WorkFlows/unsafe.md|${source}`, `native|.claude/templates/unsafe.md|${source}`, `native|.claude/external-skills/unsafe.md|${source}`, `native|.claude/README.md|${source}`, `native|.outside/prompts/unsafe.md|${source}`,
+    'native|.claude/prompts/aux.md|.pbai4devs/templates/demo/REFERENCE.md', 'native|.github/prompts/aux.md|.pbai4devs/skills/project/demo/REFERENCE.md', 'native|.claude/prompts/wrong.md|.pbai4devs/commands/check/COMMAND.md|.pbai4devs/agents/reviewer/kimi-code.yaml',
+    // Rows in the words of an earlier version are refused in the same way.
+    'agente|.git', 'agente|.other|plano|extra',
   ];
   for (const row of rows) {
     const root = fixture(t);
-    write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + row + '\n');
+    write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + row + '\n');
     rejected(root, { force: true });
   }
 });
 
-test("destination collisions, ancestry, metadata and slugs are not resolved by --force", t => {
+test('--force does not resolve target, ancestor, metadata or slug collisions', t => {
   for (const variant of ['slug', 'source', 'ancestor', 'metadata', 'target-case']) {
     const root = fixture(t);
     let extra;
-    if (variant === 'slug') write(root, '.pbai4devs/skills/duplicado/demo/SKILL.md', skill);
-    if (variant === 'source') extra = 'nativo|.codex/skills/demo/SKILL.md|.pbai4devs/commands/check/COMMAND.md';
-    if (variant === 'ancestor') extra = [`nativo|.github/prompts/custom.md|${source}`, `nativo|.github/prompts/custom.md/child.md|${source}`].join('\n');
-    if (variant === 'target-case') extra = [`nativo|.github/prompts/custom.md|${source}`, `nativo|.github/prompts/CUSTOM.md|${source}`].join('\n');
+    if (variant === 'slug') write(root, '.pbai4devs/skills/duplicate/demo/SKILL.md', skill);
+    if (variant === 'source') extra = 'native|.codex/skills/demo/SKILL.md|.pbai4devs/commands/check/COMMAND.md';
+    if (variant === 'ancestor') extra = [`native|.github/prompts/custom.md|${source}`, `native|.github/prompts/custom.md/child.md|${source}`].join('\n');
+    if (variant === 'target-case') extra = [`native|.github/prompts/custom.md|${source}`, `native|.github/prompts/CUSTOM.md|${source}`].join('\n');
     if (variant === 'metadata') {
       write(root, '.pbai4devs/agents/reviewer/other.yaml', '---\nname: other\n---\n');
-      extra = 'nativo|.kimi-code/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/other.yaml';
+      extra = 'native|.kimi-code/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/other.yaml';
     }
-    if (extra) write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + extra + '\n');
-    rejected(root, { force: true }, /conflito|ancestral|maiusculas/i);
+    if (extra) write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + extra + '\n');
+    rejected(root, { force: true }, /conflict|ancestor|letter case/i);
   }
 });
 
-test("incomplete, absent and body metadata are rejected before changes", t => {
-  for (const text of ['name: reviewer\n', '---\nname: reviewer\n', '---\nname: reviewer\n---\ntexto indevido\n', null]) {
+test('incomplete or missing metadata and metadata with a body are rejected before changes', t => {
+  for (const text of ['name: reviewer\n', '---\nname: reviewer\n', '---\nname: reviewer\n---\nunexpected text\n', null]) {
     const root = fixture(t);
     const metadata = '.pbai4devs/agents/reviewer/kimi-code.yaml';
     if (text === null) rmSync(join(root, metadata)); else write(root, metadata, text);
-    rejected(root, { force: true }, /YAML|Metadados|Frontmatter/);
+    rejected(root, { force: true }, /YAML|metadata|front matter/i);
   }
   const root = fixture(t);
-  write(root, source, '---\nname: demo\n---\nSem titulo\n');
-  rejected(root, { force: true }, /Titulo/);
+  write(root, source, '---\nname: demo\n---\nNo heading\n');
+  rejected(root, { force: true }, /Missing title/);
 });
 
-test("canonical symlinks are rejected without effect when the system allows to create them", t => {
-  for (const location of ['.pbai4devs/skills/project/demo/external.md', '.pbai4devs/skills.json', '.pbai4devs/espelhos.conf']) {
+test('canonical symlinks are rejected without changes when the system can create them', t => {
+  for (const location of ['.pbai4devs/skills/project/demo/external.md', '.pbai4devs/skills.json', '.pbai4devs/mirrors.conf', '.pbai4devs/espelhos.conf']) {
     const root = fixture(t);
     rmSync(join(root, location), { recursive: true, force: true });
     try { symlinkSync(join(root, 'missing-target'), join(root, location)); }
-    catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sistema não permite criar symlinks de teste.'); return; } throw error; }
-    rejected(root, { force: true }, /Link simbolico/);
+    catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('This system cannot create test symlinks.'); return; } throw error; }
+    rejected(root, { force: true }, /Symbolic link/);
   }
 });
 
-test("control names are rejected without effects on all systems", t => {
+test('names with control characters are rejected without changes on all systems', t => {
   const root = fixture(t);
-  const manifest = read(root, '.pbai4devs/espelhos.conf');
-  write(root, '.pbai4devs/espelhos.conf', manifest + `nativo|.claude/skills/invalid\u0001.md|${source}\n`);
-  rejected(root, { force: true }, /Caminho invalido/);
-  assert.match(read(root, 'README.md'), /README raiz preservado/);
+  const manifest = read(root, '.pbai4devs/mirrors.conf');
+  write(root, '.pbai4devs/mirrors.conf', manifest + `native|.claude/skills/invalid\u0001.md|${source}\n`);
+  rejected(root, { force: true }, /Invalid path/);
+  assert.match(read(root, 'README.md'), /preserved root README/);
 
   if (process.platform !== 'win32') {
     const filesystem = fixture(t);
-    write(filesystem, '.claude/skills/invalid\nREADME.md', 'nunca deve fragmentar caminho\n');
-    rejected(filesystem, { force: true }, /Caminho invalido/);
-    assert.match(read(filesystem, 'README.md'), /README raiz preservado/);
+    write(filesystem, '.claude/skills/invalid\nREADME.md', 'must never split a path\n');
+    rejected(filesystem, { force: true }, /Invalid path/);
+    assert.match(read(filesystem, 'README.md'), /preserved root README/);
   }
 });
 
-test("non-regular records are rejected without effect", t => {
+test('a registry that is not a regular file is rejected without changes', t => {
   const other = fixture(t);
   mkdirSync(join(other, '.pbai4devs/skills.json'));
-  rejected(other, { force: true }, /Registro nao e arquivo/);
+  rejected(other, { force: true }, /Registry is not a file/);
 });
 
-test("symbolic root refusal recovery with project files intact", t => {
+test('a symbolic recovery folder is refused and project files stay intact', t => {
   const root = fixture(t);
   run(root);
-  write(root, source, skill.replace('Exemplo.', 'Exemplo modificado.'));
-  write(root, '.claude/scripts/own.sh', 'preservar\n');
+  write(root, source, skill.replace('Example.', 'Changed example.'));
+  write(root, '.claude/scripts/own.sh', 'preserve\n');
   const outside = join(root, 'outside');
   mkdirSync(outside);
   const recoveryRoot = join(root, '.pbai4devs/.local');
-  renameSync(recoveryRoot, join(root, 'diario-original-da-fixture'));
+  renameSync(recoveryRoot, join(root, 'original-fixture-journal'));
   try { symlinkSync(outside, recoveryRoot, 'dir'); }
-  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sistema não permite criar symlinks de teste.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('This system cannot create test symlinks.'); return; } throw error; }
   rejected(root, { force: true }, { code: 'E_RECOVERY_STORE', recovery: { status: 'invalid', reason: 'invalid-store' } });
-  assert.match(read(root, '.claude/scripts/own.sh'), /preservar/);
+  assert.match(read(root, '.claude/scripts/own.sh'), /preserve/);
   assert.deepEqual(readdirSync(outside), []);
 });
 
-test("frontmatter and note recognition do not confuse own instructions", () => {
+test('front matter and reference detection do not mistake human instructions for references', () => {
   assert.equal(header('---\r\nname: test\r\n---\r\nbody\r\n'), '---\nname: test\n---\n');
-  assert.ok(isReference(pointer()));
+  const currentPointer = '---\ndescription: Reference.\n---\n\n# Reference\n\n<!-- generated: sync-agents -->\nRead and follow [source](source.md).\n';
+  for (const pointer of [currentPointer, legacyPointer()]) {
+    assert.ok(isReference(pointer));
+    assert.equal(isReference(pointer + '\nOwn instruction.\n'), false);
+    assert.equal(isReference(pointer + '\nRead [other](x).\n'), false);
+  }
+  assert.ok(isReference('# Git\n\nRead [source](x) when performing Git operations.\n'));
   assert.ok(isReference('# Git\n\nLeia [origem](x) ao realizar operações Git.\n'));
-  assert.equal(isReference(pointer() + '\nInstrução própria.\n'), false);
-  assert.equal(isReference(pointer() + '\nLeia [outra](x).\n'), false);
-  assert.equal(isReference('---\nsem fechamento\n# Titulo\nLeia [origem](x).\n'), false);
-  assert.throws(() => header('sem YAML'), /YAML/);
+  assert.equal(isReference('---\nunclosed\n# Title\nRead [source](x).\n'), false);
+  assert.throws(() => header('no YAML'), /YAML/);
 });
 
-test("CLI Node propagates check codes and rejects options without invoking shell", t => {
+test('the Node CLI returns check exit codes and rejects options without a shell', t => {
   const root = fixture(t);
   write(root, '.pbai4devs/templates/gitignore/local.ignore', readFileSync(join(project, '.pbai4devs/templates/gitignore/local.ignore'), 'utf8'));
   write(root, '.pbai4devs/templates/gitignore/agents.ignore', readFileSync(join(project, '.pbai4devs/templates/gitignore/agents.ignore'), 'utf8'));
@@ -499,21 +527,21 @@ test("CLI Node propagates check codes and rejects options without invoking shell
   const before = snapshot(root);
   const good = spawnSync(process.execPath, [cli, '--root', root, '--check'], { encoding: 'utf8' });
   assert.equal(good.status, 0, good.stderr);
-  assert.match(good.stdout, /0 desatualizadas/);
+  assert.match(good.stdout, /0 outdated/);
   for (const option of ['--documento', '--invalid', '--root']) {
     const result = spawnSync(process.execPath, [cli, '--root', root, option], { encoding: 'utf8' });
     assert.equal(result.status, 2, result.stderr);
   }
   assert.deepEqual(snapshot(root), before);
-  write(root, source, skill.replace('Exemplo.', 'Novo.'));
+  write(root, source, skill.replace('Example.', 'New.'));
   const changed = spawnSync(process.execPath, [cli, '--root', root, '--force', '--check'], { encoding: 'utf8' });
   assert.equal(changed.status, 1, changed.stderr);
 });
 
-test("Inputs from CLI maintain full ownership and resources have derived provenance", t => {
+test('CLI entry points keep full ownership and resources get derived provenance', t => {
   const root = fixture(t, true);
-  const template = '---\ndescription: Entrada.\n---\n\n# Agentes\n';
-  const entry = template + '\nResponda em português.\n';
+  const template = '---\ndescription: Entry point.\n---\n\n# Agents\n';
+  const entry = template + '\nRespond in English.\n';
   write(root, source, skill);
   write(root, '.pbai4devs/templates/entrypoints/AGENTS.md', template);
   write(root, 'AGENTS.md', entry);
@@ -536,26 +564,26 @@ function completeCatalogFixture(t) {
   write(root, '.pbai4devs/tools/demo/SCRIPT.mjs', toolWrapper('demo'));
   write(root, '.pbai4devs/scripts/demo/SCRIPT.mjs', '#!/usr/bin/env node\nconsole.log("fixture");\n');
   write(root, '.pbai4devs/scripts/demo/README.md', '---\ndescription: scripts original.\n---\n\n# Demo\n');
-  write(root, '.pbai4devs/scripts/demo/tests/TEST.mjs', '// Teste versionado.\n');
-  write(root, '.pbai4devs/scripts/demo/tests/SMOKE_DEMO.mjs', '// Smoke versionado.\n');
+  write(root, '.pbai4devs/scripts/demo/tests/TEST.mjs', '// Versioned test.\n');
+  write(root, '.pbai4devs/scripts/demo/tests/SMOKE_DEMO.mjs', '// Versioned smoke.\n');
   write(root, '.pbai4devs/scripts/lib/shared.mjs', 'export const shared = true;\n');
   write(root, '.pbai4devs/external-skills/CATALOG.json', JSON.stringify(externalConfig()));
   return root;
 }
 
-test('nativos recusam principais dentro de estado ignorado e fora do catalogo', t => {
+test('native rows refuse main files in ignored folders, outside the catalog', t => {
   for (const directory of ['.local', '.cache', 'tmp', 'test-results', 'playwright-report']) {
     const root = fixture(t, true);
-    const hidden = `.pbai4devs/skills/${directory}/oculto/SKILL.md`;
+    const hidden = `.pbai4devs/skills/${directory}/hidden/SKILL.md`;
     write(root, hidden, skill);
-    write(root, '.pbai4devs/espelhos.conf', read(root, '.pbai4devs/espelhos.conf') + `nativo|.codex/skills/oculto/SKILL.md|${hidden}\n`);
-    rejected(root, { force: true }, /fora do catalogo canonico/);
+    write(root, '.pbai4devs/mirrors.conf', read(root, '.pbai4devs/mirrors.conf') + `native|.codex/skills/hidden/SKILL.md|${hidden}\n`);
+    rejected(root, { force: true }, /not in the canonical catalog/);
   }
 });
 
-test("rules validate trigger and context before generating records or mirrors", t => {
+test('rules validate their trigger and context before indexes or mirrors are generated', t => {
   const root = fixture(t, true); const path = '.pbai4devs/rules/demo/RULE.md';
-  const rule = fields => `---\ndescription: Regra de teste.\n${fields}---\n\n# Regra\n`;
+  const rule = fields => `---\ndescription: Test rule.\n${fields}---\n\n# Rule\n`;
   for (const [fields, expected] of [
     ['trigger: always_on\n', { trigger: 'always_on' }],
     ['trigger: model_decision\n', { trigger: 'model_decision' }],
@@ -568,33 +596,33 @@ test("rules validate trigger and context before generating records or mirrors", 
     assert.equal(entry.trigger, expected.trigger); assert.equal(entry.globs, expected.globs);
   }
   for (const fields of ['', 'trigger: invalid\n', 'trigger: glob\n', 'trigger: glob\nglobs: []\n', 'trigger: glob\nglob: "a/**"\nglobs: "b/**"\n']) {
-    write(root, path, rule(fields)); rejected(root, { force: true }, /Trigger|globs|Metadado|conflitantes/);
+    write(root, path, rule(fields)); rejected(root, { force: true }, /trigger|globs|metadata|Conflicting/i);
   }
-  write(root, path, rule('trigger: model_decision\n').replace('description: Regra de teste.\n', ''));
-  rejected(root, { force: true }, /Descricao ausente/);
+  write(root, path, rule('trigger: model_decision\n').replace('description: Test rule.\n', ''));
+  rejected(root, { force: true }, /Missing description/);
 });
 
-test('outputs ignorados nao entram nos assets; fixtures versionaveis continuam', t => {
+test('ignored outputs stay out of the assets and versioned fixtures stay in', t => {
   const root = completeCatalogFixture(t);
   const hidden = ['scripts/demo/playwright-report/index.html', 'scripts/demo/.Playwright-MCP/session.json', 'scripts/demo/TEST-RESULTS/report.json', 'scripts/demo/TmP/README.md', 'scripts/demo/run.log', 'scripts/demo/Sessions/state.json', 'scripts/demo/auth.json', 'scripts/demo/CREDENTIALS.JSON', 'scripts/demo/history.jsonl', 'scripts/demo/settings.LOCAL.yaml', 'scripts/demo/.env', 'skills/demo/.agent-tests/trace.json', 'templates/demo/temp/data.json'];
-  for (const path of hidden) write(root, `.pbai4devs/${path}`, 'output temporario\n');
+  for (const path of hidden) write(root, `.pbai4devs/${path}`, 'temporary output\n');
   const kept = ['scripts/demo/tests/fixtures/cache/input.json', 'scripts/demo/tests/fixtures/playwright-response.json', 'scripts/demo/tests/fixtures/auth.sample.json', 'scripts/demo/.env.example', 'templates/demo/compose.local.yml.template'];
-  for (const path of kept) write(root, `.pbai4devs/${path}`, 'fixture versionavel\n');
+  for (const path of kept) write(root, `.pbai4devs/${path}`, 'versioned fixture\n');
   const catalog = buildCatalog(root).catalog;
   const assets = new Set(Object.values(catalog).flatMap(entries => Array.isArray(entries) ? entries.flatMap(entry => entry.assets) : []));
   for (const path of hidden) assert.ok(!assets.has(`.pbai4devs/${path}`), path);
   for (const path of kept) assert.ok(assets.has(`.pbai4devs/${path}`), path);
 });
 
-test("complete catalog derives eight types, real actions and asset without local state", t => {
+test('a complete catalog derives eight types, real actions and assets without local state', t => {
   const root = completeCatalogFixture(t);
   write(root, '.pbai4devs/scripts/browser/SCRIPT.conf', 'executor=playwright-mcp\n');
   write(root, '.pbai4devs/scripts/browser/SCRIPT.js', '(page) => page.title();\n');
-  write(root, '.pbai4devs/commands/demo/COMMAND.md', '---\ndescription: Comando com referências.\n---\n\n# Demo\n\nLeia [tool](../../tools/demo/TOOL.json), [script][script], [pasta](../../scripts/demo/) e [template](../../templates/demo/TEMPLATE.md).\n\n[script]: ../../scripts/demo/SCRIPT.mjs\n');
-  for (const path of ['.pbai4devs/tools/demo/.local/node_modules/payload/SKILL.md', '.pbai4devs/tools/demo/versions/1.0.0/package.json', '.pbai4devs/external-skills/.local/upstream/SKILL.md', '.pbai4devs/scripts/demo/.cache/large.json']) write(root, path, 'conteúdo local inválido deliberado');
+  write(root, '.pbai4devs/commands/demo/COMMAND.md', '---\ndescription: Command with references.\n---\n\n# Demo\n\nRead [tool](../../tools/demo/TOOL.json), [script][script], [folder](../../scripts/demo/) and [template](../../templates/demo/TEMPLATE.md).\n\n[script]: ../../scripts/demo/SCRIPT.mjs\n');
+  for (const path of ['.pbai4devs/tools/demo/.local/node_modules/payload/SKILL.md', '.pbai4devs/tools/demo/versions/1.0.0/package.json', '.pbai4devs/external-skills/.local/upstream/SKILL.md', '.pbai4devs/scripts/demo/.cache/large.json']) write(root, path, 'deliberately invalid local content');
   const before = snapshot(root);
   const first = buildCatalog(root);
-  assert.deepEqual(snapshot(root), before, 'Construir o catálogo não pode escrever arquivos.');
+  assert.deepEqual(snapshot(root), before, 'Building the catalog must not write files.');
   assert.deepEqual(buildCatalog(root), first);
   for (const type of ['skills', 'agents', 'commands', 'rules', 'templates', 'tools', 'scripts', 'externalSkills']) assert.ok(first.catalog[type].length, type);
   assert.deepEqual([...first.outputs.keys()].sort(), ['.pbai4devs/agents.json', '.pbai4devs/catalog.json', '.pbai4devs/rules.json', '.pbai4devs/skills.json']);
@@ -614,24 +642,25 @@ test("complete catalog derives eight types, real actions and asset without local
   assert.deepEqual(browser.argv, []);
   assert.equal(first.catalog.externalSkills[0].path, '.pbai4devs/external-skills/CATALOG.json');
   assert.equal(first.catalog.externalSkills[0].upstreamPath, 'skills/demo/SKILL.md');
-  assert.doesNotMatch(first.outputs.get('.pbai4devs/catalog.json'), /node_modules|\.local|versions|\.cache|installed|conteúdo local|updatedAt/);
+  // "installed" counts only as a whole JSON string, a key or a value: action descriptions use the word.
+  assert.doesNotMatch(first.outputs.get('.pbai4devs/catalog.json'), /node_modules|\.local|versions|\.cache|"installed\w*"|invalid local content|updatedAt/);
   run(root);
   for (const [path, text] of first.outputs) assert.equal(read(root, path), text);
   assertCheckReadonly(root, {}, 0);
 });
 
-test("create edit and remove features updates all types and native indexes", t => {
+test('creating, editing and removing resources updates all types and native indexes', t => {
   const root = completeCatalogFixture(t);
   run(root);
-  for (const [kind, file] of Object.entries({ skills: 'SKILL.md', agents: 'AGENT.md', commands: 'COMMAND.md', rules: 'RULE.md', templates: 'TEMPLATE.md' })) write(root, `.pbai4devs/${kind}/demo/${file}`, `---\nname: demo\n${kind === 'rules' ? 'trigger: always_on\n' : ''}description: ${kind} atualizado.\n---\n\n# Demo\n`);
-  write(root, '.pbai4devs/tools/demo/TOOL.json', JSON.stringify({ ...toolConfig(), description: 'tools atualizado.' }));
-  write(root, '.pbai4devs/scripts/demo/README.md', '---\ndescription: scripts atualizado.\n---\n\n# Demo\n');
-  const external = externalConfig(); external.skills[0].use = 'externalSkills atualizado.';
+  for (const [kind, file] of Object.entries({ skills: 'SKILL.md', agents: 'AGENT.md', commands: 'COMMAND.md', rules: 'RULE.md', templates: 'TEMPLATE.md' })) write(root, `.pbai4devs/${kind}/demo/${file}`, `---\nname: demo\n${kind === 'rules' ? 'trigger: always_on\n' : ''}description: ${kind} updated.\n---\n\n# Demo\n`);
+  write(root, '.pbai4devs/tools/demo/TOOL.json', JSON.stringify({ ...toolConfig(), description: 'tools updated.' }));
+  write(root, '.pbai4devs/scripts/demo/README.md', '---\ndescription: scripts updated.\n---\n\n# Demo\n');
+  const external = externalConfig(); external.skills[0].use = 'externalSkills updated.';
   write(root, '.pbai4devs/external-skills/CATALOG.json', JSON.stringify(external));
   assertCheckReadonly(root);
   run(root);
   const updated = JSON.parse(read(root, '.pbai4devs/catalog.json'));
-  for (const kind of ['skills', 'agents', 'commands', 'rules', 'templates', 'tools', 'scripts', 'externalSkills']) assert.match(updated[kind][0].description, /atualizado/);
+  for (const kind of ['skills', 'agents', 'commands', 'rules', 'templates', 'tools', 'scripts', 'externalSkills']) assert.match(updated[kind][0].description, /updated/);
   for (const kind of ['skills', 'agents', 'commands', 'rules', 'templates/demo', 'tools', 'scripts', 'external-skills']) rmSync(join(root, '.pbai4devs', kind), { recursive: true });
   assertCheckReadonly(root);
   run(root);
@@ -641,23 +670,23 @@ test("create edit and remove features updates all types and native indexes", t =
   assertCheckReadonly(root, {}, 0);
 });
 
-test("JSON modified derivative is preserved until deliberately removed by the user", t => {
+test('a modified derived JSON file is preserved until the user deletes it', t => {
   const root = completeCatalogFixture(t);
   run(root);
-  for (const path of ['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json']) write(root, path, '{corrompido');
+  for (const path of ['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json']) write(root, path, '{corrupted');
   assertCheckReadonly(root, { force: true });
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
-  for (const path of ['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json']) assert.equal(read(root, path), '{corrompido');
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
+  for (const path of ['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json']) assert.equal(read(root, path), '{corrupted');
   for (const path of ['.pbai4devs/catalog.json', '.pbai4devs/skills.json', '.pbai4devs/agents.json', '.pbai4devs/rules.json']) rmSync(join(root, path));
   run(root);
   assert.equal(JSON.parse(read(root, '.pbai4devs/catalog.json')).schemaVersion, 1);
   assertCheckReadonly(root, {}, 0);
 });
 
-test('catalogo e seletor aceitam o mesmo SCRIPT.conf e os tres formatos Node', t => {
+test('the catalog accepts the same SCRIPT.conf as the selector and the three Node formats', t => {
   const root = completeCatalogFixture(t);
-  write(root, '.pbai4devs/scripts/demo/SCRIPT.conf', '# Node explicito\n executor = node \n');
-  write(root, '.pbai4devs/scripts/browser/SCRIPT.conf', '# Conector\n executor = playwright-mcp \n');
+  write(root, '.pbai4devs/scripts/demo/SCRIPT.conf', '# Explicit Node\n executor = node \n');
+  write(root, '.pbai4devs/scripts/browser/SCRIPT.conf', '# Connector\n executor = playwright-mcp \n');
   write(root, '.pbai4devs/scripts/browser/SCRIPT.js', '(page) => page.title();\n');
   write(root, '.pbai4devs/scripts/common/SCRIPT.cjs', 'module.exports = {};\n');
   write(root, '.pbai4devs/scripts/plain/SCRIPT.js', 'console.log("Node");\n');
@@ -667,24 +696,24 @@ test('catalogo e seletor aceitam o mesmo SCRIPT.conf e os tres formatos Node', t
   assert.equal(scripts.find(entry => entry.id === 'browser').executor, 'playwright-mcp');
   assert.equal(scripts.find(entry => entry.id === 'common').path, '.pbai4devs/scripts/common/SCRIPT.cjs');
   assert.equal(scripts.find(entry => entry.id === 'plain').path, '.pbai4devs/scripts/plain/SCRIPT.js');
-  for (const invalid of ['', '# vazio\n', 'executor=bash\n', 'executor=node\nexecutor=playwright-mcp\n']) {
+  for (const invalid of ['', '# empty\n', 'executor=bash\n', 'executor=node\nexecutor=playwright-mcp\n']) {
     write(root, '.pbai4devs/scripts/demo/SCRIPT.conf', invalid);
-    rejected(root, { force: true }, /SCRIPT.conf exige/);
+    rejected(root, { force: true }, /SCRIPT\.conf needs/);
   }
   rmSync(join(root, '.pbai4devs/scripts/demo/SCRIPT.conf'));
   mkdirSync(join(root, '.pbai4devs/scripts/demo/SCRIPT.conf'));
-  rejected(root, { force: true }, /SCRIPT.conf deve ser um arquivo/);
+  rejected(root, { force: true }, /SCRIPT\.conf must be a file/);
 });
 
-test("fonts JSON, references and invalid script entries fail before mutations", t => {
+test('invalid JSON sources, references and script entry points fail before any change', t => {
   const cases = [
     ['.pbai4devs/tools/demo/TOOL.json', '{invalid', /TOOL|JSON/],
     ['.pbai4devs/external-skills/CATALOG.json', '{invalid', /JSON/],
-    ['.pbai4devs/external-skills/CATALOG.json', '{"schemaVersion":1,"skills":[]}', /externo/],
-    ['.pbai4devs/commands/demo/COMMAND.md', '---\ndescription: Ref faltando.\n---\n\n# Demo\n\nLeia [ausente](../../scripts/missing/SCRIPT.mjs).\n', /ausente/],
-    ['.pbai4devs/scripts/browser/SCRIPT.conf', 'executor=python\n', /SCRIPT.conf exige/],
-    ['.pbai4devs/scripts/browser/SCRIPT.conf', 'executor=playwright-mcp\n', /ausente/],
-    ['.pbai4devs/templates/demo/TEMPLATE.md', '# Sem metadados\n', /Frontmatter/],
+    ['.pbai4devs/external-skills/CATALOG.json', '{"schemaVersion":1,"skills":[]}', /external|externo/i],
+    ['.pbai4devs/commands/demo/COMMAND.md', '---\ndescription: Missing link.\n---\n\n# Demo\n\nRead [missing](../../scripts/missing/SCRIPT.mjs).\n', /Missing reference/],
+    ['.pbai4devs/scripts/browser/SCRIPT.conf', 'executor=python\n', /SCRIPT\.conf needs/],
+    ['.pbai4devs/scripts/browser/SCRIPT.conf', 'executor=playwright-mcp\n', /Missing reference|not a file/],
+    ['.pbai4devs/templates/demo/TEMPLATE.md', '# No metadata\n', /front matter/i],
   ];
   for (const [path, body, pattern] of cases) {
     const root = completeCatalogFixture(t);
@@ -693,10 +722,10 @@ test("fonts JSON, references and invalid script entries fail before mutations", 
   }
   const root = completeCatalogFixture(t);
   rmSync(join(root, '.pbai4devs/tools/demo/SCRIPT.mjs'));
-  rejected(root, { force: true }, /SCRIPT|script|ausente/);
+  rejected(root, { force: true }, /SCRIPT|script|Missing/);
 });
 
-test("error of JSON external does not disclose content and does not change fixture", t => {
+test('an external catalog JSON error does not reveal content or change the fixture', t => {
   const root = completeCatalogFixture(t);
   const sentinel = 'SYNTHETIC_SECRET_ALPHA';
   const path = '.pbai4devs/external-skills/CATALOG.json';
@@ -704,7 +733,7 @@ test("error of JSON external does not disclose content and does not change fixtu
   const before = snapshot(root);
   for (const operation of [() => buildCatalog(root), () => run(root, { force: true })]) {
     assert.throws(operation, error => {
-      assert.equal(error.message, `JSON invalido: ${path}`);
+      assert.equal(error.message, `Invalid JSON: ${path}`);
       assert.ok(!error.message.includes('SYNTHETIC'));
       assert.ok(!String(error.stack).includes('SYNTHETIC'));
       return true;
@@ -713,38 +742,38 @@ test("error of JSON external does not disclose content and does not change fixtu
   }
   const child = spawnSync(process.execPath, [cli, '--check', '--root', root], { encoding: 'utf8', timeout: 30000 });
   assert.equal(child.status, 2);
-  assert.equal(child.stderr.trim(), `JSON invalido: ${path}`);
+  assert.equal(child.stderr.trim(), `Invalid JSON: ${path}`);
   assert.ok(!`${child.stdout}${child.stderr}`.includes('SYNTHETIC'));
   assert.deepEqual(snapshot(root), before);
 });
 
 for (const [path, label] of [
-  ['.pbai4devs/state/agentdevkit.json', 'estado instalado'],
-  ['.pbai4devs/state/derived.json', 'estado derivado'],
-  ['.pbai4devs/templates/gitignore/clients.json', 'configuracao de clientes'],
-]) test(`JSON inválido de ${label} não divulga conteúdo`, t => {
+  ['.pbai4devs/state/agentdevkit.json', 'installed state'],
+  ['.pbai4devs/state/derived.json', 'derived state'],
+  ['.pbai4devs/templates/gitignore/clients.json', 'client configuration'],
+]) test(`invalid ${label} JSON does not reveal content`, t => {
   const root = fixture(t);
   write(root, path, 'SYNTHETIC_SECRET_ALPHA');
   const before = snapshot(root);
   assert.throws(() => run(root, { force: true }), error => {
     assert.ok(error instanceof SyntaxError);
-    assert.equal(error.message, `JSON invalido: ${label}`);
+    assert.equal(error.message, `Invalid JSON: ${label}`);
     assert.ok(!String(error.stack).includes('SYNTHETIC'));
     return true;
   });
   assert.deepEqual(snapshot(root), before);
   const child = spawnSync(process.execPath, [cli, '--check', '--root', root], { encoding: 'utf8', timeout: 30000 });
   assert.equal(child.status, 2);
-  assert.equal(child.stderr.trim(), `JSON invalido: ${label}`);
+  assert.equal(child.stderr.trim(), `Invalid JSON: ${label}`);
   assert.ok(!`${child.stdout}${child.stderr}`.includes('SYNTHETIC'));
   assert.deepEqual(snapshot(root), before);
 });
 
-test('descobre principais aninhados sem transformar auxiliares em recursos', t => {
+test('discovers nested main files without turning supporting files into resources', t => {
   const root = completeCatalogFixture(t);
-  write(root, '.pbai4devs/skills/demo/nested/SKILL.md', '---\nname: nested\ndescription: Skill aninhada.\n---\n\n# Nested\n');
-  write(root, '.pbai4devs/skills/demo/REFERENCE.md', '# Guia auxiliar\n');
-  write(root, '.pbai4devs/scripts/demo/tests/fixtures/SKILL.md', '# Fixture, não skill compartilhada\n');
+  write(root, '.pbai4devs/skills/demo/nested/SKILL.md', '---\nname: nested\ndescription: Nested skill.\n---\n\n# Nested\n');
+  write(root, '.pbai4devs/skills/demo/REFERENCE.md', '# Supporting guide\n');
+  write(root, '.pbai4devs/scripts/demo/tests/fixtures/SKILL.md', '# A fixture, not a shared skill\n');
   const { catalog } = buildCatalog(root);
   assert.deepEqual(catalog.skills.map(entry => entry.id), ['demo', 'demo/nested']);
   assert.ok(catalog.skills[0].assets.includes('.pbai4devs/skills/demo/REFERENCE.md'));
@@ -755,7 +784,7 @@ test('descobre principais aninhados sem transformar auxiliares em recursos', t =
   assertCheckReadonly(root, {}, 0);
 });
 
-test('builder e gerenciador externo compartilham o mesmo contrato de validacao', t => {
+test('the catalog builder and the external skill manager share one validation contract', t => {
   const cases = [
     [true, value => value],
     [true, value => ({ ...value, allowlist: ['Fixture/Skills'] })],
@@ -786,48 +815,48 @@ test('builder e gerenciador externo compartilham o mesmo contrato de validacao',
   }
 });
 
-test("formats by type preserve groups and generate only the chosen native format", t => {
+test('formats by type keep groups and generate only the chosen native format', t => {
   const root = fixture(t, true);
   write(root, source, skill);
-  write(root, '.pbai4devs/commands/projeto/check/COMMAND.md', '---\ndescription: Checagem.\n---\n\n# Checagem\n');
-  write(root, '.pbai4devs/rules/projeto/style/RULE.md', '---\ntrigger: glob\nglobs: "**/*.js"\ndescription: Estilo.\n---\n\n# Estilo\n');
-  write(root, '.pbai4devs/agents/review/security/AGENT.md', '---\nname: security\ndescription: Perfil.\n---\n\n# Perfil\n');
-  write(root, '.pbai4devs/espelhos.conf', [
-    'agente|.codex|agrupado', 'agente|.claude|agrupado', 'agente|.cursor|agrupado', 'agente|.github|agrupado',
-    'formato|.claude|skills|plano', 'formato|.claude|commands|arquivo',
-    'formato|.cursor|rules|mdc', 'formato|.github|rules|instrucoes', 'formato|.github|commands|prompt', 'formato|.github|agents|agente',
+  write(root, '.pbai4devs/commands/project/check/COMMAND.md', '---\ndescription: Check.\n---\n\n# Check\n');
+  write(root, '.pbai4devs/rules/project/style/RULE.md', '---\ntrigger: glob\nglobs: "**/*.js"\ndescription: Style.\n---\n\n# Style\n');
+  write(root, '.pbai4devs/agents/review/security/AGENT.md', '---\nname: security\ndescription: Profile.\n---\n\n# Profile\n');
+  write(root, '.pbai4devs/mirrors.conf', [
+    'agent|.codex|grouped', 'agent|.claude|grouped', 'agent|.cursor|grouped', 'agent|.github|grouped',
+    'format|.claude|skills|flat', 'format|.claude|commands|file',
+    'format|.cursor|rules|mdc', 'format|.github|rules|instructions', 'format|.github|commands|prompt', 'format|.github|agents|agent-file',
   ].join('\n') + '\n');
   run(root);
   assert.ok(existsSync(join(root, '.codex/skills/project/demo/SKILL.md')));
   assert.ok(existsSync(join(root, '.claude/skills/demo/SKILL.md')));
-  assert.ok(existsSync(join(root, '.claude/commands/projeto/check.md')));
+  assert.ok(existsSync(join(root, '.claude/commands/project/check.md')));
   assert.ok(existsSync(join(root, '.github/agents/review/security.agent.md')));
   const commandSkill = read(root, '.github/skills/check/SKILL.md');
   assert.match(commandSkill, /^name: (?:"check"|check)$/m);
   assert.match(commandSkill, /^disable-model-invocation: true$/m);
-  assert.match(commandSkill, /\.pbai4devs\/commands\/projeto\/check\/COMMAND\.md/);
-  assert.equal(existsSync(join(root, '.github/prompts/projeto/check.prompt.md')), false);
-  assert.ok(existsSync(join(root, '.github/instructions/projeto/style.instructions.md')));
-  assert.match(read(root, '.cursor/rules/projeto/style.mdc'), /globs: "\*\*\/\*\.js"/);
-  assert.equal(existsSync(join(root, '.github/commands/projeto/check/COMMAND.md')), false);
-  assert.equal(existsSync(join(root, '.cursor/rules/projeto/style/RULE.md')), false);
+  assert.match(commandSkill, /\.pbai4devs\/commands\/project\/check\/COMMAND\.md/);
+  assert.equal(existsSync(join(root, '.github/prompts/project/check.prompt.md')), false);
+  assert.ok(existsSync(join(root, '.github/instructions/project/style.instructions.md')));
+  assert.match(read(root, '.cursor/rules/project/style.mdc'), /globs: "\*\*\/\*\.js"/);
+  assert.equal(existsSync(join(root, '.github/commands/project/check/COMMAND.md')), false);
+  assert.equal(existsSync(join(root, '.cursor/rules/project/style/RULE.md')), false);
   assertCheckReadonly(root, {}, 0);
 });
 
-test("Copilot preserves scope glob and leaves manual and model decision in explicit references", t => {
+test('Copilot keeps the scope glob and leaves manual and model_decision rules as explicit references', t => {
   const root = fixture(t, true);
   write(root, source, skill);
   for (const [name, fields] of [
-    ['sempre', 'trigger: always_on\ndescription: Sempre.\n'],
-    ['escopo', 'trigger: glob\nglobs: "src/**/*.ts"\ndescription: Tipos.\n'],
+    ['always', 'trigger: always_on\ndescription: Always.\n'],
+    ['scope', 'trigger: glob\nglobs: "src/**/*.ts"\ndescription: Types.\n'],
     ['manual', 'trigger: manual\ndescription: Manual.\n'],
-    ['decisao', 'trigger: model_decision\ndescription: Decisão.\n'],
+    ['decision', 'trigger: model_decision\ndescription: Decision.\n'],
   ]) write(root, `.pbai4devs/rules/${name}/RULE.md`, `---\n${fields}---\n\n# ${name}\n`);
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\nagente|.cursor|agrupado\nformato|.cursor|rules|mdc\nagente|.agents|agrupado\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\nagent|.cursor|grouped\nformat|.cursor|rules|mdc\nagent|.agents|grouped\n');
   run(root);
-  assert.match(read(root, '.github/instructions/sempre.instructions.md'), /applyTo: "\*\*"/);
-  assert.match(read(root, '.github/instructions/escopo.instructions.md'), /applyTo: "src\/\*\*\/\*\.ts"/);
-  for (const name of ['manual', 'decisao']) {
+  assert.match(read(root, '.github/instructions/always.instructions.md'), /applyTo: "\*\*"/);
+  assert.match(read(root, '.github/instructions/scope.instructions.md'), /applyTo: "src\/\*\*\/\*\.ts"/);
+  for (const name of ['manual', 'decision']) {
     assert.equal(existsSync(join(root, `.github/instructions/${name}.instructions.md`)), false);
     assert.match(read(root, `.github/rules/${name}/RULE.md`), /Read and follow \[source\]/);
     assert.ok(existsSync(join(root, `.agents/rules/${name}/RULE.md`)));
@@ -837,59 +866,59 @@ test("Copilot preserves scope glob and leaves manual and model decision in expli
   assertCheckReadonly(root, {}, 0);
 });
 
-test("Copilot refuses native manual instruction without metadata when creating a new file", t => {
+test('Copilot refuses a native manual instruction without metadata when creating a file', t => {
   const root = fixture(t, true);
   const rule = '.pbai4devs/rules/manual/RULE.md';
   write(root, rule, '---\ntrigger: manual\ndescription: Manual.\n---\n\n# Manual\n');
-  write(root, '.pbai4devs/espelhos.conf', `agente|.github|agrupado\nformato|.github|rules|instrucoes\nnativo|.github/instructions/manual.instructions.md|${rule}\n`);
+  write(root, '.pbai4devs/mirrors.conf', `agent|.github|grouped\nformat|.github|rules|instructions\nnative|.github/instructions/manual.instructions.md|${rule}\n`);
   const before = snapshot(root);
-  assert.throws(() => run(root), /YAML nativo explicito/);
+  assert.throws(() => run(root), /explicit native YAML/);
   assert.deepEqual(snapshot(root), before);
 });
 
-test("Copilot respects YAML explicit native and human frontmatter", t => {
+test('Copilot respects explicit native YAML and human front matter', t => {
   const root = fixture(t, true);
   write(root, source, skill);
-  const glob = '.pbai4devs/rules/escopo/RULE.md', manual = '.pbai4devs/rules/manual/RULE.md';
-  write(root, glob, '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Escopo.\n---\n\n# Escopo\n');
+  const glob = '.pbai4devs/rules/scope/RULE.md', manual = '.pbai4devs/rules/manual/RULE.md';
+  write(root, glob, '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Scope.\n---\n\n# Scope\n');
   write(root, manual, '---\ntrigger: manual\ndescription: Manual.\n---\n\n# Manual\n');
-  write(root, '.pbai4devs/rules/escopo/copilot.yaml', '---\napplyTo: "custom/**/*.js"\n---\n');
+  write(root, '.pbai4devs/rules/scope/copilot.yaml', '---\napplyTo: "custom/**/*.js"\n---\n');
   write(root, '.pbai4devs/rules/manual/copilot.yaml', '---\napplyTo: "explicit/**/*.md"\n---\n');
-  const human = '---\napplyTo: "custom/**/*.js"\n---\n\n# Instrução humana\n\nPreservar o texto.\n';
-  write(root, '.github/instructions/escopo.instructions.md', human);
-  write(root, '.pbai4devs/espelhos.conf', [
-    'agente|.github|agrupado', 'formato|.github|rules|instrucoes',
-    `nativo|.github/instructions/escopo.instructions.md|${glob}|.pbai4devs/rules/escopo/copilot.yaml`,
-    `nativo|.github/instructions/manual.instructions.md|${manual}|.pbai4devs/rules/manual/copilot.yaml`,
+  const human = '---\napplyTo: "custom/**/*.js"\n---\n\n# Human instruction\n\nKeep the text.\n';
+  write(root, '.github/instructions/scope.instructions.md', human);
+  write(root, '.pbai4devs/mirrors.conf', [
+    'agent|.github|grouped', 'format|.github|rules|instructions',
+    `native|.github/instructions/scope.instructions.md|${glob}|.pbai4devs/rules/scope/copilot.yaml`,
+    `native|.github/instructions/manual.instructions.md|${manual}|.pbai4devs/rules/manual/copilot.yaml`,
   ].join('\n') + '\n');
   run(root);
-  const result = read(root, '.github/instructions/escopo.instructions.md');
+  const result = read(root, '.github/instructions/scope.instructions.md');
   assert.ok(result.startsWith(human)); assert.match(result, /BEGIN AGENTDEVKIT/);
   assert.match(read(root, '.github/instructions/manual.instructions.md'), /applyTo: "explicit\/\*\*\/\*\.md"/);
   assert.equal(existsSync(join(root, '.github/rules/manual/RULE.md')), false);
   assertCheckReadonly(root, {}, 0);
 });
 
-test("Copilot preserves ambiguous human collisions and only complements proven scope equal", t => {
+test('Copilot preserves ambiguous human collisions and only extends a proven equal scope', t => {
   const root = fixture(t, true);
   const items = [
-    ['global', 'always_on', '', '---\napplyTo: "**"\n---\n\n# Global humano\n', true],
-    ['glob', 'glob', 'globs: "src/**/*.ts"\n', "---\napplyTo: 'src/**/*.ts'\n---\n\n# Glob humano\n", true],
-    ['divergente', 'glob', 'globs: "src/**/*.ts"\n', '---\napplyTo: "**"\n---\n\n# Divergente\n', false],
-    ['sem-yaml', 'glob', 'globs: "src/**/*.ts"\n', '# Sem YAML\n', false],
-    ['duplicado', 'glob', 'globs: "src/**/*.ts"\n', '---\napplyTo: "src/**/*.ts"\napplyTo: "**"\n---\n\n# Duplicado\n', false],
+    ['global', 'always_on', '', '---\napplyTo: "**"\n---\n\n# Human global\n', true],
+    ['glob', 'glob', 'globs: "src/**/*.ts"\n', "---\napplyTo: 'src/**/*.ts'\n---\n\n# Human glob\n", true],
+    ['diverged', 'glob', 'globs: "src/**/*.ts"\n', '---\napplyTo: "**"\n---\n\n# Diverged\n', false],
+    ['no-yaml', 'glob', 'globs: "src/**/*.ts"\n', '# No YAML\n', false],
+    ['duplicate', 'glob', 'globs: "src/**/*.ts"\n', '---\napplyTo: "src/**/*.ts"\napplyTo: "**"\n---\n\n# Duplicate\n', false],
     ['extra', 'glob', 'globs: "src/**/*.ts"\n', '---\napplyTo: "src/**/*.ts"\nexcludeAgent: "code-review"\n---\n\n# Extra\n', false],
-    ['manual', 'manual', '', '# Manual sem YAML\n', false],
-    ['decisao', 'model_decision', '', '---\napplyTo: "**"\n---\n\n# Decisão humana\n', false],
+    ['manual', 'manual', '', '# Manual without YAML\n', false],
+    ['decision', 'model_decision', '', '---\napplyTo: "**"\n---\n\n# Human decision\n', false],
   ];
-  const rows = ['agente|.github|agrupado', 'formato|.github|rules|instrucoes'];
+  const rows = ['agent|.github|grouped', 'format|.github|rules|instructions'];
   for (const [name, trigger, fields, content] of items) {
     const rule = `.pbai4devs/rules/${name}/RULE.md`;
-    write(root, rule, `---\ntrigger: ${trigger}\n${fields}description: Exemplo.\n---\n\n# ${name}\n`);
+    write(root, rule, `---\ntrigger: ${trigger}\n${fields}description: Example.\n---\n\n# ${name}\n`);
     write(root, `.github/instructions/${name}.instructions.md`, content);
-    if (['manual', 'decisao'].includes(name)) rows.push(`nativo|.github/instructions/${name}.instructions.md|${rule}`);
+    if (['manual', 'decision'].includes(name)) rows.push(`native|.github/instructions/${name}.instructions.md|${rule}`);
   }
-  write(root, '.pbai4devs/espelhos.conf', rows.join('\n') + '\n');
+  write(root, '.pbai4devs/mirrors.conf', rows.join('\n') + '\n');
   const messages = [];
   const result = run(root, { check: true, output: line => messages.push(line) });
   assert.equal(result.exitCode, 1);
@@ -900,73 +929,73 @@ test("Copilot preserves ambiguous human collisions and only complements proven s
       assert.ok(result.preserved.some(item => item.path === target && item.reason === 'copilot-scope-preserved'));
     }
   }
-  assert.ok(messages.some(line => line.includes('Escopo Copilot humano diferente ou ambiguo')));
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
+  assert.ok(messages.some(line => line.includes('Human Copilot scope differs or is ambiguous')));
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
   for (const [name, , , original] of items) assert.equal(read(root, `.github/instructions/${name}.instructions.md`), original);
   for (const [name, trigger, fields, original, compatible] of items.filter(item => item[4])) {
     const separate = fixture(t, true), target = `.github/instructions/${name}.instructions.md`;
-    write(separate, `.pbai4devs/rules/${name}/RULE.md`, `---\ntrigger: ${trigger}\n${fields}description: Exemplo.\n---\n\n# ${name}\n`);
+    write(separate, `.pbai4devs/rules/${name}/RULE.md`, `---\ntrigger: ${trigger}\n${fields}description: Example.\n---\n\n# ${name}\n`);
     write(separate, target, original);
-    write(separate, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\n');
+    write(separate, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\n');
     run(separate);
     assert.match(read(separate, target), /BEGIN AGENTDEVKIT/);
     assertCheckReadonly(separate, {}, 0);
   }
 });
 
-test("Copilot applies YAML native only when the human frontmatter is identical", t => {
+test('Copilot applies native YAML only when the human front matter is identical', t => {
   const root = fixture(t, true);
-  const native = '---\napplyTo: "docs/**/*.md"\ndescription: "Regra de projeto"\n---\n';
-  for (const name of ['igual', 'diferente', 'ambiguo', 'sem-escopo']) {
-    write(root, `.pbai4devs/rules/${name}/RULE.md`, `---\ntrigger: manual\ndescription: Exemplo.\n---\n\n# ${name}\n`);
-    write(root, `.pbai4devs/rules/${name}/copilot.yaml`, name === 'ambiguo' ? '---\napplyTo: "docs/**/*.md"\napplyTo: "**"\n---\n' : name === 'sem-escopo' ? '---\ndescription: Manual\n---\n' : native);
+  const native = '---\napplyTo: "docs/**/*.md"\ndescription: "Project rule"\n---\n';
+  for (const name of ['equal', 'different', 'ambiguous', 'no-scope']) {
+    write(root, `.pbai4devs/rules/${name}/RULE.md`, `---\ntrigger: manual\ndescription: Example.\n---\n\n# ${name}\n`);
+    write(root, `.pbai4devs/rules/${name}/copilot.yaml`, name === 'ambiguous' ? '---\napplyTo: "docs/**/*.md"\napplyTo: "**"\n---\n' : name === 'no-scope' ? '---\ndescription: Manual\n---\n' : native);
   }
-  const equal = `${native}\n# Humano igual\n`, different = '---\napplyTo: "**"\n---\n\n# Humano diferente\n';
-  write(root, '.github/instructions/igual.instructions.md', equal);
-  write(root, '.github/instructions/diferente.instructions.md', different);
-  const ambiguous = `${read(root, '.pbai4devs/rules/ambiguo/copilot.yaml')}\n# Ambíguo\n`;
-  const noScope = `${read(root, '.pbai4devs/rules/sem-escopo/copilot.yaml')}\n# Sem escopo\n`;
-  write(root, '.github/instructions/ambiguo.instructions.md', ambiguous);
-  write(root, '.github/instructions/sem-escopo.instructions.md', noScope);
-  write(root, '.pbai4devs/espelhos.conf', [
-    'agente|.github|agrupado', 'formato|.github|rules|instrucoes',
-    ...['igual', 'diferente', 'ambiguo', 'sem-escopo'].map(name => `nativo|.github/instructions/${name}.instructions.md|.pbai4devs/rules/${name}/RULE.md|.pbai4devs/rules/${name}/copilot.yaml`),
+  const equal = `${native}\n# Equal human text\n`, different = '---\napplyTo: "**"\n---\n\n# Different human text\n';
+  write(root, '.github/instructions/equal.instructions.md', equal);
+  write(root, '.github/instructions/different.instructions.md', different);
+  const ambiguous = `${read(root, '.pbai4devs/rules/ambiguous/copilot.yaml')}\n# Ambiguous\n`;
+  const noScope = `${read(root, '.pbai4devs/rules/no-scope/copilot.yaml')}\n# No scope\n`;
+  write(root, '.github/instructions/ambiguous.instructions.md', ambiguous);
+  write(root, '.github/instructions/no-scope.instructions.md', noScope);
+  write(root, '.pbai4devs/mirrors.conf', [
+    'agent|.github|grouped', 'format|.github|rules|instructions',
+    ...['equal', 'different', 'ambiguous', 'no-scope'].map(name => `native|.github/instructions/${name}.instructions.md|.pbai4devs/rules/${name}/RULE.md|.pbai4devs/rules/${name}/copilot.yaml`),
   ].join('\n') + '\n');
   assert.equal(run(root, { check: true }).exitCode, 1);
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
-  assert.equal(read(root, '.github/instructions/igual.instructions.md'), equal);
-  assert.equal(read(root, '.github/instructions/diferente.instructions.md'), different);
-  assert.equal(read(root, '.github/instructions/ambiguo.instructions.md'), ambiguous);
-  assert.equal(read(root, '.github/instructions/sem-escopo.instructions.md'), noScope);
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
+  assert.equal(read(root, '.github/instructions/equal.instructions.md'), equal);
+  assert.equal(read(root, '.github/instructions/different.instructions.md'), different);
+  assert.equal(read(root, '.github/instructions/ambiguous.instructions.md'), ambiguous);
+  assert.equal(read(root, '.github/instructions/no-scope.instructions.md'), noScope);
   const separate = fixture(t, true);
-  write(separate, '.pbai4devs/rules/igual/RULE.md', '---\ntrigger: manual\ndescription: Exemplo.\n---\n\n# igual\n');
-  write(separate, '.pbai4devs/rules/igual/copilot.yaml', native);
-  write(separate, '.github/instructions/igual.instructions.md', equal);
-  write(separate, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\nnativo|.github/instructions/igual.instructions.md|.pbai4devs/rules/igual/RULE.md|.pbai4devs/rules/igual/copilot.yaml\n');
+  write(separate, '.pbai4devs/rules/equal/RULE.md', '---\ntrigger: manual\ndescription: Example.\n---\n\n# equal\n');
+  write(separate, '.pbai4devs/rules/equal/copilot.yaml', native);
+  write(separate, '.github/instructions/equal.instructions.md', equal);
+  write(separate, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\nnative|.github/instructions/equal.instructions.md|.pbai4devs/rules/equal/RULE.md|.pbai4devs/rules/equal/copilot.yaml\n');
   run(separate);
-  assert.ok(read(separate, '.github/instructions/igual.instructions.md').startsWith(equal));
-  assert.match(read(separate, '.github/instructions/igual.instructions.md'), /BEGIN AGENTDEVKIT/);
+  assert.ok(read(separate, '.github/instructions/equal.instructions.md').startsWith(equal));
+  assert.match(read(separate, '.github/instructions/equal.instructions.md'), /BEGIN AGENTDEVKIT/);
   assertCheckReadonly(separate, {}, 0);
 });
 
-test("Copilot preserves even managed block when the human scope changes", t => {
+test('Copilot preserves a managed block when the human scope changes', t => {
   const root = fixture(t, true);
-  const target = '.github/instructions/escopo.instructions.md';
-  write(root, '.pbai4devs/rules/escopo/RULE.md', '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Escopo.\n---\n\n# Escopo\n');
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\n');
-  write(root, target, '---\napplyTo: "src/**/*.ts"\n---\n\n# Humano\n');
+  const target = '.github/instructions/scope.instructions.md';
+  write(root, '.pbai4devs/rules/scope/RULE.md', '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Scope.\n---\n\n# Scope\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\n');
+  write(root, target, '---\napplyTo: "src/**/*.ts"\n---\n\n# Human\n');
   run(root);
   const changed = read(root, target).replace('src/**/*.ts', '**');
   write(root, target, changed);
   const result = run(root, { check: true });
   assert.equal(result.exitCode, 1);
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
   assert.equal(read(root, target), changed);
   assert.ok(result.preserved.some(item => item.path === target && item.reason === 'copilot-scope-preserved'));
   assertCheckReadonly(root, {}, 1);
 });
 
-test("tracked instruction migration blocks transaction and preserves index and file", t => {
+test('migrating a tracked instruction blocks the transaction and preserves the index and file', t => {
   const root = fixture(t, true);
   const git = (...args) => {
     const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true });
@@ -974,7 +1003,7 @@ test("tracked instruction migration blocks transaction and preserves index and f
   };
   git('init', '-q');
   const rule = '.pbai4devs/rules/demo/RULE.md', old = '.github/instructions/demo.instructions.md';
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\n');
   write(root, rule, '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Demo.\n---\n\n# Demo\n');
   run(root);
   git('add', '-f', old);
@@ -984,21 +1013,22 @@ test("tracked instruction migration blocks transaction and preserves index and f
   const planned = run(root, { check: true });
   assert.equal(planned.exitCode, 1);
   assert.ok(planned.preserved.some(item => item.path === old && item.reason === 'tracked-stale-file-preserved'));
-  assert.throws(() => run(root, { force: true }), /obsoleto rastreado no indice Git/);
+  assert.throws(() => run(root, { force: true }), /stale file is tracked in the Git index/);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.equal(read(root, old), contents);
   assert.equal(existsSync(join(root, '.github/rules/demo/RULE.md')), false);
   assert.match(git('status', '--short', '--', old), /^A /);
 });
 
-test("Copilot migration removes only provenly managed global reference", t => {
+test('Copilot migration removes only a proven managed global reference', t => {
   const root = fixture(t, true);
   write(root, source, skill);
   const rule = '.pbai4devs/rules/manual/RULE.md';
   write(root, rule, '---\ntrigger: manual\ndescription: Manual.\n---\n\n# Manual\n');
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\n');
   const old = '.github/instructions/manual.instructions.md';
-  write(root, old, `---\napplyTo: '**'\n---\n\n# Manual\n\n${marker}\nLeia e siga [origem](../../.pbai4devs/rules/manual/RULE.md).\n`);
+  // The file as an earlier version wrote it.
+  write(root, old, `---\napplyTo: '**'\n---\n\n# Manual\n\n${legacyMarker}\nLeia e siga [origem](../../.pbai4devs/rules/manual/RULE.md).\n`);
   recordOwned(root, [old]);
   assert.equal(run(root, { check: true }).exitCode, 1);
   run(root);
@@ -1007,25 +1037,25 @@ test("Copilot migration removes only provenly managed global reference", t => {
   assertCheckReadonly(root, {}, 0);
 
   const other = '.github/instructions/extra.instructions.md';
-  const human = `---\napplyTo: '**'\n---\n\n# Manual humano\n\n${marker}\nLeia e siga [origem](../../.pbai4devs/rules/manual/RULE.md).\n`;
+  const human = `---\napplyTo: '**'\n---\n\n# Human manual\n\n${legacyMarker}\nLeia e siga [origem](../../.pbai4devs/rules/manual/RULE.md).\n`;
   write(root, other, human);
   run(root, { force: true });
-  assert.equal(read(root, other), human, 'referência sem ownership deve permanecer');
+  assert.equal(read(root, other), human, 'a reference without ownership must remain');
   const second = fixture(t, true);
   write(second, rule, '---\ntrigger: manual\ndescription: Manual.\n---\n\n# Manual\n');
-  write(second, '.pbai4devs/espelhos.conf', 'agente|.github|agrupado\nformato|.github|rules|instrucoes\n');
+  write(second, '.pbai4devs/mirrors.conf', 'agent|.github|grouped\nformat|.github|rules|instructions\n');
   write(second, old, human);
   recordOwned(second, [old]);
-  write(second, old, human + '\nConteúdo editado por pessoa.\n');
+  write(second, old, human + '\nContent edited by a person.\n');
   const edited = read(second, old);
   run(second, { force: true });
-  assert.equal(read(second, old), edited, 'referência gerenciada editada deve permanecer');
+  assert.equal(read(second, old), edited, 'an edited managed reference must remain');
 });
 
-test('manifesto de descoberta humano permanece intacto mesmo com force', t => {
+test('a human discovery manifest stays intact even with force', t => {
   const root = fixture(t, true);
   write(root, source, skill);
-  write(root, '.pbai4devs/espelhos.conf', 'agente|.agents|agrupado\ndescoberta|.agents|antigravity\n');
+  write(root, '.pbai4devs/mirrors.conf', 'agent|.agents|grouped\ndiscovery|.agents|antigravity\n');
   const custom = '{"entries":[{"path":".agents/skills/custom"}]}\n';
   write(root, '.agents/skills.json', custom);
   const result = run(root, { force: true, generateEntrypoints: true });
@@ -1035,38 +1065,41 @@ test('manifesto de descoberta humano permanece intacto mesmo com force', t => {
   assertCheckReadonly(root, { generateEntrypoints: true }, 0);
 });
 
-test("unknown formats or outside client fail before mutating", t => {
+test('unknown formats or clients outside the manifest fail before any change', t => {
   const root = fixture(t, true);
   write(root, source, skill);
   for (const row of [
-    'formato|.missing|skills|agrupado', 'formato|.codex|unknown|agrupado',
-    'formato|.codex|skills|mdc', 'formato|.codex|rules|prompt',
+    'format|.missing|skills|grouped', 'format|.codex|unknown|grouped',
+    'format|.codex|skills|mdc', 'format|.codex|rules|prompt',
     'fallback|.codex|.missing|skills', 'fallback|.codex|.codex|skills',
     'fallback|.codex|.agents|rules',
-    'formato|.codex|skills|plano\nformato|.codex|skills|agrupado',
-    'descoberta|.codex|antigravity', 'descoberta|.agents|antigravity',
+    'format|.codex|skills|flat\nformat|.codex|skills|grouped',
+    'discovery|.codex|antigravity', 'discovery|.agents|antigravity',
   ]) {
-    write(root, '.pbai4devs/espelhos.conf', 'agente|.codex|agrupado\n' + row + '\n');
+    write(root, '.pbai4devs/mirrors.conf', 'agent|.codex|grouped\n' + row + '\n');
     rejected(root);
   }
-  assert.equal(resourcePath('.pbai4devs/commands/team/check/COMMAND.md', 'commands', 'arquivo'), 'commands/team/check.md');
-  assert.throws(() => resourcePath(source, 'skills', 'arquivo'), /Skills/);
+  // 'arquivo' is the name an earlier version used for the 'file' layout.
+  for (const layout of ['file', 'arquivo']) {
+    assert.equal(resourcePath('.pbai4devs/commands/team/check/COMMAND.md', 'commands', layout), 'commands/team/check.md');
+    assert.throws(() => resourcePath(source, 'skills', layout), /Skills/);
+  }
 });
 
-test("Direct sync refusal concurrent exchange of fallback obstruction", t => {
+test('direct sync refuses a concurrent change to a fallback obstruction', t => {
   const root = fixture(t, true);
   write(root, source, skill);
-  write(root, '.pbai4devs/espelhos.conf', [
-    'agente|.agents|agrupado', 'agente|.codex|agrupado',
-    'formato|.codex|skills|nenhum', 'fallback|.codex|.agents|skills',
+  write(root, '.pbai4devs/mirrors.conf', [
+    'agent|.agents|grouped', 'agent|.codex|grouped',
+    'format|.codex|skills|none', 'fallback|.codex|.agents|skills',
   ].join('\n') + '\n');
-  write(root, '.agents/skills/project', 'Obstrução humana.');
+  write(root, '.agents/skills/project', 'Human obstruction.');
   let called = false;
   assert.throws(() => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {
     if (called) return;
     called = true;
-    rmSync(join(root, '.agents/skills/project')); // It simulates human change after planning.
-  } }), /mudou apos o planejamento/);
+    rmSync(join(root, '.agents/skills/project')); // Simulates a human change after planning.
+  } }), /changed after planning/);
   assert.equal(called, true);
   assert.equal(existsSync(join(root, '.codex')), false);
   assert.equal(existsSync(join(root, '.agents/skills/project/demo/SKILL.md')), false);

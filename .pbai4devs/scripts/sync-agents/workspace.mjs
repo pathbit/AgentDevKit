@@ -12,16 +12,16 @@ export function openSyncWorkspace(root, recordFileStats) {
   const absolute = value => join(root, ...value.split('/'));
   const firstFileStats = recordFileStats ? new Map() : null;
   function safe(value) {
-    if (typeof value !== 'string' || !value || /^[A-Za-z]:/.test(value) || /[|\\\x00-\x1f\x7f]/.test(value) || value.split('/').some(part => !part || part === '.' || part === '..')) fail(`Caminho invalido: ${value}`);
+    if (typeof value !== 'string' || !value || /^[A-Za-z]:/.test(value) || /[|\\\x00-\x1f\x7f]/.test(value) || value.split('/').some(part => !part || part === '.' || part === '..')) fail(`Invalid path: ${value}`);
     let current = root;
     for (const part of value.split('/')) {
       const parent = stat(current);
       if (parent?.isDirectory()) {
         const aliases = readdirSync(current).filter(name => name.toLowerCase() === part.toLowerCase());
-        if (aliases.some(name => name !== part)) fail(`Caminhos diferem somente por maiusculas/minusculas: ${value}`);
+        if (aliases.some(name => name !== part)) fail(`Paths differ only in letter case: ${value}`);
       }
       current = join(current, part);
-      if (stat(current)?.isSymbolicLink()) fail(`Link simbolico: ${value}`);
+      if (stat(current)?.isSymbolicLink()) fail(`Symbolic link: ${value}`);
     }
     // Planning reads may advance atime. Remember it before the first read
     // for the optional backup, and use it only while file identity matches.
@@ -61,12 +61,12 @@ export function trackNativeOutputs(root, workspace, { rows, ownedPaths, priorFil
   }
   function unavailable(path) {
     const status = blockedOutput(path);
-    if (fallbackChecks.has(path) && JSON.stringify(fallbackChecks.get(path)) !== JSON.stringify(status)) fail(`Caminho de skill mudou durante o planejamento: ${path}`);
+    if (fallbackChecks.has(path) && JSON.stringify(fallbackChecks.get(path)) !== JSON.stringify(status)) fail(`Skill path changed during planning: ${path}`);
     fallbackChecks.set(path, status);
     return status.blocked;
   }
   function assertFallbackChecks() {
-    for (const [path, status] of fallbackChecks) if (JSON.stringify(blockedOutput(path)) !== JSON.stringify(status)) fail(`Caminho de skill mudou apos o planejamento: ${path}`);
+    for (const [path, status] of fallbackChecks) if (JSON.stringify(blockedOutput(path)) !== JSON.stringify(status)) fail(`Skill path changed after planning: ${path}`);
   }
   function claimed(value) {
     if (ownedPaths.has(value)) return true;
@@ -82,7 +82,7 @@ export function trackNativeOutputs(root, workspace, { rows, ownedPaths, priorFil
   }
   function preserveNativeType(value, info, type) {
     if (!info || info[type]()) return false;
-    if ([...ownedPaths].some(path => path === value || path.startsWith(`${value}/`))) fail(`Tipo alterado em caminho gerenciado: ${value}`);
+    if ([...ownedPaths].some(path => path === value || path.startsWith(`${value}/`))) fail(`File type changed in a managed path: ${value}`);
     return remember(value, info.isDirectory() ? 'existing-directory' : info.isFile() ? 'existing-file' : 'existing-other');
   }
   function scan(value, { markdownOnly = false, prune = false } = {}) {
@@ -91,7 +91,7 @@ export function trackNativeOutputs(root, workspace, { rows, ownedPaths, priorFil
     const item = stat(path);
     if (!item) return [];
     if (item.isFile()) return !markdownOnly || /\.md$/i.test(value) ? [value] : [];
-    if (!item.isDirectory()) fail(`Tipo de arquivo nao suportado: ${value}`);
+    if (!item.isDirectory()) fail(`Unsupported file type: ${value}`);
     const files = [];
     function visit(folder) {
       for (const name of readdirSync(safe(folder)).sort(compare)) {
@@ -103,7 +103,7 @@ export function trackNativeOutputs(root, workspace, { rows, ownedPaths, priorFil
           files.push(...scan(child, { markdownOnly, prune }));
         } else if (info.isFile()) {
           if (!markdownOnly || /\.md$/i.test(name)) files.push(child);
-        } else fail(`Tipo de arquivo nao suportado: ${child}`);
+        } else fail(`Unsupported file type: ${child}`);
       }
     }
     visit(value);

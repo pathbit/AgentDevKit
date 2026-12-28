@@ -22,9 +22,9 @@ export const legacyCopilotPrompt = path => /^\.github\/prompts\/.+\.prompt\.md$/
 
 export function header(text) {
   const lines = normalize(text).split('\n');
-  if (lines[0] !== '---') fail('Frontmatter YAML ausente.');
+  if (lines[0] !== '---') fail('Missing YAML front matter.');
   const end = lines.indexOf('---', 1);
-  if (end < 0) fail('Frontmatter YAML sem fechamento.');
+  if (end < 0) fail('Unclosed YAML front matter.');
   return lines.slice(0, end + 1).join('\n') + '\n';
 }
 

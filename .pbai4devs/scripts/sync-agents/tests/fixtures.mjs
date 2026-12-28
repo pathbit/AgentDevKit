@@ -9,19 +9,27 @@ import { toolWrapper } from '../../prepare-tools/SCRIPT.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const cli = resolve(dirname(fileURLToPath(import.meta.url)), '../SCRIPT.mjs');
-const marker = '<!-- gerado: sincronizar-agentes -->';
-const skill = '---\nname: demo\ndescription: Exemplo.\n---\n\n# Demo\n\nNAO_DUPLICAR_INSTRUCOES\n';
+const skill = '---\nname: demo\ndescription: Example.\n---\n\n# Demo\n\nDO_NOT_DUPLICATE_INSTRUCTIONS\n';
 const source = '.pbai4devs/skills/project/demo/SKILL.md';
 const read = (root, path) => readFileSync(join(root, path), 'utf8');
 const write = (root, path, content) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), content); };
-const pointer = (origin = 'origem.md', title = 'Referencia') => `---\ndescription: Referencia.\n---\n\n# ${title}\n\n${marker}\nLeia e siga [origem](${origin}).\n`;
+// A pointer as an earlier version wrote it. Its Portuguese words are the format that must still be read.
+const legacyMarker = '<!-- gerado: sincronizar-agentes -->';
+const legacyPointer = (origin = 'origem.md', title = 'Reference') => `---\ndescription: Reference.\n---\n\n# ${title}\n\n${legacyMarker}\nLeia e siga [origem](${origin}).\n`;
+// The fixture manifest as an earlier version saved it, in that version's words.
+const legacyManifestText = [
+  '# Fixture clients', 'agente|.claude', 'agente|.opencode', 'agente|.github|plano', 'agente|.codex|plano', 'agente|.cursor|plano', 'agente|.kimi-code|plano', 'agente|.vscode|plano', 'agente|.agents|plano', 'agente|.agent|plano',
+  `nativo|.github/instructions/demo.instructions.md|${source}`,
+  'nativo|.kimi-code/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/kimi-code.yaml',
+  'nativo|.opencode/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/opencode.yaml',
+].join('\n') + '\n';
 const recordOwned = (root, paths) => {
   const statePath = '.pbai4devs/state/agentdevkit.json';
   const previous = existsSync(join(root, statePath)) ? JSON.parse(read(root, statePath)) : {};
   write(root, statePath, JSON.stringify({ schemaVersion: 1, files: { ...previous.files, ...Object.fromEntries(paths.map(path => [path, createHash('sha256').update(readFileSync(join(root, path))).digest('hex')])) }, blocks: previous.blocks ?? {} }));
 };
-const toolConfig = (name = 'demo') => ({ name, description: `Ferramenta ${name}.`, group: 'base', source: `https://github.com/fixture/${name}`, download: { provider: 'npm', package: name, registry: 'https://registry.npmjs.org/', repository: `fixture/${name}`, channel: 'latest' }, platforms: [`${process.platform}-${process.arch}`], scripts: { entry: 'SCRIPT.mjs' }, probe: ['--version'] });
-const externalConfig = () => ({ schemaVersion: 1, allowlist: ['fixture/skills'], skills: [{ id: 'external-demo', repository: 'fixture/skills', commit: 'a'.repeat(40), path: 'skills/demo/SKILL.md', name: 'external-demo', license: 'MIT', use: 'Revisar exemplo externo.', status: 'reviewed', notes: 'Sem execução automática.' }] });
+const toolConfig = (name = 'demo') => ({ name, description: `Tool ${name}.`, group: 'base', source: `https://github.com/fixture/${name}`, download: { provider: 'npm', package: name, registry: 'https://registry.npmjs.org/', repository: `fixture/${name}`, channel: 'latest' }, platforms: [`${process.platform}-${process.arch}`], scripts: { entry: 'SCRIPT.mjs' }, probe: ['--version'] });
+const externalConfig = () => ({ schemaVersion: 1, allowlist: ['fixture/skills'], skills: [{ id: 'external-demo', repository: 'fixture/skills', commit: 'a'.repeat(40), path: 'skills/demo/SKILL.md', name: 'external-demo', license: 'MIT', use: 'Review an external example.', status: 'reviewed', notes: 'No automatic execution.' }] });
 const run = (root, options = {}) => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {}, ...options });
 function snapshot(root) {
   const result = [];
@@ -38,47 +46,47 @@ function snapshot(root) {
 }
 function fixture(t, minimal = false) {
   mkdirSync(join(project, '.agent-tests'), { recursive: true });
-  const root = mkdtempSync(join(project, '.agent-tests/sync-node com espaço-'));
+  const root = mkdtempSync(join(project, '.agent-tests/sync-node with café-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  write(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache dos clientes\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
+  write(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Client caches\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
   write(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
-  write(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Estado compartilhado\n/tools/*/.local/\n/tools/.cache/\n');
-  write(root, '.pbai4devs/espelhos.conf', minimal ? 'agente|.codex|plano\n' : [
-    '# Clientes da fixture', 'agente|.claude', 'agente|.opencode', 'agente|.github|plano', 'agente|.codex|plano', 'agente|.cursor|plano', 'agente|.kimi-code|plano', 'agente|.vscode|plano', 'agente|.agents|plano', 'agente|.agent|plano',
-    `nativo|.github/instructions/demo.instructions.md|${source}`,
-    'nativo|.kimi-code/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/kimi-code.yaml',
-    'nativo|.opencode/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/opencode.yaml',
+  write(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared state\n/tools/*/.local/\n/tools/.cache/\n');
+  write(root, '.pbai4devs/mirrors.conf', minimal ? 'agent|.codex|flat\n' : [
+    '# Fixture clients', 'agent|.claude', 'agent|.opencode', 'agent|.github|flat', 'agent|.codex|flat', 'agent|.cursor|flat', 'agent|.kimi-code|flat', 'agent|.vscode|flat', 'agent|.agents|flat', 'agent|.agent|flat',
+    `native|.github/instructions/demo.instructions.md|${source}`,
+    'native|.kimi-code/agents/reviewer.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/kimi-code.yaml',
+    'native|.opencode/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/AGENT.md|.pbai4devs/agents/reviewer/opencode.yaml',
   ].join('\n') + '\n');
   if (minimal) return root;
   const ownedLegacy = ['.opencode/agents/reviewer/AGENT.md'];
   write(root, source, skill);
-  write(root, '.pbai4devs/skills/grupo com espaço/outro/SKILL.md', '---\nname: outro\ndescription: Outro.\n---\n\n# Outro\n');
-  write(root, '.pbai4devs/agents/reviewer/AGENT.md', '---\nname: reviewer\ndescription: Perfil.\n---\n\n# Revisor\n');
-  write(root, '.pbai4devs/rules/example/RULE.md', '---\ntrigger: always_on\ndescription: Regra.\n---\n\n# Regra\n');
-  write(root, '.pbai4devs/commands/check/COMMAND.md', '---\ndescription: Comando.\n---\n\n# Comando\n');
+  write(root, '.pbai4devs/skills/group with café/other/SKILL.md', '---\nname: other\ndescription: Other.\n---\n\n# Other\n');
+  write(root, '.pbai4devs/agents/reviewer/AGENT.md', '---\nname: reviewer\ndescription: Profile.\n---\n\n# Reviewer\n');
+  write(root, '.pbai4devs/rules/example/RULE.md', '---\ntrigger: always_on\ndescription: Rule.\n---\n\n# Rule\n');
+  write(root, '.pbai4devs/commands/check/COMMAND.md', '---\ndescription: Command.\n---\n\n# Command\n');
   write(root, '.pbai4devs/agents/reviewer/kimi-code.yaml', '---\nname: reviewer\ntools: [Read, Grep, Glob]\n---\n');
   write(root, '.pbai4devs/agents/reviewer/opencode.yaml', '---\nmode: subagent\npermission:\n  edit: deny\n---\n');
-  write(root, '.pbai4devs/adapters/antigravity/agents/reviewer.md', pointer('../../../agents/reviewer/AGENT.md', 'Revisor'));
-  write(root, '.opencode/agents/reviewer/AGENT.md', `---\nmode: subagent\npermission:\n  edit: deny\n---\n\n# Revisor\n\n${marker}\nLeia e siga [origem](../../../.pbai4devs/agents/reviewer/AGENT.md).\n`);
-  write(root, '.github/workflows/ci.yml', 'workflow-preservado\n');
-  write(root, '.vscode/settings.json', '{"fixture":"config-preservada"}\n');
+  write(root, '.pbai4devs/adapters/antigravity/agents/reviewer.md', legacyPointer('../../../agents/reviewer/AGENT.md', 'Reviewer'));
+  write(root, '.opencode/agents/reviewer/AGENT.md', `---\nmode: subagent\npermission:\n  edit: deny\n---\n\n# Reviewer\n\n${legacyMarker}\nLeia e siga [origem](../../../.pbai4devs/agents/reviewer/AGENT.md).\n`);
+  write(root, '.github/workflows/ci.yml', 'preserved-workflow\n');
+  write(root, '.vscode/settings.json', '{"fixture":"preserved-config"}\n');
   write(root, '.vscode/extensions.json', '{"recommendations":[]}\n');
-  write(root, '.codex/config.toml', 'config-native-preservada\n');
-  write(root, '.github/prompts/custom.prompt.md', '# Prompt proprio\n');
-  write(root, '.claude/notas.md', '# Nota propria\n');
-  write(root, 'README.md', 'README raiz preservado\n');
+  write(root, '.codex/config.toml', 'preserved-native-config\n');
+  write(root, '.github/prompts/custom.prompt.md', '# Own prompt\n');
+  write(root, '.claude/notes.md', '# Own note\n');
+  write(root, 'README.md', 'preserved root README\n');
   for (const kind of ['templates', 'scripts', 'tools', 'external-skills', 'state', 'tests', 'docs', 'adapters', 'extra']) {
-    write(root, `.pbai4devs/${kind}/demo/REFERENCE.md`, '---\ndescription: Exclusivo.\n---\n\n# Exclusivo\n');
+    write(root, `.pbai4devs/${kind}/demo/REFERENCE.md`, '---\ndescription: Hub only.\n---\n\n# Hub only\n');
     if (kind !== 'extra') {
       const target = `.claude/${kind}/demo/REFERENCE.md`;
-      write(root, target, pointer(`../../../.pbai4devs/${kind}/demo/REFERENCE.md`)); ownedLegacy.push(target);
+      write(root, target, legacyPointer(`../../../.pbai4devs/${kind}/demo/REFERENCE.md`)); ownedLegacy.push(target);
     }
   }
   write(root, '.pbai4devs/tools/demo/TOOL.json', JSON.stringify(toolConfig()));
   write(root, '.pbai4devs/tools/demo/SCRIPT.mjs', toolWrapper('demo'));
   for (const file of ['README.md', 'INSTRUCTIONS.md']) {
-    write(root, `.pbai4devs/${file}`, '---\ndescription: Guia.\n---\n\n# Guia\n');
-    write(root, `.claude/${file}`, pointer(`../.pbai4devs/${file}`, 'Guia'));
+    write(root, `.pbai4devs/${file}`, '---\ndescription: Guide.\n---\n\n# Guide\n');
+    write(root, `.claude/${file}`, legacyPointer(`../.pbai4devs/${file}`, 'Guide'));
     ownedLegacy.push(`.claude/${file}`);
   }
   recordOwned(root, ownedLegacy);
@@ -88,12 +96,12 @@ function fixture(t, minimal = false) {
 function rejected(root, options = {}, pattern) {
   const before = snapshot(root);
   assert.throws(() => run(root, options), pattern);
-  assert.deepEqual(snapshot(root), before, 'Uma operação rejeitada alterou a fixture.');
+  assert.deepEqual(snapshot(root), before, 'A rejected operation changed the fixture.');
 }
 function assertCheckReadonly(root, options = {}, exitCode = 1) {
   const before = snapshot(root);
   assert.equal(run(root, { check: true, ...options }).exitCode, exitCode);
-  assert.deepEqual(snapshot(root), before, '--check alterou a fixture.');
+  assert.deepEqual(snapshot(root), before, '--check changed the fixture.');
 }
 
-export { project, cli, marker, skill, source, read, write, pointer, recordOwned, toolConfig, externalConfig, run, snapshot, fixture, rejected, assertCheckReadonly };
+export { project, cli, skill, source, read, write, legacyMarker, legacyPointer, legacyManifestText, recordOwned, toolConfig, externalConfig, run, snapshot, fixture, rejected, assertCheckReadonly };

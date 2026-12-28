@@ -35,8 +35,8 @@ function populate(root) {
   put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
   put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
   put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n/tools/*/.local/\n');
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
-  put(root, original, '---\nname: create-skill\ndescription: Criar recurso.\n---\n\n# Criar skill\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
+  put(root, original, '---\nname: create-skill\ndescription: Create a resource.\n---\n\n# Create skill\n');
   assert.equal(run(root).exitCode, 0);
   assert.ok(existsSync(file(root, pointer)));
 }
@@ -60,7 +60,7 @@ function withoutGit(t, callback) {
   }
 }
 
-test("index identity uses 32 bit fields of Git format", () => {
+test('index identity uses the 32-bit fields of the Git format', () => {
   const info = { dev: 0x1_0000_0042n, ino: 0x3_0000_007bn };
   assert.equal(gitIndexStatIdentityMatches(0x42n, 0x7bn, info, 'darwin'), true);
   assert.equal(gitIndexStatIdentityMatches(info.dev, info.ino, info, 'darwin'), false);
@@ -72,13 +72,13 @@ test("index identity uses 32 bit fields of Git format", () => {
   assert.equal(gitIndexStatIdentityMatches(null, 0x7bn, info, 'darwin'), false);
 });
 
-test("query preserves the project even with trace Git inherited", t => {
-  const root = fixture(t), trace = file(root, 'trace-sintetico.log');
+test('check mode preserves the project even with an inherited Git trace', t => {
+  const root = fixture(t), trace = file(root, 'synthetic-trace.log');
   git(root, 'add', '-f', '--', '.gitignore');
   const env = { ...process.env, GIT_TRACE: trace };
   const control = spawnSync('git', ['-C', root, 'rev-parse', '--git-dir'], { env, encoding: 'utf8' });
   assert.equal(control.status, 0, control.stderr);
-  assert.ok(existsSync(trace), 'o controle deve criar o arquivo de trace');
+  assert.ok(existsSync(trace), 'the control command must create the trace file');
   rmSync(trace);
   const index = readFileSync(file(root, '.git/index'));
   const ignore = readFileSync(file(root, '.gitignore'));
@@ -98,8 +98,8 @@ test("query preserves the project even with trace Git inherited", t => {
 });
 
 for (const [withGit, force] of [[true, false], [true, true], [false, false], [false, true]]) {
-  test(`remoção obsoleta preserva pasta vazia humana (git=${withGit}, force=${force})`, t => {
-    const root = fixture(t, withGit), human = '.claude/skills/create-skill/Equipe-Vazia';
+  test(`stale removal preserves an empty human folder (git=${withGit}, force=${force})`, t => {
+    const root = fixture(t, withGit), human = '.claude/skills/create-skill/Empty-Team';
     mkdirSync(file(root, human));
     const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
     const index = withGit ? git(root, 'ls-files', '--stage', '-z') : null;
@@ -111,17 +111,17 @@ for (const [withGit, force] of [[true, false], [true, true], [false, false], [fa
     assert.ok(existsSync(file(root, human)));
     assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
     run(root, { force });
-    assert.equal(existsSync(file(root, pointer)), false, 'apontamento obsoleto comprovado é removido');
-    assert.ok(existsSync(file(root, human)), 'pasta vazia própria permanece');
+    assert.equal(existsSync(file(root, pointer)), false, 'a proven stale reference is removed');
+    assert.ok(existsSync(file(root, human)), 'the empty human folder remains');
     assert.deepEqual(readFileSync(file(root, '.gitignore')), ignore);
     if (withGit) assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   });
 }
 
 for (const force of [false, true]) {
-  test(`índice com conteúdo humano divergente bloqueia remoção (force=${force})`, t => {
+  test(`an index with different human content blocks removal (force=${force})`, t => {
     const root = fixture(t), generated = readFileSync(file(root, pointer));
-    put(root, pointer, Buffer.concat([generated, Buffer.from('\nConteúdo humano staged.\n')]));
+    put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged human content.\n')]));
     git(root, 'add', '-f', '--', pointer);
     const index = git(root, 'ls-files', '--stage', '-z');
     put(root, pointer, generated);
@@ -131,28 +131,28 @@ for (const force of [false, true]) {
     assert.notEqual(check.exitCode, 0);
     assert.deepEqual(readFileSync(file(root, pointer)), generated);
     assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
-    assert.throws(() => run(root, { force }), /conflitos|indice|índice/i);
+    assert.throws(() => run(root, { force }), /Git index/);
     assert.deepEqual(readFileSync(file(root, pointer)), generated);
     assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   });
 }
 
 for (const force of [false, true]) {
-  test(`índice divergente impede atualização de apontamento ativo (force=${force})`, t => {
+  test(`a diverged index blocks updating an active reference (force=${force})`, t => {
     const root = fixture(t), generated = readFileSync(file(root, pointer));
-    put(root, pointer, Buffer.concat([generated, Buffer.from('\nAlteração humana staged.\n')]));
+    put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged human change.\n')]));
     git(root, 'add', '-f', '--', pointer);
     const index = git(root, 'ls-files', '--stage', '-z');
     put(root, pointer, generated);
-    put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+    put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
     const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
     const output = [];
     const check = run(root, { check: true, force, output: line => output.push(line) });
     assert.notEqual(check.exitCode, 0);
     assert.ok(check.conflictPaths.includes(pointer));
     assert.ok(output.some(line => line.includes(JSON.stringify(pointer))));
-    assert.ok(output.every(line => !line.includes('Alteração humana staged.')));
-    assert.throws(() => run(root, { force }), /indice/i);
+    assert.ok(output.every(line => !line.includes('Staged human change.')));
+    assert.throws(() => run(root, { force }), /Git index/);
     assert.deepEqual(readFileSync(file(root, pointer)), generated);
     assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
     assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
@@ -160,31 +160,31 @@ for (const force of [false, true]) {
 }
 
 for (const flag of ['--assume-unchanged', '--skip-worktree']) {
-  test(`índice divergente continua protegido com ${flag}`, t => {
+  test(`a diverged index stays protected with ${flag}`, t => {
     const root = fixture(t), generated = readFileSync(file(root, pointer));
-    put(root, pointer, Buffer.concat([generated, Buffer.from('\nAlteração humana staged.\n')]));
+    put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged human change.\n')]));
     git(root, 'add', '-f', '--', pointer);
     put(root, pointer, generated);
     git(root, 'update-index', flag, '--', pointer);
     const index = git(root, 'ls-files', '--stage', '-z');
     const flags = git(root, 'ls-files', '-v', '--', pointer);
-    put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+    put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
     assert.notEqual(run(root, { check: true, force: true }).exitCode, 0);
-    assert.throws(() => run(root, { force: true }), /indice/i);
+    assert.throws(() => run(root, { force: true }), /Git index/);
     assert.deepEqual(readFileSync(file(root, pointer)), generated);
     assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
     assert.equal(git(root, 'ls-files', '-v', '--', pointer), flags);
   });
 }
 
-test("index with box alias blocks change conservatively in any system", t => {
+test('an index entry in another letter case blocks the change on any system', t => {
   const root = fixture(t), generated = readFileSync(file(root, pointer));
   const alias = pointer.replace('/skills/', '/SKILLS/');
-  put(root, alias, Buffer.concat([generated, Buffer.from('\nAlteração humana staged.\n')]));
+  put(root, alias, Buffer.concat([generated, Buffer.from('\nStaged human change.\n')]));
   git(root, 'add', '-f', '--', alias);
   const index = git(root, 'ls-files', '--stage', '-z');
   put(root, pointer, generated);
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   const aliasBytes = readFileSync(file(root, alias));
   const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
   const ignore = readFileSync(file(root, '.gitignore'));
@@ -197,30 +197,30 @@ test("index with box alias blocks change conservatively in any system", t => {
   };
   let check, error;
   try { check = run(root, { check: true, force: true }); } catch (failure) { error = failure; }
-  if (error) assert.match(error.message, /maiusculas\/minusculas/i);
+  if (error) assert.match(error.message, /letter case/i);
   else assert.notEqual(check.exitCode, 0);
   preserved();
-  assert.throws(() => run(root, { force: true }), /indice|maiusculas\/minusculas/i);
+  assert.throws(() => run(root, { force: true }), /Git index|letter case/i);
   preserved();
 });
 
-test("index comparison CRLF authorised and refused filters, binaries and divergence", t => {
-  const root = fixture(t), path = 'arquivo.txt';
-  const crlf = Buffer.from('texto\r\noutra linha\r\n'), lf = Buffer.from('texto\noutra linha\n');
+test('index comparison accepts CRLF only when safe and refuses filters, binary files and divergence', t => {
+  const root = fixture(t), path = 'file.txt';
+  const crlf = Buffer.from('text\r\nanother line\r\n'), lf = Buffer.from('text\nanother line\n');
   git(root, 'config', 'core.autocrlf', 'false');
-  git(root, 'config', 'core.attributesfile', file(root, 'atributos-ausentes'));
+  git(root, 'config', 'core.attributesfile', file(root, 'missing-attributes'));
   assert.equal(indexContentMatches(root, path, crlf, lf), false);
   git(root, 'config', 'core.autocrlf', 'true');
   assert.equal(indexContentMatches(root, path, crlf, lf), true);
-  assert.equal(indexContentMatches(root, path, crlf, Buffer.from('texto humano\noutra linha\n')), false);
+  assert.equal(indexContentMatches(root, path, crlf, Buffer.from('human text\nanother line\n')), false);
   assert.equal(indexContentMatches(root, path, Buffer.from([0, 13, 10]), Buffer.from([0, 10])), false);
-  assert.equal(indexContentMatches(root, path, Buffer.from('um\r\ndois\r'), Buffer.from('um\ndois\r')), false);
-  assert.equal(indexContentMatches(root, path, Buffer.from('\ufefftexto\r\n'), Buffer.from('texto\n')), false);
-  assert.equal(indexContentMatches(root, path, Buffer.from('\ufefftexto\r\n'), Buffer.from('\ufefftexto\n')), true);
+  assert.equal(indexContentMatches(root, path, Buffer.from('one\r\ntwo\r'), Buffer.from('one\ntwo\r')), false);
+  assert.equal(indexContentMatches(root, path, Buffer.from('\ufefftext\r\n'), Buffer.from('text\n')), false);
+  assert.equal(indexContentMatches(root, path, Buffer.from('\ufefftext\r\n'), Buffer.from('\ufefftext\n')), true);
   put(root, '.gitattributes', '*.txt -text\n');
   assert.equal(indexContentMatches(root, path, crlf, lf), false);
-  put(root, '.gitattributes', '*.txt text filter=nao-executar\n');
-  git(root, 'config', 'filter.nao-executar.clean', 'exit 1');
+  put(root, '.gitattributes', '*.txt text filter=do-not-run\n');
+  git(root, 'config', 'filter.do-not-run.clean', 'exit 1');
   assert.equal(indexContentMatches(root, path, crlf, lf), false);
   put(root, '.gitattributes', '*.txt text working-tree-encoding=UTF-16\n');
   assert.equal(indexContentMatches(root, path, crlf, lf), false);
@@ -231,7 +231,7 @@ test("index comparison CRLF authorised and refused filters, binaries and diverge
   assert.equal(indexContentMatches(root, path, crlf, lf), true);
 });
 
-test("Standard index does not distinguish between conversions CRLF before or after staging", t => {
+test('the standard index does not tell apart CRLF conversion before and after staging', t => {
   const before = fixture(t), after = fixture(t);
   for (const root of [before, after]) git(root, 'config', 'core.autocrlf', 'true');
   put(before, pointer, readFileSync(file(before, pointer), 'utf8').replaceAll('\n', '\r\n'));
@@ -244,7 +244,7 @@ test("Standard index does not distinguish between conversions CRLF before or aft
   assert.equal(records(before), records(after));
 });
 
-test("sync updates equivalent staged note in autocrlf repository", t => {
+test('sync updates an equivalent staged reference in an autocrlf repository', t => {
   const root = fixture(t), generated = readFileSync(file(root, pointer), 'utf8').replaceAll('\n', '\r\n');
   git(root, 'config', 'core.autocrlf', 'true');
   put(root, pointer, generated);
@@ -256,7 +256,7 @@ test("sync updates equivalent staged note in autocrlf repository", t => {
     .split(String.fromCharCode(9)).flatMap(part => part.split(String.fromCharCode(10)));
   const stagedField = name => {
     const line = stagedFields.find(row => row.trimStart().startsWith(`${name}:`));
-    assert.ok(line, `campo ${name} ausente em git ls-files --debug`);
+    assert.ok(line, `field ${name} is missing from git ls-files --debug`);
     return BigInt(line.slice(line.indexOf(':') + 1).trim());
   };
   const indexedDev = stagedField('dev'), indexedIno = stagedField('ino');
@@ -274,7 +274,7 @@ test("sync updates equivalent staged note in autocrlf repository", t => {
   t.diagnostic(`Git index identity: unavailable=${identityUnavailable}, devTruncated=${devTruncated}, inodeTruncated=${inodeTruncated}`);
   const index = git(root, 'ls-files', '--stage', '-z');
   const indexBytes = readFileSync(file(root, '.git/index'));
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   let syncError;
   try { assert.equal(run(root, { force: true }).exitCode, 0); } catch (error) { syncError = error; }
   if (syncError) {
@@ -287,10 +287,10 @@ test("sync updates equivalent staged note in autocrlf repository", t => {
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   assert.deepEqual(readFileSync(file(root, '.git/index')), indexBytes);
   const updated = readFileSync(file(root, pointer), 'utf8').replaceAll('\r\n', '\n');
-  assert.ok(updated.startsWith('---\nname: create-skill\ndescription: Mudança real.\n---\n'), JSON.stringify(updated.slice(0, 180)));
+  assert.ok(updated.startsWith('---\nname: create-skill\ndescription: Real change.\n---\n'), JSON.stringify(updated.slice(0, 180)));
 });
 
-test("sync preserves human edition only of line endings with active autocrlf", t => {
+test('sync preserves a human change to line endings only, with autocrlf on', t => {
   const root = fixture(t);
   git(root, 'config', 'core.autocrlf', 'true');
   git(root, 'add', '-f', '--', pointer);
@@ -298,19 +298,19 @@ test("sync preserves human edition only of line endings with active autocrlf", t
   const bytes = readFileSync(file(root, pointer));
   const index = readFileSync(file(root, '.git/index'));
   const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   const messages = [];
   const check = run(root, { check: true, force: true, output: message => messages.push(message) });
   assert.notEqual(check.exitCode, 0);
   assert.ok(check.preserved.some(item => item.path === pointer && item.reason === 'line-ending-diverged'));
-  assert.ok(messages.some(message => message.includes('Finais de linha divergentes preservados')));
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
+  assert.ok(messages.some(message => message.includes('Files with different line endings were preserved')));
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
   assert.deepEqual(readFileSync(file(root, pointer)), bytes);
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
   assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
 });
 
-for (const recorded of [false, true]) test(`referência CRLF satisfeita permanece intacta sem bloco duplicado: registro=${recorded}`, t => {
+for (const recorded of [false, true]) test(`a satisfied CRLF reference stays intact without a duplicate block: recorded=${recorded}`, t => {
   const root = fixture(t), derivedPath = '.pbai4devs/state/derived.json';
   const derived = JSON.parse(readFileSync(file(root, derivedPath), 'utf8'));
   const digest = derived.files[pointer];
@@ -333,7 +333,7 @@ for (const recorded of [false, true]) test(`referência CRLF satisfeita permanec
   }
 });
 
-test("diagnosis CRLF does not classify UTF-8 invalid as divergence of end of line only", t => {
+test('the CRLF diagnosis does not treat invalid UTF-8 as a line ending difference', t => {
   const root = fixture(t);
   git(root, 'add', '-f', '--', pointer);
   const originalBytes = readFileSync(file(root, pointer));
@@ -343,28 +343,28 @@ test("diagnosis CRLF does not classify UTF-8 invalid as divergence of end of lin
   const check = run(root, { check: true, force: true });
   assert.notEqual(check.exitCode, 0);
   assert.ok(check.preserved.some(item => item.path === pointer && item.reason === 'derived-reference-diverged'));
-  assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
+  assert.throws(() => run(root, { force: true }), /User content preserved/);
   assert.deepEqual(readFileSync(file(root, pointer)), bytes);
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
 });
 
-for (const kind of ['xattr', 'acl']) test(`sync recusa apontamento CRLF com ${kind} no macOS`, { skip: nativeSkipReason('darwin') }, t => {
+for (const kind of ['xattr', 'acl']) test(`sync refuses a CRLF reference with ${kind} on macOS`, { skip: nativeSkipReason('darwin') }, t => {
   const root = fixture(t), target = file(root, pointer);
   git(root, 'config', 'core.autocrlf', 'true');
   put(root, pointer, readFileSync(target, 'utf8').replaceAll('\n', '\r\n'));
   git(root, 'add', '-f', '--', pointer);
   const command = kind === 'xattr'
-    ? spawnSync('/usr/bin/xattr', ['-w', 'com.pathbit.crlf-test', 'valor-sintetico', target])
+    ? spawnSync('/usr/bin/xattr', ['-w', 'com.pathbit.crlf-test', 'synthetic-value', target])
     : spawnSync('/bin/chmod', ['+a', 'everyone allow read', target]);
-  assert.equal(command.status, 0, 'fixture deve criar o metadado');
+  assert.equal(command.status, 0, 'the fixture must create the metadata');
   const bytes = readFileSync(target), index = readFileSync(file(root, '.git/index'));
   const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
   const identity = statSync(target, { bigint: true });
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   assert.notEqual(run(root, { check: true, force: true }).exitCode, 0);
   assert.throws(() => run(root, { force: true }), error =>
     error.code === 'E_PROTECTED_METADATA' && error.path === pointer
-    || error.code === undefined && error.message === `Conteudo proprio preservado; resolva a colisao antes de sincronizar: ${pointer}`);
+    || error.code === undefined && error.message === `User content preserved; resolve the collision before syncing: ${pointer}`);
   assert.deepEqual(readFileSync(target), bytes);
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
   assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
@@ -373,23 +373,23 @@ for (const kind of ['xattr', 'acl']) test(`sync recusa apontamento CRLF com ${ki
     ? spawnSync('/usr/bin/xattr', ['-p', 'com.pathbit.crlf-test', target], { encoding: 'utf8' })
     : spawnSync('/bin/ls', ['-lde', '--', target], { encoding: 'utf8' });
   assert.equal(inspect.status, 0);
-  assert.match(inspect.stdout, kind === 'xattr' ? /valor-sintetico/ : /everyone allow read/);
+  assert.match(inspect.stdout, kind === 'xattr' ? /synthetic-value/ : /everyone allow read/);
 });
 
-for (const scenario of ['edição humana', 'conversão desativada', 'filtro personalizado', 'checkout LF explícito']) {
-  test(`sync preserva referência CRLF com ${scenario}`, t => {
+for (const scenario of ['a human edit', 'conversion disabled', 'a custom filter', 'an explicit LF checkout']) {
+  test(`sync preserves a CRLF reference with ${scenario}`, t => {
     const root = fixture(t);
     git(root, 'config', 'core.autocrlf', 'true');
     const generated = readFileSync(file(root, pointer), 'utf8').replaceAll('\n', '\r\n');
-    put(root, pointer, scenario === 'edição humana' ? `${generated}\r\nConteúdo humano.\r\n` : generated);
+    put(root, pointer, scenario === 'a human edit' ? `${generated}\r\nHuman content.\r\n` : generated);
     git(root, 'add', '-f', '--', pointer);
-    if (scenario === 'conversão desativada') git(root, 'config', 'core.autocrlf', 'false');
-    if (scenario === 'checkout LF explícito') put(root, '.gitattributes', '*.md text eol=lf\n');
-    if (scenario === 'filtro personalizado') {
-      put(root, '.gitattributes', '*.md filter=nao-executar\n');
-      git(root, 'config', 'filter.nao-executar.clean', 'touch filtro-executado');
+    if (scenario === 'conversion disabled') git(root, 'config', 'core.autocrlf', 'false');
+    if (scenario === 'an explicit LF checkout') put(root, '.gitattributes', '*.md text eol=lf\n');
+    if (scenario === 'a custom filter') {
+      put(root, '.gitattributes', '*.md filter=do-not-run\n');
+      git(root, 'config', 'filter.do-not-run.clean', 'touch filter-ran');
     }
-    put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+    put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
     const bytes = readFileSync(file(root, pointer));
     const index = readFileSync(file(root, '.git/index'));
     const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
@@ -397,20 +397,20 @@ for (const scenario of ['edição humana', 'conversão desativada', 'filtro pers
     assert.deepEqual(readFileSync(file(root, pointer)), bytes);
     assert.deepEqual(readFileSync(file(root, '.git/index')), index);
     assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
-    assert.throws(() => run(root, { force: true }), /Conteudo proprio preservado/);
+    assert.throws(() => run(root, { force: true }), /User content preserved/);
     assert.deepEqual(readFileSync(file(root, pointer)), bytes);
     assert.deepEqual(readFileSync(file(root, '.git/index')), index);
     assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
-    if (scenario === 'filtro personalizado') {
-      assert.equal(existsSync(file(root, 'filtro-executado')), false);
+    if (scenario === 'a custom filter') {
+      assert.equal(existsSync(file(root, 'filter-ran')), false);
       // Force Git to renormalize even when its stat cache sees no change.
       git(root, 'add', '--renormalize', '-f', '--', pointer);
-      assert.equal(existsSync(file(root, 'filtro-executado')), true);
+      assert.equal(existsSync(file(root, 'filter-ran')), true);
     }
   });
 }
 
-test("obsolete reference with conversion CRLF is preserved during cleaning", t => {
+test('a stale reference converted to CRLF is preserved during cleanup', t => {
   const root = fixture(t);
   git(root, 'config', 'core.autocrlf', 'true');
   put(root, pointer, readFileSync(file(root, pointer), 'utf8').replaceAll('\n', '\r\n'));
@@ -425,45 +425,45 @@ test("obsolete reference with conversion CRLF is preserved during cleaning", t =
 
 test("sync preserves Linux attribute when updating reference CRLF or refusal without change", { skip: nativeSkipReason('linux') }, t => {
   const probe = spawnSync('perl', ['-e', 'require "syscall.ph"; my $x = &SYS_setxattr; my $y = &SYS_getxattr;']);
-  if (probe.status !== 0) { t.skip('Perl e syscall.ph não estão disponíveis para a fixture xattr.'); return; }
+  if (probe.status !== 0) { t.skip('Perl and syscall.ph are not available for the xattr fixture.'); return; }
   const root = fixture(t), target = file(root, pointer);
   git(root, 'config', 'core.autocrlf', 'true');
   put(root, pointer, readFileSync(target, 'utf8').replaceAll('\n', '\r\n'));
   git(root, 'add', '-f', '--', pointer);
   const script = String.raw`require 'syscall.ph'; my ($op,$path)=@ARGV; my $name='user.pathbit-crlf-fixture'; if ($op eq 'set') { my $v='synthetic'; exit(syscall(&SYS_setxattr,$path,$name,$v,length($v),0)==0 ? 0 : 1); } my $v="\0" x 32; my $n=syscall(&SYS_getxattr,$path,$name,$v,32); exit(1) if $n<0; print substr($v,0,$n);`;
   const attr = op => spawnSync('perl', ['-e', script, op, target], { encoding: 'utf8' });
-  if (attr('set').status !== 0) { t.skip('O filesystem da fixture não permite xattr sintético.'); return; }
+  if (attr('set').status !== 0) { t.skip('The fixture file system does not allow a synthetic xattr.'); return; }
   const beforeAttr = attr('get');
   assert.equal(beforeAttr.status, 0);
   assert.equal(beforeAttr.stdout, 'synthetic');
   const bytes = readFileSync(target), index = readFileSync(file(root, '.git/index'));
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   let error;
   try { assert.equal(run(root, { force: true }).exitCode, 0); } catch (caught) { error = caught; }
   const afterAttr = attr('get');
   assert.equal(afterAttr.status, 0);
   assert.equal(afterAttr.stdout, beforeAttr.stdout);
   if (error) {
-    assert.match(error.message, /Conteudo proprio preservado|metadata|atribut/i);
+    assert.match(error.message, /User content preserved|metadata|attribute/i);
     assert.deepEqual(readFileSync(target), bytes);
   } else {
-    assert.match(readFileSync(target, 'utf8'), /description: Mudança real\./);
+    assert.match(readFileSync(target, 'utf8'), /description: Real change\./);
   }
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
 });
 
 test("sync preserves Linux attribute in common update or refusal without changing", { skip: nativeSkipReason('linux') }, t => {
   const probe = spawnSync('perl', ['-e', 'require "syscall.ph"; my $x = &SYS_setxattr; my $y = &SYS_getxattr;']);
-  if (probe.status !== 0) { t.skip('Perl e syscall.ph não estão disponíveis para a fixture xattr.'); return; }
+  if (probe.status !== 0) { t.skip('Perl and syscall.ph are not available for the xattr fixture.'); return; }
   const root = fixture(t), target = file(root, pointer);
   const script = String.raw`require 'syscall.ph'; my ($op,$path)=@ARGV; my $name='user.pathbit-lf-fixture'; if ($op eq 'set') { my $v='synthetic'; exit(syscall(&SYS_setxattr,$path,$name,$v,length($v),0)==0 ? 0 : 1); } my $v="\0" x 32; my $n=syscall(&SYS_getxattr,$path,$name,$v,32); exit(1) if $n<0; print substr($v,0,$n);`;
   const attr = op => spawnSync('perl', ['-e', script, op, target], { encoding: 'utf8' });
-  if (attr('set').status !== 0) { t.skip('O filesystem da fixture não permite xattr sintético.'); return; }
+  if (attr('set').status !== 0) { t.skip('The fixture file system does not allow a synthetic xattr.'); return; }
   assert.equal(attr('get').stdout, 'synthetic');
   git(root, 'add', '-f', '--', pointer);
-  assert.equal(attr('get').stdout, 'synthetic', 'o preparo do índice deve preservar o atributo');
+  assert.equal(attr('get').stdout, 'synthetic', 'staging must keep the attribute');
   const bytes = readFileSync(target), index = readFileSync(file(root, '.git/index'));
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   if (spawnSync('/usr/bin/getfattr', ['--version']).status === 0) {
     const check = run(root, { check: true, force: true });
     assert.equal(check.xattrBlockers.includes(pointer), false);
@@ -475,13 +475,13 @@ test("sync preserves Linux attribute in common update or refusal without changin
   let error;
   try { assert.equal(run(root, { force: true }).exitCode, 0); } catch (caught) { error = caught; }
   const afterAttr = attr('get');
-  assert.equal(afterAttr.status, 0, 'o atributo deve continuar presente');
+  assert.equal(afterAttr.status, 0, 'the attribute must still be present');
   assert.equal(afterAttr.stdout, 'synthetic');
   if (error) {
-    assert.match(error.message, /Conteudo proprio preservado|metadata|atribut/i);
+    assert.match(error.message, /User content preserved|metadata|attribute/i);
     assert.deepEqual(readFileSync(target), bytes);
   }
-  else assert.match(readFileSync(target, 'utf8'), /description: Mudança real\./);
+  else assert.match(readFileSync(target, 'utf8'), /description: Real change\./);
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
 });
 
@@ -493,21 +493,21 @@ test("sync warns when Linux metadata have not been verified", { skip: nativeSkip
   const root = fixture(t), target = file(root, pointer);
   git(root, 'add', '.gitignore');
   const bytes = readFileSync(target), index = readFileSync(file(root, '.git/index'));
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   const messages = [];
   const check = run(root, { check: true, force: true, output: message => messages.push(message) });
   assert.ok(check.xattrUnverified.includes(pointer));
-  assert.ok(messages.some(message => message.includes('Atributos estendidos Linux nao foram totalmente verificados')));
+  assert.ok(messages.some(message => message.includes('Linux file extended attributes were not fully verified')));
   assert.deepEqual(readFileSync(target), bytes);
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
   messages.length = 0;
   assert.equal(run(root, { force: true, output: message => messages.push(message) }).exitCode, 0);
-  assert.ok(messages.some(message => message.includes('Atributos estendidos Linux nao foram totalmente verificados')));
+  assert.ok(messages.some(message => message.includes('Linux file extended attributes were not fully verified')));
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
 });
 
-test("sync preserves human hardlink when pointing CRLF It needs to change.", t => {
-  const root = fixture(t), target = file(root, pointer), human = file(root, 'humano.md');
+test('sync preserves a human hardlink when a CRLF reference needs to change', t => {
+  const root = fixture(t), target = file(root, pointer), human = file(root, 'human.md');
   git(root, 'config', 'core.autocrlf', 'true');
   writeFileSync(target, readFileSync(target, 'utf8').replaceAll('\n', '\r\n'));
   git(root, 'add', '-f', '--', pointer);
@@ -515,17 +515,17 @@ test("sync preserves human hardlink when pointing CRLF It needs to change.", t =
   catch (error) {
     if (['ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'].includes(error.code)
       || process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) {
-      t.skip(`Hardlink indisponível na fixture (${error.code}).`);
+      t.skip(`Hardlinks are unavailable in the fixture (${error.code}).`);
       return;
     }
     throw error;
   }
   const originalBytes = readFileSync(target), index = readFileSync(file(root, '.git/index'));
   const before = statSync(target, { bigint: true });
-  put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+  put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
   assert.throws(() => run(root, { force: true }), error =>
     error.code === 'E_PROTECTED_METADATA' && error.path === pointer
-    || error.code === undefined && error.message === `Conteudo proprio preservado; resolva a colisao antes de sincronizar: ${pointer}`);
+    || error.code === undefined && error.message === `User content preserved; resolve the collision before syncing: ${pointer}`);
   assert.deepEqual(readFileSync(target), originalBytes);
   assert.deepEqual(readFileSync(human), originalBytes);
   assert.deepEqual(readFileSync(file(root, '.git/index')), index);
@@ -538,53 +538,53 @@ test("sync preserves human hardlink when pointing CRLF It needs to change.", t =
 });
 
 for (const target of ['.pbai4devs/state/derived.json']) {
-  test(`índice divergente impede atualização de ${target}`, t => {
+  test(`a diverged index blocks updating ${target}`, t => {
     const root = fixture(t), generated = readFileSync(file(root, target));
-    put(root, target, Buffer.concat([generated, Buffer.from('\nAlteração humana staged.\n')]));
+    put(root, target, Buffer.concat([generated, Buffer.from('\nStaged human change.\n')]));
     git(root, 'add', '-f', '--', target);
     const index = git(root, 'ls-files', '--stage', '-z');
     put(root, target, generated);
     if (target.endsWith('derived.json')) {
-      put(root, original, '---\nname: create-skill\ndescription: Mudança real.\n---\n\n# Criar skill\n');
+      put(root, original, '---\nname: create-skill\ndescription: Real change.\n---\n\n# Create skill\n');
     } else {
-      put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache atualizado\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
+      put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Updated cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
     }
     assert.notEqual(run(root, { check: true, force: true }).exitCode, 0);
-    assert.throws(() => run(root, { force: true }), /indice/i);
+    assert.throws(() => run(root, { force: true }), /Git index/);
     assert.deepEqual(readFileSync(file(root, target)), generated);
     assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   });
 }
 
-test("Ignore customer with divergent index is preserved even with force", t => {
+test('a client ignore file with a diverged index is preserved even with force', t => {
   const root = fixture(t), target = '.claude/.gitignore';
-  put(root, target, '# conteúdo staged\n'); git(root, 'add', '-f', '--', target);
+  put(root, target, '# staged content\n'); git(root, 'add', '-f', '--', target);
   const index = git(root, 'ls-files', '--stage', '-z');
-  put(root, target, '# conteúdo de trabalho\n');
+  put(root, target, '# working content\n');
   assert.equal(run(root, { check: true, force: true }).exitCode, 0);
   run(root, { force: true });
-  assert.equal(readFileSync(file(root, target), 'utf8'), '# conteúdo de trabalho\n');
+  assert.equal(readFileSync(file(root, target), 'utf8'), '# working content\n');
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
 });
 
 for (const options of [{ check: true }, { force: true }]) {
-  test(`Git indisponível bloqueia limpeza em repositório (check=${Boolean(options.check)}, force=${Boolean(options.force)})`, t => {
+  test(`unavailable Git blocks cleanup in a repository (check=${Boolean(options.check)}, force=${Boolean(options.force)})`, t => {
     const root = fixture(t), generated = readFileSync(file(root, pointer));
-    put(root, pointer, Buffer.concat([generated, Buffer.from('\nConteúdo humano staged.\n')]));
+    put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged human content.\n')]));
     git(root, 'add', '-f', '--', pointer);
     const index = git(root, 'ls-files', '--stage', '-z');
     put(root, pointer, generated);
     rmSync(dirname(file(root, original)), { recursive: true });
     const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
-    withoutGit(t, () => assert.throws(() => run(root, options), /consultar o Git.*preservar/i));
+    withoutGit(t, () => assert.throws(() => run(root, options), /Could not query Git.*preserve/i));
     assert.deepEqual(readFileSync(file(root, pointer)), generated);
     assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
     assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   });
 }
 
-test("design really without Git can clear own pointer without Git executable", t => {
-  const root = fixture(t, false), human = '.claude/skills/create-skill/equipe-vazia';
+test('a project without Git can remove an owned reference without a Git executable', t => {
+  const root = fixture(t, false), human = '.claude/skills/create-skill/empty-team';
   mkdirSync(file(root, human));
   rmSync(dirname(file(root, original)), { recursive: true });
   withoutGit(t, () => assert.equal(run(root, { force: true }).exitCode, 0));
@@ -592,7 +592,7 @@ test("design really without Git can clear own pointer without Git executable", t
   assert.ok(existsSync(file(root, human)));
 });
 
-test("preserves preexisting directory without proof of ownership after removing single point", t => {
+test('preserves an existing folder without proof of ownership after removing its only reference', t => {
   const root = fixture(t), directory = dirname(file(root, pointer));
   rmSync(dirname(file(root, original)), { recursive: true });
   assert.equal(run(root, { force: true }).exitCode, 0);
@@ -600,46 +600,46 @@ test("preserves preexisting directory without proof of ownership after removing 
   assert.ok(existsSync(directory));
 });
 
-test("concurrent change in the index blocks cleaning before any exclusion", t => {
+test('a concurrent index change blocks cleanup before any removal', t => {
   const root = fixture(t), generated = readFileSync(file(root, pointer));
   rmSync(dirname(file(root, original)), { recursive: true });
   let staged;
   assert.throws(() => synchronize({ root, localIgnores: false, generateEntrypoints: false, force: true,
     output() {
       if (staged !== undefined) return;
-      put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged pela equipe.\n')]));
+      put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged by the team.\n')]));
       git(root, 'add', '-f', '--', pointer);
       staged = git(root, 'ls-files', '--stage', '-z');
       put(root, pointer, generated);
     },
-  }), /indice git mudou/i);
+  }), /Git index changed/);
   assert.notEqual(staged, undefined);
   assert.deepEqual(readFileSync(file(root, pointer)), generated);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), staged);
 });
 
-test("Diverging index is protected when project is in subfolder of Git repository", t => {
+test('a diverged index is protected when the project is in a subfolder of a Git repository', t => {
   const outer = mkdtempSync(join(tmpdir(), 'sync-parent-git-'));
   t.after(() => rmSync(outer, { recursive: true, force: true }));
   git(outer, 'init', '--quiet');
-  const root = join(outer, 'projeto'); mkdirSync(root);
+  const root = join(outer, 'project'); mkdirSync(root);
   populate(root);
   const generated = readFileSync(file(root, pointer));
-  put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged pela equipe.\n')]));
+  put(root, pointer, Buffer.concat([generated, Buffer.from('\nStaged by the team.\n')]));
   git(root, 'add', '-f', '--', pointer);
   const index = git(outer, 'ls-files', '--stage', '-z');
   put(root, pointer, generated);
   rmSync(dirname(file(root, original)), { recursive: true });
-  assert.throws(() => run(root, { force: true }), /indice/i);
+  assert.throws(() => run(root, { force: true }), /Git index/);
   assert.deepEqual(readFileSync(file(root, pointer)), generated);
   assert.equal(git(outer, 'ls-files', '--stage', '-z'), index);
 });
 
-test("file added to the index during nested design cleaning is preserved", t => {
+test('a file added to the index during cleanup of a nested project is preserved', t => {
   const outer = mkdtempSync(join(tmpdir(), 'sync-parent-race-'));
   t.after(() => rmSync(outer, { recursive: true, force: true }));
   git(outer, 'init', '--quiet');
-  const root = join(outer, 'projeto'); mkdirSync(root);
+  const root = join(outer, 'project'); mkdirSync(root);
   populate(root);
   const generated = readFileSync(file(root, pointer));
   const state = readFileSync(file(root, '.pbai4devs/state/derived.json'));
@@ -647,36 +647,36 @@ test("file added to the index during nested design cleaning is preserved", t => 
   let staged;
   assert.throws(() => run(root, { force: true, output() {
     if (staged !== undefined) return;
-    git(outer, 'add', '-f', '--', `projeto/${pointer}`);
+    git(outer, 'add', '-f', '--', `project/${pointer}`);
     staged = git(outer, 'ls-files', '--stage', '-z');
-  } }), /indice git mudou/i);
+  } }), /Git index changed/);
   assert.notEqual(staged, undefined);
   assert.deepEqual(readFileSync(file(root, pointer)), generated);
   assert.deepEqual(readFileSync(file(root, '.pbai4devs/state/derived.json')), state);
   assert.equal(git(outer, 'ls-files', '--stage', '-z'), staged);
 });
 
-test("nested project plan records only the selected index entry", t => {
+test('the plan of a nested project records only the selected index entry', t => {
   const outer = mkdtempSync(join(tmpdir(), 'sync-parent-index-'));
   t.after(() => rmSync(outer, { recursive: true, force: true }));
   git(outer, 'init', '--quiet');
-  const root = join(outer, 'projeto'); mkdirSync(root);
+  const root = join(outer, 'project'); mkdirSync(root);
   populate(root);
-  put(outer, 'outro.txt', 'Outro arquivo\n');
-  git(outer, 'add', '-f', '--', `projeto/${pointer}`, 'outro.txt');
+  put(outer, 'other.txt', 'Another file\n');
+  git(outer, 'add', '-f', '--', `project/${pointer}`, 'other.txt');
   const generated = readFileSync(file(root, pointer));
   const hash = createHash('sha256').update(generated).digest('hex');
   const plan = planUntrack(root, { [pointer]: hash });
   assert.deepEqual(plan.paths, [pointer]);
   assert.deepEqual(plan.conflicts, []);
-  assert.match(plan.index, new RegExp(`\\tprojeto/${pointer}$`));
-  assert.equal(plan.index.includes('outro.txt'), false);
-  assert.equal(plan.index, git(outer, 'ls-files', '--stage', '--', `projeto/${pointer}`).trimEnd());
+  assert.match(plan.index, new RegExp(`\\tproject/${pointer}$`));
+  assert.equal(plan.index.includes('other.txt'), false);
+  assert.equal(plan.index, git(outer, 'ls-files', '--stage', '--', `project/${pointer}`).trimEnd());
 });
 
-test("human content in the folder and edited managed note survive forced cleaning", t => {
-  const root = fixture(t), human = '.claude/skills/create-skill/notas-da-equipe.md';
-  const notes = '# Referência própria\n', edited = Buffer.concat([readFileSync(file(root, pointer)), Buffer.from('\nNota própria.\n')]);
+test('human content in the folder and an edited managed reference survive a forced cleanup', t => {
+  const root = fixture(t), human = '.claude/skills/create-skill/team-notes.md';
+  const notes = '# Own reference\n', edited = Buffer.concat([readFileSync(file(root, pointer)), Buffer.from('\nOwn note.\n')]);
   put(root, human, notes);
   put(root, pointer, edited);
   rmSync(dirname(file(root, original)), { recursive: true });
@@ -685,13 +685,13 @@ test("human content in the folder and edited managed note survive forced cleanin
   assert.deepEqual(readFileSync(file(root, pointer)), edited);
 });
 
-test("collision with ancestral human file is not removed by --force", t => {
-  const root = fixture(t), ancestor = '.claude/skills/equipe-custom';
-  const human = 'Arquivo da equipe; não substituir.\n';
+test('a human file that blocks a parent folder is not removed by --force', t => {
+  const root = fixture(t), ancestor = '.claude/skills/team-custom';
+  const human = 'Team file; do not replace.\n';
   put(root, ancestor, human);
-  put(root, '.pbai4devs/skills/project/equipe-custom/SKILL.md', '---\nname: equipe-custom\ndescription: Exemplo.\n---\n\n# Equipe\n');
+  put(root, '.pbai4devs/skills/project/team-custom/SKILL.md', '---\nname: team-custom\ndescription: Example.\n---\n\n# Team\n');
   const index = git(root, 'ls-files', '--stage', '-z');
-  try { run(root, { force: true }); } catch (error) { assert.match(error.message, /conflito|gerenciado|arquivo|diretor/i); }
+  try { run(root, { force: true }); } catch (error) { assert.match(error.message, /conflict|managed|file|folder|director/i); }
   assert.equal(readFileSync(file(root, ancestor), 'utf8'), human);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
 });

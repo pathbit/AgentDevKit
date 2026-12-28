@@ -15,7 +15,7 @@ export function planCatalogOutputs({
   const catalogOutputs = {};
   for (const [target, content] of built.outputs) {
     const info = stat(safe(target));
-    if (info && !info.isFile()) fail(`Registro nao e arquivo: ${target}`);
+    if (info && !info.isFile()) fail(`Registry is not a file: ${target}`);
     const current = info ? readFileSync(absolute(target)) : null;
     captureInput(target, current);
     const currentHash = current && createHash('sha256').update(current).digest('hex');
@@ -43,7 +43,7 @@ export function planCatalogOutputs({
       const content = JSON.stringify({ entries: paths.map(path => ({ path })) }, null, 2) + '\n';
       const info = stat(safe(manifest));
       if (preserveNativeType(manifest, info, 'isFile')) continue;
-      if (info && !info.isFile()) fail(`Registro nao e arquivo: ${manifest}`);
+      if (info && !info.isFile()) fail(`Registry is not a file: ${manifest}`);
       if (info && !ownedPaths.has(manifest)) { remember(manifest); continue; }
       const current = info ? readFileSync(absolute(manifest)) : null;
       captureInput(manifest, current);
@@ -75,7 +75,7 @@ export function planEntrypointOutputs({
     if (priorBlocks[target] || canonical && Object.keys(priorBlocks).some(path => canonicalEntrypoint(path) === canonical)) return;
     const file = safe(target), info = stat(file);
     if (!info) return;
-    if (!info.isFile()) fail(`Tipo alterado em caminho gerenciado: ${target}`);
+    if (!info.isFile()) fail(`File type changed in a managed path: ${target}`);
     const bytes = readFileSync(file);
     if (createHash('sha256').update(bytes).digest('hex') !== digest) {
       remember(target, 'edited-generated-file');
