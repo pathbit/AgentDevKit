@@ -56,8 +56,15 @@ test('the stage gets the moved files, new link targets outside code blocks and c
   const target = folder(t), stage = folder(t);
   const from = '.pbai4devs/skills/qualidade/revisar-codigo/SKILL.md', to = '.pbai4devs/skills/quality/review-code/SKILL.md';
   const fence = '```md\n[kept](../../../rules/qualidade/RULE.md)\n```\n';
-  put(target, from, `# Review\n\nSee the [rule](../../../rules/qualidade/RULE.md#scope).\n\n${fence}`);
+  const front = name => `---\r\nname: ${name}\r\ndescription: Team copy.\r\n---\r\n`;
+  put(target, from, `${front('revisar-codigo')}# Review\n\nSee the [rule](../../../rules/qualidade/RULE.md#scope).\n\n${fence}`);
   put(stage, from, read(target, from));
+  const sidecar = ['.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/agents/reviewer/claude.yaml'];
+  const ownName = ['.pbai4devs/agents/revisor/cursor.yaml', '.pbai4devs/agents/reviewer/cursor.yaml'];
+  for (const root of [target, stage]) {
+    put(root, sidecar[0], '---\nname: "revisor"\nmodel: sonnet\n---\n');
+    put(root, ownName[0], '---\nname: team-reviewer\n---\n');
+  }
   put(stage, '.pbai4devs/rules/quality/RULE.md', '# Quality\n');
   const command = '.pbai4devs/commands/equipe/COMMAND.md';
   put(target, command, '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/qualidade/revisar-codigo/SKILL.md\n');
@@ -71,9 +78,13 @@ test('the stage gets the moved files, new link targets outside code blocks and c
   }
   const rewritten = applyLegacyLayout({
     target, stage, existing: ['tools/meu-tool/SCRIPT.mjs', 'tools/outra/SCRIPT.mjs'],
-    supplied: new Set(['rules/quality/RULE.md', 'skills/quality/review-code/SKILL.md']), moves: [{ from, to }], preservedHub: new Set([command]),
+    supplied: new Set(['rules/quality/RULE.md', 'skills/quality/review-code/SKILL.md']),
+    moves: [{ from, to }, { from: sidecar[0], to: sidecar[1] }, { from: ownName[0], to: ownName[1] }], preservedHub: new Set([command]),
   });
-  assert.equal(read(stage, to), `# Review\n\nSee the [rule](../../../rules/quality/RULE.md#scope).\n\n${fence}`);
+  assert.equal(read(stage, to), `${front('review-code')}# Review\n\nSee the [rule](../../../rules/quality/RULE.md#scope).\n\n${fence}`);
+  assert.equal(read(stage, sidecar[1]), '---\nname: "reviewer"\nmodel: sonnet\n---\n');
+  // A name the project chose is not the folder's and stays.
+  assert.equal(read(stage, ownName[1]), '---\nname: team-reviewer\n---\n');
   assert.throws(() => read(stage, from), { code: 'ENOENT' });
   assert.equal(read(stage, command), '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/quality/review-code/SKILL.md\n');
   assert.equal(read(stage, wrapper), toolWrapper('meu-tool').replaceAll('\n', '\r\n'));

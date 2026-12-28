@@ -1,6 +1,6 @@
 // Upgrades a hub installed by an earlier version to the current names, inside the private stage. An
 // untouched kit file is simply retired and its successor written. A resource the project edited moves
-// with its whole folder; only the links that pointed at a renamed path are rewritten.
+// with its whole folder; only its own `name` field and the links to renamed paths are rewritten.
 import { rmSync } from 'node:fs';
 import { posix } from 'node:path';
 import { legacyFiles, legacyNames } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
@@ -100,6 +100,12 @@ function relink(href, from, to, exists) {
   return angle || /\s/.test(next) ? `<${next}>` : next;
 }
 
+// Clients know a resource by its `name` field, which has to follow the folder.
+function renameFrontMatter(text, from, to) {
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/, front => front
+    .replace(/^(name:[ \t]*)(["']?)([a-z0-9-]+)\2(?=[ \t]*\r?$)/m, (line, key, quote, name) => name === from ? `${key}${quote}${to}${quote}` : line));
+}
+
 // Writes the moves and the rewritten links into the stage. `rewritten` lists the files changed in place.
 export function applyLegacyLayout({ target, stage, existing, supplied, moves, preservedHub }) {
   const sources = new Map(moves.map(({ from, to }) => [to, from]));
@@ -123,8 +129,13 @@ export function applyLegacyLayout({ target, stage, existing, supplied, moves, pr
   const states = walk(safePath(target, `${hub}state`)).filter(name => name.endsWith('.md') && name !== 'README.md')
     .map(name => `${hub}state/${name}`);
   for (const [to, from] of sources) {
-    if (/\.md$/i.test(to)) update(to, from, rewriteMarkdown);
+    const [was, is] = [from, to].map(path => unitOf(path.slice(hub.length)));
+    // Only a file that describes the resource, directly in its folder, carries the name.
+    const rename = posix.dirname(to.slice(hub.length)) === is && /\.(?:md|ya?ml)$/i.test(to)
+      ? text => renameFrontMatter(text, posix.basename(was), posix.basename(is)) : text => text;
+    if (/\.md$/i.test(to)) update(to, from, (text, rewrite) => rename(rewriteMarkdown(text, rewrite)));
     else if (code(to)) update(to, from, rewriteImports);
+    else update(to, from, rename);
   }
   for (const path of [...preservedHub, ...states]) {
     if (sources.has(path) || moves.some(move => move.from === path) || !read(target, path)) continue;

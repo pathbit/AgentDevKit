@@ -491,13 +491,17 @@ function runTeamHubScenario(work, env, from, to) {
     for (const path of Object.keys(before)) assert.equal(read(update.backup + '/' + path), before[path], 'Backup differs from the edited file: ' + path);
     missing(teamHub.skill[0]); missing(teamHub.agent[0]);
     assert.ok(read(teamHub.skill[1]).includes('Team note: keep this step.'), 'The edited skill lost the team text.');
-    assert.equal(read(teamHub.agent[1]), before[teamHub.agent[0]], 'The edited client metadata must move unchanged.');
+    assert.match(read(teamHub.skill[1]), /^name: review-code\r?$/m);
+    assert.equal(read(teamHub.agent[1]), before[teamHub.agent[0]].replace('name: revisor', 'name: reviewer'),
+      'Only the name of the edited client metadata changes.');
     assert.equal(read(teamHub.command), before[teamHub.command].replace(...teamHub.link), 'Only the link of the custom command changes.');
     assert.equal(read('.pbai4devs/state/configuracao/ESTADO.md'), configuration, 'The configuration file must keep its bytes.');
     missing('.pbai4devs/state/configuration/STATE.md');
     for (const path of teamHub.earlierMirrors) missing(path);
     for (const path of teamHub.currentMirrors) assert.equal(fileSnapshot(root, path).kind, 'file', 'Mirror is missing: ' + path);
     assert.match(read('.claude/agents/reviewer.md'), /^model: sonnet$/m);
+    assert.match(read('.claude/agents/reviewer.md'), /^name: reviewer$/m);
+    assert.match(read('.claude/skills/review-code/SKILL.md'), /^name: review-code\r?$/m);
     assert.deepEqual(Object.fromEntries(Object.keys(human).map(path => [path, fileSnapshot(root, path)])), humanBefore, 'The update changed human files.');
     assert.deepEqual(snapshotGit(root, git), beforeUpdate, 'The update changed the Git index or the local excludes.');
     report.update = { changed: update.changed, preserved: update.preserved ?? [] };
