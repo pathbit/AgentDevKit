@@ -12,29 +12,29 @@ export const sha256 = value => createHash('sha256').update(value).digest('hex');
 
 export function npmExecutable(env = process.env, nodePath = process.execPath) {
   const file = findNpmCli({ node: nodePath, environment: env });
-  if (!file) throw new Error('Node.js 24+ e npm são necessários para empacotar.');
+  if (!file) throw new Error('Node.js 24+ and npm are required to pack.');
   return file;
 }
 
 function repositoryBase(pkg) {
   const source = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
   const match = source?.match(/^(?:git\+)?https:\/\/github\.com\/([^/]+)\/([^/#]+?)(?:\.git)?\/?$/);
-  if (!match) throw new Error('Metadados exigem repository HTTPS do GitHub.');
+  if (!match) throw new Error('The metadata needs an HTTPS GitHub repository.');
   return `https://github.com/${match[1]}/${match[2]}/blob/main/`;
 }
 
 function validateMetadata(pkg) {
   const present = value => typeof value === 'string' && value.trim().length > 0;
   for (const key of ['name', 'description', 'license']) {
-    if (!present(pkg[key])) throw new Error(`Metadado obrigatório ausente: ${key}.`);
+    if (!present(pkg[key])) throw new Error(`Missing required metadata: ${key}.`);
   }
-  if (!present(typeof pkg.author === 'string' ? pkg.author : pkg.author?.name)) throw new Error('Metadado obrigatório ausente: author.');
-  if (!Array.isArray(pkg.keywords) || !pkg.keywords.length || !pkg.keywords.every(present)) throw new Error('Metadado obrigatório ausente: keywords.');
+  if (!present(typeof pkg.author === 'string' ? pkg.author : pkg.author?.name)) throw new Error('Missing required metadata: author.');
+  if (!Array.isArray(pkg.keywords) || !pkg.keywords.length || !pkg.keywords.every(present)) throw new Error('Missing required metadata: keywords.');
   for (const [key, value] of [['homepage', pkg.homepage], ['bugs', typeof pkg.bugs === 'string' ? pkg.bugs : pkg.bugs?.url]]) {
-    if (!present(value) || !/^https:\/\//.test(value)) throw new Error(`Metadado HTTPS obrigatório ausente: ${key}.`);
-    try { new URL(value); } catch { throw new Error(`Metadado HTTPS inválido: ${key}.`); }
+    if (!present(value) || !/^https:\/\//.test(value)) throw new Error(`Missing required HTTPS metadata: ${key}.`);
+    try { new URL(value); } catch { throw new Error(`Invalid HTTPS metadata: ${key}.`); }
   }
-  if (pkg.bin?.agentdevkit !== 'bin/agentdevkit.mjs' || !present(pkg.engines?.node)) throw new Error('Metadados de CLI e Node.js obrigatórios.');
+  if (pkg.bin?.agentdevkit !== 'bin/agentdevkit.mjs' || !present(pkg.engines?.node)) throw new Error('CLI and Node.js metadata are required.');
   return repositoryBase(pkg);
 }
 
@@ -74,11 +74,11 @@ function rewriteInlineLinks(line, target) {
 
 export function renderNpmReadme(source, base) {
   const body = source.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').replace(/^(?:\r?\n)+/, '');
-  if (!/^#\s+\S/m.test(body)) throw new Error('README.md exige um título H1.');
+  if (!/^#\s+\S/m.test(body)) throw new Error('README.md needs an H1 title.');
   const target = value => {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return value;
     const link = new URL(value.replace(/^\/+/, ''), base);
-    if (!link.href.startsWith(base)) throw new Error(`Link do README fora do repositório: ${value}`);
+    if (!link.href.startsWith(base)) throw new Error(`README link outside the repository: ${value}`);
     return link.href;
   };
   let fence = null;
@@ -95,20 +95,20 @@ export function renderNpmReadme(source, base) {
   }).join('');
 }
 
-// O pacote não leva docs/: os demais documentos da raiz também apontam para o GitHub.
+// The package has no docs/: the other root documents point at GitHub too.
 export function renderPackageDocs(directory, base) {
-  for (const file of ['README.en.md', 'README.es.md', 'CONTRIBUTING.md'].map(path => join(directory, path))) {
+  for (const file of ['README.pt-BR.md', 'README.es.md', 'CONTRIBUTING.md', 'CHANGELOG.md'].map(path => join(directory, path))) {
     if (existsSync(file)) writeFileSync(file, renderNpmReadme(readFileSync(file, 'utf8'), base));
   }
 }
 
 function validatePaths(paths) {
   for (const path of paths) {
-    if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f:]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('Caminho inválido no pacote.');
+    if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f:]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('Invalid path in the package.');
   }
-  if (!paths.includes('bin/agentdevkit.mjs') || !paths.includes('src/cli.mjs') || !paths.some(path => path.startsWith('.pbai4devs/skills/'))) throw new Error('Pacote sem CLI, núcleo ou skills.');
-  if (!paths.includes('README.md') || !paths.includes('LICENSE')) throw new Error('Pacote exige README.md e LICENSE.');
-  if (paths.some(path => /(^|\/)(?:\.git|\.agent-tests|node_modules|\.local|\.cache|tmp|temp)(\/|$)/i.test(path) || /(^|\/)\.playwright/i.test(path) || /^(?:tests|scripts\/release|examples)\//.test(path))) throw new Error('Pacote inclui artefatos locais ou arquivos exclusivos de desenvolvimento.');
+  if (!paths.includes('bin/agentdevkit.mjs') || !paths.includes('src/cli.mjs') || !paths.some(path => path.startsWith('.pbai4devs/skills/'))) throw new Error('The package lacks the CLI, the core or the skills.');
+  if (!paths.includes('README.md') || !paths.includes('LICENSE')) throw new Error('The package needs README.md and LICENSE.');
+  if (paths.some(path => /(^|\/)(?:\.git|\.agent-tests|node_modules|\.local|\.cache|tmp|temp)(\/|$)/i.test(path) || /(^|\/)\.playwright/i.test(path) || /^(?:tests|scripts\/release|examples)\//.test(path))) throw new Error('The package includes local artifacts or development-only files.');
 }
 
 // These checks cover static paths, not concurrent replacement of an ancestor.
@@ -121,9 +121,9 @@ function releaseParent(root, canonical) {
       if(error.code!=='ENOENT')throw error;
       mkdirSync(current);info=lstatSync(current);
     }
-    if(info.isSymbolicLink()||!info.isDirectory())throw new Error('Diretório de release inválido: '+current);
+    if(info.isSymbolicLink()||!info.isDirectory())throw new Error('Invalid release directory: '+current);
     const within=relative(canonical,realpathSync(current));
-    if(within==='..'||within.startsWith('..'+sep)||isAbsolute(within))throw new Error('Diretório de release fora do projeto: '+current);
+    if(within==='..'||within.startsWith('..'+sep)||isAbsolute(within))throw new Error('Release directory outside the project: '+current);
   }
   return current;
 }
@@ -132,7 +132,7 @@ function cleanupPrivate(path, primary) {
   try {rmSync(path,{recursive:true,force:true})}
   catch(cleanup) {
     const code=typeof cleanup.code==='string'&&/^[A-Z][A-Z0-9_]{0,31}$/.test(cleanup.code)?' ('+cleanup.code+')':'';
-    const e=new AggregateError(primary?[primary,cleanup]:[cleanup],'Falha ao limpar área temporária'+code+': '+path+(primary?'; falha original: '+primary.message:''));
+    const e=new AggregateError(primary?[primary,cleanup]:[cleanup],'Could not clean the temporary area'+code+': '+path+(primary?'; original failure: '+primary.message:''));
     e.cause=primary||cleanup;e.cleanupFailure=true;e.preservedPaths=[path];throw e;
   }
   if(primary)throw primary;
@@ -169,22 +169,22 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
   root = resolve(root);
   const packageBytes = readFileSync(join(root, 'package.json'));
   const pkg = JSON.parse(packageBytes);
-  if (!/^\d+\.\d+\.\d+$/.test(pkg.version)) throw new Error('A release exige uma versão estável SemVer.');
-  if (env.GITHUB_REF_TYPE === 'tag' && env.GITHUB_REF_NAME !== `v${pkg.version}`) throw new Error('A tag difere da versão do pacote.');
+  if (!/^\d+\.\d+\.\d+$/.test(pkg.version)) throw new Error('A release needs a stable SemVer version.');
+  if (env.GITHUB_REF_TYPE === 'tag' && env.GITHUB_REF_NAME !== `v${pkg.version}`) throw new Error('The tag differs from the package version.');
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
-  if (lock.version !== pkg.version || lock.packages?.['']?.version !== pkg.version) throw new Error('A versão do lockfile difere da versão do pacote.');
-  if (env.GITHUB_SHA && !/^[a-f0-9]{40}$/i.test(env.GITHUB_SHA)) throw new Error('Commit de origem inválido.');
+  if (lock.version !== pkg.version || lock.packages?.['']?.version !== pkg.version) throw new Error('The lockfile version differs from the package version.');
+  if (env.GITHUB_SHA && !/^[a-f0-9]{40}$/i.test(env.GITHUB_SHA)) throw new Error('Invalid source commit.');
   const base = validateMetadata(pkg);
   const license = readFileSync(join(root, 'LICENSE'));
-  if (!license.toString('utf8').trim()) throw new Error('LICENSE não pode estar vazia.');
+  if (!license.toString('utf8').trim()) throw new Error('LICENSE must not be empty.');
   const readmeSource = readFileSync(join(root, 'README.md'));
   const readme = renderNpmReadme(readmeSource.toString('utf8'), base);
   const npm = npmExecutable(env);
   const pack = (directory, args) => {
     const result = spawnSync(process.execPath, [npm, 'pack', '--ignore-scripts', '--json', ...args], { cwd: directory, env, encoding: 'utf8', timeout: 120000, shell: false });
-    if (result.error || result.status !== 0) throw new Error(result.error?.message || result.stderr || 'npm pack falhou.');
+    if (result.error || result.status !== 0) throw new Error(result.error?.message || result.stderr || 'npm pack failed.');
     const data = npmPackEntries(result.stdout);
-    if (data.length !== 1 || !Array.isArray(data[0]?.files)) throw new Error('Resultado inválido de npm pack.');
+    if (data.length !== 1 || !Array.isArray(data[0]?.files)) throw new Error('Invalid npm pack result.');
     return data[0];
   };
   const listed = pack(root, ['--dry-run']);
@@ -202,22 +202,22 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
       const source = join(root, path), destination = join(stage, path);
       let ancestor = source;
       while (ancestor !== root && ancestor !== dirname(ancestor)) {
-        if (lstatSync(ancestor).isSymbolicLink()) throw new Error(`Link simbólico recusado no pacote: ${path}`);
+        if (lstatSync(ancestor).isSymbolicLink()) throw new Error(`Symbolic link refused in the package: ${path}`);
         ancestor = dirname(ancestor);
       }
       const info = lstatSync(source), within = relative(canonical, realpathSync(source));
-      if (!info.isFile() || within === '..' || within.startsWith(`..${sep}`) || isAbsolute(within)) throw new Error(`Arquivo fora do pacote: ${path}`);
+      if (!info.isFile() || within === '..' || within.startsWith(`..${sep}`) || isAbsolute(within)) throw new Error(`File outside the package: ${path}`);
       mkdirSync(dirname(destination), { recursive: true });
       copyFileSync(source, destination); chmodSync(destination, info.mode & 0o777);
     }
-    if (!readFileSync(join(stage, 'package.json')).equals(packageBytes) || !readFileSync(join(stage, 'README.md')).equals(readmeSource)) throw new Error('Metadados ou README mudaram durante o empacotamento.');
+    if (!readFileSync(join(stage, 'package.json')).equals(packageBytes) || !readFileSync(join(stage, 'README.md')).equals(readmeSource)) throw new Error('The metadata or README changed while packing.');
     writeFileSync(join(stage, 'README.md'), readme);
     renderPackageDocs(stage, base);
-    if (!readFileSync(join(stage, 'LICENSE')).equals(license)) throw new Error('LICENSE mudou durante o empacotamento.');
+    if (!readFileSync(join(stage, 'LICENSE')).equals(license)) throw new Error('LICENSE changed while packing.');
     mkdirSync(output, { recursive: true });
     result = pack(stage, ['--pack-destination', output]);
     validatePaths(result.files.map(item => item.path));
-    if (JSON.stringify([...originalPaths].sort()) !== JSON.stringify(result.files.map(item => item.path).sort())) throw new Error('O inventário mudou durante o empacotamento.');
+    if (JSON.stringify([...originalPaths].sort()) !== JSON.stringify(result.files.map(item => item.path).sort())) throw new Error('The file list changed while packing.');
   } catch(error) { stageError=error; }
   cleanupPrivate(stage,stageError);
   const paths = result.files.map(item => item.path);
@@ -232,10 +232,10 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
   const repository = (typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url)?.match(/^(?:git\+)?https:\/\/github\.com\/([^/]+)\/([^/#]+?)(?:\.git)?\/?$/);
   const packageSlug = encodeURIComponent(scopedName?.[2] || pkg.name);
   const githubPage = repository ? `https://github.com/${repository[1]}/${repository[2]}/pkgs/npm/${packageSlug}` : `https://github.com/orgs/${encodeURIComponent(scopedName?.[1] || 'pathbit')}/packages/npm/package/${packageSlug}`;
-  const npmInstall = `### npm público\n\nPacote: [${pkg.name}](https://www.npmjs.com/package/${pkg.name}). A instalação não exige login.\n\n\`\`\`text\nnpx --yes --ignore-scripts --package=${pkg.name}@${pkg.version} agentdevkit init\n\`\`\`\n`;
-  const githubInstall = `### GitHub Packages\n\nPacote público: [${pkg.name}](${githubPage}). Este registry exige autenticação para baixar.\n\nAutentique-se uma vez com seu usuário do GitHub e um token clássico com \`read:packages\` no campo de senha:\n\n\`\`\`text\nnpm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope=\nnpx --yes --ignore-scripts --registry=https://npm.pkg.github.com --package=${pkg.name}@${pkg.version} agentdevkit init\n\`\`\`\n\nO scope vazio evita criar um mapeamento permanente; mantenha o token fora do repositório.\n`;
+  const npmInstall = `### Public npm\n\nPackage: [${pkg.name}](https://www.npmjs.com/package/${pkg.name}). No login is needed to install it.\n\n\`\`\`text\nnpx --yes --ignore-scripts --package=${pkg.name}@${pkg.version} agentdevkit init\n\`\`\`\n`;
+  const githubInstall = `### GitHub Packages\n\nPublic package: [${pkg.name}](${githubPage}). This registry requires authentication to download.\n\nSign in once with your GitHub user and a classic token with \`read:packages\` as the password:\n\n\`\`\`text\nnpm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope=\nnpx --yes --ignore-scripts --registry=https://npm.pkg.github.com --package=${pkg.name}@${pkg.version} agentdevkit init\n\`\`\`\n\nThe empty scope avoids a permanent mapping; keep the token out of the repository.\n`;
   const installation = (github ? [githubInstall, npmInstall] : [npmInstall, githubInstall]).join('\n');
-  writeFileSync(join(output, 'NOTES.txt'), `# AgentDevKit ${pkg.version}\n\nKit de skills, specs e comandos para agentes de código.\n\n## Instalar\n\n${installation}\nUse Node.js 24+ com npm. Com Node 18–23 existente, o launcher prepara Node.js 24+ localmente. Sem Node/npm, siga os [pré-requisitos](${base}docs/guides/prerequisites.md) antes de usar npx.\n\nO [guia de instalação](${base}docs/guides/installation.md) traz as outras formas de instalar; a [solução de problemas](${base}docs/guides/troubleshooting.md#download-plataforma-ou-ferramenta-falhando) mostra como conferir mapeamentos de registry já existentes. Português é o padrão; use \`--lang en\` ou \`--lang es\`. Informe os agentes com \`--agents codex,claude\` ou responda à pergunta inicial.\n\n## Artefatos técnicos\n\n\`${basename(file)}\` e \`SHA256SUMS\` permitem conferir os mesmos bytes publicados nos dois registries.\n\n**[ Próximo passo ]** Execute o comando de instalação na pasta do projeto.\n`);
+  writeFileSync(join(output, 'NOTES.txt'), `# AgentDevKit ${pkg.version}\n\nA kit of skills, specs and commands for coding agents.\n\n## Install\n\n${installation}\nUse Node.js 24+ with npm. With Node 18–23 already installed, the launcher prepares Node.js 24+ locally. Without Node/npm, follow the [prerequisites](${base}docs/guides/prerequisites.md) before using npx.\n\nThe [installation guide](${base}docs/guides/installation.md) lists the other ways to install; [troubleshooting](${base}docs/guides/troubleshooting.md#download-platform-or-tool-failing) shows how to check existing registry mappings. New installations are in English; use \`--lang pt\` or \`--lang es\`. Name the agents with \`--agents codex,claude\` or answer the first question.\n\n## Technical artifacts\n\n\`${basename(file)}\` and \`SHA256SUMS\` check the same bytes published to both registries.\n\n**[ Next step ]** Run the install command in the project folder.\n`);
   const manifest = {
     version: pkg.version, file: basename(file), sha256: digest, files: result.files,
     sourceCommit: env.GITHUB_SHA || null,
@@ -249,12 +249,12 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
   let exists=true;
   try { lstatSync(finalOutput); } catch(error) { if(error.code!=='ENOENT')throw error; exists=false; }
   if(exists) {
-    if(!sameRelease(finalOutput,output))throw new Error('Saída anterior divergente: preservada.');
+    if(!sameRelease(finalOutput,output))throw new Error('The earlier output differs; it was kept.');
     cleanupPrivate(output);
   } else renameSync(output,finalOutput);
   return { version: pkg.version, file:join(finalOutput,basename(file)), sha256:digest, files:paths.length, directory:finalOutput };
   } catch(error) {
-    if(error.cleanupFailure) { if(!error.preservedPaths.includes(output))error.preservedPaths.push(output);error.message += '; área preservada: '+output;throw error; }
+    if(error.cleanupFailure) { if(!error.preservedPaths.includes(output))error.preservedPaths.push(output);error.message += '; area kept: '+output;throw error; }
     cleanupPrivate(output,error);
   }
 }
@@ -262,6 +262,6 @@ export function buildRelease(root = releaseRoot, { env = process.env } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     console.log(JSON.stringify(buildRelease()));
-    console.log('\n[ Próximo passo ] Valide o pacote e publique a release correspondente.');
+    console.log('\n[ Next step ] Check the package and publish the matching release.');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

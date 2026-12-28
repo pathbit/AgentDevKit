@@ -12,35 +12,35 @@ const invalid = message => { throw new Error(message); };
 export function releaseTag(environment = process.env) {
   const override = environment.GITHUB_EVENT_NAME === 'workflow_dispatch' ? environment.AGENTDEVKIT_RELEASE_TAG : undefined;
   const tag = override || (environment.GITHUB_REF_TYPE === 'tag' ? environment.GITHUB_REF_NAME : undefined);
-  if (!/^v\d+\.\d+\.\d+$/.test(tag || '')) invalid('Informe uma tag de release vX.Y.Z.');
+  if (!/^v\d+\.\d+\.\d+$/.test(tag || '')) invalid('Give a release tag vX.Y.Z.');
   return tag;
 }
 
 export function githubRequest({ token, fetchImpl = fetch } = {}) {
-  if (!token) invalid('Token do GitHub ausente.');
+  if (!token) invalid('Missing GitHub token.');
   return async (method, resource, body, contentType) => {
     const url = resource.startsWith('https://') ? resource : `https://api.github.com${resource}`;
     const parsed = new URL(url);
-    if (!['api.github.com', 'uploads.github.com'].includes(parsed.hostname) || parsed.protocol !== 'https:' || parsed.username || parsed.password) invalid('Destino do GitHub inválido.');
+    if (!['api.github.com', 'uploads.github.com'].includes(parsed.hostname) || parsed.protocol !== 'https:' || parsed.username || parsed.password) invalid('Invalid GitHub destination.');
     const response = await fetchImpl(url, {
       method, signal: AbortSignal.timeout(30000),
       headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28', ...(body === undefined ? {} : { 'Content-Type': contentType || 'application/json' }) },
       ...(body === undefined ? {} : { body: contentType ? body : JSON.stringify(body) }),
     });
     if (response.status === 404 && method === 'GET') return null;
-    if (!response.ok) invalid(`GitHub ${method} falhou: HTTP ${response.status}.`);
+    if (!response.ok) invalid(`GitHub ${method} failed: HTTP ${response.status}.`);
     return response.status === 204 ? null : response.json();
   };
 }
 
 async function tagCommit(repository, tag, request) {
   const ref = await request('GET', `/repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
-  if (!ref) invalid('A tag de release não existe.');
+  if (!ref) invalid('The release tag does not exist.');
   let object = ref.object;
   for (let count = 0; object?.type === 'tag' && count < 5; count++) {
     object = (await request('GET', `/repos/${repository}/git/tags/${object.sha}`))?.object;
   }
-  if (object?.type !== 'commit' || !/^[a-f0-9]{40}$/i.test(object.sha)) invalid('A tag não aponta para um commit válido.');
+  if (object?.type !== 'commit' || !/^[a-f0-9]{40}$/i.test(object.sha)) invalid('The tag does not point to a valid commit.');
   return object.sha;
 }
 
@@ -51,11 +51,11 @@ function trustedRun(run, repository, commit) {
 }
 
 export async function resolveVerifiedPackage({ repository, tag, expectedCommit, request, now = Date.now, sleep = pause, timeoutMs = 65 * 60 * 1000, pollMs = 10000 }) {
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '')) invalid('Repositório inválido.');
-  if (!/^v\d+\.\d+\.\d+$/.test(tag || '')) invalid('A release exige uma tag vX.Y.Z.');
-  if (expectedCommit !== undefined && !/^[a-f0-9]{40}$/.test(expectedCommit)) invalid('Commit esperado inválido.');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '')) invalid('Invalid repository.');
+  if (!/^v\d+\.\d+\.\d+$/.test(tag || '')) invalid('A release needs a tag vX.Y.Z.');
+  if (expectedCommit !== undefined && !/^[a-f0-9]{40}$/.test(expectedCommit)) invalid('Invalid expected commit.');
   const sourceCommit = await tagCommit(repository, tag, request);
-  if (expectedCommit && sourceCommit !== expectedCommit) invalid('A tag não aponta para o commit esperado.');
+  if (expectedCommit && sourceCommit !== expectedCommit) invalid('The tag does not point to the expected commit.');
   const deadline = now() + timeoutMs;
   do {
     const page = await request('GET', `/repos/${repository}/actions/workflows/ci.yml/runs?event=push&head_sha=${sourceCommit}&per_page=100`);
@@ -71,16 +71,16 @@ export async function resolveVerifiedPackage({ repository, tag, expectedCommit, 
       };
     }
     const pending = runs.some(run => run.status !== 'completed');
-    if (runs.length && !pending) invalid('CI aprovado com artefato disponível não encontrado. Execute o CI novamente para este commit.');
+    if (runs.length && !pending) invalid('No passing CI run with an available artifact. Run CI again for this commit.');
     if (now() >= deadline) break;
     await sleep(Math.min(pollMs, deadline - now()));
   } while (now() <= deadline);
-  invalid('Tempo esgotado aguardando o CI deste commit. Execute o CI e tente a release novamente.');
+  invalid('Timed out waiting for the CI of this commit. Run CI and try the release again.');
 }
 
 function regularFile(directory, name) {
   const file = join(directory, name);
-  if (!lstatSync(file).isFile() || lstatSync(file).isSymbolicLink()) invalid(`Artefato não regular: ${name}`);
+  if (!lstatSync(file).isFile() || lstatSync(file).isSymbolicLink()) invalid(`Not a regular artifact file: ${name}`);
   return readFileSync(file);
 }
 
@@ -88,20 +88,20 @@ export function verifyDistribution(directory, resolution) {
   if (resolution?.schemaVersion !== 1 || !/^[\w.-]+\/[\w.-]+$/.test(resolution.repository || '')
     || !/^[a-f0-9]{40}$/i.test(resolution.sourceCommit || '') || !branches.has(resolution.branch)
     || resolution.workflowPath !== workflowPath || !Number.isSafeInteger(resolution.runId)
-    || !Number.isSafeInteger(resolution.runAttempt) || !Number.isSafeInteger(resolution.artifactId)) invalid('Seleção do artefato inválida.');
+    || !Number.isSafeInteger(resolution.runAttempt) || !Number.isSafeInteger(resolution.artifactId)) invalid('Invalid artifact selection.');
   const manifest = JSON.parse(regularFile(directory, 'package-manifest.json'));
-  if (!/^\d+\.\d+\.\d+$/.test(manifest.version) || manifest.version !== resolution.version || resolution.tag !== `v${manifest.version}`) invalid('Versão do artefato difere da tag.');
-  if (manifest.file !== `agentdevkit-${manifest.version}.tgz`) invalid('Nome inesperado do pacote.');
+  if (!/^\d+\.\d+\.\d+$/.test(manifest.version) || manifest.version !== resolution.version || resolution.tag !== `v${manifest.version}`) invalid('The artifact version differs from the tag.');
+  if (manifest.file !== `agentdevkit-${manifest.version}.tgz`) invalid('Unexpected package name.');
   const p = manifest.provenance;
   if (manifest.sourceCommit !== resolution.sourceCommit || p?.repository !== resolution.repository
     || String(p.runId) !== String(resolution.runId) || Number(p.runAttempt) !== resolution.runAttempt
-    || p.event !== 'push' || p.ref !== `refs/heads/${resolution.branch}`) invalid('Procedência do artefato inválida.');
+    || p.event !== 'push' || p.ref !== `refs/heads/${resolution.branch}`) invalid('Invalid artifact provenance.');
   if (manifest.verification?.status !== 'passed' || manifest.verification.profile !== 'full'
-    || manifest.verification.sourceCommit !== resolution.sourceCommit) invalid('O pacote não registra a verificação completa.');
+    || manifest.verification.sourceCommit !== resolution.sourceCommit) invalid('The package does not record the full verification.');
   const archive = regularFile(directory, manifest.file);
-  if (sha256(archive) !== manifest.sha256) invalid('SHA-256 do pacote diverge do manifesto.');
+  if (sha256(archive) !== manifest.sha256) invalid('The package SHA-256 differs from the manifest.');
   const checksum = regularFile(directory, 'SHA256SUMS');
-  if (checksum.toString('utf8') !== `${manifest.sha256}  ${manifest.file}\n`) invalid('SHA256SUMS diverge do pacote.');
+  if (checksum.toString('utf8') !== `${manifest.sha256}  ${manifest.file}\n`) invalid('SHA256SUMS differs from the package.');
   return { manifest, archive, checksum, notes: regularFile(directory, 'NOTES.txt').toString('utf8') };
 }
 
@@ -109,17 +109,17 @@ export async function assertApprovedSource(resolution, request) {
   const prefix = `/repos/${resolution.repository}`;
   const run = await request('GET', `${prefix}/actions/runs/${resolution.runId}`);
   if (!run || !trustedRun(run, resolution.repository, resolution.sourceCommit)
-    || run.status !== 'completed' || run.conclusion !== 'success' || run.run_attempt !== resolution.runAttempt) invalid('A execução de origem não está aprovada.');
-  if (await tagCommit(resolution.repository, resolution.tag, request) !== resolution.sourceCommit) invalid('A tag mudou depois da seleção do pacote.');
+    || run.status !== 'completed' || run.conclusion !== 'success' || run.run_attempt !== resolution.runAttempt) invalid('The source run is not approved.');
+  if (await tagCommit(resolution.repository, resolution.tag, request) !== resolution.sourceCommit) invalid('The tag changed after the package was selected.');
 }
 
 export async function publishVerifiedPackage({ directory, resolution, request }) {
   const verified = verifyDistribution(directory, resolution);
   await assertApprovedSource(resolution, request);
   const prefix = `/repos/${resolution.repository}`;
-  if (await request('GET', `${prefix}/releases/tags/${resolution.tag}`)) invalid('A release já existe; ela não será sobrescrita.');
+  if (await request('GET', `${prefix}/releases/tags/${resolution.tag}`)) invalid('The release already exists; it will not be overwritten.');
   const release = await request('POST', `${prefix}/releases`, { tag_name: resolution.tag, target_commitish: resolution.sourceCommit, name: `AgentDevKit ${resolution.tag}`, body: verified.notes, draft: true, prerelease: false });
-  if (!Number.isSafeInteger(release?.id)) invalid('Resposta de criação da release inválida.');
+  if (!Number.isSafeInteger(release?.id)) invalid('Invalid response when creating the release.');
   const upload = `https://uploads.github.com/repos/${resolution.repository}/releases/${release.id}/assets`;
   await request('POST', `${upload}?name=${encodeURIComponent(verified.manifest.file)}`, verified.archive, 'application/gzip');
   await request('POST', `${upload}?name=SHA256SUMS`, verified.checksum, 'text/plain');
@@ -145,6 +145,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       mkdirSync(join(releaseRoot, '.agent-tests'), { recursive: true });
       writeFileSync(join(releaseRoot, '.agent-tests/release-publication.json'), JSON.stringify(result, null, 2) + '\n');
       console.log(JSON.stringify(result));
-    } else invalid('Use resolve ou publish.');
+    } else invalid('Use resolve or publish.');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

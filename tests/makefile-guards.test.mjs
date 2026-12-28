@@ -21,7 +21,7 @@ test("setup does not delete existing node_modules", options, t => {
   const dir = fixture(t), modules = join(dir, 'node_modules');
   mkdirSync(modules); writeFileSync(join(modules, 'human.txt'), 'human fixture');
   const child = spawnSync('make', ['setup'], { cwd: dir, encoding: 'utf8' });
-  assert.notEqual(child.status, 0); assert.match(child.stderr, /node_modules já existe/);
+  assert.notEqual(child.status, 0); assert.match(child.stderr, /node_modules already exists/);
   assert.equal(readFileSync(join(modules, 'human.txt'), 'utf8'), 'human fixture');
 });
 
@@ -38,7 +38,7 @@ test("build does not overwrite existing artifact", options, t => {
   const dir = fixture(t), release = join(dir, '.agent-tests', 'release', '0.0.30');
   mkdirSync(release, { recursive: true }); writeFileSync(join(release, 'artifact.tgz'), 'human fixture');
   const child = spawnSync('make', ['build'], { cwd: dir, encoding: 'utf8' });
-  assert.notEqual(child.status, 0); assert.match(child.stderr, /diretório de release já existe/);
+  assert.notEqual(child.status, 0); assert.match(child.stderr, /release directory already exists/);
   assert.equal(readFileSync(join(release, 'artifact.tgz'), 'utf8'), 'human fixture');
 });
 
@@ -47,7 +47,7 @@ test("build refuses a symlinked output folder and keeps its destination", option
   writeFileSync(join(external, 'human.txt'), 'human fixture');
   symlinkSync(external, join(dir, '.agent-tests'), 'dir');
   const child = spawnSync('make', ['build'], { cwd: dir, encoding: 'utf8' });
-  assert.notEqual(child.status, 0); assert.match(child.stderr, /Diretório de release inseguro/);
+  assert.notEqual(child.status, 0); assert.match(child.stderr, /Unsafe release directory/);
   assert.deepEqual(readdirSync(external), ['human.txt']);
   assert.equal(readFileSync(join(external, 'human.txt'), 'utf8'), 'human fixture');
 });

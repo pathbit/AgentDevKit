@@ -49,8 +49,8 @@ function npmError(result) {
 
 function npmFailure(result) {
   const details = [];
-  if (diagnosticSignals.has(result.signal)) details.push(`sinal ${result.signal}`);
-  if (Number.isInteger(result.status) && result.status >= 0 && result.status <= 255) details.push(`saída ${result.status}`);
+  if (diagnosticSignals.has(result.signal)) details.push(`signal ${result.signal}`);
+  if (Number.isInteger(result.status) && result.status >= 0 && result.status <= 255) details.push(`exit ${result.status}`);
   return `(${npmError(result)})${details.length ? ` [${details.join('; ')}]` : ''}`;
 }
 
@@ -76,8 +76,8 @@ function isolatedEnvironment(environment, directory, registry) {
 
 function publicationEnvironment(environment, isolated, directory, oidc, registry) {
   const token = environment.NPM_TOKEN;
-  if (token && /[\r\n]/.test(token)) invalid('NPM_TOKEN inválido.');
-  if (!oidc && !token) invalid('A publicação exige OIDC configurado no npm ou NPM_TOKEN isolado.');
+  if (token && /[\r\n]/.test(token)) invalid('Invalid NPM_TOKEN.');
+  if (!oidc && !token) invalid('Publishing needs OIDC set up on npm or an isolated NPM_TOKEN.');
   const config = join(directory, 'publish-npmrc');
   writeFileSync(config, `@pathbit:registry=${registry}\n${token ? '//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n' : ''}`, { mode: 0o600 });
   return { ...isolated, npm_config_userconfig: config,
@@ -88,7 +88,7 @@ function publicationEnvironment(environment, isolated, directory, oidc, registry
 
 function githubPackagesEnvironment(environment, isolated, directory, registry) {
   const token = environment.GITHUB_PACKAGES_TOKEN;
-  if (typeof token !== 'string' || !token || /\s/.test(token)) invalid('GitHub Packages exige GITHUB_PACKAGES_TOKEN válido.');
+  if (typeof token !== 'string' || !token || /\s/.test(token)) invalid('GitHub Packages needs a valid GITHUB_PACKAGES_TOKEN.');
   const config = join(directory, 'github-packages-npmrc');
   writeFileSync(config, `@pathbit:registry=${registry}\n//npm.pkg.github.com/:_authToken=\${GITHUB_PACKAGES_TOKEN}\n`, { mode: 0o600 });
   return { ...isolated, npm_config_userconfig: config, GITHUB_PACKAGES_TOKEN: token };
@@ -104,9 +104,9 @@ export function parseRegistryArgs(args) {
 async function verifyGithubVisibility(request, repository) {
   const value = await request('GET', '/orgs/pathbit/packages/npm/agentdevkit');
   if (!value || value.name !== 'agentdevkit' || value.package_type !== 'npm' || value.repository?.full_name !== repository) {
-    invalid('GitHub Packages não confirmou o pacote associado ao repositório.');
+    invalid('GitHub Packages did not confirm that the package belongs to the repository.');
   }
-  if (value.visibility !== 'public') invalid('GitHub Packages exige visibilidade public; ajuste Package settings antes de concluir.');
+  if (value.visibility !== 'public') invalid('GitHub Packages needs public visibility; change the Package settings before finishing.');
   return { visibility: value.visibility, repository: value.repository.full_name };
 }
 
@@ -120,11 +120,11 @@ function supportsOidc(value) {
 function npmCacheReader(npm) {
   let cacache;
   try { cacache = createRequire(npm)('cacache'); }
-  catch { invalid('O npm instalado não disponibiliza cacache para verificar o pacote.'); }
-  if (typeof cacache?.get?.byDigest !== 'function') invalid('O npm instalado não disponibiliza cacache para verificar o pacote.');
+  catch { invalid('The installed npm does not provide cacache to check the package.'); }
+  if (typeof cacache?.get?.byDigest !== 'function') invalid('The installed npm does not provide cacache to check the package.');
   return async ({ cache, integrity }) => {
     try { return await cacache.get.byDigest(join(cache, '_cacache'), integrity); }
-    catch { invalid('Não foi possível conferir o tarball baixado no cache do npm.'); }
+    catch { invalid('Could not check the downloaded tarball in the npm cache.'); }
   };
 }
 
@@ -132,11 +132,11 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
   execute = spawnSync, sleep = pause, maxAttempts = 121, pollMs = 10000,
   packageName = expectedName, request, target = 'npm', readCache, cacheReaderFactory = npmCacheReader } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) invalid('Use Node.js 24+.');
-  if (typeof target !== 'string' || !Object.hasOwn(registries, target)) invalid('Registry não autorizado; use npm ou github.');
+  if (typeof target !== 'string' || !Object.hasOwn(registries, target)) invalid('Registry not allowed; use npm or github.');
   const { registry, url } = registries[target];
-  if (packageName !== expectedName) invalid('Nome do pacote não autorizado.');
+  if (packageName !== expectedName) invalid('Package name not allowed.');
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 180
-    || !Number.isInteger(pollMs) || pollMs < 0 || pollMs > 10000) invalid('Limite de tentativas inválido.');
+    || !Number.isInteger(pollMs) || pollMs < 0 || pollMs > 10000) invalid('Invalid attempt limit.');
   const verified = verifyDistribution(directory, resolution);
   const archivePath = resolve(directory, verified.manifest.file);
   const integrity = `sha512-${createHash('sha512').update(verified.archive).digest('base64')}`;
@@ -146,7 +146,7 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
     const consumerEnvironment = target === 'github' ? githubPackagesEnvironment(env, isolated, temporary, registry) : isolated;
     const npm = npmExecutable(env);
     const cacheReader = readCache ?? cacheReaderFactory(npm);
-    if (typeof cacheReader !== 'function') invalid('O npm instalado não disponibiliza cacache para verificar o pacote.');
+    if (typeof cacheReader !== 'function') invalid('The installed npm does not provide cacache to check the package.');
     const invoke = async (args, { cwd = temporary, cache, allowMissing = false, unpublishedPackage = false, environment = consumerEnvironment } = {}) => {
       let result;
       try {
@@ -154,7 +154,7 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
           cwd, env: cache ? { ...environment, npm_config_cache: cache } : environment,
           encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024, shell: false,
         });
-      } catch (error) { invalid(`npm ${args[0]} não pôde ser executado ${npmFailure({ error, signal: error?.signal, status: error?.status })}.`); }
+      } catch (error) { invalid(`npm ${args[0]} could not run ${npmFailure({ error, signal: error?.signal, status: error?.status })}.`); }
       if (!result || result.error || result.status !== 0) {
         const code = npmError(result || {});
         // A registry may expose metadata before the version is downloadable.
@@ -164,19 +164,19 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
           && (result.signal === null || result.signal === undefined);
         if (allowMissing && exitedNormally && (code === 'E404' || code === 'ETARGET' && args[0] === 'cache' && args[1] === 'add'
           || unpublishedPackage && args[0] === 'dist-tag' && code === 'E401')) return null;
-        invalid(`npm ${args[0]} falhou ${npmFailure(result || {})}.`);
+        invalid(`npm ${args[0]} failed ${npmFailure(result || {})}.`);
       }
       return result.stdout;
     };
     const assertArchive = () => {
-      if (sha256(readFileSync(archivePath)) !== verified.manifest.sha256) invalid('O tarball mudou durante a publicação.');
+      if (sha256(readFileSync(archivePath)) !== verified.manifest.sha256) invalid('The tarball changed during publication.');
     };
     // --dry-run inspects the approved tgz; it does not create another package.
     const inspected = packEntries(await invoke(['pack', archivePath, '--dry-run', '--ignore-scripts', '--json'], {
       environment: { ...isolated, npm_config_offline: 'true' },
     }));
     if (inspected.length !== 1 || inspected[0]?.name !== packageName
-      || inspected[0].version !== resolution.version || !sameIntegrity(inspected[0].integrity, integrity)) invalid('Nome, versão ou integridade interna do tarball inválidos.');
+      || inspected[0].version !== resolution.version || !sameIntegrity(inspected[0].integrity, integrity)) invalid('Invalid name, version or internal integrity in the tarball.');
     assertArchive();
     const spec = `${packageName}@${resolution.version}`;
     const lookup = async () => {
@@ -185,7 +185,7 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
       const metadata = json(output);
       // npm 12 wraps a single matching version's dist object in an array.
       const dist = Array.isArray(metadata) && metadata.length === 1 ? metadata[0] : metadata;
-      if (!dist || !sameIntegrity(dist.integrity, integrity)) invalid('A versão no registry contém um tarball diferente.');
+      if (!dist || !sameIntegrity(dist.integrity, integrity)) invalid('The registry version holds a different tarball.');
       return dist;
     };
     const api = request || githubRequest({ token: env.GH_TOKEN || env.GITHUB_TOKEN });
@@ -194,19 +194,19 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
     const readLatest = async () => {
       const available = await invoke(['view', packageName, 'versions', '--json', `--registry=${registry}`], { allowMissing: true });
       const versions = available === null ? [] : json(available);
-      if (!Array.isArray(versions)) invalid('O npm não retornou uma lista válida de versões.');
+      if (!Array.isArray(versions)) invalid('npm did not return a valid version list.');
       const stable = versions.filter(candidate => typeof candidate === 'string' && stableVersion.test(candidate));
       const tags = await invoke(['dist-tag', 'ls', packageName, `--registry=${registry}`],
         { allowMissing: true, unpublishedPackage: available === null });
       if (tags === null) return { latest: null, stable };
       const latest = /^latest: ([^\s]+)$/m.exec(tags)?.[1];
-      if (!stableVersion.test(latest || '')) invalid('O registry não retornou um marcador latest estável.');
+      if (!stableVersion.test(latest || '')) invalid('The registry did not return a stable latest tag.');
       return { latest, stable };
     };
     // Reading the dist-tag endpoint detects accepted releases still being scanned.
     const before = !existing && target === 'npm' ? await readLatest() : { latest: null, stable: [] };
     if ([before.latest, ...before.stable].some(candidate => candidate && versionLessThan(resolution.version, candidate))) {
-      invalid('A versão é anterior a uma versão estável do npm; a publicação não foi iniciada.');
+      invalid('The version is older than a stable npm version; publication did not start.');
     }
     const awaitingAvailability = before.latest === resolution.version || before.stable.includes(resolution.version);
     let authentication = 'not-needed';
@@ -214,7 +214,7 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
       const oidc = target === 'npm' && !env.NPM_TOKEN && env.GITHUB_ACTIONS === 'true'
         && Boolean(env.ACTIONS_ID_TOKEN_REQUEST_URL && env.ACTIONS_ID_TOKEN_REQUEST_TOKEN);
       if (oidc && !supportsOidc((await invoke(['--version'])).trim())) {
-        invalid('OIDC exige npm 11.5.1+; atualize o npm ou forneça NPM_TOKEN.');
+        invalid('OIDC needs npm 11.5.1+; update npm or provide NPM_TOKEN.');
       }
       const publishing = target === 'github' ? consumerEnvironment : publicationEnvironment(env, isolated, temporary, oidc, registry);
       authentication = target === 'github' ? 'github-token' : oidc ? 'oidc' : 'token';
@@ -238,9 +238,9 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
       }
       if (attempt + 1 < maxAttempts) await sleep(pollMs);
     }
-    if (!available) invalid(`${existing || awaitingAvailability ? 'Pacote já registrado' : 'Publicação aceita'}; disponibilidade pendente para ${spec}. Confira o status no npm e consulte a mesma versão; não republique automaticamente.`);
+    if (!available) invalid(`${existing || awaitingAvailability ? 'Package already registered' : 'Publication accepted'}; availability is pending for ${spec}. Check the status on npm and look up the same version; do not republish automatically.`);
     const cached = await cacheReader({ cache: availabilityCache, integrity });
-    if (!Buffer.isBuffer(cached) || sha256(cached) !== verified.manifest.sha256) invalid('Tarball baixado do registry diverge do artefato aprovado.');
+    if (!Buffer.isBuffer(cached) || sha256(cached) !== verified.manifest.sha256) invalid('The tarball downloaded from the registry differs from the approved artifact.');
     const cachedPath = join(temporary, 'registry-verified.tgz');
     writeFileSync(cachedPath, cached, { flag: 'wx', mode: 0o600 });
     const githubPackage = target === 'github' ? await verifyGithubVisibility(api, resolution.repository) : null;
@@ -255,13 +255,13 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
     const gitEnv = { ...isolated };
     for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE']) delete gitEnv[key];
     const initialized = spawnSync('git', ['init', '--quiet', consumer], { cwd: probe, env: gitEnv, encoding: 'utf8', timeout: 30000, windowsHide: true });
-    if (initialized.error || initialized.status !== 0) invalid('Não foi possível iniciar Git no projeto temporário da prova.');
+    if (initialized.error || initialized.status !== 0) invalid('Could not start Git in the temporary proof project.');
     const offlineConsumer = { ...isolated, npm_config_offline: 'true', npm_config_prefer_online: 'false' };
     const prove = async (command, args, label = command) => {
       const output = await invoke(['exec', '--yes', '--ignore-scripts', `--registry=${registry}`,
         `--package=${cachedPath}`, '--', 'agentdevkit', ...args, '--json'], { cwd: probe, cache, environment: offlineConsumer });
       const reported = json(output);
-      if (reported?.ok !== true || reported.command !== command || reported.version !== resolution.version) invalid(`A prova ${label} pelo npm exec não confirmou o artefato.`);
+      if (reported?.ok !== true || reported.command !== command || reported.version !== resolution.version) invalid(`The ${label} proof through npm exec did not confirm the artifact.`);
       assertArchive();
       commands.push(label);
     };
@@ -274,7 +274,7 @@ export async function publishRegistryPackage({ directory, resolution, env = proc
     const namedEnvironment = { ...consumerEnvironment, npm_config_offline: 'false', npm_config_prefer_offline: 'true', npm_config_prefer_online: 'false' };
     const named = await invoke(['exec', '--yes', '--ignore-scripts', `--registry=${registry}`,
       `--package=${spec}`, '--', 'echo', 'AGENTDEVKIT_SELECTOR_OK'], { cwd: probe, cache, environment: namedEnvironment });
-    if (named.trim() !== 'AGENTDEVKIT_SELECTOR_OK') invalid('A prova do seletor npm não confirmou a instalação.');
+    if (named.trim() !== 'AGENTDEVKIT_SELECTOR_OK') invalid('The npm selector proof did not confirm the install.');
     return { packageName, version: resolution.version, registry, url,
       status: existing || awaitingAvailability ? 'skipped' : 'published', sha256: verified.manifest.sha256,
       integrity, authentication: target === 'github' && existing ? 'github-token' : authentication,

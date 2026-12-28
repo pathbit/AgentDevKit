@@ -160,7 +160,7 @@ test('npm pack output is read as the npm 11 array and as the npm 12 object keyed
   assert.equal(result.status, 'published'); assert.equal(result.integrity, f.integrity);
   for (const metadata of [{ name: '@other/agentdevkit' }, { version: '9.0.0' }, { integrity: 'sha512-other' }]) {
     const invalid = mock(fixture(t), { packObject: true, metadata });
-    await assert.rejects(publishRegistryPackage(invalid.options), /interna do tarball/);
+    await assert.rejects(publishRegistryPackage(invalid.options), /internal integrity in the tarball/);
     assert.equal(invalid.calls.length, 1);
   }
 });
@@ -170,30 +170,30 @@ test('npm 12 dist metadata rejects ambiguous or mismatched integrity', async t =
   const valid = { integrity: f.integrity };
   for (const dist of [[], [valid, valid], [{ integrity: 'sha512-different' }]]) {
     const m = mock(f, { views: [dist] });
-    await assert.rejects(publishRegistryPackage(m.options), /tarball diferente/);
+    await assert.rejects(publishRegistryPackage(m.options), /different tarball/);
     assert.ok(!m.calls.some(call => ['publish', 'cache', 'exec'].includes(call.args[1])));
   }
 });
 
 test("a delayed release cannot move latest to an older version", async t => {
   const f = fixture(t), m = mock(f, { views: [null], tags: ['1.2.10'] });
-  await assert.rejects(publishRegistryPackage(m.options), /anterior a uma versão estável/);
+  await assert.rejects(publishRegistryPackage(m.options), /older than a stable npm version/);
   assert.ok(!m.calls.some(call => call.args[1] === 'publish'));
 });
 
 test("a stale latest tag cannot hide a newer published stable version", async t => {
   const f = fixture(t), m = mock(f, { views: [null], tags: ['1.2.2'], availableVersions: ['1.2.2', '1.2.10'] });
-  await assert.rejects(publishRegistryPackage(m.options), /anterior a uma versão estável/);
+  await assert.rejects(publishRegistryPackage(m.options), /older than a stable npm version/);
   assert.ok(!m.calls.some(call => call.args[1] === 'publish'));
 });
 
 test("a missing scoped package can be bootstrapped without ignoring an auth error on an existing package", async t => {
   const f = fixture(t), fresh = mock(f, { views: [null], availableVersions: null, tags: ['E401'] });
   fresh.options.maxAttempts = 1;
-  await assert.rejects(publishRegistryPackage(fresh.options), /Publicação aceita/);
+  await assert.rejects(publishRegistryPackage(fresh.options), /Publication accepted/);
   assert.equal(fresh.calls.filter(call => call.args[1] === 'publish').length, 1);
   const existing = mock(f, { views: [null], availableVersions: ['1.2.2'], tags: ['E401'] });
-  await assert.rejects(publishRegistryPackage(existing.options), /dist-tag falhou \(E401\)/);
+  await assert.rejects(publishRegistryPackage(existing.options), /dist-tag failed \(E401\)/);
   assert.ok(!existing.calls.some(call => call.args[1] === 'publish'));
 });
 
@@ -215,14 +215,14 @@ test("registry availability includes the current latest tag", async t => {
 
 test("a divergent downloaded tarball never runs", async t => {
   const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], cachedArchive: Buffer.from('other bytes') });
-  await assert.rejects(publishRegistryPackage(m.options), /diverge do artefato aprovado/);
+  await assert.rejects(publishRegistryPackage(m.options), /differs from the approved artifact/);
   assert.ok(!m.calls.some(call => call.args[1] === 'exec'));
   assert.ok(!m.calls.some(call => call.args[1] === 'publish'));
 });
 
 test('the named selector requires the expected marker', async t => {
   const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], namedResult: success('v0.0.0\n') });
-  await assert.rejects(publishRegistryPackage(m.options), /seletor npm/);
+  await assert.rejects(publishRegistryPackage(m.options), /npm selector/);
 });
 
 test("a missing cache reader is detected before publishing", async t => {
@@ -234,7 +234,7 @@ test("a missing cache reader is detected before publishing", async t => {
 
 test("content conflict never publishes or executes", async t => {
   const f = fixture(t), m = mock(f, { views: [{ integrity: 'sha512-other' }] });
-  await assert.rejects(publishRegistryPackage(m.options), /tarball diferente/);
+  await assert.rejects(publishRegistryPackage(m.options), /different tarball/);
   assert.deepEqual(m.calls.map(call => call.args[1]), ['pack', 'view']);
   assert.ok(!existsSync(m.calls[0].config.cwd));
 });
@@ -253,14 +253,14 @@ test("authentication and network errors are not taken for a missing package and 
 test("name, version and internal integrity are checked before consulting the registry", async t => {
   for (const metadata of [{ name: '@other/agentdevkit' }, { version: '9.0.0' }, { integrity: 'sha512-other' }]) {
     const f = fixture(t), m = mock(f, { metadata });
-    await assert.rejects(publishRegistryPackage(m.options), /interna do tarball/);
+    await assert.rejects(publishRegistryPackage(m.options), /internal integrity in the tarball/);
     assert.equal(m.calls.length, 1);
   }
 });
 
 test("changed artifact and different namespace fail without npm", async t => {
   const f = fixture(t), m = mock(f);
-  await assert.rejects(publishRegistryPackage({ ...m.options, packageName: '@other/tool' }), /não autorizado/);
+  await assert.rejects(publishRegistryPackage({ ...m.options, packageName: '@other/tool' }), /not allowed/);
   writeFileSync(f.path, 'changed');
   await assert.rejects(publishRegistryPackage(m.options), /SHA-256/);
   assert.equal(m.calls.length, 0);
@@ -282,7 +282,7 @@ test("visibility after publication gets a limited number of retries", async t =>
   assert.equal((await publishRegistryPackage(m.options)).status, 'published');
   assert.deepEqual(m.sleeps, [1, 1]);
   const timeout = mock(f, { views: [null] });
-  await assert.rejects(publishRegistryPackage(timeout.options), /Publicação aceita; disponibilidade pendente/);
+  await assert.rejects(publishRegistryPackage(timeout.options), /Publication accepted; availability is pending/);
   assert.equal(exactLookups(timeout.calls).length, 4);
   assert.equal(timeout.calls.filter(call => call.args[1] === 'publish').length, 1);
   assert.deepEqual(timeout.sleeps, [1, 1]);
@@ -310,8 +310,8 @@ test("an expired default window reports pending and never publishes again", asyn
   delete m.options.maxAttempts; delete m.options.pollMs;
   let elapsed = 0; m.options.sleep = async milliseconds => { elapsed += milliseconds; };
   await assert.rejects(publishRegistryPackage(m.options), error => {
-    assert.match(error.message, /Publicação aceita; disponibilidade pendente/);
-    assert.match(error.message, /não republique automaticamente/);
+    assert.match(error.message, /Publication accepted; availability is pending/);
+    assert.match(error.message, /do not republish automatically/);
     assert.ok(error.message.includes(`${packageName}@${version}`));
     return true;
   });
@@ -344,8 +344,8 @@ test("existing version without tarball uses the same default window and recogniz
   delete m.options.maxAttempts; delete m.options.pollMs;
   let elapsed = 0; m.options.sleep = async milliseconds => { elapsed += milliseconds; };
   await assert.rejects(publishRegistryPackage(m.options), error => {
-    assert.match(error.message, /Pacote já registrado; disponibilidade pendente/);
-    assert.match(error.message, /não republique automaticamente/);
+    assert.match(error.message, /Package already registered; availability is pending/);
+    assert.match(error.message, /do not republish automatically/);
     assert.ok(!error.message.includes(env.NPM_TOKEN)); return true;
   });
   assert.equal(elapsed, 20 * 60 * 1000);
@@ -375,7 +375,7 @@ test("a transient ETARGET from cache is retried without republishing", async t =
 
 test("ETARGET outside the download is not treated as propagation", async t => {
   const f = fixture(t), m = mock(f, { views: ['ETARGET'] });
-  await assert.rejects(publishRegistryPackage(m.options), /npm view falhou \(ETARGET\)/);
+  await assert.rejects(publishRegistryPackage(m.options), /npm view failed \(ETARGET\)/);
   assert.deepEqual(m.sleeps, []);
   assert.ok(!m.calls.some(call => ['publish', 'cache', 'exec'].includes(call.args[1])));
 });
@@ -383,7 +383,7 @@ test("ETARGET outside the download is not treated as propagation", async t => {
 test('a text error other than E404 during download stops without exposing credentials', async t => {
   const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], downloads: [{ status: 1, stdout: '', stderr: `npm ERR! code E403\n${env.NPM_TOKEN}` }] });
   await assert.rejects(publishRegistryPackage(m.options), error => {
-    assert.match(error.message, /npm cache falhou \(E403\)/);
+    assert.match(error.message, /npm cache failed \(E403\)/);
     assert.ok(!error.message.includes(env.NPM_TOKEN)); return true;
   });
   assert.deepEqual(m.sleeps, []);
@@ -395,7 +395,7 @@ test("publication failure or post-publication integrity interrupts the proof of 
   await assert.rejects(publishRegistryPackage(rejected.options), /E403/);
   assert.deepEqual(withoutVersionLists(rejected.calls).map(call => call.args[1]), ['pack', 'view', 'dist-tag', 'publish']);
   const mismatch = mock(f, { views: [null, { integrity: 'sha512-other' }] });
-  await assert.rejects(publishRegistryPackage(mismatch.options), /tarball diferente/);
+  await assert.rejects(publishRegistryPackage(mismatch.options), /different tarball/);
   assert.deepEqual(withoutVersionLists(mismatch.calls).map(call => call.args[1]), ['pack', 'view', 'dist-tag', 'publish', 'view']);
 });
 
@@ -575,7 +575,7 @@ test("registry is a validated profile without arbitrary hosts or extra arguments
     ['publish', '--registry', 'github', '--force']]) assert.throws(() => parseRegistryArgs(args), /Use publish/);
   const f = fixture(t), m = mock(f);
   for (const target of ['https://untrusted.example', null, { toString: () => 'github' }]) {
-    await assert.rejects(publishRegistryPackage({ ...m.options, target }), /Registry não autorizado/);
+    await assert.rejects(publishRegistryPackage({ ...m.options, target }), /Registry not allowed/);
   }
   assert.equal(m.calls.length, 0);
 });
@@ -648,7 +648,7 @@ test("GitHub does not treat denied authentication as a missing version and does 
 
 test("GitHub refuses a different integrity and requires public visibility linked to the repository", async t => {
   const bad = fixture(t), mismatch = githubMock(bad, { views: [{ integrity: 'sha512-other' }] });
-  await assert.rejects(publishRegistryPackage(mismatch.options), /tarball diferente/);
+  await assert.rejects(publishRegistryPackage(mismatch.options), /different tarball/);
   assert.ok(!mismatch.calls.some(c => ['publish', 'exec'].includes(c.args[1])));
   for (const packageMetadata of [null, { name: 'other', package_type: 'npm', visibility: 'public', repository: { full_name: repository } },
     { name: 'agentdevkit', package_type: 'npm', visibility: 'private', repository: { full_name: repository } },

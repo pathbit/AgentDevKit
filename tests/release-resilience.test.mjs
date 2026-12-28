@@ -23,9 +23,9 @@ test("automatic release requires the original commit even if the tag was moved",
     if (path.includes('/git/ref/')) return { object: { type: 'commit', sha: 'b'.repeat(40) } };
     throw new Error('CI and publication must not be queried.');
   };
-  await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: commit, request }), /commit esperado/);
+  await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: commit, request }), /expected commit/);
   assert.equal(calls, 1);
-  await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: '../invalid', request }), /inválido/);
+  await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: '../invalid', request }), /Invalid expected commit/);
   assert.equal(calls, 1);
 });
 
@@ -73,7 +73,7 @@ test("a CI failure or a rerun without an artifact for the current attempt blocks
       if (path.includes('/artifacts')) { artifactRequests++; return { artifacts: scenario.artifacts }; }
       return { workflow_runs: [scenario.run] };
     };
-    await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, request }), /Execute o CI novamente/);
+    await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, request }), /Run CI again/);
     assert.equal(artifactRequests, scenario.name === 'failure' ? 0 : 1);
   });
 });
@@ -86,7 +86,7 @@ test("CI that never finishes stops the wait at the deadline without publishing",
     return { workflow_runs: [{ ...run, status: 'in_progress', conclusion: null }] };
   };
   await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, request,
-    now: () => clock, sleep: async ms => { clock += ms; } }), /Tempo esgotado/);
+    now: () => clock, sleep: async ms => { clock += ms; } }), /Timed out/);
   assert.equal(clock, 65 * 60000);
 });
 
@@ -110,7 +110,7 @@ test("subprocess failures are identified without printing private data", async t
     { name: 'timeout', result: { status: null, signal: 'SIGTERM', error: { code: 'ETIMEDOUT', message: secret } }, matches: ['ETIMEDOUT', 'SIGTERM'] },
     { name: 'buffer', result: { status: null, signal: 'SIGTERM', error: { code: 'ENOBUFS', message: secret } }, matches: ['ENOBUFS', 'SIGTERM'] },
     { name: 'signal', result: { status: null, signal: 'SIGKILL', error: null }, matches: ['SIGKILL'] },
-    { name: 'exit', result: { status: 17, signal: null, error: null }, matches: ['saída 17'] },
+    { name: 'exit', result: { status: 17, signal: null, error: null }, matches: ['exit 17'] },
     { name: 'untrusted code', result: { status: 1, signal: secret, error: { code: secret } }, matches: ['UNKNOWN'] },
     { name: 'thrown', thrown: Object.assign(new Error(secret), { code: 'ENOENT' }), matches: ['ENOENT'] },
   ];
@@ -153,7 +153,7 @@ test("an interrupted process is not treated as a missing version or as propagati
     await assert.rejects(publishRegistryPackage({ directory, resolution, execute, request,
       env: { npm_execpath: npmExecutable(), PATH: process.env.PATH, NPM_TOKEN: 'test-secret' },
       readCache: async () => Buffer.alloc(0), sleep: async () => assert.fail('must not retry after an interruption') }), error => {
-      assert.match(error.message, new RegExp(`npm ${scenario.action} falhou \\(${scenario.code}\\)`));
+      assert.match(error.message, new RegExp(`npm ${scenario.action} failed \\(${scenario.code}\\)`));
       assert.match(error.message, /SIGKILL/);
       return true;
     });

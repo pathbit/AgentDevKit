@@ -1,10 +1,10 @@
 const nativeReasons = {
-  win32: 'Requer Windows para verificar a resolução de alias 8.3.',
-  darwin: 'Requer macOS para verificar ACLs e atributos nativos.',
-  linux: 'Requer Linux para verificar atributos e diagnósticos nativos.',
+  win32: 'Needs Windows to check 8.3 alias resolution.',
+  darwin: 'Needs macOS to check native ACLs and attributes.',
+  linux: 'Needs Linux to check native attributes and diagnostics.',
 };
 
-// Os perfis nativos do CI exercitam os mesmos casos nas plataformas exigidas.
+// The native CI profiles run the same cases on the required platforms.
 export const platformFixtures = [
   {
     native: 'win32',

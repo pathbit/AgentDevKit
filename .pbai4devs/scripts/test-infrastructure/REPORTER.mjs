@@ -29,7 +29,7 @@ export default async function* reporter(source) {
       }
       if (event.data.todo) pending.push({ name: event.data.name });
       yield `${event.type === 'test:fail' ? 'FAIL' : event.data.skip ? 'SKIP' : event.data.todo ? 'TODO' : 'PASS'} ${JSON.stringify(event.data.name)}\n`;
-      if (event.type === 'test:fail' && event.data.details?.error) yield `ERROR ${JSON.stringify(event.data.details.error.stack || event.data.details.error.message || 'Falha sem detalhes.')}\n`;
+      if (event.type === 'test:fail' && event.data.details?.error) yield `ERROR ${JSON.stringify(event.data.details.error.stack || event.data.details.error.message || 'Failure without details.')}\n`;
     }
     if (event.type === 'test:stdout' || event.type === 'test:stderr') yield `OUTPUT ${JSON.stringify(String(event.data.message ?? ''))}\n`;
     if (event.type === 'test:summary') {

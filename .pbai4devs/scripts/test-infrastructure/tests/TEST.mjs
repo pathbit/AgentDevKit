@@ -14,9 +14,9 @@ import { nativeSkipReason, platformFixturePath, platformFixtures } from '../PLAT
 
 test("events of non-entryFile versions are recognized without depending on the name", () => {
   const file = '/fixture/TEST.mjs';
-  assert.equal(isTestEvent({ name: 'teste declarado', file, details: { type: 'test' } }), true);
+  assert.equal(isTestEvent({ name: 'declared test', file, details: { type: 'test' } }), true);
   assert.equal(isTestEvent({ name: file, file, details: { type: 'test' } }), true);
-  assert.equal(isTestEvent({ name: 'grupo', file, details: { type: 'suite' } }), false);
+  assert.equal(isTestEvent({ name: 'group', file, details: { type: 'suite' } }), false);
 });
 
 test("classification refuses absent evidence, inconsistent or interrupted execution", () => {
@@ -34,7 +34,7 @@ test("classification refuses absent evidence, inconsistent or interrupted execut
   assert.equal(classifyExecution({ status: 0 }, { ...evidence, pending: [{}] }), 'partial');
 });
 
-test('executa suites em raiz relativa, registra falhas e continua as demais', t => {
+test('runs suites from a relative root, records failures and goes on with the rest', t => {
   const output = join(projectRoot, '.agent-tests'); mkdirSync(output, { recursive: true });
   const root = mkdtempSync(join(output, 'runner-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -64,25 +64,25 @@ function isolated(t) {
 
 test("each implementation preserves existing reports and the Git index", t => {
   const { root, put, index } = isolated(t);
-  put('.agent-tests/infraestrutura/demo.log', 'log humano\n');
-  put('.agent-tests/infraestrutura/REPORT.json', 'relatório humano\n');
+  put('.agent-tests/infrastructure/demo.log', 'human log\n');
+  put('.agent-tests/infrastructure/REPORT.json', 'human report\n');
   const first = testInfrastructure(root), firstReport = readFileSync(join(first.directory, 'REPORT.json'));
   const second = testInfrastructure(root);
   assert.notEqual(first.directory, second.directory);
   assert.deepEqual(readFileSync(join(first.directory, 'REPORT.json')), firstReport);
-  assert.equal(readFileSync(join(root, '.agent-tests/infraestrutura/demo.log'), 'utf8'), 'log humano\n');
-  assert.equal(readFileSync(join(root, '.agent-tests/infraestrutura/REPORT.json'), 'utf8'), 'relatório humano\n');
+  assert.equal(readFileSync(join(root, '.agent-tests/infrastructure/demo.log'), 'utf8'), 'human log\n');
+  assert.equal(readFileSync(join(root, '.agent-tests/infrastructure/REPORT.json'), 'utf8'), 'human report\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
 test("ACL inherited in log directory interrupts before running suites", { skip: nativeSkipReason('darwin') }, t => {
-  const { root, put, index } = isolated(t), folder = join(root, '.agent-tests/infraestrutura');
+  const { root, put, index } = isolated(t), folder = join(root, '.agent-tests/infrastructure');
   mkdirSync(folder, { recursive: true });
   const acl = 'everyone allow list,search,readattr,readextattr,readsecurity,file_inherit,directory_inherit';
   assert.equal(spawnSync('/bin/chmod', ['+a', acl, folder]).status, 0);
-  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('executou.txt', 'sim');\n");
-  assert.throws(() => testInfrastructure(root), /ACL do diretório de resultados/);
-  assert.equal(existsSync(join(root, 'executou.txt')), false);
+  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('ran.txt', 'yes');\n");
+  assert.throws(() => testInfrastructure(root), /results directory has an ACL/);
+  assert.equal(existsSync(join(root, 'ran.txt')), false);
   const runs = readdirSync(folder).filter(name => name.startsWith('run-'));
   assert.equal(runs.length, 1);
   assert.deepEqual(readdirSync(join(folder, runs[0])), []);
@@ -91,13 +91,13 @@ test("ACL inherited in log directory interrupts before running suites", { skip: 
 
 test("ACL non-verifiable log interrupts without exposing diagnosis", { skip: nativeSkipReason('darwin') }, t => {
   const { root, put, index } = isolated(t);
-  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('executou.txt', 'sim');\n");
+  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('ran.txt', 'yes');\n");
   const original = childProcess.spawnSync;
   let observed = false, failure;
   t.mock.method(childProcess, 'spawnSync', (command, args, ...rest) => {
-    if (command === '/bin/ls' && typeof args?.at(-1) === 'string' && args.at(-1).includes('/infraestrutura/run-')) {
+    if (command === '/bin/ls' && typeof args?.at(-1) === 'string' && args.at(-1).includes('/infrastructure/run-')) {
       observed = true;
-      return { status: 1, signal: null, stdout: Buffer.alloc(0), stderr: Buffer.from('diagnóstico sintético privado') };
+      return { status: 1, signal: null, stdout: Buffer.alloc(0), stderr: Buffer.from('private synthetic diagnostic') };
     }
     return original(command, args, ...rest);
   });
@@ -105,20 +105,20 @@ test("ACL non-verifiable log interrupts without exposing diagnosis", { skip: nat
   try { testInfrastructure(root); } catch (error) { failure = error; }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.ok(observed);
-  assert.match(failure?.message || '', /ACL do diretório de resultados/);
-  assert.doesNotMatch(failure.message, /diagnóstico sintético privado/);
-  assert.equal(existsSync(join(root, 'executou.txt')), false);
+  assert.match(failure?.message || '', /results directory has an ACL/);
+  assert.doesNotMatch(failure.message, /private synthetic diagnostic/);
+  assert.equal(existsSync(join(root, 'ran.txt')), false);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
 test("ACL log uncheckable after suite prevents recording output", { skip: nativeSkipReason('darwin') }, t => {
   const { root, put, index } = isolated(t);
-  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; import { test } from 'node:test'; test('sintético', () => { writeFileSync('executou.txt', 'sim'); console.log('saída sintética'); });\n");
+  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; import { test } from 'node:test'; test('synthetic', () => { writeFileSync('ran.txt', 'yes'); console.log('synthetic output'); });\n");
   const original = childProcess.spawnSync;
   let queries = 0, failure;
   t.mock.method(childProcess, 'spawnSync', (command, args, ...rest) => {
-    if (command === '/bin/ls' && typeof args?.at(-1) === 'string' && args.at(-1).includes('/infraestrutura/run-') && ++queries === 2) {
-      return { status: 1, signal: null, stdout: Buffer.alloc(0), stderr: Buffer.from('diagnóstico sintético privado') };
+    if (command === '/bin/ls' && typeof args?.at(-1) === 'string' && args.at(-1).includes('/infrastructure/run-') && ++queries === 2) {
+      return { status: 1, signal: null, stdout: Buffer.alloc(0), stderr: Buffer.from('private synthetic diagnostic') };
     }
     return original(command, args, ...rest);
   });
@@ -126,49 +126,49 @@ test("ACL log uncheckable after suite prevents recording output", { skip: native
   try { testInfrastructure(root); } catch (error) { failure = error; }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.equal(queries, 2);
-  assert.match(failure?.message || '', /ACL do diretório de resultados/);
-  assert.doesNotMatch(failure.message, /diagnóstico sintético privado/);
-  assert.equal(readFileSync(join(root, 'executou.txt'), 'utf8'), 'sim');
-  const parent = join(root, '.agent-tests/infraestrutura');
+  assert.match(failure?.message || '', /results directory has an ACL/);
+  assert.doesNotMatch(failure.message, /private synthetic diagnostic/);
+  assert.equal(readFileSync(join(root, 'ran.txt'), 'utf8'), 'yes');
+  const parent = join(root, '.agent-tests/infrastructure');
   const runs = readdirSync(parent).filter(name => name.startsWith('run-'));
   assert.equal(runs.length, 1);
   assert.deepEqual(readdirSync(join(parent, runs[0])), []);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-for (const path of ['.agent-tests', '.agent-tests/infraestrutura']) {
-  test(`recusa ancestral simbólico ${path} antes de executar testes`, t => {
+for (const path of ['.agent-tests', '.agent-tests/infrastructure']) {
+  test(`refuses the symbolic ancestor ${path} before running tests`, t => {
     const { base, root, put, index } = isolated(t), outside = join(base, 'outside');
-    put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('executou.txt', 'sim');\n");
+    put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('ran.txt', 'yes');\n");
     mkdirSync(outside);
-    writeFileSync(join(outside, 'demo.log'), 'sentinela\n');
+    writeFileSync(join(outside, 'demo.log'), 'sentinel\n');
     const link = join(root, path); mkdirSync(dirname(link), { recursive: true }); symlinkSync(outside, link, process.platform === 'win32' ? 'junction' : 'dir');
-    assert.throws(() => testInfrastructure(root), /inválido ou simbólico/);
-    assert.equal(readFileSync(join(outside, 'demo.log'), 'utf8'), 'sentinela\n');
+    assert.throws(() => testInfrastructure(root), /Invalid or symbolic/);
+    assert.equal(readFileSync(join(outside, 'demo.log'), 'utf8'), 'sentinel\n');
     assert.equal(existsSync(join(outside, 'REPORT.json')), false);
-    assert.equal(existsSync(join(root, 'executou.txt')), false);
+    assert.equal(existsSync(join(root, 'ran.txt')), false);
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   });
 }
 
 test("does not overwrite a symbolic log created during the suite", {
-  skip: process.platform === 'win32' && 'A fixture cria um symlink de arquivo em um processo filho; junctions do NTFS só representam diretórios.',
+  skip: process.platform === 'win32' && 'The fixture creates a file symlink in a child process; NTFS junctions only cover directories.',
 }, t => {
   const { base, root, put, index } = isolated(t), outside = join(base, 'outside.txt');
-  writeFileSync(outside, 'sentinela\n');
-  put('.pbai4devs/scripts/demo/tests/TEST.mjs', `import fs from 'node:fs'; import { join } from 'node:path'; import { test } from 'node:test';\ntest('cria colisão', () => { const p = join(process.cwd(), '.agent-tests/infraestrutura'); const dir = fs.readdirSync(p).find(n => n.startsWith('run-')); fs.symlinkSync(${JSON.stringify(outside)}, join(p, dir, 'demo.log')); });\n`);
+  writeFileSync(outside, 'sentinel\n');
+  put('.pbai4devs/scripts/demo/tests/TEST.mjs', `import fs from 'node:fs'; import { join } from 'node:path'; import { test } from 'node:test';\ntest('creates a collision', () => { const p = join(process.cwd(), '.agent-tests/infrastructure'); const dir = fs.readdirSync(p).find(n => n.startsWith('run-')); fs.symlinkSync(${JSON.stringify(outside)}, join(p, dir, 'demo.log')); });\n`);
   assert.throws(() => testInfrastructure(root), error => error.code === 'EEXIST');
-  assert.equal(readFileSync(outside, 'utf8'), 'sentinela\n');
+  assert.equal(readFileSync(outside, 'utf8'), 'sentinel\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-for (const kind of ['diretório', 'arquivo']) {
-  test(`recusa ${kind} de teste simbólico sem executar destino`, t => {
+for (const kind of ['directory', 'file']) {
+  test(`refuses a symbolic test ${kind} without running the target`, t => {
     const { base, root, index } = isolated(t), outside = join(base, 'outside');
     mkdirSync(outside);
-    writeFileSync(join(outside, 'TEST.mjs'), "import { writeFileSync } from 'node:fs'; writeFileSync('executou.txt', 'sim');\n");
+    writeFileSync(join(outside, 'TEST.mjs'), "import { writeFileSync } from 'node:fs'; writeFileSync('ran.txt', 'yes');\n");
     const folder = join(root, '.pbai4devs/scripts/demo/tests'), file = join(folder, 'TEST.mjs');
-    if (kind === 'diretório') {
+    if (kind === 'directory') {
       rmSync(folder, { recursive: true });
       symlinkSync(outside, folder, process.platform === 'win32' ? 'junction' : 'dir');
     } else {
@@ -176,14 +176,14 @@ for (const kind of ['diretório', 'arquivo']) {
       try { symlinkSync(join(outside, 'TEST.mjs'), file, 'file'); }
       catch (error) {
         if (process.platform === 'win32' && ['EACCES', 'EPERM'].includes(error.code)) {
-          t.skip('Windows não concedeu permissão para criar symlink de arquivo.');
+          t.skip('Windows did not allow creating a file symlink.');
           return;
         }
         throw error;
       }
     }
-    assert.throws(() => testInfrastructure(root), /simbólico/);
-    assert.equal(existsSync(join(root, 'executou.txt')), false);
+    assert.throws(() => testInfrastructure(root), /symbolic/i);
+    assert.equal(existsSync(join(root, 'ran.txt')), false);
     assert.equal(existsSync(join(root, '.agent-tests')), false);
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   });
@@ -192,12 +192,12 @@ for (const kind of ['diretório', 'arquivo']) {
 test("does not silently omit a symbolic directory suite", t => {
   const { base, root, put, index } = isolated(t), outside = join(base, 'outside');
   mkdirSync(join(outside, 'tests'), { recursive: true });
-  writeFileSync(join(outside, 'tests/TEST.mjs'), "import { writeFileSync } from 'node:fs'; writeFileSync('externo.txt', 'sim');\n");
-  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('executou.txt', 'sim');\n");
+  writeFileSync(join(outside, 'tests/TEST.mjs'), "import { writeFileSync } from 'node:fs'; writeFileSync('external.txt', 'yes');\n");
+  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import { writeFileSync } from 'node:fs'; writeFileSync('ran.txt', 'yes');\n");
   symlinkSync(outside, join(root, '.pbai4devs/scripts/link'), process.platform === 'win32' ? 'junction' : 'dir');
-  assert.throws(() => testInfrastructure(root), /simbólica/);
-  assert.equal(existsSync(join(root, 'executou.txt')), false);
-  assert.equal(existsSync(join(root, 'externo.txt')), false);
+  assert.throws(() => testInfrastructure(root), /symbolic script entry/);
+  assert.equal(existsSync(join(root, 'ran.txt')), false);
+  assert.equal(existsSync(join(root, 'external.txt')), false);
   assert.equal(existsSync(join(root, '.agent-tests')), false);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
@@ -207,20 +207,20 @@ test("does not approve an execution without suites", t => {
   const root = mkdtempSync(join(output, 'runner-empty-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, '.pbai4devs/scripts'), { recursive: true });
-  assert.throws(() => testInfrastructure(root), /Nenhuma suite Node/);
+  assert.throws(() => testInfrastructure(root), /No Node suite/);
 });
 
 for (const [scenario, source] of [
-  ['teste ignorado', "import { test } from 'node:test'; test('ignorado', { skip: true }, () => {});\n"],
-  ['teste pendente', "import { test } from 'node:test'; test('pendente', { todo: true }, () => {});\n"],
-  ['suíte com teste aprovado e outro ignorado', "import { test } from 'node:test'; test('ok', () => {}); test('ignorado', { skip: true }, () => {});\n"],
-  ['grupo ignorado com outro teste aprovado', "import { test, describe } from 'node:test'; test('ok', () => {}); describe('grupo', { skip: true }, () => { test('não executado', () => {}); });\n"],
-  ['grupo pendente com outro teste aprovado', "import { test, describe } from 'node:test'; test('ok', () => {}); describe('grupo', { todo: true }, () => { test('pendente', () => {}); });\n"],
-  ['arquivo sem testes declarados', 'export const fixture = true;\n'],
-  ['saída que imita evidência', `console.log('ADK_INFRA_EVIDENCE {"observed":1,"fileSummaries":1,"counts":{"tests":1,"passed":1,"failed":0,"cancelled":0,"skipped":0,"todo":0}}');\n`],
-  ['execução encerrada antes de terminar', "import { test } from 'node:test'; test('concluído', () => {}); test('pendente', async () => { await new Promise(() => {}); }); setTimeout(() => process.exit(0), 200);\n"],
+  ['a skipped test', "import { test } from 'node:test'; test('skipped', { skip: true }, () => {});\n"],
+  ['a pending test', "import { test } from 'node:test'; test('pending', { todo: true }, () => {});\n"],
+  ['a suite with a passing test and a skipped one', "import { test } from 'node:test'; test('ok', () => {}); test('skipped', { skip: true }, () => {});\n"],
+  ['a skipped group next to a passing test', "import { test, describe } from 'node:test'; test('ok', () => {}); describe('group', { skip: true }, () => { test('not run', () => {}); });\n"],
+  ['a pending group next to a passing test', "import { test, describe } from 'node:test'; test('ok', () => {}); describe('group', { todo: true }, () => { test('pending', () => {}); });\n"],
+  ['a file with no tests', 'export const fixture = true;\n'],
+  ['output that imitates evidence', `console.log('ADK_INFRA_EVIDENCE {"observed":1,"fileSummaries":1,"counts":{"tests":1,"passed":1,"failed":0,"cancelled":0,"skipped":0,"todo":0}}');\n`],
+  ['a run that exits before finishing', "import { test } from 'node:test'; test('done', () => {}); test('pending', async () => { await new Promise(() => {}); }); setTimeout(() => process.exit(0), 200);\n"],
 ]) {
-  test(`relatório não certifica ${scenario}`, t => {
+  test(`the report does not certify ${scenario}`, t => {
     const { root, put, index } = isolated(t);
     put('.pbai4devs/scripts/demo/tests/TEST.mjs', source);
     const report = testInfrastructure(root);
@@ -232,7 +232,7 @@ for (const [scenario, source] of [
 
 test("inherited options from Node do not filter the suite", t => {
   const { root, index } = isolated(t), previous = process.env.NODE_OPTIONS;
-  process.env.NODE_OPTIONS = '--test-name-pattern=nome-que-nao-existe';
+  process.env.NODE_OPTIONS = '--test-name-pattern=name-that-does-not-exist';
   try {
     const report = testInfrastructure(root);
     assert.equal(report.status, 'passed');
@@ -248,43 +248,43 @@ test("report identifies skips without exposing absolute paths", t => {
   const { root, put } = isolated(t);
   put('.pbai4devs/scripts/demo/tests/TEST.mjs', `
     import { test } from 'node:test';
-    test('alvo', { skip: 'indisponível neste sistema' }, () => {});
-    test('sem motivo', { skip: true }, () => {});
-    test('motivo vazio', { skip: '   ' }, () => {});
+    test('target', { skip: 'unavailable on this system' }, () => {});
+    test('no reason', { skip: true }, () => {});
+    test('empty reason', { skip: '   ' }, () => {});
   `);
   const report = testInfrastructure(root);
   assert.equal(report.status, 'partial');
   assert.equal(report.suites[0].evidence.counts.skipped, 3);
   assert.deepEqual(report.suites[0].evidence.skipped, [{
-    name: 'alvo', file: '.pbai4devs/scripts/demo/tests/TEST.mjs', reason: 'indisponível neste sistema',
+    name: 'target', file: '.pbai4devs/scripts/demo/tests/TEST.mjs', reason: 'unavailable on this system',
     kind: 'test', event: 'test:pass', booleanSkip: false, todo: false, expectedForPlatform: false, classification: 'unexpected',
   }, {
-    name: 'sem motivo', file: '.pbai4devs/scripts/demo/tests/TEST.mjs', reason: null,
+    name: 'no reason', file: '.pbai4devs/scripts/demo/tests/TEST.mjs', reason: null,
     kind: 'test', event: 'test:pass', booleanSkip: true, todo: false, expectedForPlatform: false, classification: 'missing-reason',
   }, {
-    name: 'motivo vazio', file: '.pbai4devs/scripts/demo/tests/TEST.mjs', reason: null,
+    name: 'empty reason', file: '.pbai4devs/scripts/demo/tests/TEST.mjs', reason: null,
     kind: 'test', event: 'test:pass', booleanSkip: false, todo: false, expectedForPlatform: false, classification: 'missing-reason',
   }]);
 });
 
-test('skip de alias Windows exige identidade restrita e motivo exato', () => {
+test('the Windows alias skip needs the exact identity and reason', () => {
   const skipped = {
     name: 'Windows normalizes temporary aliases 8.3 before comparing the Git root',
     file: '.pbai4devs/scripts/sync-agents/tests/LOCAL_IGNORE.mjs',
-    reason: 'Requer Windows para verificar a resolução de alias 8.3.',
+    reason: 'Needs Windows to check 8.3 alias resolution.',
     kind: 'test', event: 'test:pass', booleanSkip: false, todo: false,
   };
   assert.equal(isExpectedPlatformSkip('sync-agents', skipped, 'linux'), true);
   assert.equal(isExpectedPlatformSkip('sync-agents', skipped, 'darwin'), true);
   assert.equal(isExpectedPlatformSkip('sync-agents', skipped, 'win32'), false);
-  assert.equal(isExpectedPlatformSkip('outro', skipped, 'linux'), false);
-  for (const change of [{ name: 'outro' }, { file: 'outro' }, { reason: 'outro' }, { reason: '' }, { reason: null }, { kind: 'suite' }, { event: 'test:fail' }, { booleanSkip: true }, { todo: true }]) {
+  assert.equal(isExpectedPlatformSkip('other', skipped, 'linux'), false);
+  for (const change of [{ name: 'other' }, { file: 'other' }, { reason: 'other' }, { reason: '' }, { reason: null }, { kind: 'suite' }, { event: 'test:fail' }, { booleanSkip: true }, { todo: true }]) {
     assert.equal(isExpectedPlatformSkip('sync-agents', { ...skipped, ...change }, 'linux'), false);
   }
 });
 
 test("expected skips preserve reasons, counts and partial result in the report", {
-  skip: ['darwin', 'linux'].includes(process.platform) ? false : 'Requer Linux ou macOS para exercitar a delegação da suíte.',
+  skip: ['darwin', 'linux'].includes(process.platform) ? false : 'Needs Linux or macOS to exercise suite delegation.',
 }, t => {
   const { root, put } = isolated(t);
   const folder = '.pbai4devs/scripts/sync-agents/tests';
@@ -296,7 +296,7 @@ test("expected skips preserve reasons, counts and partial result in the report",
     const reason = JSON.stringify(nativeSkipReason(fixture.native));
     put(platformFixturePath(fixture), [
       "import { test } from 'node:test';",
-      "test('controle', () => {});",
+      "test('control', () => {});",
       ...fixture.names.map(name => `test(${JSON.stringify(name)}, { skip: ${reason} }, () => {});`),
     ].join('\n'));
   }
@@ -318,15 +318,15 @@ test("expected skips preserve reasons, counts and partial result in the report",
 
 test("imported test does not certify file that ends before pending test", t => {
   const { root, put } = isolated(t);
-  put('.pbai4devs/scripts/demo/tests/helper.mjs', "import { test } from 'node:test'; test('importado', () => {});\n");
-  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import './helper.mjs'; import { test } from 'node:test'; test('pendente', async () => { await new Promise(() => {}); }); setTimeout(() => process.exit(0), 200);\n");
+  put('.pbai4devs/scripts/demo/tests/helper.mjs', "import { test } from 'node:test'; test('imported', () => {});\n");
+  put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import './helper.mjs'; import { test } from 'node:test'; test('pending', async () => { await new Promise(() => {}); }); setTimeout(() => process.exit(0), 200);\n");
   const report = testInfrastructure(root);
   assert.notEqual(report.status, 'passed');
 });
 
 test("suite importing completed test keeps approved result", t => {
   const { root, put } = isolated(t);
-  put('.pbai4devs/scripts/demo/tests/helper.mjs', "import { test } from 'node:test'; test('importado', () => {});\n");
+  put('.pbai4devs/scripts/demo/tests/helper.mjs', "import { test } from 'node:test'; test('imported', () => {});\n");
   put('.pbai4devs/scripts/demo/tests/TEST.mjs', "import './helper.mjs';\n");
   const report = testInfrastructure(root);
   assert.equal(report.status, 'passed');

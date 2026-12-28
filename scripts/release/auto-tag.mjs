@@ -15,7 +15,7 @@ const expectedName = '@pathbit/agentdevkit';
 const ciPath = '.github/workflows/ci.yml';
 
 function checkedPackage(pkg) {
-  if (pkg?.name !== expectedName || !stableVersion.test(pkg.version || '')) invalid('Nome ou versão do pacote inválido.');
+  if (pkg?.name !== expectedName || !stableVersion.test(pkg.version || '')) invalid('Invalid package name or version.');
   return pkg.version;
 }
 
@@ -34,33 +34,33 @@ function checkedContext(event, env, checkoutCommit) {
     || !/^[\w.-]+\/[\w.-]+$/.test(repository || '') || event?.repository?.full_name !== repository
     || !['master', 'main'].includes(branch) || !shaPattern.test(sha || '') || checkoutCommit !== sha
     || !Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(attempt) || attempt < 1
-    || !trustedRun(run, { repository, branch, sha, id, attempt })) invalid('Evento, CI, branch ou checkout não confiável.');
+    || !trustedRun(run, { repository, branch, sha, id, attempt })) invalid('Untrusted event, CI, branch or checkout.');
   return { repository, branch, sha, id, attempt };
 }
 
 function previousPackage(response) {
-  if (!response || response.encoding !== 'base64' || typeof response.content !== 'string') invalid('Versão anterior não disponível; não será criada uma tag.');
+  if (!response || response.encoding !== 'base64' || typeof response.content !== 'string') invalid('The previous version is not available; no tag will be created.');
   try {
     return JSON.parse(Buffer.from(response.content.replace(/\s/g, ''), 'base64').toString('utf8'));
-  } catch { return invalid('Versão anterior inválida; não será criada uma tag.'); }
+  } catch { return invalid('Invalid previous version; no tag will be created.'); }
 }
 
 async function commitForRef(ref, repository, request) {
   let object = ref?.object;
   for (let depth = 0; object?.type === 'tag' && depth < 5; depth++) {
-    if (!shaPattern.test(object.sha || '')) invalid('Objeto de tag inválido.');
+    if (!shaPattern.test(object.sha || '')) invalid('Invalid tag object.');
     object = (await request('GET', `/repos/${repository}/git/tags/${object.sha}`))?.object;
   }
-  if (object?.type !== 'commit' || !shaPattern.test(object.sha || '')) invalid('A tag existente não aponta para commit válido.');
+  if (object?.type !== 'commit' || !shaPattern.test(object.sha || '')) invalid('The existing tag does not point to a valid commit.');
   return object.sha;
 }
 
 async function ensureNotOlderThanTags(prefix, version, request) {
   const refs = await request('GET', `${prefix}/git/matching-refs/tags/v`);
-  if (!Array.isArray(refs)) invalid('Não foi possível conferir as versões já marcadas.');
+  if (!Array.isArray(refs)) invalid('Could not check the versions already tagged.');
   for (const entry of refs) {
     const candidate = typeof entry?.ref === 'string' && entry.ref.startsWith('refs/tags/v') ? entry.ref.slice(11) : '';
-    if (stableVersion.test(candidate) && versionLessThan(version, candidate)) invalid('Versão inferior a uma tag existente não será publicada automaticamente.');
+    if (stableVersion.test(candidate) && versionLessThan(version, candidate)) invalid('A version lower than an existing tag is not published automatically.');
   }
 }
 
@@ -69,34 +69,34 @@ async function ensureNotOlderThanTags(prefix, version, request) {
 export async function autoTagRelease({ event, environment = process.env, checkoutCommit, packageInfo, lock, request, sleep = pause, sourcesMatch = () => false }) {
   const context = checkedContext(event, environment, checkoutCommit);
   const { repository, branch, sha, id, attempt } = context;
-  if (typeof request !== 'function') invalid('Cliente da API do GitHub ausente.');
+  if (typeof request !== 'function') invalid('Missing GitHub API client.');
   const version = checkedPackage(packageInfo);
   if (lock?.name !== expectedName || lock.version !== version || lock.packages?.['']?.name !== expectedName
-    || lock.packages?.['']?.version !== version || !Number.isInteger(lock.lockfileVersion)) invalid('package-lock.json diverge do pacote.');
+    || lock.packages?.['']?.version !== version || !Number.isInteger(lock.lockfileVersion)) invalid('package-lock.json differs from the package.');
   const tag = `v${version}`, prefix = `/repos/${repository}`;
   const ciRun = await request('GET', `${prefix}/actions/runs/${id}`);
-  if (!trustedRun(ciRun, context)) invalid('CI de origem não está concluído e aprovado para este commit.');
+  if (!trustedRun(ciRun, context)) invalid('The source CI run is not completed and passed for this commit.');
   const artifacts = await request('GET', `${prefix}/actions/runs/${id}/artifacts?per_page=100`);
   const expectedArtifact = `agentdevkit-${sha}-${attempt}`;
-  if (!Array.isArray(artifacts?.artifacts) || !artifacts.artifacts.some(item => item.name === expectedArtifact && item.expired === false && Number.isSafeInteger(item.id) && item.id > 0)) invalid('Artefato do CI aprovado ausente ou expirado.');
+  if (!Array.isArray(artifacts?.artifacts) || !artifacts.artifacts.some(item => item.name === expectedArtifact && item.expired === false && Number.isSafeInteger(item.id) && item.id > 0)) invalid('The approved CI artifact is missing or expired.');
   const branchRef = await request('GET', `${prefix}/git/ref/heads/${encodeURIComponent(branch)}`);
-  if (branchRef?.object?.type !== 'commit' || !shaPattern.test(branchRef.object.sha || '')) invalid('HEAD remoto do branch inválido.');
+  if (branchRef?.object?.type !== 'commit' || !shaPattern.test(branchRef.object.sha || '')) invalid('Invalid remote branch HEAD.');
   if (branchRef.object.sha !== sha && !sourcesMatch(sha, branchRef.object.sha)) return { status: 'skipped', reason: 'branch-advanced', tag, sourceCommit: sha };
   const commit = await request('GET', `${prefix}/commits/${sha}`);
   const parent = commit?.parents?.[0]?.sha;
-  if (commit?.sha !== sha || !shaPattern.test(parent || '')) invalid('Commit anterior indisponível; não será criada uma tag.');
+  if (commit?.sha !== sha || !shaPattern.test(parent || '')) invalid('The previous commit is not available; no tag will be created.');
   const beforeResponse = await request('GET', `${prefix}/contents/package.json?ref=${parent}`);
   const priorVersion = checkedPackage(previousPackage(beforeResponse));
-  if (versionLessThan(version, priorVersion)) invalid('Versão inferior à anterior não será publicada automaticamente; use uma versão fixa para rollback.');
+  if (versionLessThan(version, priorVersion)) invalid('A version lower than the previous one is not published automatically; use a pinned version to roll back.');
   const tagRefPath = `${prefix}/git/ref/tags/${encodeURIComponent(tag)}`;
   let tagRef = await request('GET', tagRefPath);
   let created = false;
   if (tagRef) {
     const existing = await commitForRef(tagRef, repository, request);
     if (existing !== sha) {
-      if (priorVersion !== version) invalid('A versão já possui tag em outro commit; ela não será movida.');
+      if (priorVersion !== version) invalid('The version already has a tag on another commit; it will not be moved.');
       const release = await request('GET', `${prefix}/releases/tags/${encodeURIComponent(tag)}`);
-      if (!release || release.tag_name !== tag || release.draft !== false) invalid('A versão já possui tag em outro commit sem release publicada; recupere essa publicação.');
+      if (!release || release.tag_name !== tag || release.draft !== false) invalid('The version already has a tag on another commit with no published release; recover that publication.');
       return { status: 'skipped', reason: 'version-already-released', tag, sourceCommit: existing };
     }
   } else {
@@ -117,16 +117,16 @@ export async function autoTagRelease({ event, environment = process.env, checkou
     await sleep(delay);
     finalRef = await request('GET', tagRefPath);
   }
-  if (created && finalRef === null) invalid('A API do GitHub ainda não mostra a tag recém-criada. Execute novamente a automação.');
-  if (!finalRef || await commitForRef(finalRef, repository, request) !== sha) invalid('A tag mudou antes da publicação.');
+  if (created && finalRef === null) invalid('The GitHub API does not show the new tag yet. Run the automation again.');
+  if (!finalRef || await commitForRef(finalRef, repository, request) !== sha) invalid('The tag changed before publication.');
   const release = await request('GET', `${prefix}/releases/tags/${encodeURIComponent(tag)}`);
   if (release) {
-    if (release.tag_name !== tag || release.draft !== false) invalid('Release existente está incompleta; recupere-a antes de publicar.');
+    if (release.tag_name !== tag || release.draft !== false) invalid('The existing release is incomplete; recover it before publishing.');
     return { status: 'skipped', reason: 'release-exists', tag, sourceCommit: sha, created };
   }
   if (!created) await ensureNotOlderThanTags(prefix, version, request);
   const runs = await request('GET', `${prefix}/actions/workflows/release.yml/runs?head_sha=${sha}&per_page=100`);
-  if (!runs || !Array.isArray(runs.workflow_runs)) invalid('Não foi possível conferir publicações em andamento.');
+  if (!runs || !Array.isArray(runs.workflow_runs)) invalid('Could not check publications in progress.');
   if (runs.workflow_runs.some(run => run.head_sha === sha && run.head_branch === tag
     && run.repository?.full_name === repository && run.head_repository?.full_name === repository
     && run.path === '.github/workflows/release.yml' && run.status !== 'completed')) {

@@ -27,14 +27,14 @@ function fixture(t, { packageVersion = version, lockVersion = packageVersion, ro
     license: 'MIT', author: { name: 'PathBit' }, keywords: ['coding-agents'],
     homepage: 'https://github.com/pathbit/AgentDevKit#readme', bugs: { url: 'https://github.com/pathbit/AgentDevKit/issues' },
     engines: { node: '>=18' }, repository: repository || { url: 'git+https://github.com/pathbit/AgentDevKit.git' },
-    files: ['bin/', 'src/', '.pbai4devs/', 'README.en.md'], bin: { agentdevkit: 'bin/agentdevkit.mjs' }, ...(registry ? { publishConfig: { registry } } : {}) };
+    files: ['bin/', 'src/', '.pbai4devs/', 'README.pt-BR.md'], bin: { agentdevkit: 'bin/agentdevkit.mjs' }, ...(registry ? { publishConfig: { registry } } : {}) };
   write('package.json', JSON.stringify(pkg));
   write('package-lock.json', JSON.stringify({ name: packageName, version: lockVersion, lockfileVersion: 3, packages: rootEntry ? { '': { name: packageName, version: rootVersion } } : {} }));
   write('bin/agentdevkit.mjs', '#!/usr/bin/env node\nconsole.log("fixture");\n');
   write('src/cli.mjs', 'export const fixture = true;\n');
   write('LICENSE', readFileSync(join(project, 'LICENSE')));
   write('README.md', '---\ndescription: Release fixture.\n---\n\n# Release fixture\n\n[Guide](docs/guide.md#start)\n');
-  write('README.en.md', '# Release fixture\n\n[Guide](docs/en/guide.md)\n');
+  write('README.pt-BR.md', '# Release fixture\n\n[Guide](docs/pt-BR/guide.md)\n');
   write('.pbai4devs/skills/example/SKILL.md', `---\nname: example\ndescription: Release fixture.\n---\n\n# Example\n\n${sourceMarker}\n`);
   mkdirSync(join(root, 'scripts/release'), { recursive: true });
   cpSync(join(project, 'scripts/release/assets.mjs'), join(root, 'scripts/release/assets.mjs'));
@@ -83,7 +83,7 @@ test("a release produces four files and a checksum of the package's actual bytes
     assert.equal(contents.get('README.md').data.toString(), '# Release fixture\n\n[Guide](https://github.com/pathbit/AgentDevKit/blob/main/docs/guide.md#start)\n');
     assert.equal(readFileSync(join(root, 'README.md'), 'utf8').startsWith('---\n'), true);
     // The package carries no docs/: the translated README points at GitHub too.
-    assert.equal(contents.get('README.en.md').data.toString(), '# Release fixture\n\n[Guide](https://github.com/pathbit/AgentDevKit/blob/main/docs/en/guide.md)\n');
+    assert.equal(contents.get('README.pt-BR.md').data.toString(), '# Release fixture\n\n[Guide](https://github.com/pathbit/AgentDevKit/blob/main/docs/pt-BR/guide.md)\n');
     assert.deepEqual(readdirSync(temporary), []);
     const digest = createHash('sha256').update(archive).digest('hex');
     assert.ok(gunzipSync(archive).includes(Buffer.from(sourceMarker)));
@@ -100,26 +100,26 @@ test("a release produces four files and a checksum of the package's actual bytes
     const notes = readFileSync(join(output, 'NOTES.txt'), 'utf8');
     assert.ok(notes.includes(`npx --yes --ignore-scripts --package=${name}@${version} agentdevkit init`));
     assert.ok(notes.includes(`https://www.npmjs.com/package/${name}`));
-    const npmNotes = notes.split('### npm público\n')[1].split('### GitHub Packages\n')[0];
+    const npmNotes = notes.split('### Public npm\n')[1].split('### GitHub Packages\n')[0];
     const githubNotes = notes.split('### GitHub Packages\n')[1].split('\nUse Node.js')[0];
-    assert.ok(npmNotes.includes('A instalação não exige login.'));
+    assert.ok(npmNotes.includes('No login is needed to install it.'));
     assert.doesNotMatch(npmNotes, /npm login|--registry=https:\/\/npm\.pkg\.github\.com/);
     assert.ok(githubNotes.includes(`npx --yes --ignore-scripts --registry=https://npm.pkg.github.com --package=${name}@${version} agentdevkit init`));
     assert.ok(githubNotes.includes('npm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope='));
     assert.match(githubNotes, /read:packages/);
     assert.doesNotMatch(githubNotes, /--scope=@|npm login.*registry\.npmjs\.org/);
-    assert.ok(notes.includes(`\`${archiveName}\` e \`SHA256SUMS\``));
+    assert.ok(notes.includes(`\`${archiveName}\` and \`SHA256SUMS\``));
     assert.doesNotMatch(notes, /releases\/download|--package=https/);
     assert.match(notes, /```text\n/);
-    assert.match(notes, /Use Node\.js 24\+ com npm/);
-    assert.match(notes, /Com Node 18–23 existente/);
+    assert.match(notes, /Use Node\.js 24\+ with npm/);
+    assert.match(notes, /With Node 18–23 already installed/);
     assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/blob/main/docs/guides/installation.md'));
     assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/blob/main/docs/guides/prerequisites.md'));
     // The notes may only promise what the linked guide still has: every anchor must exist in its page.
     for (const [, path, anchor] of notes.matchAll(/https:\/\/github\.com\/pathbit\/AgentDevKit\/blob\/main\/([^)#\s]+)#([^)\s]+)/g)) {
       assert.ok(anchorsOf(readFileSync(join(project, path), 'utf8')).has(decodeURIComponent(anchor)), `${path}#${anchor}`);
     }
-    assert.ok(notes.includes('docs/guides/troubleshooting.md#download-plataforma-ou-ferramenta-falhando'));
+    assert.ok(notes.includes('docs/guides/troubleshooting.md#download-platform-or-tool-failing'));
   });
 });
 
@@ -171,7 +171,7 @@ test("a missing or empty README, license or metadata prevents any package", asyn
     { label: 'missing LICENSE', file: 'LICENSE', remove: true, message: /LICENSE/ },
     { label: 'empty README', file: 'README.md', content: '', message: /README/ },
     { label: 'empty LICENSE', file: 'LICENSE', content: ' \n', message: /LICENSE/ },
-    ...['description', 'license', 'author', 'keywords', 'repository', 'homepage', 'bugs', 'engines', 'bin'].map(key => ({ label: key, key, message: /Metadado|repository/ })),
+    ...['description', 'license', 'author', 'keywords', 'repository', 'homepage', 'bugs', 'engines', 'bin'].map(key => ({ label: key, key, message: /metadata|repository/i })),
   ];
   for (const scenario of changes) await t.test(scenario.label, subtest => {
     const { root, output, temporary } = fixture(subtest);
@@ -213,7 +213,7 @@ test('release notes include both registries and follow the configured GitHub pri
   assert.ok(notes.includes('npm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope='));
   assert.ok(notes.includes(`npx --yes --ignore-scripts --package=@pathbit/agentdevkit@${version} agentdevkit init`));
   assert.ok(notes.includes('https://www.npmjs.com/package/@pathbit/agentdevkit'));
-  assert.ok(notes.indexOf('### GitHub Packages') < notes.indexOf('### npm público'));
+  assert.ok(notes.indexOf('### GitHub Packages') < notes.indexOf('### Public npm'));
   assert.ok(notes.includes('read:packages'));
   assert.doesNotMatch(notes, /releases\/download|--package=https|--scope=@/);
 });
@@ -223,7 +223,7 @@ test("an invalid or mismatched tag fails before creating artifacts", async t => 
     const { root } = fixture(subtest);
     const result = execute(root, { refType: 'tag', refName });
     assert.ifError(result.error); assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, /tag.*versão/i);
+    assert.match(result.stderr, /tag.*version/i);
     assert.equal(existsSync(join(root, '.agent-tests/release')), false);
   });
 });
@@ -238,18 +238,18 @@ test("a new package requires the core and rejects tests, release scripts and exa
     writeFileSync(join(root, path), 'development fixture');
     const result = execute(root);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, /exclusivos de desenvolvimento/);
+    assert.match(result.stderr, /development-only files/);
   });
   const { root } = fixture(t);
   rmSync(join(root, 'src/cli.mjs'));
   const result = execute(root);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stderr, /núcleo/);
+  assert.match(result.stderr, /the core/);
 });
 
 test("an unstable version or a mismatched lockfile version creates no package", async t => {
   const cases = [
-    { label: 'prerelease', options: { packageVersion: '1.2.3-rc.1' }, message: /estável/i },
+    { label: 'prerelease', options: { packageVersion: '1.2.3-rc.1' }, message: /stable/i },
     { label: 'lock.version', options: { lockVersion: '9.9.9' }, message: /lockfile/i },
     { label: 'lock.packages root', options: { rootVersion: '9.9.9' }, message: /lockfile/i },
     { label: 'lock without a root entry', options: { rootEntry: false }, message: /lockfile/i },
@@ -317,7 +317,7 @@ test("an earlier output that differs is kept instead of rewritten", async t => {
       writeFileSync(manifestPath,text);
     }
     const names=readdirSync(output).sort(),before=Object.fromEntries(names.map(n=>[n,readFileSync(join(output,n))]));
-    const result=execute(root);assert.equal(result.status,1,result.stdout+result.stderr);assert.match(result.stderr,/Saída anterior divergente/);
+    const result=execute(root);assert.equal(result.status,1,result.stdout+result.stderr);assert.match(result.stderr,/earlier output differs/);
     assert.deepEqual(readdirSync(output).sort(),names);
     for(const name of names)assert.deepEqual(readFileSync(join(output,name)),before[name],name);
     assert.deepEqual(readdirSync(temporary),[]);
@@ -350,7 +350,7 @@ test("a simulated full profile repeats the build and exposes a new path without 
   runPipeline('full',{root,env,run:stub});
   assert.deepEqual(readFileSync(env.GITHUB_OUTPUT),outputBefore,'GITHUB_OUTPUT is ignored without the explicit option');
   const human=join(root,'README.md'),humanBefore=readFileSync(human), rootBefore=readdirSync(root).sort();
-  assert.throws(()=>runPipeline('full',{root,env:{...env,RUNNER_TEMP:root},run:stub,artifactOutput:human}),/Saída do workflow inválida/);
+  assert.throws(()=>runPipeline('full',{root,env:{...env,RUNNER_TEMP:root},run:stub,artifactOutput:human}),/Invalid workflow output/);
   assert.deepEqual(readFileSync(human),humanBefore);assert.deepEqual(readdirSync(root).sort(),rootBefore);
   const append=fs.appendFileSync;let appendError;
   fs.appendFileSync=(path,...args)=>{if(String(path)===env.GITHUB_OUTPUT)throw Object.assign(new Error('synthetic failure'),{code:'EACCES'});return append(path,...args)};
@@ -375,7 +375,7 @@ test("links in release folders are refused without writing to their target", asy
       throw error;
     }
     const result=execute(root);
-    assert.equal(result.status,1,result.stdout+result.stderr);assert.match(result.stderr,/Diretório de release inválido/);
+    assert.equal(result.status,1,result.stdout+result.stderr);assert.match(result.stderr,/Invalid release directory/);
     assert.deepEqual(readdirSync(external),['human.txt']);
     assert.equal(readFileSync(join(external,'human.txt'),'utf8'),'human content');
     assert.deepEqual(readdirSync(temporary),[]);
@@ -392,7 +392,7 @@ test("an npm error and a cleanup failure keep both causes and report the tempora
   const before=readFileSync(join(root,'README.md'));
   const result=execute(root,{env:{NODE_OPTIONS:'--import='+JSON.stringify(pathToFileURL(hook).href)}});
   assert.equal(result.status,1,result.stdout+result.stderr);
-  assert.match(result.stderr,/pack-final-fixture/);assert.match(result.stderr,/Falha ao limpar área temporária/);assert.match(result.stderr,/EACCES/);
+  assert.match(result.stderr,/pack-final-fixture/);assert.match(result.stderr,/Could not clean the temporary area/);assert.match(result.stderr,/EACCES/);
   const roots=readdirSync(temporary).filter(n=>n.startsWith('agentdevkit-package-'));
   assert.equal(roots.length,1);assert.ok(result.stderr.includes(join(temporary,roots[0])));
   const release=join(root,'.agent-tests/release'),stages=readdirSync(release).filter(n=>n.startsWith('.release-staging-'));

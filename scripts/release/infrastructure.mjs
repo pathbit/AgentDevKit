@@ -6,7 +6,7 @@ import { verifyNativeTests } from './native-macos-metadata.mjs';
 
 export function verifyInfrastructure(report, platform = process.platform) {
   if (!Array.isArray(report?.suites) || report.suites.length === 0) {
-    throw new Error('Infraestrutura incompleta. O relatório não inclui suítes.');
+    throw new Error('Incomplete infrastructure run. The report has no suites.');
   }
   for (const suite of report.suites) {
     const evidence = suite.evidence;
@@ -20,11 +20,11 @@ export function verifyInfrastructure(report, platform = process.platform) {
       && skips.every(skip => isExpectedPlatformSkip(suite.name, skip, platform))) {
       const applicable = { ...counts, tests: counts.tests - skips.length, skipped: 0 };
       if (classifyExecution({ status: 0 }, { ...evidence, counts: applicable, skipped: [] }) === 'passed') {
-        console.log(`${suite.name}: ${skips.length} teste(s) exclusivos de outra plataforma na matriz.`);
+        console.log(`${suite.name}: ${skips.length} test(s) in the matrix run only on another platform.`);
         continue;
       }
     }
-    throw new Error(`Infraestrutura incompleta em ${suite.name}. Consulte ${suite.log}.`);
+    throw new Error(`Incomplete infrastructure run in ${suite.name}. See ${suite.log}.`);
   }
 }
 

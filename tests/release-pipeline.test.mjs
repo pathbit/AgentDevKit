@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { npmExecutable, sha256 } from '../scripts/release/assets.mjs';
 import { checkAnchors, checkDocumentation, checkTranslations, outline } from '../scripts/release/docs.mjs';
+import { translationSource } from '../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 import { verifyInfrastructure, verifyNativeInfrastructure } from '../scripts/release/infrastructure.mjs';
 import { executeNode, fullTestGroups, guardSourceOnlyGit, markVerified, nodeProcessTimeoutMs, portableProfiles, portableSyncProfiles, runPipeline, verifyPortableClassification } from '../scripts/release/pipeline.mjs';
 import { assertApprovedSource, githubRequest, publishVerifiedPackage, releaseTag, resolveVerifiedPackage, verifyDistribution } from '../scripts/release/publish.mjs';
@@ -48,7 +49,7 @@ test("the infrastructure gate requires complete execution of the tests of the cu
     name: 'ACL inherited in log directory interrupts before running suites',
     file: '.pbai4devs/scripts/test-infrastructure/tests/TEST.mjs',
     kind: 'test', event: 'test:pass',
-    reason: 'Requer macOS para verificar ACLs e atributos nativos.',
+    reason: 'Needs macOS to check native ACLs and attributes.',
     booleanSkip: false, todo: false,
   };
   const counts = { tests: 3, passed: 2, failed: 0, cancelled: 0, skipped: 1, todo: 0 };
@@ -77,7 +78,7 @@ test("the gate requires suites and checks the evidence even when the status is p
   const counts = { tests: 2, passed: 2, failed: 0, cancelled: 0, skipped: 0, todo: 0 };
   const evidence = { observed: 2, fileSummaries: 1, counts, skipped: [], pending: [] };
   const suite = { status: 'passed', name: 'arbitrary', log: 'infra.log', evidence };
-  assert.throws(() => verifyInfrastructure({ suites: [] }), /não inclui suítes/);
+  assert.throws(() => verifyInfrastructure({ suites: [] }), /no suites/);
   assert.doesNotThrow(() => verifyInfrastructure({ suites: [suite] }));
   for (const invalid of [undefined, { ...evidence, skipped: [{ name: 'ignored' }] }, { ...evidence, observed: 1 }]) {
     assert.throws(() => verifyInfrastructure({ suites: [{ ...suite, evidence: invalid }] }), /infra.log/);
@@ -91,7 +92,7 @@ test('the native matrix refuses a skip of the Windows alias test that the full p
     return { status: 0, stdout: `ok 1 - ${name}${skipped ? ' # SKIP' : ''}\n# tests 1\n# pass ${1 - skipped}\n# fail 0\n# cancelled 0\n# skipped ${skipped}\n# todo 0\n` };
   };
   assert.deepEqual(verifyNativeInfrastructure({ platform: 'win32', exec: run(0) }), { platform: 'win32', passed: 1 });
-  assert.throws(() => verifyNativeInfrastructure({ platform: 'win32', exec: run(1) }), /gate nativo incompleto/i);
+  assert.throws(() => verifyNativeInfrastructure({ platform: 'win32', exec: run(1) }), /incomplete native gate/i);
 });
 
 const reference = { object: { type: 'commit', sha: commit } };
@@ -145,7 +146,8 @@ test("the Git check tells sources from outputs and creates no files in the check
   runPipeline('check', { root: directory, run(_root, args) { calls.push(args); } });
   assert.deepEqual(calls, [['.pbai4devs/scripts/check-resources/SCRIPT.mjs', '--source-only'], ['scripts/release/docs.mjs']]);
   assert.equal(existsSync(join(directory, '.pbai4devs/catalog.json')), false);
-  const forbidden = ['.CoDeX/skills/probe/SKILL.md', 'CLAUDE.md', '.github/agents/probe.agent.md', '.github/prompts/probe.prompt.md', '.github/instructions/probe.md', '.github/skills/probe/SKILL.md', '.github/rules/probe/RULE.md', '.github/RuLeS/probe/RULE.md', '.pbai4devs/catalog.json', '.pbai4devs/espelhos.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json', '.pbai4devs/estado/agentdevkit.json', '.pbai4devs/estado/derived.json', 'scripts/legacy.PS1'];
+  // legacy-name: outputs of earlier versions stay forbidden.
+  const forbidden = ['.CoDeX/skills/probe/SKILL.md', 'CLAUDE.md', '.github/agents/probe.agent.md', '.github/prompts/probe.prompt.md', '.github/instructions/probe.md', '.github/skills/probe/SKILL.md', '.github/rules/probe/RULE.md', '.github/RuLeS/probe/RULE.md', '.pbai4devs/catalog.json', '.pbai4devs/mirrors.conf', '.pbai4devs/espelhos.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json', '.pbai4devs/estado/agentdevkit.json', '.pbai4devs/estado/derived.json', 'scripts/legacy.PS1'];
   for (const file of forbidden) {
     put(file); git('add', '--', file);
     assert.throws(() => guardSourceOnlyGit(directory), error => error.message.includes(JSON.stringify(file)), file);
@@ -234,10 +236,10 @@ test("portable profiles cover each suite once and the local command executes all
 test("classification requires a reason for each suite and detects missing and duplicate suites", () => {
   const files = readdirSync(join(root, 'tests'));
   verifyPortableClassification(files);
-  assert.throws(() => verifyPortableClassification([...files, 'new.test.mjs']), /faltam: new\.test\.mjs/);
-  assert.throws(() => verifyPortableClassification(files.filter(file => file !== 'cli.test.mjs')), /ausentes: cli\.test\.mjs/);
-  assert.throws(() => verifyPortableClassification(['a.test.mjs'], { profiles: { a: ['a.test.mjs'], b: ['a.test.mjs'] }, fullOnly: {} }), /duplicada/);
-  assert.throws(() => verifyPortableClassification(['a.test.mjs'], { profiles: { a: [] }, fullOnly: { 'a.test.mjs': '' } }), /justificativa/);
+  assert.throws(() => verifyPortableClassification([...files, 'new.test.mjs']), /unclassified: new\.test\.mjs/);
+  assert.throws(() => verifyPortableClassification(files.filter(file => file !== 'cli.test.mjs')), /not found: cli\.test\.mjs/);
+  assert.throws(() => verifyPortableClassification(['a.test.mjs'], { profiles: { a: ['a.test.mjs'], b: ['a.test.mjs'] }, fullOnly: {} }), /duplicated/);
+  assert.throws(() => verifyPortableClassification(['a.test.mjs'], { profiles: { a: [] }, fullOnly: { 'a.test.mjs': '' } }), /no reason/);
 });
 
 test("the full profile isolates recovery and the heavy obstruction suites and runs each suite once", () => {
@@ -249,9 +251,9 @@ test("the full profile isolates recovery and the heavy obstruction suites and ru
   const expected = files.filter(name => name.endsWith('.test.mjs') && name !== 'distribution.test.mjs').sort();
   assert.deepEqual(groups.flat().sort(), expected);
   assert.equal(new Set(groups.flat()).size, expected.length);
-  assert.throws(() => fullTestGroups(files.filter(name => name !== 'client-selection.test.mjs')), /seleção ausente/);
-  for (const file of selection) assert.throws(() => fullTestGroups(files.filter(name => name !== file)), /seleção ausente/);
-  assert.throws(() => fullTestGroups(files.filter(name => name !== 'concurrent-recovery.test.mjs')), /recuperação ausente/);
+  assert.throws(() => fullTestGroups(files.filter(name => name !== 'client-selection.test.mjs')), /selection suite is missing/);
+  for (const file of selection) assert.throws(() => fullTestGroups(files.filter(name => name !== file)), /selection suite is missing/);
+  assert.throws(() => fullTestGroups(files.filter(name => name !== 'concurrent-recovery.test.mjs')), /recovery suite is missing/);
   const calls = [], environments = [], failure = new Error('second group failure');
   assert.throws(() => runPipeline('full', { root, env: { ADK_STRICT_RECOVERY_TEST: '0', adk_strict_recovery_test: '0', ADK_STRICT_CLAUDE_SCOPE_TEST: '0', adk_strict_claude_scope_test: '0', NODE_OPTIONS: '--test-name-pattern=skip', node_options: 'ignored' }, run(_root, args, env) {
     calls.push(args); environments.push(env);
@@ -303,10 +305,10 @@ test("the runner gate refuses TODO, skips without a reason and runs without evid
   const passed = "test('executed', () => {});";
   const scenarios = [
     [`${passed} test('native', { skip: 'The fixture needs another system.' }, () => {});`],
-    [`${passed} test('no reason', { skip: true }, () => {});`, /Skips sem justificativa.*no reason/],
-    [`${passed} test('open', { todo: 'pending work' }, () => {});`, /contém falha, cancelamento ou TODO/],
-    ["export {};", /sem evidência completa/],
-    ["test('no evidence', { skip: 'The fixture needs another system.' }, () => {});", /sem evidência completa/],
+    [`${passed} test('no reason', { skip: true }, () => {});`, /Skips without a reason.*no reason/],
+    [`${passed} test('open', { todo: 'pending work' }, () => {});`, /has a failure, a cancellation or a TODO/],
+    ["export {};", /lacks complete coverage evidence/],
+    ["test('no evidence', { skip: 'The fixture needs another system.' }, () => {});", /lacks complete coverage evidence/],
   ];
   for (const [cases, expected] of scenarios) {
     writeFileSync(runner, `import test from 'node:test'; ${cases}\n`);
@@ -317,7 +319,7 @@ test("the runner gate refuses TODO, skips without a reason and runs without evid
   writeFileSync(runner, `import test from 'node:test'; ${passed}\n`);
   const empty = join(directory, 'empty.mjs');
   writeFileSync(empty, 'export {};\n');
-  assert.throws(() => executeNode(directory, ['--test', runner, empty]), /sem evidência completa/);
+  assert.throws(() => executeNode(directory, ['--test', runner, empty]), /lacks complete coverage evidence/);
 });
 
 test("the obstruction suites partition the five cases without doubling coverage", () => {
@@ -385,7 +387,7 @@ test("the matrix runs each portable group exactly once per OS and failures block
 });
 
 test('the executor reports the status and signal of the failed process', () => {
-  assert.throws(() => executeNode(root, ['-e', 'process.exit(7)']), /status=7; sinal=none; erro=none/);
+  assert.throws(() => executeNode(root, ['-e', 'process.exit(7)']), /status=7; signal=none; error=none/);
 });
 
 test("selection waits for the right CI run and refuses a PR, fork, other branch or other SHA", async () => {
@@ -415,14 +417,14 @@ test("an annotated tag is resolved; an expired artifact does not cause a new bui
     if (path.includes('/artifacts')) return { artifacts: [{ id: 50, name: resolution.artifactName, expired: true }] };
     return { workflow_runs: [run] };
   };
-  await assert.rejects(resolveVerifiedPackage({ repository, tag: 'v1.2.3', request }), /Execute o CI novamente/);
+  await assert.rejects(resolveVerifiedPackage({ repository, tag: 'v1.2.3', request }), /Run CI again/);
   assert(calls.every(([method]) => method === 'GET'));
 });
 
 test("a missing CI run ends at the limit without publishing or starting a workflow", async () => {
   let clock = 0, requests = 0;
   const request = async (_method, path) => { requests++; return path.includes('/git/ref/') ? reference : { workflow_runs: [] }; };
-  await assert.rejects(resolveVerifiedPackage({ repository, tag: 'v1.2.3', request, now: () => clock, sleep: async ms => { clock += ms; }, pollMs: 5, timeoutMs: 10 }), /Tempo esgotado/);
+  await assert.rejects(resolveVerifiedPackage({ repository, tag: 'v1.2.3', request, now: () => clock, sleep: async ms => { clock += ms; }, pollMs: 5, timeoutMs: 10 }), /Timed out/);
   assert.equal(clock, 10); assert.equal(requests, 4);
 });
 
@@ -494,8 +496,8 @@ test("an approved source can be checked again without creating a release", async
     { ...run, run_attempt: 3 },
     { ...run, head_sha: 'b'.repeat(40) },
     { ...run, event: 'pull_request' },
-  ]) await assert.rejects(assertApprovedSource(resolution, async () => state), /não está aprovada/);
-  await assert.rejects(assertApprovedSource(resolution, async (_method, path) => path.endsWith('/actions/runs/42') ? run : { object: { type: 'commit', sha: 'b'.repeat(40) } }), /tag mudou/);
+  ]) await assert.rejects(assertApprovedSource(resolution, async () => state), /not approved/);
+  await assert.rejects(assertApprovedSource(resolution, async (_method, path) => path.endsWith('/actions/runs/42') ? run : { object: { type: 'commit', sha: 'b'.repeat(40) } }), /tag changed/);
 });
 
 test("an upload failure keeps the draft and publishes nothing partial", async t => {
@@ -522,7 +524,7 @@ test("staging does not repack; a modified package is refused before it is marked
   assert.equal(JSON.parse(readFileSync(join(staged, 'package-manifest.json'))).verification.profile, 'full');
   assert.doesNotThrow(() => verifyDistribution(staged, resolution));
   writeFileSync(join(directory, manifest().file), 'tampered');
-  assert.throws(() => markVerified(directory, { RUNNER_TEMP: runner }), /mudou/);
+  assert.throws(() => markVerified(directory, { RUNNER_TEMP: runner }), /changed/);
 });
 
 test('the HTTP client limits the token to the official hosts and reports failures', async () => {
@@ -531,7 +533,7 @@ test('the HTTP client limits the token to the official hosts and reports failure
     return { status: 403, ok: false };
   } });
   await assert.rejects(request('GET', '/repos/pathbit/AgentDevKit'), /HTTP 403/);
-  await assert.rejects(request('POST', 'https://other.example/upload'), /Destino/);
+  await assert.rejects(request('POST', 'https://other.example/upload'), /destination/);
 });
 
 // The creation of the tag is isolated from the publication and does not call the network in these tests.
@@ -580,9 +582,9 @@ test("a newly created tag waits to become visible without creating it again or r
   const different = { object: { type: 'commit', sha: 'd'.repeat(40) } };
   for (const { name, existing, reads, waits, error, writes } of [
     { name: 'appears after two 404s', reads: [null, null, null, expected], waits: [1000, 2000], writes: ['refs', 'dispatches'] },
-    { name: 'stays missing', reads: Array(7).fill(null), waits: [1000, 2000, 4000, 8000, 16000], error: /ainda não mostra/, writes: ['refs'] },
-    { name: 'appears on another commit', reads: [null, null, different], waits: [1000], error: /tag mudou/, writes: ['refs'] },
-    { name: 'existing tag disappears', existing: expected, reads: [expected, null], waits: [], error: /tag mudou/, writes: [] },
+    { name: 'stays missing', reads: Array(7).fill(null), waits: [1000, 2000, 4000, 8000, 16000], error: /does not show the new tag yet/, writes: ['refs'] },
+    { name: 'appears on another commit', reads: [null, null, different], waits: [1000], error: /tag changed/, writes: ['refs'] },
+    { name: 'existing tag disappears', existing: expected, reads: [expected, null], waits: [], error: /tag changed/, writes: [] },
   ]) await t.test(name, async () => {
     const observedWaits = [];
     const f = autoTagFixture({ existing, onCall: ({ path }) => {
@@ -636,11 +638,11 @@ test("auto tag does not move a published version and rejects a collision or unav
   let f = autoTagFixture({ beforeVersion: version, existing, release: published });
   assert.equal((await autoTagRelease(f.options)).reason, 'version-already-released'); assert.deepEqual(f.writes, []);
   f = autoTagFixture({ beforeVersion: '1.2.2', existing, release: published });
-  await assert.rejects(autoTagRelease(f.options), /outro commit/); assert.deepEqual(f.writes, []);
+  await assert.rejects(autoTagRelease(f.options), /another commit/); assert.deepEqual(f.writes, []);
   f = autoTagFixture({ beforeVersion: version, existing });
-  await assert.rejects(autoTagRelease(f.options), /sem release publicada/); assert.deepEqual(f.writes, []);
+  await assert.rejects(autoTagRelease(f.options), /no published release/); assert.deepEqual(f.writes, []);
   f = autoTagFixture({ onCall: ({ path }) => path.includes('/contents/package.json?') ? { handled: true, value: null } : null });
-  await assert.rejects(autoTagRelease(f.options), /anterior não disponível/); assert.deepEqual(f.writes, []);
+  await assert.rejects(autoTagRelease(f.options), /previous version is not available/); assert.deepEqual(f.writes, []);
 });
 
 test("auto tag checks the exact CI run and the current artifact before any change", async () => {
@@ -652,11 +654,11 @@ test("auto tag checks the exact CI run and the current artifact before any chang
   ];
   for (const bad of badRuns) {
     const f = autoTagFixture({ onCall: ({ path }) => path.endsWith('/actions/runs/42') ? { handled: true, value: bad } : null });
-    await assert.rejects(autoTagRelease(f.options), /CI de origem/); assert.deepEqual(f.writes, []);
+    await assert.rejects(autoTagRelease(f.options), /source CI run/); assert.deepEqual(f.writes, []);
   }
   for (const artifacts of [[], [{ id: 50, name: `agentdevkit-${commit}-1`, expired: false }], [{ id: 50, name: `agentdevkit-${commit}-2`, expired: true }]]) {
     const f = autoTagFixture({ onCall: ({ path }) => path.includes('/actions/runs/42/artifacts') ? { handled: true, value: { artifacts } } : null });
-    await assert.rejects(autoTagRelease(f.options), /Artefato/); assert.deepEqual(f.writes, []);
+    await assert.rejects(autoTagRelease(f.options), /artifact/); assert.deepEqual(f.writes, []);
   }
 });
 
@@ -668,7 +670,7 @@ test("auto tag blocks a version downgrade using integer comparison without overf
     ['1.9007199254740992.2', '1.9007199254740993.0'],
   ]) {
     const f = autoTagFixture({ currentVersion, beforeVersion });
-    await assert.rejects(autoTagRelease(f.options), /Versão inferior/); assert.deepEqual(f.writes, []);
+    await assert.rejects(autoTagRelease(f.options), /lower than the previous one/); assert.deepEqual(f.writes, []);
   }
   const f = autoTagFixture({ currentVersion: '100000000000000000000.0.0', beforeVersion: '99999999999999999999.99.99' });
   assert.equal((await autoTagRelease(f.options)).status, 'dispatched');
@@ -677,11 +679,11 @@ test("auto tag blocks a version downgrade using integer comparison without overf
 test("a higher tag blocks publication even without a version change; pre-releases are skipped", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   let f = autoTagFixture({ currentVersion: '1.2.3', beforeVersion: '1.2.3', onCall: ({ path }) => path.endsWith('/git/matching-refs/tags/v') ? { handled: true, value: [{ ref: 'refs/tags/v1.2.4' }] } : null });
-  await assert.rejects(autoTagRelease(f.options), /inferior a uma tag existente/); assert.deepEqual(f.writes, []);
+  await assert.rejects(autoTagRelease(f.options), /lower than an existing tag/); assert.deepEqual(f.writes, []);
   f = autoTagFixture({ onCall: ({ path }) => path.endsWith('/git/matching-refs/tags/v') ? { handled: true, value: [{ ref: 'refs/tags/v9.9.9-rc.1' }, { ref: 'refs/tags/v1.2.2' }, { ref: 'refs/tags/other' }] } : null });
   assert.equal((await autoTagRelease(f.options)).status, 'dispatched');
   f = autoTagFixture({ existing: { object: { type: 'commit', sha: commit } }, onCall: ({ path }) => path.endsWith('/git/matching-refs/tags/v') ? { handled: true, value: [{ ref: 'refs/tags/v2.0.0' }] } : null });
-  await assert.rejects(autoTagRelease(f.options), /inferior a uma tag existente/); assert.deepEqual(f.writes, []);
+  await assert.rejects(autoTagRelease(f.options), /lower than an existing tag/); assert.deepEqual(f.writes, []);
 });
 
 test("auto tag resumes a tag on the same commit and does not dispatch an existing or running release", async () => {
@@ -693,7 +695,7 @@ test("auto tag resumes a tag on the same commit and does not dispatch an existin
   f = autoTagFixture({ existing, release: { tag_name: 'v1.2.3', draft: false } });
   assert.equal((await autoTagRelease(f.options)).reason, 'release-exists'); assert.deepEqual(f.writes, []);
   f = autoTagFixture({ existing, release: { tag_name: 'v1.2.3', draft: true } });
-  await assert.rejects(autoTagRelease(f.options), /incompleta/); assert.deepEqual(f.writes, []);
+  await assert.rejects(autoTagRelease(f.options), /incomplete/); assert.deepEqual(f.writes, []);
   const active = { head_sha: commit, head_branch: 'v1.2.3', path: '.github/workflows/release.yml', status: 'in_progress', repository: { full_name: repository }, head_repository: { full_name: repository } };
   f = autoTagFixture({ existing, runs: [active] });
   assert.equal((await autoTagRelease(f.options)).reason, 'release-in-progress'); assert.deepEqual(f.writes, []);
@@ -738,7 +740,7 @@ test("a tag created after CI finished stays publishable if the branch advances; 
     if (path.includes('/git/ref/tags/') && ++tagReads === 2) return { handled: true, value: { object: { type: 'commit', sha: 'd'.repeat(40) } } };
     return null;
   } });
-  await assert.rejects(autoTagRelease(f.options), /tag mudou/);
+  await assert.rejects(autoTagRelease(f.options), /tag changed/);
   assert.deepEqual(f.writes.map(x => x.path), [`/repos/${repository}/git/refs`]);
 });
 
@@ -774,21 +776,24 @@ test('docs: local link anchors and translation structure', t => {
   const guide = (title, section, link = '') => `---\ndescription: Fixture.\n---\n\n# ${title}\n\n## ${section}\n\n\`\`\`console\nnpx kit init\n\`\`\`\n\n## ${section}\n${link}`;
   const source = put('docs/guides/cli.md', guide('CLI', 'Café `--json` and naïve output', '\n[top](#cli) [repeated](#café---json-and-naïve-output-1)\n'));
   const readme = put('README.md', '# Kit\n\n[options](docs/guides/cli.md#café---json-and-naïve-output) [code](src/cli.mjs#L10) [outside](https://example.com/#x)\n');
-  const english = put('docs/en/guides/cli.md', guide('CLI', 'Options `--json` and output'));
+  const portuguese = put('docs/pt-BR/guides/cli.md', guide('CLI', 'Localized `--json` output'));
   assert.deepEqual(outline(readFileSync(source, 'utf8')).map(item => item.label), ['h1', 'h2', 'code:console', 'h2']);
-  assert.deepEqual(checkAnchors(directory, [source, readme, english]), { checked: 3, problems: [] });
+  assert.deepEqual(checkAnchors(directory, [source, readme, portuguese]), { checked: 3, problems: [] });
   const broken = put('docs/guides/broken.md', '# Broken\n\n[a](cli.md#naïve-missing) [b](#missing)\n\n```md\n[c](#inside-code)\n```\n');
   assert.deepEqual(checkAnchors(directory, [broken]).problems,
-    ['Âncora ausente: docs/guides/broken.md -> cli.md#naïve-missing', 'Âncora ausente: docs/guides/broken.md -> #missing']);
-  assert.deepEqual(checkTranslations(directory, [source, readme, english]), { compared: 1, problems: [] });
+    ['Missing anchor: docs/guides/broken.md -> cli.md#naïve-missing', 'Missing anchor: docs/guides/broken.md -> #missing']);
+  assert.deepEqual(checkTranslations(directory, [source, readme, portuguese]), { compared: 1, problems: [] });
   const spanish = put('docs/es/guides/cli.md', '# CLI\n\n### Opciones\n\n```sh\nnpx kit init\n```\n');
-  assert.match(checkTranslations(directory, [spanish]).problems[0], /^Estrutura diferente da fonte: docs\/es\/guides\/cli\.md x docs\/guides\/cli\.md; bloco 2: esperado h2, encontrado h3/);
+  assert.match(checkTranslations(directory, [spanish]).problems[0], /^Structure differs from the source: docs\/es\/guides\/cli\.md vs docs\/guides\/cli\.md; block 2: expected h2, found h3/);
   put('docs/es/guides/cli.md', '# CLI\n\n## Opciones\n\n```sh\nnpx kit init\n```\n\n## Opciones\n');
-  assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 3: esperado code:console, encontrado code:sh/);
+  assert.match(checkTranslations(directory, [spanish]).problems[0], /block 3: expected code:console, found code:sh/);
   put('docs/es/guides/cli.md', '# CLI\n\n## Opciones\n\n```console\nnpx kit init\n```\n\n## Opciones\n\n## Extra\n');
-  assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 5: esperado fim, encontrado h2/);
-  assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/en/guides/orphan.md', '# Orphan\n')]),
-    { compared: 1, problems: ['Tradução sem fonte: docs/en/guides/orphan.md -> docs/guides/orphan.md'] });
+  assert.match(checkTranslations(directory, [spanish]).problems[0], /block 5: expected end, found h2/);
+  assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/pt-BR/guides/orphan.md', '# Orphan\n')]),
+    { compared: 1, problems: ['Translation without source: docs/pt-BR/guides/orphan.md -> docs/guides/orphan.md'] });
+  // Each kind of translation points back at its English document.
+  assert.deepEqual(['README.pt-BR.md', 'tests/README.es.md', 'docs/pt-BR/CHANGELOG.md', 'docs/es/CONTRIBUTING.md', '.github/PULL_REQUEST_TEMPLATE/es.md', 'docs/guides/cli.md'].map(translationSource),
+    ['README.md', 'tests/README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', '.github/PULL_REQUEST_TEMPLATE.md', null]);
 });
 
 test('docs check reads the versioned sources even when the checkout has local kit state', t => {
@@ -798,15 +803,15 @@ test('docs check reads the versioned sources even when the checkout has local ki
   // Left by `npm run agents:sync`; it must not narrow the collection to the hub.
   put('.pbai4devs/state/derived.json', JSON.stringify({ schemaVersion: 1, entries: {} }));
   put('docs/guides/cli.md', '# CLI\n\n<a id="Top"></a>\n\n[top](#Top) [a](#missing)\n');
-  put('docs/en/guides/cli.md', '# CLI\n\n## Extra\n');
+  put('docs/pt-BR/guides/cli.md', '# CLI\n\n## Extra\n');
   assert.throws(() => checkDocumentation(directory), error => {
     assert.deepEqual(error.message.split('\n'), [
-      'Âncora ausente: docs/guides/cli.md -> #missing',
-      'Estrutura diferente da fonte: docs/en/guides/cli.md x docs/guides/cli.md; bloco 2: esperado fim, encontrado h2 (títulos e blocos de código devem vir na mesma ordem).',
+      'Missing anchor: docs/guides/cli.md -> #missing',
+      'Structure differs from the source: docs/pt-BR/guides/cli.md vs docs/guides/cli.md; block 2: expected end, found h2 (headings and code blocks must be in the same order).',
     ]);
     return true;
   });
   put('docs/guides/cli.md', '# CLI\n\n<a id="Top"></a>\n\n[top](#Top)\n');
-  put('docs/en/guides/cli.md', '# CLI\n');
-  assert.equal(checkDocumentation(directory), 'ancoras=1; traducoes=1; documentacao=passed');
+  put('docs/pt-BR/guides/cli.md', '# CLI\n');
+  assert.equal(checkDocumentation(directory), 'anchors=1; translations=1; documentation=passed');
 });

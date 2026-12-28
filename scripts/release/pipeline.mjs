@@ -8,19 +8,20 @@ import { buildRelease, releaseRoot, sha256 } from './assets.mjs';
 import { nativeGate, verifyNativeTests } from './native-macos-metadata.mjs';
 
 export function sourceOnlyViolations(files, policy) {
-  if (policy?.schemaVersion !== 1 || !Array.isArray(policy.adapters)) throw new Error('Política de clientes inválida.');
+  if (policy?.schemaVersion !== 1 || !Array.isArray(policy.adapters)) throw new Error('Invalid client policy.');
   const roots = new Set(policy.adapters.flatMap(adapter => [adapter.root, ...(adapter.extraRoots || [])]).map(value => value.toLowerCase()));
   roots.delete('.github'); roots.delete('.vscode');
   const entries = new Set([...(policy.entrypoints || []), ...policy.adapters.flatMap(adapter => adapter.entrypoints || [])].map(value => value.toLowerCase()));
+  // legacy-name: outputs of earlier versions stay forbidden.
   const outputs = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'mirrors.conf', 'espelhos.conf', 'estado/agentdevkit.json', 'estado/derived.json', 'state/agentdevkit.json', 'state/derived.json']);
   const violations = [];
   for (const path of files) {
     const lower = path.toLowerCase(), parts = lower.split('/');
     let reason;
-    if (roots.has(parts[0]) || entries.has(lower)) reason = 'apontamento de cliente';
-    else if (parts[0] === '.github' && ['agents', 'skills', 'prompts', 'instructions', 'rules'].includes(parts[1])) reason = 'recurso gerado do Copilot';
-    else if (parts[0] === '.pbai4devs' && outputs.has(parts.slice(1).join('/'))) reason = 'catálogo, manifesto ou estado gerado';
-    else if (/\.(?:sh|ps1|bat|cmd)$/i.test(path)) reason = 'automação shell própria';
+    if (roots.has(parts[0]) || entries.has(lower)) reason = 'client pointer';
+    else if (parts[0] === '.github' && ['agents', 'skills', 'prompts', 'instructions', 'rules'].includes(parts[1])) reason = 'generated Copilot resource';
+    else if (parts[0] === '.pbai4devs' && outputs.has(parts.slice(1).join('/'))) reason = 'generated catalog, manifest or state';
+    else if (/\.(?:sh|ps1|bat|cmd)$/i.test(path)) reason = 'custom shell script';
     if (reason) violations.push({ path, reason });
   }
   return violations;
@@ -29,9 +30,9 @@ export function sourceOnlyViolations(files, policy) {
 export function guardSourceOnlyGit(root, environment = process.env) {
   const policy = JSON.parse(readFileSync(join(root, '.pbai4devs/templates/clients/ADAPTERS.json'), 'utf8'));
   const listed = spawnSync('git', ['-C', root, 'ls-files', '-z', '--cached'], { encoding: 'utf8', env: environment, shell: false, maxBuffer: 16 * 1024 * 1024 });
-  if (listed.error || listed.status !== 0) throw new Error(listed.error?.message || 'O check de fontes exige um checkout Git.');
+  if (listed.error || listed.status !== 0) throw new Error(listed.error?.message || 'The source check needs a Git checkout.');
   const violations = sourceOnlyViolations(listed.stdout.split('\0').filter(Boolean), policy);
-  if (violations.length) throw new Error(`Git contém saídas locais ou automações shell: ${violations.map(item => `${JSON.stringify(item.path)} (${item.reason})`).join(', ')}`);
+  if (violations.length) throw new Error(`Git tracks local outputs or shell scripts: ${violations.map(item => `${JSON.stringify(item.path)} (${item.reason})`).join(', ')}`);
   return { files: listed.stdout.split('\0').filter(Boolean).length };
 }
 
@@ -43,18 +44,18 @@ const testEvidenceReporter = new URL(
 
 function checkTestEvidence(output, expectedFiles) {
   const match = output.match(/\nADK_INFRA_EVIDENCE (\{[^\n]*\})\r?\n$/);
-  if (!match) throw new Error('Execução de testes sem resumo do runner.');
+  if (!match) throw new Error('The test run has no runner summary.');
   const { counts, observed, fileSummaries, skipped, pending } = JSON.parse(match[1]);
   if (!counts || counts.failed || counts.cancelled || counts.todo || pending.length) {
-    throw new Error('Execução de testes contém falha, cancelamento ou TODO.');
+    throw new Error('The test run has a failure, a cancellation or a TODO.');
   }
   const unexplained = skipped.filter(item => !item.file || !item.reason?.trim() || item.booleanSkip || item.todo);
   if (unexplained.length) {
-    throw new Error(`Skips sem justificativa: ${unexplained.map(item => `${item.file ?? '?'}: ${item.name}`).join(', ')}`);
+    throw new Error(`Skips without a reason: ${unexplained.map(item => `${item.file ?? '?'}: ${item.name}`).join(', ')}`);
   }
   if (fileSummaries !== expectedFiles || !counts.passed || counts.tests !== observed || counts.skipped !== skipped.length
       || counts.passed + counts.skipped !== counts.tests) {
-    throw new Error('Execução de testes sem evidência completa de cobertura.');
+    throw new Error('The test run lacks complete coverage evidence.');
   }
 }
 
@@ -74,7 +75,7 @@ export function executeNode(root, args, env = process.env) {
     }
     const result = spawnSync(process.execPath, command, { cwd: root, env: childEnv, stdio: 'inherit', timeout: nodeProcessTimeoutMs, shell: false, windowsHide: true });
     if (result.error || result.status !== 0) {
-      throw new Error(`Falha: node ${args.join(' ')}; status=${result.status}; sinal=${result.signal || 'none'}; erro=${result.error?.code || 'none'}${result.error?.message ? ` (${result.error.message})` : ''}`);
+      throw new Error(`Failed: node ${args.join(' ')}; status=${result.status}; signal=${result.signal || 'none'}; error=${result.error?.code || 'none'}${result.error?.message ? ` (${result.error.message})` : ''}`);
     }
     if (test) {
       const expectedFiles = args.slice(1).filter(arg => !arg.startsWith('--')).length;
@@ -156,23 +157,23 @@ const portableProfileNames = [...Object.keys(portableProfiles), ...Object.keys(p
 
 // Publication and the exact tarball are built and verified once on Linux.
 export const fullOnlyTests = Object.freeze({
-  'cli-pack.test.mjs': 'Valida o npm pack real gerado pelo perfil completo.',
-  'distribution.test.mjs': 'Testa o tarball exato produzido e entregue pelo perfil completo.',
-  'release-assets.test.mjs': 'Testa a montagem do artefato de release, executada no Linux.',
+  'cli-pack.test.mjs': 'Checks the real npm pack built by the full profile.',
+  'distribution.test.mjs': 'Tests the exact tarball built and delivered by the full profile.',
+  'release-assets.test.mjs': 'Tests the release artifact assembly, run on Linux.',
 });
 
 export function verifyPortableClassification(files, { profiles = portableProfiles, fullOnly = fullOnlyTests } = {}) {
   const portable = Object.values(profiles).flat();
   const excluded = Object.keys(fullOnly);
   const classified = [...portable, ...excluded];
-  if (new Set(classified).size !== classified.length) throw new Error('Suíte portátil duplicada ou também excluída.');
-  if (Object.values(fullOnly).some(reason => typeof reason !== 'string' || !reason.trim())) throw new Error('Suíte exclusiva do perfil completo sem justificativa.');
+  if (new Set(classified).size !== classified.length) throw new Error('A portable suite is duplicated or also excluded.');
+  if (Object.values(fullOnly).some(reason => typeof reason !== 'string' || !reason.trim())) throw new Error('A full-profile-only suite has no reason.');
   const discovered = files.filter(name => name.endsWith('.test.mjs')).sort();
   const actual = classified.toSorted();
   if (discovered.length !== actual.length || discovered.some((name, index) => name !== actual[index])) {
     const missing = discovered.filter(name => !classified.includes(name));
     const obsolete = classified.filter(name => !discovered.includes(name));
-    throw new Error(`Classificação das suítes desatualizada; faltam: ${missing.join(', ') || 'nenhuma'}; ausentes: ${obsolete.join(', ') || 'nenhuma'}.`);
+    throw new Error(`Outdated suite classification; unclassified: ${missing.join(', ') || 'none'}; not found: ${obsolete.join(', ') || 'none'}.`);
   }
 }
 
@@ -187,8 +188,8 @@ export function fullTestGroups(files) {
     'client-selection-obstructions-all-leaf.test.mjs',
   ];
   const recovery = ['concurrent-recovery.test.mjs'];
-  if (!names.includes(recovery[0])) throw new Error('Suíte de recuperação ausente do perfil completo.');
-  if (selection.some(name => !names.includes(name))) throw new Error('Suíte de seleção ausente do perfil completo.');
+  if (!names.includes(recovery[0])) throw new Error('The recovery suite is missing from the full profile.');
+  if (selection.some(name => !names.includes(name))) throw new Error('A selection suite is missing from the full profile.');
   return [recovery, ...selection.map(name => [name]), names.filter(name => !selection.includes(name) && !recovery.includes(name))];
 }
 
@@ -199,36 +200,36 @@ function checkWorkflowOutput(root, env, outputPath) {
     const within=relative(temp,real), project=relative(realpathSync(root),real);
     const insideProject=project===''||(!isAbsolute(project)&&project!=='..'&&!project.startsWith('..'+sep));
     if(output.isSymbolicLink()||!output.isFile()||!within||isAbsolute(within)||within==='..'||within.startsWith('..'+sep)||insideProject||/[\r\n]/.test(temp))throw new Error('invalid');
-  } catch {throw new Error('Saída do workflow inválida.');}
+  } catch {throw new Error('Invalid workflow output.');}
 }
 
 export function markVerified(directory, env = process.env) {
   const source=lstatSync(directory);
-  if(!source.isDirectory()||source.isSymbolicLink())throw new Error('Diretório de origem inválido.');
+  if(!source.isDirectory()||source.isSymbolicLink())throw new Error('Invalid source directory.');
   const readRegular = name => {
     const path=join(directory,name), info=lstatSync(path);
-    if(info.isSymbolicLink()||!info.isFile())throw new Error('Artefato não regular: '+name);
+    if(info.isSymbolicLink()||!info.isFile())throw new Error('Not a regular artifact file: '+name);
     return readFileSync(path);
   };
   const manifest=JSON.parse(readRegular('package-manifest.json'));
-  if(!/^\d+\.\d+\.\d+$/.test(manifest.version)||manifest.file!=='agentdevkit-'+manifest.version+'.tgz'||!/^[a-f0-9]{64}$/.test(manifest.sha256))throw new Error('Manifesto inválido.');
+  if(!/^\d+\.\d+\.\d+$/.test(manifest.version)||manifest.file!=='agentdevkit-'+manifest.version+'.tgz'||!/^[a-f0-9]{64}$/.test(manifest.sha256))throw new Error('Invalid manifest.');
   const archive=readRegular(manifest.file), checksum=readRegular('SHA256SUMS'), notes=readRegular('NOTES.txt');
-  if(sha256(archive)!==manifest.sha256)throw new Error('O pacote mudou depois da verificação.');
-  if(checksum.toString('utf8')!==manifest.sha256+'  '+manifest.file+'\n')throw new Error('O checksum diverge do pacote.');
+  if(sha256(archive)!==manifest.sha256)throw new Error('The package changed after verification.');
+  if(checksum.toString('utf8')!==manifest.sha256+'  '+manifest.file+'\n')throw new Error('The checksum differs from the package.');
   manifest.verification={status:'passed',profile:'full',sourceCommit:manifest.sourceCommit,checkedAt:new Date().toISOString()};
   const base=env.RUNNER_TEMP||dirname(directory), info=lstatSync(base);
-  if(!info.isDirectory()||info.isSymbolicLink())throw new Error('Diretório temporário inválido.');
+  if(!info.isDirectory()||info.isSymbolicLink())throw new Error('Invalid temporary directory.');
   const within=relative(realpathSync(directory),realpathSync(base));
-  if(within===''||(!isAbsolute(within)&&within!=='..'&&!within.startsWith('..'+sep)))throw new Error('Diretório temporário dentro da saída de origem.');
+  if(within===''||(!isAbsolute(within)&&within!=='..'&&!within.startsWith('..'+sep)))throw new Error('The temporary directory is inside the source output.');
   const destination=mkdtempSync(join(base,'agentdevkit-package-'));
   try {
     for(const [name,data] of [[manifest.file,archive],['SHA256SUMS',checksum],['NOTES.txt',notes],['package-manifest.json',Buffer.from(JSON.stringify(manifest,null,2)+'\n')]])writeFileSync(join(destination,name),data,{flag:'wx',mode:0o600});
-    if(sha256(readFileSync(join(destination,manifest.file)))!==manifest.sha256)throw new Error('O pacote copiado divergiu.');
+    if(sha256(readFileSync(join(destination,manifest.file)))!==manifest.sha256)throw new Error('The copied package differs.');
     return destination;
   } catch(error) {
     try {rmSync(destination,{recursive:true,force:true});} catch(cleanup) {
       const code=typeof cleanup.code==='string'&&/^[A-Z][A-Z0-9_]{0,31}$/.test(cleanup.code)?' ('+cleanup.code+')':'';
-      const e=new AggregateError([error,cleanup],'Falha ao limpar staging'+code+': '+destination+'; falha original: '+error.message);
+      const e=new AggregateError([error,cleanup],'Could not clean staging'+code+': '+destination+'; original failure: '+error.message);
       e.cause=error;e.preservedPaths=[destination];throw e;
     }
     throw error;
@@ -237,7 +238,7 @@ export function markVerified(directory, env = process.env) {
 
 function verifyLinuxOwnership(root, env) {
   if (process.platform !== 'linux' || process.getuid() !== 0) {
-    throw new Error('O gate de propriedade exige Linux e permissão para trocar de UID.');
+    throw new Error('The ownership gate needs Linux and permission to change UID.');
   }
   const fixtures = {
     'file-modes.test.mjs': ['CLI preserves file from another owner before installing'],
@@ -295,10 +296,10 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     if(artifactOutput) {
       try {
         checkWorkflowOutput(root,strictEnv,artifactOutput);
-        if(/[\r\n]/.test(staged))throw new Error('Caminho do artefato inválido.');
+        if(/[\r\n]/.test(staged))throw new Error('Invalid artifact path.');
         appendFileSync(artifactOutput,'artifact_path='+staged+'\n');
       } catch(error) {
-        const e=new Error('Falha ao registrar caminho do artefato; cópia preservada: '+staged+'; falha original: '+error.message,{cause:error});
+        const e=new Error('Could not record the artifact path; copy kept: '+staged+'; original failure: '+error.message,{cause:error});
         e.preservedPaths=[staged];throw e;
       }
     }
@@ -319,12 +320,12 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
   const portableArgs = ['--test-concurrency=2', ...reporter];
   if (Object.hasOwn(portableSyncProfiles, profile)) {
     const files = portableSyncProfiles[profile];
-    console.log(`Perfil ${profile}: ${files.join(', ')}`);
+    console.log(`Profile ${profile}: ${files.join(', ')}`);
     run(root, ['--test', ...portableArgs, ...files.map(file => `${hub}/scripts/sync-agents/tests/${file}`)], env);
     return;
   }
   if (Object.hasOwn(portableProfiles, profile)) {
-    console.log(`Perfil ${profile}: ${portableProfiles[profile].join(', ')}`);
+    console.log(`Profile ${profile}: ${portableProfiles[profile].join(', ')}`);
     test(portableProfiles[profile], portableArgs);
     if (profile === 'portable-resources') {
       run(root, ['scripts/release/infrastructure.mjs', '--native'], env);
@@ -337,14 +338,14 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     for (const flag of ['--help', '--version']) run(root, ['bin/agentdevkit.mjs', flag], env);
     return;
   }
-  throw new Error(`Use full, portable, ${portableProfileNames.join(', ')}, native-macos-metadata, native-linux-ownership, smoke ou check.`);
+  throw new Error(`Use full, portable, ${portableProfileNames.join(', ')}, native-macos-metadata, native-linux-ownership, smoke or check.`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const extra=process.argv.slice(3);
-    if(extra.length>1 || (extra.length===1 && extra[0]!=='--github-output'))throw new Error('Opções inválidas.');
-    if(extra.length && !process.env.GITHUB_OUTPUT)throw new Error('GITHUB_OUTPUT ausente.');
+    if(extra.length>1 || (extra.length===1 && extra[0]!=='--github-output'))throw new Error('Invalid options.');
+    if(extra.length && !process.env.GITHUB_OUTPUT)throw new Error('GITHUB_OUTPUT is missing.');
     runPipeline(process.argv[2],{artifactOutput:extra.length ? process.env.GITHUB_OUTPUT : undefined});
   }
   catch (error) { console.error(error.message); process.exitCode = 1; }

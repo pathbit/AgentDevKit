@@ -1,51 +1,51 @@
-name: Sugerir uma melhoria
-description: Proponha uma evolução do kit ou da documentação.
-title: "[Melhoria]: "
+name: Suggest an improvement
+description: Propose a change to the kit or the documentation.
+title: "[Improvement]: "
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Consulte a [documentação][doc] e procure propostas semelhantes.
-        Use exemplos sem credenciais ou dados privados.
+        Read the [documentation][doc] and search for similar proposals.
+        Use examples without credentials or private data.
 
         [doc]: https://github.com/pathbit/AgentDevKit/blob/main/docs/README.md
   - type: dropdown
     id: area
     attributes:
-      label: Área da melhoria
+      label: Area
       options:
-        - Instalação ou atualização
-        - Skills, regras, comandos ou agentes
-        - Integração com agentes e editores
-        - Ferramentas e testes
-        - Documentação
-        - Outra área
+        - Install or update
+        - Skills, rules, commands or agents
+        - Agent and editor integration
+        - Tools and tests
+        - Documentation
+        - Other
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: Qual problema você quer resolver?
-      description: Descreva a situação atual e quem é afetado.
+      label: Which problem do you want to solve?
+      description: Describe the current situation and who it affects.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Qual mudança você propõe?
-      description: Inclua um exemplo de uso ou o comportamento desejado.
+      label: Which change do you propose?
+      description: Add a usage example or the behavior you want.
     validations:
       required: true
   - type: textarea
     id: value
     attributes:
-      label: Qual seria o benefício?
-      description: Explique como saberíamos que a melhoria resolveu o problema.
+      label: What would be the benefit?
+      description: Explain how we would know the change solved the problem.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternativas e contexto
-      description: Opcional. Inclua soluções já tentadas e referências úteis.
+      label: Alternatives and context
+      description: Optional. Add solutions you tried and useful references.

@@ -149,13 +149,13 @@ vite.config.ts.timestamp-*
 # CUSTOM IGNORE
 # ---------------------------
 
-## Testes e artefatos locais de agentes
+## Tests and local agent artifacts
 /.[Aa][Gg][Ee][Nn][Tt]-[Tt][Ee][Ss][Tt][Ss]/
 /.agents/
 /.codex/
 /AGENTS.md
 
-## Recursos locais do Copilot
+## Local Copilot resources
 /.github/skills/
 /.github/agents/
 /.github/instructions/
@@ -165,7 +165,7 @@ vite.config.ts.timestamp-*
 /.github/hooks/
 /.github/copilot-instructions.md
 
-## Resultados e relatórios de testes
+## Test results and reports
 [Tt][Ee][Ss][Tt][Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
 [Tt][Ee][Ss][Tt]-[Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
 .[Pp][Ll][Aa][Yy][Ww][Rr][Ii][Gg][Hh][Tt]*

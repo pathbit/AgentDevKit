@@ -31,10 +31,10 @@ function outputDirectory(root) {
       catch (error) { if (error.code !== 'EEXIST') throw error; }
       info = lstatSync(path, { bigint: true });
     }
-    if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('Diretório de resultados inválido ou simbólico.');
+    if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('Invalid or symbolic results directory.');
     return info;
   };
-  const base = join(root, '.agent-tests'), infrastructure = join(base, 'infraestrutura');
+  const base = join(root, '.agent-tests'), infrastructure = join(base, 'infrastructure');
   const roots = [[root, directory(root)], [base, directory(base)], [infrastructure, directory(infrastructure)]];
   const run = mkdtempSync(join(infrastructure, 'run-'));
   console.log(`directory=${run}`);
@@ -43,11 +43,11 @@ function outputDirectory(root) {
     for (const [path, original] of roots) {
       const current = lstatSync(path, { throwIfNoEntry: false, bigint: true });
       if (!current?.isDirectory() || current.isSymbolicLink() || current.dev !== original.dev || current.ino !== original.ino || current.mode !== original.mode) {
-        throw new Error('Diretório de resultados mudou; interrompido para revisão.');
+        throw new Error('The results directory changed; stopped for review.');
       }
     }
     if (process.platform === 'darwin' && inspectMacDirectoryAcl(run) !== 'empty') {
-      throw new Error('ACL do diretório de resultados presente ou não verificada; execução interrompida.');
+      throw new Error('The results directory has an ACL or it could not be checked; run stopped.');
     }
   };
   verify();
@@ -60,27 +60,27 @@ export function testInfrastructure(root = projectRoot) {
   const hub = join(root, '.pbai4devs'), scripts = join(hub, 'scripts');
   for (const path of [hub, scripts]) {
     const info = lstatSync(path, { throwIfNoEntry: false });
-    if (!info?.isDirectory() || info.isSymbolicLink()) throw new Error('Diretório de testes inválido ou simbólico.');
+    if (!info?.isDirectory() || info.isSymbolicLink()) throw new Error('Invalid or symbolic test directory.');
   }
   const suites = readdirSync(scripts, { withFileTypes: true })
     .filter(entry => {
-      if (entry.isSymbolicLink()) throw new Error('Entrada de script simbólica não é permitida.');
+      if (entry.isSymbolicLink()) throw new Error('A symbolic script entry is not allowed.');
       if (!entry.isDirectory()) return false;
       const folder = join(scripts, entry.name, 'tests');
       const directory = lstatSync(folder, { throwIfNoEntry: false });
       if (!directory) return false;
-      if (directory.isSymbolicLink()) throw new Error('Diretório de testes inválido ou simbólico.');
+      if (directory.isSymbolicLink()) throw new Error('Invalid or symbolic test directory.');
       if (!directory.isDirectory()) return false;
       const file = lstatSync(join(folder, 'TEST.mjs'), { throwIfNoEntry: false });
-      if (file?.isSymbolicLink()) throw new Error('Arquivo de teste simbólico não é permitido.');
+      if (file?.isSymbolicLink()) throw new Error('A symbolic test file is not allowed.');
       return Boolean(file?.isFile());
     })
     .map(entry => entry.name).sort();
-  if (!suites.length) throw new Error('Nenhuma suite Node encontrada.');
+  if (!suites.length) throw new Error('No Node suite found.');
   const output = outputDirectory(root);
   const report = { status: 'passed', directory: output.run, suites: [] };
   const environment = { ...process.env };
-  // Cada --test precisa de seu proprio contexto, inclusive ao testar este runner.
+  // Each --test needs its own context, also when testing this runner.
   // Inherited options could filter the tests without changing the output code.
   for (const key of Object.keys(environment)) if (['NODE_TEST_CONTEXT', 'NODE_OPTIONS', 'ADK_INFRA_ENTRY'].includes(key.toUpperCase())) delete environment[key];
   const reporter = new URL('./REPORTER.mjs', import.meta.url).href;

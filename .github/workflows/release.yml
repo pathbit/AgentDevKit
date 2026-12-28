@@ -6,22 +6,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag existente, por exemplo v0.0.5'
+        description: 'Existing tag, for example v0.0.5'
         type: string
         required: false
         default: ''
       expected_commit:
-        description: 'Commit esperado da tag (opcional para recuperação manual)'
+        description: 'Expected commit of the tag (optional, for manual recovery)'
         type: string
         required: false
         default: ''
       package_only:
-        description: Publicar pacotes sem alterar a release existente
+        description: Publish packages without changing the existing release
         type: boolean
         required: false
         default: false
       registry:
-        description: Destino dos pacotes
+        description: Package destination
         type: choice
         options: [both, npm, github]
         required: false

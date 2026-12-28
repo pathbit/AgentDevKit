@@ -1,77 +1,77 @@
-name: Relatar um problema
-description: Informe uma falha com passos para reproduzi-la.
+name: Report a problem
+description: Report a failure with steps to reproduce it.
 title: "[Bug]: "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Consulte a [documentação][doc] e procure issues semelhantes.
-        Remova tokens, senhas, dados privados e caminhos pessoais dos exemplos.
+        Read the [documentation][doc] and search for similar issues.
+        Remove tokens, passwords, private data and personal paths from examples.
 
         [doc]: https://github.com/pathbit/AgentDevKit/blob/main/docs/README.md
   - type: input
     id: version
     attributes:
-      label: Versão do AgentDevKit
-      description: Inclua também as versões do Node.js e npm, se disponíveis.
+      label: AgentDevKit version
+      description: Add the Node.js and npm versions too, if you have them.
       placeholder: "AgentDevKit 0.0.1; Node.js 24.x; npm 11.x"
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Sistema operacional
-      description: Informe a versão e a arquitetura, se souber.
-      placeholder: "Windows 11 x64, macOS arm64 ou Ubuntu 24.04 x64"
+      label: Operating system
+      description: Give the version and architecture, if you know them.
+      placeholder: "Windows 11 x64, macOS arm64 or Ubuntu 24.04 x64"
     validations:
       required: true
   - type: input
     id: agent
     attributes:
-      label: Agente ou editor utilizado
-      description: Inclua a versão ou escreva "CLI sem agente".
+      label: Agent or editor
+      description: Add its version, or write "CLI without an agent".
       placeholder: "Codex, Claude Code, Cursor, VS Code/Copilot, OpenCode..."
     validations:
       required: true
   - type: textarea
     id: command
     attributes:
-      label: Comando ou ação que falhou
-      description: Cole o comando completo ou descreva a ação no agente/editor.
+      label: Command or action that failed
+      description: Paste the full command or describe the action in the agent or editor.
       render: text
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Passos para reproduzir
-      description: Inclua se o projeto era novo ou existente.
+      label: Steps to reproduce
+      description: Say whether the project was new or existing.
       placeholder: |
-        1. Em um projeto...
-        2. Executei...
-        3. O problema ocorreu quando...
+        1. In a project...
+        2. I ran...
+        3. The problem happened when...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Resultado esperado
-      description: Descreva o que deveria acontecer.
+      label: Expected result
+      description: Describe what should happen.
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Resultado observado
-      description: Descreva a falha e seu impacto.
+      label: Actual result
+      description: Describe the failure and its impact.
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: Logs ou evidências
+      label: Logs or evidence
       description: |
-        Opcional. Cole o trecho relevante, sem segredos ou dados privados.
-        Revise também capturas e arquivos antes de anexá-los.
+        Optional. Paste the relevant part, without secrets or private data.
+        Check screenshots and files before attaching them.
       render: text

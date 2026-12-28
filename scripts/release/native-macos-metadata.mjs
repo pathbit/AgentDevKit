@@ -23,16 +23,16 @@ export function verifyNativeTests({ root, file, names, env = process.env, exec =
   ], { cwd: root, env: childEnv, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
 
   if (result.error || result.status !== 0) {
-    throw new Error(`Gate nativo falhou: ${result.error?.message || result.status}.\n${result.stdout || ''}\n${result.stderr || ''}`);
+    throw new Error(`Native gate failed: ${result.error?.message || result.status}.\n${result.stdout || ''}\n${result.stderr || ''}`);
   }
   const output = result.stdout || '';
   // These checks are flat. A nested skip or TODO cannot count as a pass.
   if (/^ {4,}(?:# Subtest:|(?:not )?ok \d+ - )/m.test(output)) {
-    throw new Error('Gate nativo incompleto: subtestes não são aceitos.');
+    throw new Error('Incomplete native gate: subtests are not accepted.');
   }
   for (const [key, value] of [['tests', names.length], ['pass', names.length], ['fail', 0], ['cancelled', 0], ['skipped', 0], ['todo', 0]]) {
     const lines = output.split(/\r?\n/).filter(line => line.startsWith(`# ${key} `));
-    if (lines.length !== 1 || lines[0] !== `# ${key} ${value}`) throw new Error(`Gate nativo incompleto: resumo ${key} inválido.`);
+    if (lines.length !== 1 || lines[0] !== `# ${key} ${value}`) throw new Error(`Incomplete native gate: invalid ${key} summary.`);
   }
 
   const matches = new Map();
@@ -50,12 +50,12 @@ export function verifyNativeTests({ root, file, names, env = process.env, exec =
     const found = matches.get(name) || [];
     return found.length !== 1 || !found[0].pass || found[0].directive !== '';
   });
-  if (invalid.length) throw new Error(`Gate nativo incompleto: ${invalid.join('; ')}`);
+  if (invalid.length) throw new Error(`Incomplete native gate: ${invalid.join('; ')}`);
   return names.length;
 }
 
 export function nativeGate({ root = process.cwd(), platform = process.platform, env, exec } = {}) {
-  if (platform !== 'darwin') throw new Error('O gate nativo exige macOS real.');
+  if (platform !== 'darwin') throw new Error('The native gate needs real macOS.');
   const passed = verifyNativeTests({ root, file: 'tests/concurrent-recovery.test.mjs', names: expectedNames, env, exec });
   return { platform, passed };
 }

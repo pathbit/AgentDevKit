@@ -33,16 +33,16 @@ test("the gate blocks skip, TODO, a missing name, a duplicate and a failed proce
     '',
   ];
   for (const output of invalid) {
-    assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: 0, stdout: output }) }), /incompleto/);
+    assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: 0, stdout: output }) }), /Incomplete/);
   }
-  assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: 1, stdout: tap() }) }), /falhou/);
+  assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: 1, stdout: tap() }) }), /failed/);
   assert.throws(() => nativeGate({ platform: 'linux', exec: () => ({ status: 0, stdout: tap() }) }), /macOS/);
 });
 
 test('subprocess timeout and maxBuffer block the gate', () => {
   for (const code of ['ETIMEDOUT', 'ENOBUFS']) {
     const error = Object.assign(new Error(code), { code });
-    assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: null, error, stdout: tap() }) }), /falhou/);
+    assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: null, error, stdout: tap() }) }), /failed/);
   }
 });
 
@@ -61,6 +61,6 @@ test('real Node accepts 12 flat cases and refuses skip and TODO subtests', t => 
   assert.deepEqual(nativeGate({ root, platform: 'darwin' }), { platform: 'darwin', passed: 12 });
   for (const nested of ['skip', 'todo']) {
     writeFileSync(file, make(nested));
-    assert.throws(() => nativeGate({ root, platform: 'darwin' }), /subtestes não são aceitos/);
+    assert.throws(() => nativeGate({ root, platform: 'darwin' }), /subtests are not accepted/);
   }
 });

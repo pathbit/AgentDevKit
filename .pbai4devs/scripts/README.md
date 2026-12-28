@@ -51,7 +51,7 @@ for compatibility.
 ## Infrastructure script
 
 `test-infrastructure` writes each run to a new folder under
-`.agent-tests/infraestrutura/` and prints the report path. Use the printed path.
+`.agent-tests/infrastructure/` and prints the report path. Use the printed path.
 Earlier logs and reports are preserved; symbolic links in the output directories
 and in suite discovery are refused. A symbolic entry in `scripts` also stops
 discovery when it is not a suite. The report uses `partial` when tests are
