@@ -496,8 +496,9 @@ test("doctor keeps the legacy warning next to another issue and does not assume 
   put(root, '.pbai4devs/state/agentdevkit.json', '{ invalid\n');
   const invalid = cli(root, 'doctor');
   assert.equal(invalid.status, 1, JSON.stringify(invalid.body));
-  // An unreadable state records no language, so the existing hub falls back to Portuguese.
-  assert.match(invalid.body.warnings.join(' '), /Não foi possível verificar as regras Claude/);
+  // An unreadable state records no language; the kit's AGENTS.md still names it.
+  assert.equal(invalid.body.language, 'en');
+  assert.match(invalid.body.warnings.join(' '), /Could not inspect Claude rules/);
   assert.deepEqual(protectedGit(root), human);
 });
 
