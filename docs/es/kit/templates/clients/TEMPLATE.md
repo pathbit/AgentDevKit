@@ -7,9 +7,10 @@ language: es
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[ADAPTERS.json](../../../../../.pbai4devs/templates/clients/ADAPTERS.json) define los ID, alias, formatos, dependencias,
-puntos de entrada y fuentes oficiales de los clientes. El helper compartido
-valida estos datos antes de generar ningún archivo.
+[ADAPTERS.json](../../../../../.pbai4devs/templates/clients/ADAPTERS.json)
+define los ID, alias, formatos, dependencias, puntos de entrada y fuentes
+oficiales de los clientes. El helper compartido valida estos datos antes de
+generar ningún archivo.
 
 Edita esta fuente cuando actualices la compatibilidad; el paquete y la
 sincronización usan la misma política. No añadas instrucciones duplicadas en los

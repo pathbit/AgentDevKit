@@ -87,12 +87,12 @@ on the platform itself and fails if they are skipped.
 ## Generate a package
 
 [CI][ci] runs on pushes and PRs; it can also be started from **Run workflow**.
-The full profile produces `agentdevkit-<version>.tgz`, `SHA256SUMS`, notes, and a
-manifest. The artifact includes commit, run, and checksum to identify exactly
-what was tested. The name includes the SHA and the run attempt.
-Actions downloads require login, with 14-day retention.
-Installation uses the named package on [public npm](packages.md);
-releases preserve artifacts and checksums for audit.
+The full profile produces `agentdevkit-<version>.tgz`, `SHA256SUMS`, notes, and
+a manifest. The artifact includes commit, run, and checksum to identify exactly
+what was tested. The name includes the SHA and the run attempt. Actions
+downloads require login, with 14-day retention. Installation uses the named
+package on [public npm](packages.md); releases preserve artifacts and checksums
+for audit.
 
 To investigate locally:
 

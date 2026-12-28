@@ -9,9 +9,9 @@ language: pt-BR
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Use a spec, o plano aprovado e os documentos configurados em
-`.pbai4devs/state/configuration/STATE.md`. Uma instalação atualizada de uma versão anterior continua usando
-`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca
-crie os dois arquivos. Confira os testes afetados, os
+`.pbai4devs/state/configuration/STATE.md`. Uma instalação atualizada de uma
+versão anterior continua usando `.pbai4devs/state/configuracao/ESTADO.md` quando
+esse arquivo existe; nunca crie os dois arquivos. Confira os testes afetados, os
 vínculos e as aprovações de PRD, design, UX/UI e spec. UX/UI pode ser dispensado
 com justificativa aprovada. Use [gather-spec-context][contexto] se puder
 executar comandos. Se a coleta for incompleta, confira as fontes diretamente.

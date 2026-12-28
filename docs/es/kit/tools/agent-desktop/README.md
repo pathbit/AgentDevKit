@@ -8,8 +8,8 @@ language: es
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Origen: [instalación oficial](https://agent-browser.dev/desktop/installation).
-[TOOL.json](../../../../../.pbai4devs/tools/agent-desktop/TOOL.json) define el paquete npm, el canal `latest`, las
-plataformas y el probe.
+[TOOL.json](../../../../../.pbai4devs/tools/agent-desktop/TOOL.json) define el
+paquete npm, el canal `latest`, las plataformas y el probe.
 
 ```console
 node .pbai4devs/tools/agent-desktop/SCRIPT.mjs install

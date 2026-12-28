@@ -72,14 +72,14 @@ antigas estão descritos em [Compatibilidade](../../COMPATIBILITY.md).
 `mirrors.conf` define `agent|pasta|layout`, pode ajustar cada tipo com
 `format|pasta|tipo|formato` e registrar `discovery|.agents|antigravity`.
 `grouped` preserva a árvore; `flat` retira categorias; `file` preserva
-categorias e usa `nome.md`. `mdc`, `instructions`, `prompt` e `agent-file` produzem as
-extensões nativas; `none` desativa a derivação do tipo na rota indicada.
-Com `agents none`, o manifesto mantém apenas o catálogo do hub e as
-instruções comuns. Sem Antigravity na seleção, o Codex usa `.agents`
-apenas para skills.
-`fallback|destino|origem|skills` usa o destino para cada skill cuja rota de
-origem estiver obstruída. A descoberta gera os três manifestos JSON do Antigravity.
-Veja os motivos e limites em [Compatibilidade](../../COMPATIBILITY.md).
+categorias e usa `nome.md`. `mdc`, `instructions`, `prompt` e `agent-file`
+produzem as extensões nativas; `none` desativa a derivação do tipo na rota
+indicada. Com `agents none`, o manifesto mantém apenas o catálogo do hub e as
+instruções comuns. Sem Antigravity na seleção, o Codex usa `.agents` apenas para
+skills. `fallback|destino|origem|skills` usa o destino para cada skill cuja rota
+de origem estiver obstruída. A descoberta gera os três manifestos JSON do
+Antigravity. Veja os motivos e limites em
+[Compatibilidade](../../COMPATIBILITY.md).
 
 ## Seleção de clientes
 

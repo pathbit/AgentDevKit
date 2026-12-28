@@ -30,13 +30,15 @@ valores fictícios. Imagens e versões seguem decisões da stack.
 
 ## Arquivos-base
 
-- [Compose](../../../../../.pbai4devs/templates/local-environment/compose.local.yml.template): copie para
-  `infra/compose/compose.local.yml`;
-  defina imagem/build, porta, healthcheck e os serviços necessários.
-- [Makefile](../../../../../.pbai4devs/templates/local-environment/Makefile.template): copie para `Makefile`; configure os comandos
-  de build/test/lint/saúde da stack, preservando alvos existentes.
-- [Dockerignore](../../../../../.pbai4devs/templates/local-environment/dockerignore.template): copie para `.dockerignore` e adapte
-  ao contexto de build; mantenha código, fixtures e manifests necessários.
+- [Compose](../../../../../.pbai4devs/templates/local-environment/compose.local.yml.template):
+  copie para `infra/compose/compose.local.yml`; defina imagem/build, porta,
+  healthcheck e os serviços necessários.
+- [Makefile](../../../../../.pbai4devs/templates/local-environment/Makefile.template):
+  copie para `Makefile`; configure os comandos de build/test/lint/saúde da
+  stack, preservando alvos existentes.
+- [Dockerignore](../../../../../.pbai4devs/templates/local-environment/dockerignore.template):
+  copie para `.dockerignore` e adapte ao contexto de build; mantenha código,
+  fixtures e manifests necessários.
 
 A [regra de ambiente](../../rules/local-environment/RULE.md) define a estrutura
 obrigatória e o uso seguro de Docker/Traefik. Nenhum destes modelos substitui

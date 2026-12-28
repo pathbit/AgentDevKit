@@ -46,19 +46,18 @@ or compaction in this increment.
 A `claim` or `begin` without a terminal keeps the operation pending. Exclusive
 publication decides the dispute between cooperative processes; a `ready` state
 read before the dispute does not on its own authorize a change. The limit of
-records and bytes needs to reserve space for the three records before accepting a
-claim.
-`E_RECOVERY_BUSY` records `EEXIST` on publication; it does not prove who created
-the name. `E_RECOVERY_UNCERTAIN` reports generation, ID, and type when
-publication may have happened, without claiming that it did; earlier failures
-return an I/O error. Read failure, invalid record, and wrong phase are distinct.
-Errors must not disclose the content of records or user files.
-Reading may update file system access metadata.
-Concurrent changes to the inode or an incomplete listing may produce a temporary
-invalid result. Unexpected exceptions during reading are also classified as an
-invalid journal; the result does not identify their cause.
-The ID is visible in the inspection: it is not a secret or proof that whoever
-calls `begin` or `done` is the process that reserved the operation.
+records and bytes needs to reserve space for the three records before accepting
+a claim. `E_RECOVERY_BUSY` records `EEXIST` on publication; it does not prove
+who created the name. `E_RECOVERY_UNCERTAIN` reports generation, ID, and type
+when publication may have happened, without claiming that it did; earlier
+failures return an I/O error. Read failure, invalid record, and wrong phase are
+distinct. Errors must not disclose the content of records or user files. Reading
+may update file system access metadata. Concurrent changes to the inode or an
+incomplete listing may produce a temporary invalid result. Unexpected exceptions
+during reading are also classified as an invalid journal; the result does not
+identify their cause. The ID is visible in the inspection: it is not a secret or
+proof that whoever calls `begin` or `done` is the process that reserved the
+operation.
 
 The module assumes that no external writer modifies or hides the records and that
 the provided directory is the correct one and stays safe. Ancestor links,

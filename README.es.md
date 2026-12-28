@@ -67,9 +67,9 @@ Consulta [Contribuir](docs/es/CONTRIBUTING.md) y la
 
 ## Contribución y protección de ramas
 
-Envía el pull request de tu fork a `main`. Consulta la
-[guía de contribución](docs/es/CONTRIBUTING.md) para ejecutar las verificaciones antes
-de enviarlo.
+Envía el pull request de tu fork a `main`. Consulta la [guía de
+contribución](docs/es/CONTRIBUTING.md) para ejecutar las verificaciones antes de
+enviarlo.
 
 ¿Encontraste un problema o tienes una idea? [Abre una issue][issues] con los
 [formularios de contribución](docs/es/maintainers/community.md).

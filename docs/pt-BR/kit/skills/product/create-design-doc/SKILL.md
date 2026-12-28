@@ -10,11 +10,11 @@ language: pt-BR
 
 Confira a preparação e suas evidências em
 `.pbai4devs/state/configuration/STATE.md`, o PRD aprovado e UX/UI aprovado ou
-não aplicável com justificativa aprovada. Uma instalação atualizada de uma versão anterior continua usando
-`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca
-crie os dois arquivos. Se houver lacunas, encaminhe a
-primeira com `next-steps` antes de escrever. Use `update-documentation`
-para reaproveitar o que existe.
+não aplicável com justificativa aprovada. Uma instalação atualizada de uma
+versão anterior continua usando `.pbai4devs/state/configuracao/ESTADO.md` quando
+esse arquivo existe; nunca crie os dois arquivos. Se houver lacunas, encaminhe a
+primeira com `next-steps` antes de escrever. Use `update-documentation` para
+reaproveitar o que existe.
 
 Reúna dúvidas sobre arquitetura, tecnologia, componentes, integrações, dados,
 requisitos não funcionais, segurança, testes, implantação, opções e riscos.

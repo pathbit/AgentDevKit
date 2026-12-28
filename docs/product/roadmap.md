@@ -98,10 +98,10 @@ The record of validations of earlier candidates left this file; see
   publishing consistent with the actual behavior. [Issues][issues] and
   [contributions][contributing] may propose improvements; each delivery requires
   its own scope and validation.
-- [-] Keep checking CI on Linux, macOS, and Windows and the flow of tag, release,
-  and publishing to both registries with the same approved artifact.
-  The local build preserves a diverging previous output, and the check prepares a
-  separate copy. The release suites passed on macOS and Linux; `full` was
+- [-] Keep checking CI on Linux, macOS, and Windows and the flow of tag,
+  release, and publishing to both registries with the same approved artifact.
+  The local build preserves a diverging previous output, and the check prepares
+  a separate copy. The release suites passed on macOS and Linux; `full` was
   simulated. Windows, real Actions, and publishing of the current state are
   pending.
 

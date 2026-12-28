@@ -8,11 +8,12 @@ language: pt-BR
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Confira em `.pbai4devs/state/configuration/STATE.md` as evidências da preparação.
-Uma instalação atualizada de uma versão anterior continua usando
-`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca
-crie os dois arquivos. PRD e design exigem aprovação. UX/UI exige aprovação ou justificativa de não
-aplicação aprovada. Antes de criar ou alterar a spec, execute:
+Confira em `.pbai4devs/state/configuration/STATE.md` as evidências da
+preparação. Uma instalação atualizada de uma versão anterior continua usando
+`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca crie
+os dois arquivos. PRD e design exigem aprovação. UX/UI exige aprovação ou
+justificativa de não aplicação aprovada. Antes de criar ou alterar a spec,
+execute:
 
 ```sh
 node .pbai4devs/scripts/check-configuration/SCRIPT.mjs --preparation

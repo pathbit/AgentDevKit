@@ -22,8 +22,8 @@ de spec aprobada.
    corresponda. Si la recopilación automática rechaza el repositorio, vuelve a
    ejecutarlo con `--scope <rutas>`.
 3. Completa el JSON según la
-   [plantilla](../../templates/delivery-review/TEMPLATE.md), con pruebas reales y
-   decisiones de documentación justificadas.
+   [plantilla](../../templates/delivery-review/TEMPLATE.md), con pruebas reales
+   y decisiones de documentación justificadas.
 4. Invoca al [revisor](../../agents/reviewer/AGENT.md), o a otra persona o
    agente independiente, en modo de solo lectura, sobre el mismo snapshot.
    Pídele que cuestione los supuestos y busque regresiones, fallos y lagunas en

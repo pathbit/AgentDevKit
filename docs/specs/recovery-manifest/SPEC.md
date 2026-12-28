@@ -96,13 +96,14 @@ project's original ACLs remains outside this format.
 [Journal policy](../disk-journal/SPEC.md#implementation-under-review) ·
 [Backup implementation](../../../.pbai4devs/scripts/lib/recovery-backup.mjs)
 
-On Windows, the component syncs the bytes of the blobs and the manifest through a
-descriptor. The POSIX path also runs `fsync` on the directories. Persistence of
-names on Windows after power loss remains without guarantee. The local check on
-macOS covered exclusive creation and hash checking. The test that grants read
+On Windows, the component syncs the bytes of the blobs and the manifest through
+a descriptor. The POSIX path also runs `fsync` on the directories. Persistence
+of names on Windows after power loss remains without guarantee. The local check
+on macOS covered exclusive creation and hash checking. The test that grants read
 access to `Everyone` and requires refusal of the backup before writing, plus the
 preparation and check cycle in a private folder, still has to be run on Windows.
-[Backup tests](https://github.com/pathbit/AgentDevKit/blob/main/tests/recovery-backup.test.mjs)
+[Backup
+tests](https://github.com/pathbit/AgentDevKit/blob/main/tests/recovery-backup.test.mjs)
 
 The caller can check the backup and give the manifest hash to `begin`.
 Manual resolution requires the generation and ID of the pending item and

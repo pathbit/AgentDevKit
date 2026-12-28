@@ -24,7 +24,8 @@ guiones de grabación.
 
 Adaptador: macOS x64/ARM64, Linux x64 y Windows x64. Otras arquitecturas
 requieren ejecutables compatibles mediante override y validación antes de
-ampliar [TOOL.json](../../../../../.pbai4devs/tools/webreel/TOOL.json). [Operaciones comunes](../README.md).
+ampliar [TOOL.json](../../../../../.pbai4devs/tools/webreel/TOOL.json).
+[Operaciones comunes](../README.md).
 
 [reading-en]: ../../../../../.pbai4devs/tools/webreel/README.md
 [reading-pt]: ../../../../pt-BR/kit/tools/webreel/README.md

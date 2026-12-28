@@ -164,8 +164,8 @@ The narrative record of evidence for each item left this file; see
    identity and push the authorized changes; check the remote result.
 9. [-] **Compatibility and execution:** validate published versions in existing
    projects and run each skill and agent individually.
-10. [-] **Sync:** recognize strict legacy references without assuming ownership or
-    overwriting them, keeping the unchecked scope alert.
+10. [-] **Sync:** recognize strict legacy references without assuming ownership
+    or overwriting them, keeping the unchecked scope alert.
 
 Results, captures, and temporary projects stay out of Git. Record here or in the
 roadmap the evidence, pending items, and real limits of each stage.

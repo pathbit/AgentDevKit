@@ -9,12 +9,12 @@ language: pt-BR
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Confira a preparação e suas evidências em
-`.pbai4devs/state/configuration/STATE.md`. Uma instalação atualizada de uma versão anterior continua usando
-`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca
-crie os dois arquivos. Se a preparação não estiver comprovada,
-encaminhe a `configure-project` antes de escrever ou perguntar sobre o produto.
-A configuração técnica pode ficar pendente. Use clientes e idioma salvos,
-salvo escolha no pedido. Confira os arquivos antes de relatar lacunas.
+`.pbai4devs/state/configuration/STATE.md`. Uma instalação atualizada de uma
+versão anterior continua usando `.pbai4devs/state/configuracao/ESTADO.md` quando
+esse arquivo existe; nunca crie os dois arquivos. Se a preparação não estiver
+comprovada, encaminhe a `configure-project` antes de escrever ou perguntar sobre
+o produto. A configuração técnica pode ficar pendente. Use clientes e idioma
+salvos, salvo escolha no pedido. Confira os arquivos antes de relatar lacunas.
 
 Use `update-documentation` e reaproveite o que existe. Reúna dúvidas sobre
 problema, público, objetivos, escopo, requisitos, restrições, prioridades e

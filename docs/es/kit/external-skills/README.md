@@ -7,10 +7,10 @@ language: es
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[CATALOG.json](../../../../.pbai4devs/external-skills/CATALOG.json) registra el origen, el commit inmutable, el
-archivo, el nombre, la licencia, la finalidad y la revisión local. `reviewed`
-significa que la entrada se seleccionó para el uso descrito. Las instrucciones
-del usuario y las reglas del proyecto prevalecen.
+[CATALOG.json](../../../../.pbai4devs/external-skills/CATALOG.json) registra el
+origen, el commit inmutable, el archivo, el nombre, la licencia, la finalidad y
+la revisión local. `reviewed` significa que la entrada se seleccionó para el uso
+descrito. Las instrucciones del usuario y las reglas del proyecto prevalecen.
 Las entradas `candidate` están disponibles para consultarlas y evaluar su
 origen.
 

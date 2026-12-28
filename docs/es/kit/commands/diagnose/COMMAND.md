@@ -8,8 +8,9 @@ language: es
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Entrada: el proyecto actual. Con Node.js 24+ disponible, ejecuta directamente
-[diagnose-environment](../../../../../.pbai4devs/scripts/diagnose-environment/) y
-[inspect-project](../../../../../.pbai4devs/scripts/inspect-project/), sin `--check`:
+[diagnose-environment](../../../../../.pbai4devs/scripts/diagnose-environment/)
+y [inspect-project](../../../../../.pbai4devs/scripts/inspect-project/), sin
+`--check`:
 
 ```sh
 node .pbai4devs/scripts/diagnose-environment/SCRIPT.mjs

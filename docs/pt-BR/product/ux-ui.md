@@ -21,8 +21,9 @@ A experiência prioriza comandos curtos, resultados legíveis e continuidade.
 
 Instalações novas usam inglês por padrão; um projeto instalado por uma versão
 anterior continua em português. O idioma muda a interface e os próximos passos,
-não os nomes de comandos nem os caminhos. O idioma salvo é reutilizado nas próximas execuções.
-Mensagens distinguem confirmação, aviso e falha sem afirmar testes não feitos.
+não os nomes de comandos nem os caminhos. O idioma salvo é reutilizado nas
+próximas execuções. Mensagens distinguem confirmação, aviso e falha sem afirmar
+testes não feitos.
 
 O assistente do primeiro uso pergunta idioma e agentes. `--purpose` é opcional
 e só muda o próximo passo indicado.

@@ -53,21 +53,20 @@ permanecem para compatibilidade.
 ## Script de infraestrutura
 
 `test-infrastructure` grava cada execução em uma pasta nova de
-`.agent-tests/infrastructure/` e informa o caminho do relatório. Use o
-caminho informado. Logs e relatórios anteriores são preservados; links simbólicos nos diretórios de
-saída e na descoberta das suítes são recusados. Uma
-entrada simbólica em `scripts` também interrompe a descoberta quando não for
-uma suíte. O relatório usa `partial` para testes ignorados, pendentes ou sem
-testes observáveis; nesse caso o comando retorna erro para impedir uma prova
-incompleta de passar como completa. O relatório identifica skips por nome,
-arquivo relativo e motivo, e informa quando a justificativa está ausente. Um
-skip por plataforma deixa a suíte
-parcial no script instalado. O fluxo de release do repositório aceita apenas
-os casos listados que têm cobertura na plataforma correspondente da matriz.
-No macOS, uma ACL listada ou não verificável no
-diretório de saída interrompe a execução antes da gravação. As verificações
-não isolam os testes nem garantem contenção contra substituições simultâneas
-de caminhos ou ACLs não detectadas.
+`.agent-tests/infrastructure/` e informa o caminho do relatório. Use o caminho
+informado. Logs e relatórios anteriores são preservados; links simbólicos nos
+diretórios de saída e na descoberta das suítes são recusados. Uma entrada
+simbólica em `scripts` também interrompe a descoberta quando não for uma suíte.
+O relatório usa `partial` para testes ignorados, pendentes ou sem testes
+observáveis; nesse caso o comando retorna erro para impedir uma prova incompleta
+de passar como completa. O relatório identifica skips por nome, arquivo relativo
+e motivo, e informa quando a justificativa está ausente. Um skip por plataforma
+deixa a suíte parcial no script instalado. O fluxo de release do repositório
+aceita apenas os casos listados que têm cobertura na plataforma correspondente
+da matriz. No macOS, uma ACL listada ou não verificável no diretório de saída
+interrompe a execução antes da gravação. As verificações não isolam os testes
+nem garantem contenção contra substituições simultâneas de caminhos ou ACLs não
+detectadas.
 
 ## Ferramentas locais
 

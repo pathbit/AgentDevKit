@@ -142,16 +142,15 @@ not a release and does not prove the other cases.
 These observations do not close the acceptance criteria.
 
 In four synthetic projects, the published `0.0.21` CLI added and removed the
-block when changing the client selection, but left three extra line breaks in the
-value of each prompt. The Gemini loader accepted the steps and an independent
-parser confirmed the difference; there was no inference. The index, the
-`.gitignore`, the README, and the human notes were preserved, while the TOML
+block when changing the client selection, but left three extra line breaks in
+the value of each prompt. The Gemini loader accepted the steps and an
+independent parser confirmed the difference; there was no inference. The index,
+the `.gitignore`, the README, and the human notes were preserved, while the TOML
 changed and `info/exclude` received an addition. The proof does not cover all
-TOML types.
-The same cycle was repeated on Linux ARM64, with no network, with four fixtures
-and an independent parser: the three extra breaks and the addition to
-`info/exclude` happened again. This repetition did not run the Gemini loader or a
-model.
+TOML types. The same cycle was repeated on Linux ARM64, with no network, with
+four fixtures and an independent parser: the three extra breaks and the addition
+to `info/exclude` happened again. This repetition did not run the Gemini loader
+or a model.
 
 ## Limits
 

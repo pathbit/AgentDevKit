@@ -21,10 +21,9 @@ La experiencia prioriza comandos cortos, resultados legibles y continuidad.
 
 Las instalaciones nuevas usan inglés por defecto; un proyecto instalado por una
 versión anterior sigue en portugués. El idioma cambia la interfaz y los
-siguientes pasos, no los nombres de comandos ni las rutas. El idioma guardado se reutiliza en
-las siguientes ejecuciones.
-Los mensajes distinguen confirmación, aviso y fallo sin dar por hechas pruebas
-no realizadas.
+siguientes pasos, no los nombres de comandos ni las rutas. El idioma guardado se
+reutiliza en las siguientes ejecuciones. Los mensajes distinguen confirmación,
+aviso y fallo sin dar por hechas pruebas no realizadas.
 
 El asistente del primer uso pregunta el idioma y los agentes. `--purpose` es
 opcional y solo cambia el siguiente paso indicado.

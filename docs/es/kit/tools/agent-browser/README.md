@@ -8,11 +8,10 @@ language: es
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Origen: [instalación oficial](https://agent-browser.dev/installation).
-[TOOL.json](../../../../../.pbai4devs/tools/agent-browser/TOOL.json) define el paquete npm, el canal `latest`, las
-plataformas y el probe.
-El campo `executables` declara los binarios que reciben permiso de ejecución
-durante la preparación POSIX, sin habilitar los scripts de instalación del
-paquete.
+[TOOL.json](../../../../../.pbai4devs/tools/agent-browser/TOOL.json) define el
+paquete npm, el canal `latest`, las plataformas y el probe. El campo
+`executables` declara los binarios que reciben permiso de ejecución durante la
+preparación POSIX, sin habilitar los scripts de instalación del paquete.
 
 ```console
 node .pbai4devs/tools/agent-browser/SCRIPT.mjs install

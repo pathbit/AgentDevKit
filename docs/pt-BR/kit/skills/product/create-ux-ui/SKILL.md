@@ -9,11 +9,12 @@ language: pt-BR
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Confira a preparação e suas evidências em
-`.pbai4devs/state/configuration/STATE.md` e o PRD aprovado com evidência.
-Uma instalação atualizada de uma versão anterior continua usando
-`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca
-crie os dois arquivos. Se houver lacunas, encaminhe a primeira a `configure-project` ou `create-prd`
-antes de escrever. Reaproveite documentos existentes com `update-documentation`.
+`.pbai4devs/state/configuration/STATE.md` e o PRD aprovado com evidência. Uma
+instalação atualizada de uma versão anterior continua usando
+`.pbai4devs/state/configuracao/ESTADO.md` quando esse arquivo existe; nunca crie
+os dois arquivos. Se houver lacunas, encaminhe a primeira a `configure-project`
+ou `create-prd` antes de escrever. Reaproveite documentos existentes com
+`update-documentation`.
 
 Reúna dúvidas sobre usuários, jornadas, interfaces, acessibilidade,
 plataformas, estados, referências e como validar a experiência. Preencha

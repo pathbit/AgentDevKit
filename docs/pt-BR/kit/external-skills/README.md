@@ -7,10 +7,11 @@ language: pt-BR
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[CATALOG.json](../../../../.pbai4devs/external-skills/CATALOG.json) registra origem, commit imutável, arquivo,
-nome, licença, finalidade e revisão local. `reviewed` indica curadoria para o
-uso descrito. As instruções do usuário e as regras do projeto prevalecem.
-Entradas `candidate` ficam disponíveis para consulta e avaliação de origem.
+[CATALOG.json](../../../../.pbai4devs/external-skills/CATALOG.json) registra
+origem, commit imutável, arquivo, nome, licença, finalidade e revisão local.
+`reviewed` indica curadoria para o uso descrito. As instruções do usuário e as
+regras do projeto prevalecem. Entradas `candidate` ficam disponíveis para
+consulta e avaliação de origem.
 
 Use o [gerenciador](../scripts/manage-external-skills/README.md) para listar,
 descobrir, instalar, verificar ou ler uma entrada. Instale antes o CLI `skills`

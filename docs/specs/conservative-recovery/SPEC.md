@@ -321,12 +321,12 @@ synthetic fixtures and versioned test code; keep logs without secrets in
 `.agent-tests/conservative-recovery/<run>/`, without versioning them. Each
 acceptance criterion requires a passing proof; all are pending.
 
-- **AC-001 — pending:** Tests trace mutating calls after a failure in an update in
-  the installer and in sync. On macOS and Linux, the sync case recorded removal,
-  write, and mode change calls on the pointer; it fails with the current code.
-  Expand to create, remove, and ambiguous publication in both entries; the
-  tracing covers only instrumented APIs and does not prove the absence of other
-  mutations. Proposed evidence: `operations.log`.
+- **AC-001 — pending:** Tests trace mutating calls after a failure in an update
+  in the installer and in sync. On macOS and Linux, the sync case recorded
+  removal, write, and mode change calls on the pointer; it fails with the
+  current code. Expand to create, remove, and ambiguous publication in both
+  entries; the tracing covers only instrumented APIs and does not prove the
+  absence of other mutations. Proposed evidence: `operations.log`.
 - **AC-002 — pending:** With Node 24+, run the command below. Six additional
   cases swap content after publication and before recovery, without depending on
   a removal, and check bytes, mode, and identity. Expand the proof to other types

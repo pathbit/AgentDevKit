@@ -8,7 +8,8 @@ language: pt-BR
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Origem: [repositório oficial](https://github.com/DavidAnson/markdownlint-cli2).
-O [TOOL.json](../../../../../.pbai4devs/tools/markdownlint-cli2/TOOL.json) define o pacote npm, canal `latest` e um probe de lint.
+O [TOOL.json](../../../../../.pbai4devs/tools/markdownlint-cli2/TOOL.json)
+define o pacote npm, canal `latest` e um probe de lint.
 
 ```console
 node .pbai4devs/tools/markdownlint-cli2/SCRIPT.mjs install
