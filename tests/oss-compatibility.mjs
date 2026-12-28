@@ -154,10 +154,11 @@ function environment(output) {
 
 function recorder(output, env, { timeout = 240000 } = {}) {
   const commands = [];
-  const run = (name, command, args, cwd, expected = 0) => {
+  // overrides: variables for this command only; the shared environment stays as restrictive as before.
+  const run = (name, command, args, cwd, expected = 0, overrides = {}) => {
     assert.ok(command !== 'git' || !args.includes('push'), 'The runner does not allow git push.');
     const number = String(commands.length + 1).padStart(3, '0'), prefix = join(output, 'logs', `${number}-${name}`);
-    const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', shell: false, windowsHide: true,
+    const result = spawnSync(command, args, { cwd, env: { ...env, ...overrides }, encoding: 'utf8', shell: false, windowsHide: true,
       timeout: command === 'git' ? 180000 : timeout, maxBuffer: 64 * 1024 * 1024 });
     put(`${prefix}.stdout.log`, result.stdout || ''); put(`${prefix}.stderr.log`, result.stderr || '');
     commands.push({ name, command, args, cwd, status: result.status, error: result.error?.code || null,

@@ -561,7 +561,9 @@ function runCloneScenario(work, env, from, to) {
     git(origin, '-c', 'user.name=Fixture AgentDevKit', '-c', 'user.email=agentdevkit@example.invalid', 'commit', '-qm', 'Team commits the hub');
     const clone = name => {
       const root = join(base, name);
-      git(origin, 'clone', '--quiet', '--template=', '--config', 'core.autocrlf=false', origin, root);
+      // The only local transport of the proof: between two folders of this run.
+      run('git-clone', 'git', ['-C', origin, 'clone', '--quiet', '--template=', '--config', 'core.autocrlf=false', origin, root],
+        origin, 0, { GIT_ALLOW_PROTOCOL: 'file' });
       assert.deepEqual(fileSnapshot(root, statePath), { kind: 'missing' }, 'The fixture clone has a state file.');
       return root;
     };
