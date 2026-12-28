@@ -10,13 +10,29 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sameGeneratedBytes } from '../src/installation/earlier-mirrors.mjs';
-import { keptMirrorsWarning, keptScriptsWarning } from '../src/cli/warnings.mjs';
+import { keptMirrorsWarning, keptScriptsWarning, renamedNamesWarning } from '../src/cli/warnings.mjs';
+import { packageInfo, packageRoot } from '../src/config.mjs';
 
 const bin = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
 const put = (root, path, content) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), content); };
 const read = (root, path) => readFileSync(join(root, path), 'utf8');
 const sha = content => createHash('sha256').update(content).digest('hex');
 const statePath = '.pbai4devs/state/agentdevkit.json';
+const upgradeLinks = {
+  en: 'CHANGELOG.md#old-and-new-names',
+  pt: 'docs/pt-BR/CHANGELOG.md#nomes-antigos-e-novos',
+  es: 'docs/es/CHANGELOG.md#nombres-antiguos-y-nuevos',
+};
+
+test('upgrade warnings link to the matching release and translated heading', () => {
+  for (const [language, link] of Object.entries(upgradeLinks)) {
+    const warning = renamedNamesWarning(language);
+    assert.ok(warning.endsWith(`https://github.com/pathbit/AgentDevKit/blob/v${packageInfo.version}/${link}`), warning);
+    const [file, anchor] = link.split('#');
+    const headings = read(packageRoot, file).split(/\r?\n/).filter(line => line.startsWith('### '));
+    assert.ok(headings.some(line => line.slice(4).toLowerCase().replaceAll(' ', '-') === anchor), link);
+  }
+});
 
 test('only unchanged bytes, also with CRLF endings, count as written by the kit', () => {
   const generated = Buffer.from('a\nb\n');
@@ -105,7 +121,7 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   assert.deepEqual(update.body.keptScripts, [script]);
   assert.match(read(root, script), /\/\/ team change\n$/);
   assert.ok(update.body.warnings.some(warning => warning.includes(edited)), JSON.stringify(update.body.warnings));
-  assert.ok(update.body.warnings.some(warning => warning.includes('docs/pt-BR/CHANGELOG.md#nomes-antigos-e-novos')), JSON.stringify(update.body.warnings));
+  assert.ok(update.body.warnings.some(warning => warning.includes(upgradeLinks.pt)), JSON.stringify(update.body.warnings));
   // The rule of the team follows the renamed rule, also with Claude selected.
   assert.match(read(root, rule), /\(\.\.\/quality\/RULE\.md\)/);
   assert.equal(cli('sync', '--check').status, 0);

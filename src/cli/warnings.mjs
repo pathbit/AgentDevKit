@@ -1,4 +1,4 @@
-
+import { packageInfo } from '../config.mjs';
 
 export function worktreeWarning(language) {
   return {
@@ -89,7 +89,7 @@ export function keptScriptsWarning(language, paths) {
 
 // An installation from before the English names: point at the table of old and new names.
 export function renamedNamesWarning(language) {
-  const base = 'https://github.com/pathbit/AgentDevKit/blob/main/';
+  const base = `https://github.com/pathbit/AgentDevKit/blob/v${packageInfo.version}/`;
   return {
     pt: `Comandos, skills, agentes, regras e pastas do kit agora têm nomes em inglês; os antigos deixam de funcionar. Tabela: ${base}docs/pt-BR/CHANGELOG.md#nomes-antigos-e-novos`,
     en: `The kit's commands, skills, agents, rules and folders now have English names; the old ones stop working. Table: ${base}CHANGELOG.md#old-and-new-names`,

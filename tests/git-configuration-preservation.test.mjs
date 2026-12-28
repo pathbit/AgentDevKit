@@ -473,6 +473,10 @@ test("the diagnosis covers visible and staged credentials in the hub and in clie
 });
 
 test("Unicode aliases and staged ancestors are detected conservatively", t => {
+  const windows = { platform: 'win32', identity: () => 'distinct', allowMissingTarget: true };
+  assert.equal(gitPathsOverlap('.codex/commands/ſync/COMMAND.md', '.codex/commands/sync/COMMAND.md', windows), true);
+  assert.equal(gitPathsOverlap('.codex/commands/ſync/COMMAND.md', '.codex/commands/help/COMMAND.md', windows), false);
+  assert.equal(gitPathsOverlap('straße/README.md', 'STRASSE/README.md', windows), true);
   assert.equal(gitPathsOverlap('.claude/skills/ſync/SKILL.md', '.claude/skills/sync/SKILL.md'), true);
   assert.equal(gitPathsOverlap('.claude/skills/ſync', '.claude/skills/sync/SKILL.md'), true);
   assert.equal(gitPathsOverlap('.claude/skills/straße', '.claude/skills/STRASSE/SKILL.md'), true);

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { completeProjectRecovery, inspectProjectRecovery, resolveProjectRecovery, startProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
+import { createPrivateRecoveryDirectory } from '../.pbai4devs/scripts/lib/recovery-privacy.mjs';
 
 const noHistory = { status: 'ready', generation: 0, head: null };
 const absentReadme = { path: 'README.md', type: 'absent', action: 'create', mode: null };
@@ -114,6 +115,8 @@ test('a moved or copied folder with an idle journal is accepted and re-anchored 
   mkdirSync(target);
   completeProjectRecovery(startProjectRecovery(target, []));
   assert.equal(recordedTarget(target), target);
+  // Windows copies inherit destination permissions. Keep the copied journal private.
+  createPrivateRecoveryDirectory(copy);
   cpSync(target, copy, { recursive: true });
   const copied = inspectProjectRecovery(copy);
   assert.equal(copied.status, 'ready'); assert.equal(copied.generation, 1); assert.equal(copied.movedFrom, target);

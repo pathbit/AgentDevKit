@@ -12,6 +12,7 @@ import { resolveTarget } from '../src/install.mjs';
 import { packageInfo } from '../src/config.mjs';
 import { main as cliMain, parseArgs, print } from '../src/cli.mjs';
 import { startProjectRecovery } from '../.pbai4devs/scripts/lib/project-recovery.mjs';
+import { createPrivateRecoveryDirectory } from '../.pbai4devs/scripts/lib/recovery-privacy.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const bin = join(project, 'bin/agentdevkit.mjs');
@@ -611,6 +612,8 @@ test('moved or copied folder: an idle journal follows it; a pending operation is
   cli(first, ['init', '--agents', 'none', '--yes']);
   const recorded = root => JSON.parse(readFileSync(join(root, '.pbai4devs/.local/agentdevkit/recovery/origin.json'), 'utf8')).target;
   const human = (root, ...args) => spawnSync(process.execPath, [bin, ...args, '--target', root], { encoding: 'utf8', timeout: 120000 });
+  // Windows copies inherit destination permissions. Keep the copied journal private.
+  createPrivateRecoveryDirectory(copy);
   cpSync(first, copy, { recursive: true });
   renameSync(first, moved);
   for (const root of [moved, copy]) {

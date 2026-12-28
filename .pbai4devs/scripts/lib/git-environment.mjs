@@ -86,7 +86,9 @@ function componentsMayAlias(left, right, platform) {
 export function gitPathsOverlap(left, right, { root, platform = process.platform, identity, allowMissingTarget = false } = {}) {
   const a = left.split('/'), b = right.split('/');
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i].normalize('NFD').toLowerCase() === b[i].normalize('NFD').toLowerCase()) continue;
+    // A staged spelling must stay protected even if this checkout can store
+    // both names. Windows short-name probes only describe the current volume.
+    if (gitPathKey(a[i]) === gitPathKey(b[i])) continue;
     // NTFS stream syntax can address the default stream through another name.
     if (platform === 'win32' && (a[i].includes(':') || b[i].includes(':'))) continue;
     if (platform === 'win32' && (possibleWindowsShortName(a[i]) || possibleWindowsShortName(b[i]))) {
