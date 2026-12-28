@@ -31,7 +31,7 @@ test("proof of upgrade refusal link that appears to preserve mode and content of
   });
   syncBuiltinESMExports();
   try {
-    assert.throws(() => readRegularEntrypoint(root, path, original), /deve continuar como arquivo regular/);
+    assert.throws(() => readRegularEntrypoint(root, path, original), /must remain a regular file/);
     assert.equal(reads, 0);
   } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
 });

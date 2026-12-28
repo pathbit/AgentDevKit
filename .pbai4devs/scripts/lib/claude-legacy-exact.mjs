@@ -69,7 +69,7 @@ export function canMigrateClaudeReference({ target, current, replacement, record
   return Boolean(prior && prior.source === next.source && prior.scope === next.scope);
 }
 
-// Conservative subset: two keys, ordem/espacos/LF fixed and description YAML
+// Conservative subset: two keys, fixed order, spaces and LF, and description YAML
 // Just restricted. Don't try to recognize YAML It doesn't even show authorship.
 export function isLegacyExact(sourceBytes, wrapperBytes, generatedBytes, name) {
   if (!Buffer.isBuffer(sourceBytes) || !Buffer.isBuffer(wrapperBytes) || !Buffer.isBuffer(generatedBytes) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return false;

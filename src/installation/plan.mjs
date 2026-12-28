@@ -28,6 +28,8 @@ import { stagedDivergences, stagedContains, trackedPath } from './git-index.mjs'
 import { nativeToml, nativeManagedText, allowsStagedBlock, extractBlock, blockDigest, replacedIgnoreBlocks, entryContent, diagnosePreservedDerivedToml } from './ownership.mjs';
 import { loadState, actualStatePath, readDerivedState } from './state.mjs';
 import { legacyStateMigration } from './legacy-state.mjs';
+import { hasEarlierHub } from './earlier-hub.mjs';
+import { installedLanguage } from '../installed-language.mjs';
 import { prepareInstallationStage } from './prepare-stage.mjs';
 import { planStateRecords } from './plan-state.mjs';
 import { cleanupInstallationStage } from './stage-cleanup.mjs';
@@ -57,7 +59,7 @@ function keepHubLocal(stage) {
   write(stage, hubIgnore, ignore.text);
 }
 
-export function planInstallation({ target, language = 'pt', mode = 'init', force = false, clients, clientChange, local }) {
+export function planInstallation({ target, language, mode = 'init', force = false, clients, clientChange, local }) {
   assertUnredirectedGitEnvironment();
   const targetSnapshot = targetIdentity(target);
   const initialStatePath = actualStatePath(target);
@@ -72,6 +74,7 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   const projectBytes = readProjectConfigBytes(target);
   const project = parseProjectConfig(projectBytes);
   const versioned = project !== null;
+  language ||= installedLanguage(target);
   const lockBytes = versioned ? read(target, sourceLockPath) : null;
   const sourceLock = parseSourceLock(lockBytes);
   if (versioned) {
@@ -97,6 +100,11 @@ export function planInstallation({ target, language = 'pt', mode = 'init', force
   // A migration must update the installed scripts and pointers in the same
   // transaction; a plain sync/agents/lang would leave old hard-coded paths.
   if (migration && !['init', 'update'].includes(mode)) fail('E_UPGRADE', 'Run AgentDevKit update before migrating the legacy state directory.');
+  // A clone lacks the state file, which Git ignores. Without it nothing proves which files belong to an
+  // earlier hub, and the current names would be written beside the earlier ones.
+  if (!previous && !(versioned && mode === 'sync') && hasEarlierHub(target)) {
+    throw Object.assign(new Error('The hub of an earlier AgentDevKit version has no state file.'), { code: 'E_EARLIER_STATE', statePath: initialStatePath });
+  }
   if (mode !== 'init' && !versioned && !previous) fail('E_MISSING', text(language, 'missing'));
   const registered = project?.clients ?? (previous ? normalizeClients(previous.clients, { stored: true }) : ['none']);
   if (clientChange && !registered.length) fail('E_CLIENTS_RETIRED', 'Choose a selection explicitly with update --agents.');

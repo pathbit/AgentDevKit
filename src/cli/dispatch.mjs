@@ -5,7 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { packageInfo, statePath, legacyStatePath } from '../config.mjs';
 import { text, normalizeLanguage, explainError } from '../i18n.mjs';
 import { resolveTarget, loadState, planInstallation, applyPlan, inspect, inspectRemovalHistory } from '../install.mjs';
-import { getNextSteps, integrationHints, integrationNext, nextCommand, operationalNext } from '../next.mjs';
+import { getNextSteps, integrationHints, integrationNext, nextCommand, operationalNext, earlierStateSteps } from '../next.mjs';
+import { installedLanguage } from '../installed-language.mjs';
+import { hasEarlierHub } from '../installation/earlier-hub.mjs';
 import { legacyDocumentation } from '../legacy-documentation.mjs';
 import { availableClients, resolveAdapters } from '../adapters/index.mjs';
 import { isBlockingLocalIgnore } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
@@ -43,7 +45,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
   const promptOutput = errorOutput.isTTY ? errorOutput : output;
   const separator = argv.indexOf('--'), globalArgs = separator < 0 ? argv : argv.slice(0, separator);
   let options = { json: globalArgs.includes('--json'), markdown: globalArgs.includes('document') && globalArgs.includes('--markdown') };
-  let language = normalizeLanguage(globalArgs[globalArgs.indexOf('--lang') + 1]) || 'pt', target = resolve(context.cwd || process.cwd()), clients = ['none'], operationUncertain = false, removalBeforePlan = [], project = null, projectLanguage;
+  const argument = name => globalArgs.includes(name) ? globalArgs[globalArgs.indexOf(name) + 1] : undefined;
+  let language = normalizeLanguage(argument('--lang')) || installedLanguage(resolve(context.cwd || process.cwd(), argument('--target') || '.')), target = resolve(context.cwd || process.cwd()), clients = ['none'], operationUncertain = false, removalBeforePlan = [], project = null, projectLanguage;
   const preparePlan = input => {
     operationUncertain = true;
     const plan = planInstallation(input);
@@ -78,7 +81,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       }
       project = readProjectConfig(target);
     }
-    language = project?.language || options.language || normalizeLanguage(previous?.language) || 'pt';
+    language = project?.language || options.language || normalizeLanguage(previous?.language) || installedLanguage(target);
     // sync and update save --lang: what is compared or suggested keeps the language of the project.
     projectLanguage = project?.language || normalizeLanguage(previous?.language) || language;
     clients = project?.clients ?? options.clients ?? (previous ? previous.clients ?? ['all'] : ['none']);
@@ -99,9 +102,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (!canShowClientMenu(input, promptOutput)) throw Object.assign(new Error('Agent selection requires an interactive terminal.'), { code: 'E_TTY', exitCode: 2 });
       clients = options.clients = await menu();
     }
-    if (options.command === 'init' && !previous && !project && !options.yes && !options.json && !options.dryRun && input.isTTY && output.isTTY && (!options.language || options.clients === undefined)) {
+    // A clone of an earlier hub is refused by the plan, so do not ask questions first.
+    if (options.command === 'init' && !previous && !project && !options.yes && !options.json && !options.dryRun && input.isTTY && output.isTTY && (!options.language || options.clients === undefined) && !hasEarlierHub(target)) {
       const ask = context.ask || (question => askLine(input, promptOutput, question));
-      if (!options.language) language = normalizeLanguage((await ask(text(language, 'select'))).trim() || 'pt') || 'pt';
+      if (!options.language) language = normalizeLanguage((await ask(text(language, 'select'))).trim() || 'en') || 'en';
       if (options.clients === undefined) {
         if (!context.ask && canShowClientMenu(input, promptOutput)) clients = await menu();
         else {
@@ -335,7 +339,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     }
     const diagnostics = collectErrorDiagnostics(error);
     const primary = primaryDiagnosticError(error), code = error.code || primary?.code || 'E_OPERATION';
-    const precondition = ['E_MISSING', 'E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK', 'E_MCP_CONFIG', 'E_MCP_STATE'].includes(code);
+    const precondition = ['E_MISSING', 'E_EARLIER_STATE', 'E_UPGRADE', 'E_CLIENTS_RETIRED', 'E_PROJECT_CONFIG', 'E_SOURCE_LOCK', 'E_MCP_CONFIG', 'E_MCP_STATE'].includes(code);
     const possiblePartial = operationUncertain && !precondition || diagnostics.possiblePartial || diagnostics.preservedPaths.length > 0 || diagnostics.cleanupFailures.length > 0 || diagnostics.truncated;
     const result = { ok: false, command: options.command || 'help', version: packageInfo.version, language, clients, target, message: explainError(language, code, error, { possiblePartial }), error: { code, detail: error.message, ...(error.diagnosticsScope === 'staging' ? { scope: 'staging' } : {}), ...(['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED'].includes(code) && error.metadataTargetVerified === true && typeof error.path === 'string' ? { path: error.path } : {}), ...(['file-owner-different', 'file-owner-unverified', 'owner-read-unverified', 'acl-present', 'acl-unverified', 'hardlink-unverified', 'hardlink-shared', 'xattr-present', 'xattr-unverified', 'special-mode-directory', 'xattr-directory-present', 'xattr-directory-unverified'].includes(error.metadataReason) && error.metadataTargetVerified === true ? { metadataReason: error.metadataReason } : {}), ...(diagnostics.preservedPaths.length ? { preservedPaths: diagnostics.preservedPaths } : {}), ...(diagnostics.cleanupFailures.length ? { cleanupFailures: diagnostics.cleanupFailures.map(item => ({ path: item.path, message: 'cleanup failed' })) } : {}), ...(diagnostics.truncated ? { diagnosticsTruncated: true } : {}) }, next: getNextSteps({ command: 'error', language, target, possiblePartial, installed: existsSync(join(target, statePath)) || existsSync(join(target, legacyStatePath)) }) };
     const operation = publishedOperation(error.operation || error.cause?.operation || primary?.operation);
@@ -351,6 +355,10 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     if (removalBeforePlan.length) result.issues = removalBeforePlan.map(issue => ({ ...issue, observedBeforePlanFailure: true }));
     if (code === 'E_CLIENTS_RETIRED' && !possiblePartial) {
       result.next = operationalNext(result, options, { installed: true });
+    } else if (code === 'E_EARLIER_STATE' && !possiblePartial) {
+      // The hub's selection is in the missing file, so report none rather than the default.
+      delete result.clients;
+      result.next = earlierStateSteps({ target, language, statePath: error.statePath });
     } else if (code === 'E_UPGRADE' && !possiblePartial) {
       if (typeof error.syncPath === 'string') result.error.path = error.syncPath;
       result.next = ['init', 'update'].includes(options.command) && result.error.path

@@ -6,7 +6,7 @@ const fail = message => { throw new Error(message); };
 // File Layouts preserve the groups, removing only the main name.
 export function resourcePath(source, kind, layout = 'grouped') {
   const mode = currentLayout(layout);
-  if (!Object.hasOwn(principals, kind) || !layouts.has(mode)) fail(`Formato invalido: ${kind}/${mode}`);
+  if (!Object.hasOwn(principals, kind) || !layouts.has(mode)) fail(`Invalid format: ${kind}/${mode}`);
   const path = source.slice('.pbai4devs/'.length);
   if (mode === 'grouped') return path;
   const slug = posix.basename(posix.dirname(source));
@@ -15,10 +15,10 @@ export function resourcePath(source, kind, layout = 'grouped') {
     return `skills/${slug}/SKILL.md`;
   }
   if (mode === 'flat') {
-    if (!/^[a-z0-9-]+$/.test(slug)) fail(`Nome invalido para layout plano: ${source}`);
+    if (!/^[a-z0-9-]+$/.test(slug)) fail(`Invalid name for a flat layout: ${source}`);
     return kind === 'skills' ? `skills/${slug}/SKILL.md` : `${kind}/${slug}.md`;
   }
-  if (kind === 'skills') fail(`Skills exigem formato grouped ou flat: ${mode}`);
+  if (kind === 'skills') fail(`Skills need the grouped or flat format: ${mode}`);
   const folder = posix.dirname(path);
   const extensions = { file: '.md', mdc: '.mdc', instructions: '.instructions.md', prompt: '.prompt.md', 'agent-file': '.agent.md' };
   const scopes = { instructions: 'instructions', prompt: 'prompts' };

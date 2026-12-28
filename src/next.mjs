@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { packageRoot, releaseCommand } from './config.mjs';
+import { packageRoot, releaseCommand, releaseCommandFor } from './config.mjs';
 import { text as cliText } from './i18n.mjs';
 import { hasLegacyDocumentationSkill } from './legacy-documentation.mjs';
 import { inspectIntegrations, inspectProject } from '../.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
+import { lastEarlierRelease } from '../.pbai4devs/scripts/lib/legacy-names.mjs';
 
 const messages = {
   pt: {
@@ -34,6 +35,10 @@ const messages = {
     document: 'Levante evidências para documentar o sistema existente.',
     documentReview: 'Valide os comportamentos com as evidências e complemente os documentos acordados.',
     documentUpdate: 'Atualize o kit para disponibilizar a skill de documentação.',
+    stateCopy: 'Copie o arquivo de estado de um computador onde este projeto foi instalado.',
+    stateCopyHow: state => `Coloque-o em ${state}, depois confira a atualização e aplique-a.`,
+    stateRecreate: 'Sem cópia? Recrie o arquivo de estado com a versão anterior.',
+    stateRecreateHow: (state, release) => `Execute este comando em uma pasta vazia, com os mesmos --agents e --lang da primeira instalação (a ${release} foi a última versão com os nomes antigos). Copie ${state} dessa pasta para este projeto e execute update.`,
   },
   en: {
     install: 'Install AgentDevKit in this project.', verify: 'Check the installation.',
@@ -63,6 +68,10 @@ const messages = {
     document: 'Gather evidence to document the existing system.',
     documentReview: 'Verify behavior against the evidence and supplement the agreed documents.',
     documentUpdate: 'Update the kit to add the documentation skill.',
+    stateCopy: 'Copy the state file from a computer where this project was installed.',
+    stateCopyHow: state => `Put it at ${state}, then review the update and apply it.`,
+    stateRecreate: 'No copy left? Recreate the state file with the earlier release.',
+    stateRecreateHow: (state, release) => `Run this command on an empty folder, with the same --agents and --lang as the first installation (${release} was the last release with the old names). Copy ${state} from that folder into this project, then run update.`,
   },
   es: {
     install: 'Instale AgentDevKit en este proyecto.', verify: 'Compruebe la instalación.',
@@ -92,6 +101,10 @@ const messages = {
     document: 'Reúna evidencias para documentar el sistema existente.',
     documentReview: 'Verifique los comportamientos con las evidencias y complete los documentos acordados.',
     documentUpdate: 'Actualice el kit para disponer de la skill de documentación.',
+    stateCopy: 'Copie el archivo de estado desde un equipo donde se instaló este proyecto.',
+    stateCopyHow: state => `Colóquelo en ${state}; después revise la actualización y aplíquela.`,
+    stateRecreate: '¿No queda ninguna copia? Vuelva a crear el archivo de estado con la versión anterior.',
+    stateRecreateHow: (state, release) => `Ejecute este comando en una carpeta vacía, con los mismos --agents y --lang de la primera instalación (la ${release} fue la última versión con los nombres antiguos). Copie ${state} de esa carpeta a este proyecto y ejecute update.`,
   },
 };
 
@@ -165,9 +178,9 @@ function runReferences(report) {
   return [...readmes.slice(0, 2), ...(launchFiles.length ? launchFiles : ordered(report.sources)).slice(0, 4)];
 }
 
-export function getNextSteps({ command, target, language = 'pt', projectLanguage = language, installed, possiblePartial = false, platform = process.platform, intent }) {
+export function getNextSteps({ command, target, language = 'en', projectLanguage = language, installed, possiblePartial = false, platform = process.platform, intent }) {
   target = resolve(target || '.');
-  const text = messages[language] || messages.pt;
+  const text = messages[language] || messages.en;
   if (command === 'error' && possiblePartial) return [{ label: text.partial, instruction: text.partialInstruction, stage: 'review' }];
   const cli = action => nextCommand(action, target, language, platform);
   if (command === 'document-error') return [{ label: text.review, command: cli('document'), stage: 'review' }];
@@ -261,39 +274,88 @@ export function operationalNext(result, options, { installed, planCanApply, proj
 const methods = {
   bmad: {
     name: 'BMad Method', url: 'https://github.com/bmad-code-org/BMAD-METHOD',
-    product: ['Consulte o PRD e a arquitetura já discutidos.', 'Consult the existing PRD and architecture.', 'Consulte el PRD y la arquitectura existentes.'],
-    run: ['Consulte a história e os critérios do incremento.', 'Consult the story and criteria for the increment.', 'Consulte la historia y los criterios del incremento.'],
+    product: {
+      pt: 'Consulte o PRD e a arquitetura já discutidos.',
+      en: 'Consult the existing PRD and architecture.',
+      es: 'Consulte el PRD y la arquitectura existentes.',
+    },
+    run: {
+      pt: 'Consulte a história e os critérios do incremento.',
+      en: 'Consult the story and criteria for the increment.',
+      es: 'Consulte la historia y los criterios del incremento.',
+    },
   },
   openspec: {
     name: 'OpenSpec', url: 'https://github.com/Fission-AI/OpenSpec',
     plugin: 'openspec',
-    product: ['Use as specs vigentes para entender o comportamento atual.', 'Use the current specs to understand existing behavior.', 'Use las specs vigentes para entender el comportamiento actual.'],
-    run: ['Revise a proposta e os deltas da mudança em questão.', 'Review the proposal and deltas for the change at hand.', 'Revise la propuesta y los deltas del cambio en cuestión.'],
+    product: {
+      pt: 'Use as specs vigentes para entender o comportamento atual.',
+      en: 'Use the current specs to understand existing behavior.',
+      es: 'Use las specs vigentes para entender el comportamiento actual.',
+    },
+    run: {
+      pt: 'Revise a proposta e os deltas da mudança em questão.',
+      en: 'Review the proposal and deltas for the change at hand.',
+      es: 'Revise la propuesta y los deltas del cambio en cuestión.',
+    },
   },
   'spec-kit': {
     name: 'GitHub Spec Kit', url: 'https://github.com/github/spec-kit',
-    product: ['Consulte a constituição e a spec relevante.', 'Consult the constitution and relevant spec.', 'Consulte la constitución y la spec pertinente.'],
-    run: ['Confira a spec, o plano e as tarefas da feature.', 'Check the feature spec, plan and tasks.', 'Revise la spec, el plan y las tareas de la funcionalidad.'],
+    product: {
+      pt: 'Consulte a constituição e a spec relevante.',
+      en: 'Consult the constitution and relevant spec.',
+      es: 'Consulte la constitución y la spec pertinente.',
+    },
+    run: {
+      pt: 'Confira a spec, o plano e as tarefas da feature.',
+      en: 'Check the feature spec, plan and tasks.',
+      es: 'Revise la spec, el plan y las tareas de la funcionalidad.',
+    },
   },
   tlc: {
     name: 'Tech Leads Club', url: 'https://github.com/tech-leads-club/agent-skills',
-    product: ['Consulte os requisitos e as decisões da feature.', 'Consult the feature requirements and decisions.', 'Consulte los requisitos y las decisiones de la funcionalidad.'],
-    run: ['Revise os critérios e a validação da feature.', 'Review the feature criteria and validation.', 'Revise los criterios y la validación de la funcionalidad.'],
+    product: {
+      pt: 'Consulte os requisitos e as decisões da feature.',
+      en: 'Consult the feature requirements and decisions.',
+      es: 'Consulte los requisitos y las decisiones de la funcionalidad.',
+    },
+    run: {
+      pt: 'Revise os critérios e a validação da feature.',
+      en: 'Review the feature criteria and validation.',
+      es: 'Revise los criterios y la validación de la funcionalidad.',
+    },
   },
   dotcontext: {
     name: 'Dotcontext (AI Context)', url: 'https://github.com/vinilana/dotcontext',
     plugin: 'dotcontext-mcp',
-    product: ['Use os docs e planos relevantes como contexto do produto.', 'Use the relevant docs and plans as product context.', 'Use los docs y planes pertinentes como contexto del producto.'],
-    run: ['Consulte o plano e o contexto técnico da mudança.', 'Consult the plan and technical context for the change.', 'Consulte el plan y el contexto técnico del cambio.'],
+    product: {
+      pt: 'Use os docs e planos relevantes como contexto do produto.',
+      en: 'Use the relevant docs and plans as product context.',
+      es: 'Use los docs y planes pertinentes como contexto del producto.',
+    },
+    run: {
+      pt: 'Consulte o plano e o contexto técnico da mudança.',
+      en: 'Consult the plan and technical context for the change.',
+      es: 'Consulte el plan y el contexto técnico del cambio.',
+    },
   },
 };
 
 export function integrationHints({ target, language, intent }) {
-  const index = ['pt', 'en', 'es'].indexOf(language);
   return Object.entries(inspectIntegrations(target)).map(([id, paths]) => {
     const { name, url, product, run, plugin } = methods[id];
-    return { id, name, url, paths, instruction: (intent === 'product' ? product : run)[index], ...(plugin ? { plugin } : {}) };
+    return { id, name, url, paths, instruction: (intent === 'product' ? product : run)[language], ...(plugin ? { plugin } : {}) };
   });
+}
+
+// The two ways to get back the state file a clone of an earlier hub lacks.
+export function earlierStateSteps({ target, language, statePath, platform = process.platform }) {
+  const strings = messages[language] || messages.en;
+  const recreate = `${platform === 'win32' ? '& ' : ''}${releaseCommandFor(lastEarlierRelease)} init --yes --agents <agents> --lang <pt|en|es> --target <empty-folder>`;
+  return [
+    { label: strings.stateCopy, instruction: strings.stateCopyHow(statePath), command: nextCommand('update --dry-run', target, language, platform), stage: 'review' },
+    { label: strings.stateRecreate, instruction: strings.stateRecreateHow(statePath, lastEarlierRelease), command: recreate, stage: 'review' },
+  ];
 }
 
 export function integrationNext({ target, language }, intent) {

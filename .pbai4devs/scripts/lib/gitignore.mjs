@@ -33,17 +33,17 @@ export function isGeneratedOutput(path, directory = false) {
 }
 
 export function validateIgnoreClients(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('clients.json deve conter um objeto.');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('clients.json must contain an object.');
   const names = new Set();
   for (const [name, settings] of Object.entries(value)) {
-    if (!/^\.[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || ['.git', '.pbai4devs', '.agent-tests'].includes(name.toLowerCase()) || names.has(name.toLowerCase())) throw new Error(`Cliente .gitignore invalido: ${name}`);
+    if (!/^\.[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || ['.git', '.pbai4devs', '.agent-tests'].includes(name.toLowerCase()) || names.has(name.toLowerCase())) throw new Error(`Invalid .gitignore client: ${name}`);
     names.add(name.toLowerCase());
-    if (!settings || typeof settings !== 'object' || Array.isArray(settings) || Object.keys(settings).some(key => !['resources', 'allow'].includes(key))) throw new Error(`Configuracao .gitignore invalida: ${name}`);
-    if (settings.resources !== undefined && typeof settings.resources !== 'boolean') throw new Error(`resources deve ser booleano: ${name}`);
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings) || Object.keys(settings).some(key => !['resources', 'allow'].includes(key))) throw new Error(`Invalid .gitignore configuration: ${name}`);
+    if (settings.resources !== undefined && typeof settings.resources !== 'boolean') throw new Error(`resources must be a boolean: ${name}`);
     const allow = settings.allow === undefined ? [] : settings.allow;
-    if (!Array.isArray(allow) || new Set(allow).size !== allow.length) throw new Error(`allow deve ser uma lista sem duplicados: ${name}`);
+    if (!Array.isArray(allow) || new Set(allow).size !== allow.length) throw new Error(`allow must be a list without duplicates: ${name}`);
     for (const path of allow) {
-      if (typeof path !== 'string' || !path || /[\\:*?\[\]!#<>|\x00-\x1f\x7f]/.test(path) || path.trim() !== path || path.replace(/\/$/, '').split('/').some(part => !part || part === '.' || part === '..')) throw new Error(`Caminho allow deve ser relativo e literal: ${name}`);
+      if (typeof path !== 'string' || !path || /[\\:*?\[\]!#<>|\x00-\x1f\x7f]/.test(path) || path.trim() !== path || path.replace(/\/$/, '').split('/').some(part => !part || part === '.' || part === '..')) throw new Error(`An allow path must be relative and literal: ${name}`);
     }
   }
   return value;
@@ -52,7 +52,7 @@ export function validateIgnoreClients(value) {
 export function renderClientIgnore(template, settings = {}) {
   const token = '{{ALLOWLIST}}';
   if (!template.includes(token)) return template;
-  if (template.split(token).length !== 2) throw new Error('agents.ignore exige um unico {{ALLOWLIST}}.');
+  if (template.split(token).length !== 2) throw new Error('agents.ignore needs exactly one {{ALLOWLIST}}.');
   const allowed = [...(settings.resources === false ? [] : ['skills/', 'agents/', 'commands/', 'rules/']), ...(settings.allow ?? [])];
   const directories = allowed.filter(path => path.endsWith('/'));
   const patterns = new Set();
@@ -77,11 +77,11 @@ const portable = path => path.split(sep).join('/');
 function checkedLocalPath(file) {
   let current = resolve(file);
   while (true) {
-    if (localStat(current)?.isSymbolicLink()) throw new Error(`Link simbolico em exclusao local: ${file}`);
+    if (localStat(current)?.isSymbolicLink()) throw new Error(`Symbolic link in local exclude: ${file}`);
     const parent = dirname(current); if (parent === current) break; current = parent;
   }
   const item = localStat(file);
-  if (item && !item.isFile()) throw new Error(`Exclusao local exige arquivo regular: ${file}`);
+  if (item && !item.isFile()) throw new Error(`Local exclude needs a regular file: ${file}`);
   return file;
 }
 
@@ -130,7 +130,7 @@ export function indexContentMatches(root, path, working, indexed) {
 }
 
 function checkedOutput(path) {
-  if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f\x7f]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) throw new Error(`Saida local invalida: ${path}`);
+  if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f\x7f]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) throw new Error(`Invalid local output: ${path}`);
   return path;
 }
 
@@ -146,7 +146,7 @@ function artifactPolicy(templateFile) {
   const content = readFileSync(source, 'utf8');
   const section = content.split(resultsHeading)[1]?.split(/^## /m)[0];
   const patterns = section?.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-  if (!patterns?.length || patterns.some(pattern => !pattern.startsWith('**/') || /[!\\\x00-\x1f]/.test(pattern) || pattern.split('/').includes('..'))) throw new Error('Secao de artefatos invalida em agents.ignore.');
+  if (!patterns?.length || patterns.some(pattern => !pattern.startsWith('**/') || /[!\\\x00-\x1f]/.test(pattern) || pattern.split('/').includes('..'))) throw new Error('Invalid artifacts section in agents.ignore.');
   return patterns;
 }
 
@@ -155,7 +155,7 @@ function privateClientPolicy(templateFile, roots) {
   const source = checkedLocalPath(localStat(adjacent) ? adjacent : fileURLToPath(new URL('../../templates/gitignore/agents.ignore', import.meta.url)));
   const section = readFileSync(source, 'utf8').split(privateStateHeading)[1]?.split(/^## /m)[0];
   const patterns = section?.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-  if (!patterns?.length || patterns.some(pattern => !/^(?:!?\*\*\/|\/)/.test(pattern) || /[\\\x00-\x1f]/.test(pattern) || pattern.split('/').includes('..'))) throw new Error('Secao de estado local invalida em agents.ignore.');
+  if (!patterns?.length || patterns.some(pattern => !/^(?:!?\*\*\/|\/)/.test(pattern) || /[\\\x00-\x1f]/.test(pattern) || pattern.split('/').includes('..'))) throw new Error('Invalid local state section in agents.ignore.');
   const rules = [], probes = [];
   for (const root of roots) for (const pattern of patterns) {
     const negative = pattern.startsWith('!'), rule = pattern.replace(/^!/, '').replace(/^\//, '');
@@ -227,7 +227,7 @@ function artifactPath(path, patterns, directory = false) {
 
 function visibleArtifactProbes(root, location, patterns) {
   const listed = gitCommand(location.top, ['--literal-pathspecs', '-c', 'core.excludesFile=', 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', location.prefix ? `${location.prefix}/` : '.']);
-  if (listed.error || listed.status !== 0) throw new Error(listed.error?.message || listed.stderr || 'Falha ao conferir artefatos existentes.');
+  if (listed.error || listed.status !== 0) throw new Error(listed.error?.message || listed.stderr || 'Could not check existing artifacts.');
   const paths = listed.stdout.split('\0').filter(Boolean), prefix = location.prefix ? `${location.prefix}/` : '';
   const probes = new Set(paths.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length)).filter(path => artifactPath(path, patterns) && safeIgnoreProbe(root, path)));
   const ignores = new Set(paths.filter(path => path.startsWith(prefix) && (path === '.gitignore' || path.endsWith('/.gitignore')) && safeIgnoreProbe(root, path.slice(prefix.length))));
@@ -260,7 +260,7 @@ function visibleArtifactProbes(root, location, patterns) {
 // not slip through merely because a synthetic wildcard used another spelling.
 function visiblePrivateProbes(root, location, clientRoots) {
   const listed = gitCommand(location.top, ['--literal-pathspecs', '-c', 'core.excludesFile=', 'ls-files', '--others', '--exclude-standard', '-z', '--', location.prefix ? `${location.prefix}/` : '.']);
-  if (listed.error || listed.status !== 0) throw new Error(listed.error?.message || listed.stderr || 'Falha ao conferir arquivos privados.');
+  if (listed.error || listed.status !== 0) throw new Error(listed.error?.message || listed.stderr || 'Could not check private files.');
   const prefix = location.prefix ? `${location.prefix}/` : '', roots = [...clientRoots, '.pbai4devs'];
   const clientMatches = part => roots.some(client => gitPathsOverlap(client, part, { root }));
   const probes = new Set(listed.stdout.split('\0').filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length))
@@ -427,10 +427,10 @@ function ambiguousExceptions(root, location, clientRoots, artifacts) {
 
 function ignoreMatches(location, probes, { useGlobal = false } = {}) {
   const root = join(location.top, location.prefix);
-  if (probes.some(path => !safeIgnoreProbe(root, path))) throw new Error('Probe atravessa caminho simbolico.');
+  if (probes.some(path => !safeIgnoreProbe(root, path))) throw new Error('Probe crosses a symbolic link.');
   const paths = probes.map(path => location.prefix ? `${location.prefix}/${path}` : path);
   const result = gitCommand(location.top, [...(useGlobal ? [] : ['-c', 'core.excludesFile=']), 'check-ignore', '--verbose', '--no-index', '--stdin', '-z'], paths.join('\0') + '\0');
-  if (result.error || ![0, 1].includes(result.status)) throw new Error(result.error?.message || result.stderr || 'Falha ao conferir exclusoes Git.');
+  if (result.error || ![0, 1].includes(result.status)) throw new Error(result.error?.message || result.stderr || 'Could not check Git excludes.');
   const values = result.stdout.split('\0'), matches = new Map();
   for (let index = 0; index + 3 < values.length; index += 4) matches.set(values[index + 3], { source: values[index], line: Number(values[index + 1]), pattern: values[index + 2] });
   return { paths, matches };
@@ -439,7 +439,7 @@ function ignoreMatches(location, probes, { useGlobal = false } = {}) {
 function localRoot(value) {
   const missing = []; let parent = resolve(value);
   while (!localStat(parent)) { missing.unshift(parent.slice(dirname(parent).length + 1)); parent = dirname(parent); }
-  if (!localStat(parent).isDirectory() || localStat(parent).isSymbolicLink()) throw new Error('Raiz local exige diretorio real.');
+  if (!localStat(parent).isDirectory() || localStat(parent).isSymbolicLink()) throw new Error('The local root must be a real directory.');
   const canonical = canonicalGitPath(parent);
   return { root: join(canonical, ...missing), parent: canonical };
 }
@@ -448,14 +448,14 @@ function gitIgnoreLocation({ parent, root }) {
   const info = gitCommand(parent, ['rev-parse', '--show-toplevel', '--git-path', 'info/exclude']);
   if (info.error || info.status !== 0 || info.signal) {
     if (noGitRepository(parent, info)) return null;
-    throw new Error(`Nao foi possivel localizar Git: ${info.error?.message || info.stderr}`);
+    throw new Error(`Could not locate Git: ${info.error?.message || info.stderr}`);
   }
   const lines = gitOutputLines(info.stdout), [reportedTop, reportedExclude] = lines;
-  if (lines.length !== 2 || !reportedTop || !reportedExclude) throw new Error('Localizacao Git invalida.');
+  if (lines.length !== 2 || !reportedTop || !reportedExclude) throw new Error('Invalid Git location.');
   const exclude = resolve(parent, reportedExclude);
   const top = canonicalGitPath(reportedTop);
   const prefix = relative(top, root);
-  if (isAbsolute(prefix) || prefix === '..' || prefix.startsWith(`..${sep}`)) throw new Error('Projeto fora da arvore Git.');
+  if (isAbsolute(prefix) || prefix === '..' || prefix.startsWith(`..${sep}`)) throw new Error('The project is outside the Git tree.');
   checkedLocalPath(exclude);
   const canonicalExclude = localStat(exclude) ? canonicalGitPath(exclude) : join(localRoot(dirname(exclude)).root, basename(exclude));
   return { top, exclude: checkedLocalPath(canonicalExclude), prefix: portable(prefix) };
@@ -482,12 +482,12 @@ export function planLegacyIgnoreMigration(target) {
 export function assertLegacyIgnoreMigration(plan) {
   const expected = plan?.legacyMigration;
   if (!expected || !Buffer.isBuffer(expected.before) || !Buffer.isBuffer(expected.after)) {
-    throw new Error('Plano de migração de exclusão legada inválido.');
+    throw new Error('Invalid legacy exclude migration plan.');
   }
   const { edit } = planLegacyIgnoreMigration(plan.root);
   if (!edit || expected.path !== edit.path || expected.mode !== edit.mode
     || !expected.before.equals(edit.before) || !expected.after.equals(edit.after)) {
-    throw new Error('Exclusão legada ou worktree mudou após o planejamento; arquivos preservados.');
+    throw new Error('The legacy exclude or the worktree changed after planning; files were preserved.');
   }
 }
 
@@ -499,23 +499,23 @@ export function planLocalIgnore(root, { outputs = [], templateRoot } = {}) {
   const templateFile = checkedLocalPath(templateRoot ? join(templateRoot, '.pbai4devs/templates/gitignore/local.ignore') : localStat(localTemplate) ? localTemplate : fileURLToPath(new URL('../../templates/gitignore/local.ignore', import.meta.url)));
   const template = readFileSync(templateFile, 'utf8');
   const artifacts = artifactPolicy(templateFile);
-  if (template.split('{{OUTPUTS}}').length !== 2) throw new Error('local.ignore exige um unico {{OUTPUTS}}.');
-  if (template.split('{{ROOTS}}').length > 2) throw new Error('local.ignore permite um unico {{ROOTS}}.');
+  if (template.split('{{OUTPUTS}}').length !== 2) throw new Error('local.ignore needs exactly one {{OUTPUTS}}.');
+  if (template.split('{{ROOTS}}').length > 2) throw new Error('local.ignore allows only one {{ROOTS}}.');
   // Client roots are ignored locally. Projects can explicitly opt in to a
   // complete client with a literal negation in their own root .gitignore.
   const localPolicy = join(templateRoot || root, '.pbai4devs/templates/clients/ADAPTERS.json');
   const policyText = readFileSync(checkedLocalPath(localStat(localPolicy) ? localPolicy : fileURLToPath(new URL('../../templates/clients/ADAPTERS.json', import.meta.url))), 'utf8');
   let policy;
   try { policy = JSON.parse(policyText); }
-  catch { throw new SyntaxError('JSON invalido: configuracao de adaptadores.'); }
+  catch { throw new SyntaxError('Invalid adapter configuration JSON.'); }
   const roots = [...new Set(policy.adapters.flatMap(adapter => [adapter.root, ...(adapter.extraRoots || [])]))];
   const retiredRoots = policy.retiredRoots === undefined ? [] : policy.retiredRoots;
   if (!Array.isArray(retiredRoots) || new Set(retiredRoots).size !== retiredRoots.length
-    || retiredRoots.some(path => roots.includes(path))) throw new Error('Raiz de cliente aposentada invalida para exclusao.');
+    || retiredRoots.some(path => roots.includes(path))) throw new Error('Invalid retired client root for exclusion.');
   // Retiring an adapter must not stop detecting private files left in its old
   // root. Only active roots are eligible for an opt-in to derived resources.
   const clientRoots = [...roots, ...retiredRoots];
-  if (clientRoots.some(path => typeof path !== 'string' || !/^\.[a-z0-9][a-z0-9-]*$/.test(path) || ['.git', '.pbai4devs', '.agent-tests'].includes(path))) throw new Error('Raiz de cliente invalida para exclusao.');
+  if (clientRoots.some(path => typeof path !== 'string' || !/^\.[a-z0-9][a-z0-9-]*$/.test(path) || ['.git', '.pbai4devs', '.agent-tests'].includes(path))) throw new Error('Invalid client root for exclusion.');
   const privateClients = privateClientPolicy(templateFile, clientRoots);
   const outputPaths = [...new Set(outputs.map(checkedOutput))];
   const paths = [...new Set([...outputPaths, ...template.split(/\r?\n/).filter(line => line.startsWith('/')).map(line => checkedOutput(line.slice(1)))])]
@@ -536,11 +536,11 @@ export function planLocalIgnore(root, { outputs = [], templateRoot } = {}) {
     return !match || match.pattern.startsWith('!');
   });
   const listed = location ? gitCommand(location.top, ['ls-files', '-z'], undefined, null) : null;
-  if (listed && (listed.error || listed.status !== 0)) throw new Error(listed.error?.message || listed.stderr || 'Falha ao consultar indice Git.');
+  if (listed && (listed.error || listed.status !== 0)) throw new Error(listed.error?.message || listed.stderr || 'Could not query the Git index.');
   const privateRoots = [...clientRoots, '.pbai4devs'];
   let indexed = '';
   try { if (listed) indexed = new TextDecoder('utf-8', { fatal: true }).decode(listed.stdout); }
-  catch { throw new Error('Indice Git contem caminho nao UTF-8; alteracoes recusadas.'); }
+  catch { throw new Error('The Git index has a non-UTF-8 path; changes were refused.'); }
   const prefixParts = location?.prefix ? location.prefix.split('/') : [];
   const trackedOutputs = listed ? indexed.split('\0').filter(Boolean).flatMap(path => {
     const parts = path.split('/');
@@ -571,13 +571,13 @@ export function checkLocalIgnore(plan, { replacedBlocks = [] } = {}) {
   assertUnredirectedGitEnvironment();
   replacedBlocks.forEach(item => {
     const path = canonicalGitPath(checkedLocalPath(resolve(item.path))), inside = relative(localRoot(plan.root).root, path);
-    if (isAbsolute(inside) || inside === '..' || inside.startsWith(`..${sep}`) || !Number.isInteger(item.firstLine) || !Number.isInteger(item.lastLine) || item.firstLine < 1 || item.lastLine < item.firstLine || !/^[a-f0-9]{64}$/.test(item.sha256)) throw new Error('Faixa de ignore gerenciado invalida.');
+    if (isAbsolute(inside) || inside === '..' || inside.startsWith(`..${sep}`) || !Number.isInteger(item.firstLine) || !Number.isInteger(item.lastLine) || item.firstLine < 1 || item.lastLine < item.firstLine || !/^[a-f0-9]{64}$/.test(item.sha256)) throw new Error('Invalid managed ignore range.');
     const content = readFileSync(checkedLocalPath(path), 'utf8');
     const lines = [...content.matchAll(/[^\r\n]*(?:\r\n|\n|\r|$)/g)].filter(match => match[0]);
-    if (item.lastLine > lines.length) throw new Error('Faixa de ignore fora do arquivo.');
+    if (item.lastLine > lines.length) throw new Error('Ignore range is outside the file.');
     const first = lines[item.firstLine - 1], last = lines[item.lastLine - 1];
     const block = content.slice(first.index, last.index + last[0].replace(/[\r\n]+$/, '').length);
-    if (createHash('sha256').update(block).digest('hex') !== item.sha256) throw new Error('Bloco de ignore mudou antes da verificacao.');
+    if (createHash('sha256').update(block).digest('hex') !== item.sha256) throw new Error('The ignore block changed before it was checked.');
 
   });
   if (!plan.worktreeLocation) return { ok: false, status: plan.status, pending: [], trackedOutputs: plan.trackedOutputs, changed: 0 };
@@ -618,7 +618,7 @@ export function checkLocalIgnore(plan, { replacedBlocks = [] } = {}) {
 
 export function assertLocalIgnoreUnchanged(plan) {
   assertUnredirectedGitEnvironment();
-  if (!Array.isArray(plan.edits) || plan.edits.length) throw new Error('Alterar exclusoes Git foi desabilitado; arquivos preservados.');
+  if (!Array.isArray(plan.edits) || plan.edits.length) throw new Error('Changing Git excludes is disabled; files were preserved.');
   if (plan.legacyMigration) {
     assertLegacyIgnoreMigration(plan);
     const lock = plan.legacyMigration.path + '.lock';
@@ -642,28 +642,28 @@ export function planUntrack(root, expectedHashes = {}, { gitlinkBoundaries = [] 
   root = localRoot(root).root;
   const candidates = Object.keys(expectedHashes).map(checkedOutput).sort();
   const boundaries = gitlinkBoundaries.map(checkedOutput);
-  for (const hash of Object.values(expectedHashes)) if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('Hash de ownership invalido para desindexar.');
+  for (const hash of Object.values(expectedHashes)) if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('Invalid ownership hash for untracking.');
   if ((!candidates.length && !boundaries.length) || !localStat(root)) return { root, paths: [], hashes: {}, index: '', conflicts: [], ...(boundaries.length ? { gitlinkConflicts: [] } : {}) };
   const topResult = gitCommand(root, ['rev-parse', '--show-toplevel']);
   if (topResult.error || topResult.status !== 0 || topResult.signal) {
     if (noGitRepository(root, topResult)) return { root, paths: [], hashes: {}, index: '', conflicts: [] };
-    throw new Error(topResult.error?.message || topResult.stderr || 'Falha ao localizar repositorio Git.');
+    throw new Error(topResult.error?.message || topResult.stderr || 'Could not locate the Git repository.');
   }
   const topLines = topResult.status === 0 ? gitOutputLines(topResult.stdout) : [];
-  if (topResult.status === 0 && (topLines.length !== 1 || !topLines[0])) throw new Error('Localizacao Git invalida.');
+  if (topResult.status === 0 && (topLines.length !== 1 || !topLines[0])) throw new Error('Invalid Git location.');
   const top = topResult.status === 0 ? canonicalGitPath(topLines[0]) : root;
   const local = relative(top, root);
-  if (isAbsolute(local) || local === '..' || local.startsWith(`..${sep}`)) throw new Error('Projeto fora da arvore Git.');
+  if (isAbsolute(local) || local === '..' || local.startsWith(`..${sep}`)) throw new Error('The project is outside the Git tree.');
   const rootPrefix = topResult.status === 0 ? portable(local) : '';
   const rootParts = rootPrefix ? rootPrefix.split('/') : [];
   const result = gitCommand(top, ['ls-files', '--stage', '-z'], undefined, null);
   if (result.error || result.status !== 0 || result.signal) {
-    throw new Error(result.error?.message || result.stderr || 'Falha ao ler indice Git.');
+    throw new Error(result.error?.message || result.stderr || 'Could not read the Git index.');
   }
   const conflicts = [];
   let indexText;
   try { indexText = new TextDecoder('utf-8', { fatal: true }).decode(result.stdout); }
-  catch { throw new Error('Indice Git contem caminho nao UTF-8; alteracoes recusadas.'); }
+  catch { throw new Error('The Git index has a non-UTF-8 path; changes were refused.'); }
   const records = indexText.split('\0').filter(Boolean);
   const gitlinkConflicts = new Set(); let gitlinkCoversRoot = false;
   for (const record of records) {
@@ -722,9 +722,9 @@ export function planUntrack(root, expectedHashes = {}, { gitlinkBoundaries = [] 
 }
 
 export function mergeGitignore(current, template) {
-  if (typeof current !== 'string' || typeof template !== 'string' || current.includes('\0') || template.includes('\0')) throw new Error('Conteudo .gitignore invalido.');
+  if (typeof current !== 'string' || typeof template !== 'string' || current.includes('\0') || template.includes('\0')) throw new Error('Invalid .gitignore content.');
   const body = template.replace(/\r\n?/g, '\n').replace(/\n*$/, '');
-  if (!body.trim() || body.split('\n').some(line => [ignoreBegin, ignoreEnd].includes(line.trim()))) throw new Error('Template .gitignore vazio ou com marcadores reservados.');
+  if (!body.trim() || body.split('\n').some(line => [ignoreBegin, ignoreEnd].includes(line.trim()))) throw new Error('The .gitignore template is empty or has reserved markers.');
   const markers = [];
   const lines = /([^\r\n]*)(\r\n|\n|\r|$)/g;
   for (const match of current.matchAll(lines)) {
@@ -736,6 +736,6 @@ export function mergeGitignore(current, template) {
     const separator = !current || /(?:\r\n|\n|\r){2}$/.test(current) ? '' : /(?:\r\n|\n|\r)$/.test(current) ? '\n' : '\n\n';
     return { text: current + separator + block, hasBlock: false };
   }
-  if (markers.length !== 2 || markers[0].value !== ignoreBegin || markers[1].value !== ignoreEnd) throw new Error('Marcadores .gitignore incompletos, duplicados ou fora de ordem.');
+  if (markers.length !== 2 || markers[0].value !== ignoreBegin || markers[1].value !== ignoreEnd) throw new Error('.gitignore markers are incomplete, duplicated, or out of order.');
   return { text: current.slice(0, markers[0].start) + block + current.slice(markers[1].end), hasBlock: true };
 }

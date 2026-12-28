@@ -11,4 +11,5 @@ export const begin = '<!-- BEGIN AGENTDEVKIT -->';
 export const end = '<!-- END AGENTDEVKIT -->';
 const registry = packageInfo.publishConfig?.registry || 'https://registry.npmjs.org';
 const registryOption = new URL(registry).hostname === 'registry.npmjs.org' ? '' : ` --registry=${registry}`;
-export const releaseCommand = `npx --yes --ignore-scripts${registryOption} --package=${packageInfo.name}@${packageInfo.version} agentdevkit`;
+export const releaseCommandFor = version => `npx --yes --ignore-scripts${registryOption} --package=${packageInfo.name}@${version} agentdevkit`;
+export const releaseCommand = releaseCommandFor(packageInfo.version);

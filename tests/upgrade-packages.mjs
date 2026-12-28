@@ -25,10 +25,10 @@ const published021ExcludeBody = 'a36d313b9e7f65316a5bad6dcf4ef97c98eecced86a377d
 const published021ClaudeRules = ['ambiente-local', 'documentacao', 'estrutura', 'execucao-local', 'git', 'proximos-passos', 'qualidade', 'seguranca'];
 const versionPattern = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const help = [
-  'Uso: node tests/upgrade-packages.mjs [--from-version x.y.z] [--from-tarball arquivo.tgz]',
-  '                                    [--to-tarball arquivo.tgz] [--output tmp/execucao-nova]',
-  'Informe a versão de origem no npm público ou um tarball local. Com ambos, a origem local',
-  'deve corresponder à integridade do npm. Sem --to-tarball, empacota o checkout local.',
+  'Usage: node tests/upgrade-packages.mjs [--from-version x.y.z] [--from-tarball file.tgz]',
+  '                                       [--to-tarball file.tgz] [--output tmp/new-run]',
+  'Give the source version on the public npm registry or a local tarball. With both, the local',
+  'source must match the npm integrity. Without --to-tarball, the local checkout is packed.',
 ].join('\n');
 
 function parse(args) {
@@ -36,13 +36,13 @@ function parse(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--help' || arg === '-h') return { help: true };
-    assert.ok(['--from-version', '--from-tarball', '--to-tarball', '--output'].includes(arg), 'Opção desconhecida. Use --help.');
+    assert.ok(['--from-version', '--from-tarball', '--to-tarball', '--output'].includes(arg), 'Unknown option. Use --help.');
     const name = arg.slice(2), value = args[++i];
-    assert.ok(value && !value.startsWith('--') && !Object.hasOwn(options, name), 'Opção repetida ou sem valor.');
+    assert.ok(value && !value.startsWith('--') && !Object.hasOwn(options, name), 'Repeated option or missing value.');
     options[name] = name.endsWith('-tarball') ? resolve(value) : value;
   }
-  assert.ok(options['from-version'] || options['from-tarball'], 'Informe --from-version ou --from-tarball.');
-  if (options['from-version']) assert.match(options['from-version'], versionPattern, 'Informe a versão exata e estável.');
+  assert.ok(options['from-version'] || options['from-tarball'], 'Give --from-version or --from-tarball.');
+  if (options['from-version']) assert.match(options['from-version'], versionPattern, 'Give an exact, stable version.');
   return options;
 }
 
@@ -56,22 +56,22 @@ const scenarios = [
 ];
 
 const entrypoints = {
-  'AGENTS.md': '# Instruções da equipe\n\nPreservar esta orientação.\n',
-  'CLAUDE.md': '# Orientações Claude\n\nRegra da equipe.\n',
-  'GEMINI.md': '# Orientações Gemini\n\nRegra da equipe.\n',
+  'AGENTS.md': '# Team instructions\n\nKeep this guidance — café.\n',
+  'CLAUDE.md': '# Claude guidance\n\nTeam rule.\n',
+  'GEMINI.md': '# Gemini guidance\n\nTeam rule.\n',
 };
 const nativeHuman = {
-  '.claude/settings.json': '{"projeto":"configuração humana"}\n',
-  '.claude/skills/equipe/SKILL.md': '---\nname: equipe\ndescription: Skill humana.\n---\n\n# Equipe\n',
-  '.gemini/commands/equipe.toml': 'description = "Comando humano"\nprompt = "Revisar decisões da equipe"\n',
-  '.github/instructions/equipe.instructions.md': '---\napplyTo: "**/*.mjs"\n---\n\n# Regra humana\n',
-  '.opencode/agents/equipe.md': '---\ndescription: Agente humano.\n---\n\n# Equipe\n',
-  '.cursor/rules/equipe.mdc': '---\ndescription: Regra humana.\n---\n\n# Equipe\n',
+  '.claude/settings.json': '{"project":"team configuration — café"}\n',
+  '.claude/skills/team/SKILL.md': '---\nname: team\ndescription: Team skill.\n---\n\n# Team\n',
+  '.gemini/commands/team.toml': 'description = "Team command"\nprompt = "Review the team decisions"\n',
+  '.github/instructions/team.instructions.md': '---\napplyTo: "**/*.mjs"\n---\n\n# Team rule\n',
+  '.opencode/agents/team.md': '---\ndescription: Team agent.\n---\n\n# Team\n',
+  '.cursor/rules/team.mdc': '---\ndescription: Team rule.\n---\n\n# Team\n',
 };
 
 function artifactDigest(path) {
   const info = lstatSync(path);
-  assert.ok(info.isFile() && !info.isSymbolicLink(), 'Tarball deve ser um arquivo regular.');
+  assert.ok(info.isFile() && !info.isSymbolicLink(), 'The tarball must be a regular file.');
   const bytes = readFileSync(path);
   return {
     bytes, size: bytes.length, sha256: hash(bytes),
@@ -81,15 +81,15 @@ function artifactDigest(path) {
 
 function packedFile(stdout, directory) {
   const result = npmPackEntries(stdout);
-  assert.ok(result.length === 1, 'npm pack deve criar um único tarball.');
+  assert.ok(result.length === 1, 'npm pack must create a single tarball.');
   const packed = result[0];
-  assert.equal(packed.name, packageName, 'Nome inesperado no npm pack.');
+  assert.equal(packed.name, packageName, 'Unexpected name from npm pack.');
   assert.match(packed.version, versionPattern);
-  assert.equal(packed.filename, basename(packed.filename), 'Nome inválido no npm pack.');
-  assert.match(packed.filename, /^[a-z0-9][a-z0-9.-]+\.tgz$/i, 'Nome inválido no npm pack.');
+  assert.equal(packed.filename, basename(packed.filename), 'Invalid name from npm pack.');
+  assert.match(packed.filename, /^[a-z0-9][a-z0-9.-]+\.tgz$/i, 'Invalid name from npm pack.');
   const path = join(directory, packed.filename), actual = artifactDigest(path);
-  assert.equal(actual.integrity, packed.integrity, 'Tarball diverge da integridade retornada pelo npm pack.');
-  assert.equal(actual.size, packed.size, 'Tarball diverge do tamanho retornado pelo npm pack.');
+  assert.equal(actual.integrity, packed.integrity, 'The tarball differs from the integrity npm pack returned.');
+  assert.equal(actual.size, packed.size, 'The tarball differs from the size npm pack returned.');
   return { path, version: packed.version };
 }
 
@@ -107,10 +107,10 @@ function installArtifact({ work, run, npm, fromVersion, expectedVersion, input, 
     published = Array.isArray(metadata) && metadata.length === 1 ? metadata[0] : metadata;
     assert.equal(published.name, packageName);
     assert.equal(published.version, fromVersion);
-    assert.match(published['dist.integrity'], /^sha512-[A-Za-z0-9+/]{86}==$/, 'Integridade SHA-512 pública ausente ou inválida.');
+    assert.match(published['dist.integrity'], /^sha512-[A-Za-z0-9+/]{86}==$/, 'Missing or invalid public SHA-512 integrity.');
     const publishedUrl = new URL(published['dist.tarball']);
     assert.ok(publishedUrl.origin === registry && !publishedUrl.username && !publishedUrl.password
-      && !publishedUrl.search && !publishedUrl.hash, 'Origem do tarball publicado diverge do npm público.');
+      && !publishedUrl.search && !publishedUrl.hash, 'The published tarball does not come from the public npm registry.');
     if (!input) {
       // The registry specification, not the tarball URL: npm 12 refuses URLs. The integrity is checked below.
       generated = packedFile(npmRun('npm-pack', ['pack', specification, '--json', '--ignore-scripts',
@@ -118,7 +118,7 @@ function installArtifact({ work, run, npm, fromVersion, expectedVersion, input, 
       input = generated.path;
     }
     expectedVersion = fromVersion;
-    if (generated) assert.equal(generated.version, expectedVersion, 'Versão do npm pack diverge da versão publicada.');
+    if (generated) assert.equal(generated.version, expectedVersion, 'The npm pack version differs from the published version.');
     provenance = { kind: 'public-npm', registry, tarballUrl: publishedUrl.href, expectedIntegrity: published['dist.integrity'] };
   } else if (input) {
     provenance = { kind: 'local-tarball' };
@@ -128,27 +128,27 @@ function installArtifact({ work, run, npm, fromVersion, expectedVersion, input, 
     generated = packedFile(npmRun('npm-pack', ['pack', '--offline', '--json', '--ignore-scripts', '--pack-destination', directory],
       repositoryRoot), directory);
     input = generated.path;
-    assert.equal(generated.version, expectedVersion, 'Versão do npm pack diverge do checkout local.');
+    assert.equal(generated.version, expectedVersion, 'The npm pack version differs from the local checkout.');
     provenance = { kind: 'packed-checkout', sourceCommit: revision, cleanCheckoutAtPack: status === '' };
   }
   const actual = artifactDigest(input);
-  if (published) assert.equal(actual.integrity, published['dist.integrity'], 'Tarball de origem diverge da integridade publicada.');
+  if (published) assert.equal(actual.integrity, published['dist.integrity'], 'The source tarball differs from the published integrity.');
   const staged = join(directory, 'input.tgz');
   writeFileSync(staged, actual.bytes, { flag: 'wx', mode: 0o600 });
   const prefix = join(directory, 'node-install');
   npmRun('npm-install', ['install', '--offline', '--ignore-scripts', '--no-save', '--no-package-lock',
     '--no-audit', '--no-fund', '--prefix', prefix, staged]);
   const installed = realpathSync(join(prefix, 'node_modules', ...packageName.split('/')));
-  assert.equal(installed, join(realpathSync(prefix), 'node_modules', ...packageName.split('/')), 'npm deve instalar o pacote no prefixo da prova.');
+  assert.equal(installed, join(realpathSync(prefix), 'node_modules', ...packageName.split('/')), 'npm must install the package in the proof prefix.');
   const manifest = json(join(installed, 'package.json')), bin = join(installed, cliPath);
-  assert.equal(manifest.name, packageName, 'Pacote instalado não corresponde ao AgentDevKit.');
+  assert.equal(manifest.name, packageName, 'The installed package is not AgentDevKit.');
   assert.match(manifest.version, versionPattern);
-  assert.equal(manifest.bin?.agentdevkit, cliPath, 'Ponto de entrada inesperado no pacote.');
-  assert.equal(fileSnapshot(installed, cliPath).kind, 'file', 'CLI instalada deve ser um arquivo regular.');
+  assert.equal(manifest.bin?.agentdevkit, cliPath, 'Unexpected entry point in the package.');
+  assert.equal(fileSnapshot(installed, cliPath).kind, 'file', 'The installed CLI must be a regular file.');
   if (expectedVersion) {
     assert.equal(manifest.version, expectedVersion, label === 'to'
-      ? 'Versão do tarball de destino diverge de package.json do checkout.'
-      : 'Versão instalada diverge da versão publicada.');
+      ? 'The destination tarball version differs from the checkout package.json.'
+      : 'The installed version differs from the published version.');
   }
   const { bytes, ...digests } = actual;
   const evidence = { ...provenance, source: input, staged, version: manifest.version, ...digests };
@@ -172,8 +172,8 @@ function snapshotGit(root, git) {
   };
   visit('.git/refs'); visit('.git/logs');
   const snapshot = gitSnapshot(root, git);
-  for (const [path, item] of Object.entries(raw)) assert.deepEqual(fileSnapshot(root, path), item, 'Consulta Git alterou ' + path);
-  for (const [path, item] of Object.entries(trees)) assert.deepEqual(fileSnapshot(root, path), item, 'Consulta Git alterou ' + path);
+  for (const [path, item] of Object.entries(raw)) assert.deepEqual(fileSnapshot(root, path), item, 'A Git query changed ' + path);
+  for (const [path, item] of Object.entries(trees)) assert.deepEqual(fileSnapshot(root, path), item, 'A Git query changed ' + path);
   return { ...snapshot, raw, trees };
 }
 
@@ -181,17 +181,17 @@ function assertGitExceptExclude(actual, expected) {
   assert.deepEqual({
     ...actual, exclude: expected.exclude,
     raw: { ...actual.raw, [excludePath]: { ...actual.raw[excludePath], sha256: expected.raw[excludePath].sha256 } },
-  }, expected, 'Preserve todo o Git fora dos bytes autorizados de info/exclude.');
+  }, expected, 'Keep all of Git except the authorized bytes of info/exclude.');
 }
 
 function published021Exclude(root, original, installed) {
-  assert.deepEqual(installed.subarray(0, original.length), original, 'A origem 0.0.21 alterou regras humanas.');
+  assert.deepEqual(installed.subarray(0, original.length), original, 'Version 0.0.21 changed human rules.');
   const tail = installed.subarray(original.length), text = tail.toString('utf8');
-  assert.deepEqual(Buffer.from(text), tail, 'O bloco legado não é UTF-8.');
+  assert.deepEqual(Buffer.from(text), tail, 'The legacy block is not UTF-8.');
   const match = /^# BEGIN AGENTDEVKIT LOCAL ([0-9a-f]{16})\n([\s\S]+)# END AGENTDEVKIT LOCAL \1\n$/.exec(text);
   assert.ok(match && match[0] === text && match[1] === hash(realpathSync.native(root)).slice(0, 16),
-    'A origem 0.0.21 deve acrescentar um único bloco autêntico a esta raiz.');
-  assert.equal(hash(match[2]), published021ExcludeBody, 'O corpo do ignore diverge do observado no npm 0.0.21 nesta fixture de entradas humanas.');
+    'Version 0.0.21 must add a single authentic block for this root.');
+  assert.equal(hash(match[2]), published021ExcludeBody, 'The ignore body differs from the one seen with npm 0.0.21 for these human entry points.');
   const rules = match[2].split('\n').filter(line => line && !line.startsWith('#'));
   const last = rules.filter((rule, index) => rules.lastIndexOf(rule) === index);
   return { expected: Buffer.concat([original, Buffer.from(last.join('\n') + '\n')]), removedDuplicates: rules.length - last.length };
@@ -205,7 +205,7 @@ function verifyPublished021Claude(root, initialState, updatedState, initial, upd
     const earlier = rules + name + '/RULE.md', path = rules + current + '/RULE.md';
     const sourcePath = '.pbai4devs/rules/' + current + '/RULE.md';
     assert.equal(initial[earlier].kind, 'file');
-    assert.equal(initial[earlier].sha256, initialState.files[earlier], 'Apontamento de origem sem propriedade comprovada: ' + earlier);
+    assert.equal(initial[earlier].sha256, initialState.files[earlier], 'Source pointer without proven ownership: ' + earlier);
     const source = readFileSync(join(root, sourcePath), 'utf8');
     // A renamed rule leaves its earlier pointer behind; Git also leaves native discovery.
     assert.deepEqual(fileSnapshot(root, earlier), { kind: 'missing' }, 'The earlier Claude pointer is still there: ' + earlier);
@@ -222,7 +222,7 @@ function verifyPublished021Claude(root, initialState, updatedState, initial, upd
       + `Read and follow [source](../../../${sourcePath}).\n`;
     const file = fileSnapshot(root, path);
     assert.deepEqual(file, { kind: 'file', mode: initial[earlier].mode, sha256: hash(generated) },
-      'Apontamento Claude atualizado deve corresponder à origem canônica: ' + path);
+      'The updated Claude pointer must match its canonical source: ' + path);
     assert.equal(updatedState.files[path], file.sha256);
     expected.push({ path, action: 'create', conflict: false });
   }
@@ -236,8 +236,8 @@ function verifyPublished021Claude(root, initialState, updatedState, initial, upd
 export function readRegularEntrypoint(root, path, original) {
   const absolute = join(root, path), current = lstatSync(absolute);
   assert.ok(original.kind === 'file' && current.isFile() && !current.isSymbolicLink(),
-    'O apontamento deve continuar como arquivo regular em ' + path);
-  assert.equal(current.mode & 0o777, original.mode, 'O modo do apontamento foi alterado em ' + path);
+    'The pointer must remain a regular file at ' + path);
+  assert.equal(current.mode & 0o777, original.mode, 'The pointer mode changed at ' + path);
   return readFileSync(absolute);
 }
 
@@ -257,7 +257,7 @@ function runScenario(work, env, scenario, from, to) {
     const stdout = run(name, process.execPath, [artifact.bin, ...args, '--target', root, '--json'], root, null);
     return parseCliResult(stdout, commands.at(-1).status, { name, expected, version: artifact.evidence.version });
   };
-  const retained = scenario.humanRule && scenario.client !== 'claude' ? ['.claude/rules/equipe.md'] : [];
+  const retained = scenario.humanRule && scenario.client !== 'claude' ? ['.claude/rules/team.md'] : [];
   const verifySync = (artifact, name, historic = false) => {
     const historicCrlf = historic && scenario.crlf;
     const expected = historic ? Number(Boolean(historicCrlf)) : Number(retained.length > 0);
@@ -265,7 +265,7 @@ function runScenario(work, env, scenario, from, to) {
     if (historic) {
       assert.deepEqual(sync.conflicts, []);
       const plan = historicCrlf ? [stagedCrlfPath, statePath].map(path => ({ path, action: 'update', conflict: false })) : [];
-      assert.deepEqual(sync.plan, plan, 'O diagnóstico histórico CRLF deve apontar somente a referência e o estado.');
+      assert.deepEqual(sync.plan, plan, 'The earlier CRLF diagnostic must name only the reference and the state file.');
       assert.deepEqual(sync.untrackedPaths, []);
       assert.deepEqual(sync.localIgnore, { status: 'git', edits: [], missing: [], trackedOutputs: [] });
       assert.equal(sync.retainedClaudeRules, undefined);
@@ -273,11 +273,11 @@ function runScenario(work, env, scenario, from, to) {
       return { status: expected, contract: 'published-0.0.21', plan, retainedClaudeRulesReported: false };
     }
     checkSyncIssues(sync, null, true);
-    assert.deepEqual(sync.plan, [], 'Sync --check apontou mudanças pendentes.');
-    assert.deepEqual(sync.issues ?? [], [], 'Sync --check registrou problemas inesperados.');
-    assert.equal(sync.error, undefined, 'Sync --check devolveu erro inesperado.');
-    assert.notEqual(sync.localIgnore.status, 'no-git', 'Sync --check deve reconhecer a fixture Git.');
-    assert.deepEqual(sync.retainedClaudeRules ?? [], retained, 'Retenção de regras Claude divergiu da fixture.');
+    assert.deepEqual(sync.plan, [], 'Sync --check reported pending changes.');
+    assert.deepEqual(sync.issues ?? [], [], 'Sync --check recorded unexpected problems.');
+    assert.equal(sync.error, undefined, 'Sync --check returned an unexpected error.');
+    assert.notEqual(sync.localIgnore.status, 'no-git', 'Sync --check must recognize the Git fixture.');
+    assert.deepEqual(sync.retainedClaudeRules ?? [], retained, 'Retained Claude rules differ from the fixture.');
     return { status: expected, pending: sync.localIgnore.pending, retainedClaudeRules: retained };
   };
   const write = (path, content) => put(join(root, path), content);
@@ -287,18 +287,18 @@ function runScenario(work, env, scenario, from, to) {
     git('init', '--quiet', '--template=');
     git('config', 'core.autocrlf', 'false');
     git('remote', 'add', 'origin', 'https://example.invalid/agentdevkit-upgrade.git');
-    write('.git/info/exclude', '# Exclusão local da equipe\n/privado-da-equipe/\n');
+    write('.git/info/exclude', '# Team local exclude\n/team-private/\n');
     const human = {
-      '.gitignore': '# Ignore do projeto\nminha-pasta/\n',
-      'README.md': '# Projeto da equipe\n',
-      'src/app.mjs': 'export const trabalhoHumano = true;\n',
+      '.gitignore': '# Project ignore\nmy-folder/\n',
+      'README.md': '# Team project\n',
+      'src/app.mjs': 'export const humanWork = true;\n',
       ...nativeHuman,
-      ...(scenario.humanRule ? { '.claude/rules/equipe.md': '---\ndescription: Regra humana.\n---\n\n# Regra da equipe\n' } : {}),
+      ...(scenario.humanRule ? { '.claude/rules/team.md': '---\ndescription: Team rule.\n---\n\n# Team rule\n' } : {}),
     };
     for (const [path, content] of Object.entries({ ...human, ...entrypoints })) write(path, content);
     if (scenario.staged) {
       git('add', '--', 'README.md');
-      git('-c', 'user.name=Fixture AgentDevKit', '-c', 'user.email=agentdevkit@example.invalid', 'commit', '-qm', 'Histórico da equipe');
+      git('-c', 'user.name=Fixture AgentDevKit', '-c', 'user.email=agentdevkit@example.invalid', 'commit', '-qm', 'Team history');
       git('tag', 'baseline');
       git('pack-refs', '--all');
       git('add', '--', ...Object.keys(human), ...Object.keys(entrypoints));
@@ -311,8 +311,8 @@ function runScenario(work, env, scenario, from, to) {
     stage = 'init-origin';
     cli(from, 'init-origin', ['init', '--yes', '--agents', scenario.client]);
     const initialState = stateJson(root, statePath);
-    assert.equal(initialState.version, from.evidence.version, 'Instalação antiga não registrou a versão de origem.');
-    assert.deepEqual(initialState.clients, [scenario.client], 'Seleção da instalação antiga divergiu.');
+    assert.equal(initialState.version, from.evidence.version, 'The earlier installation did not record the source version.');
+    assert.deepEqual(initialState.clients, [scenario.client], 'The earlier installation recorded another selection.');
     const afterInit = snapshotGit(root, git);
     book('after-init', { git: afterInit, human: capture(humanPaths), state: initialState });
     let legacyIgnore;
@@ -320,34 +320,34 @@ function runScenario(work, env, scenario, from, to) {
       assertGitExceptExclude(afterInit, beforeInit);
       legacyIgnore = published021Exclude(root, originalExclude, readFileSync(join(root, excludePath)));
     } else {
-      assert.deepEqual(afterInit, beforeInit, 'Instalação de origem alterou o Git ou seu ignore.');
+      assert.deepEqual(afterInit, beforeInit, 'The source installation changed Git or its ignore rules.');
     }
-    assert.deepEqual(capture(humanPaths), humanBeforeInit, 'Instalação de origem alterou arquivos humanos.');
-    if (!scenario.staged) assert.ok(!afterInit.index && afterInit.indexSha256 === null, 'Instalação não deve criar um índice no cenário untracked.');
+    assert.deepEqual(capture(humanPaths), humanBeforeInit, 'The source installation changed human files.');
+    if (!scenario.staged) assert.ok(!afterInit.index && afterInit.indexSha256 === null, 'The installation must not create an index in the untracked scenario.');
     for (const path of entryPaths) {
       const stripped = stripManagedContent(readRegularEntrypoint(root, path, entryBeforeInit[path]), initialState.blocks?.[path]);
       assert.ok(stripped.startsWith(entrypoints[path]) && /^[\r\n]*$/.test(stripped.slice(entrypoints[path].length)),
-        'Instalação alterou o conteúdo humano de ' + path);
+        'The installation changed the human content of ' + path);
     }
     const legacyClaude = legacy021 && scenario.client === 'claude' ? capture(
       published021ClaudeRules.map(name => '.claude/rules/' + name + '/RULE.md'),
     ) : null;
-    passed('instalação de origem e preservação');
+    passed('source installation and preservation');
 
     stage = 'prepare-human-edits';
     let crlfPath;
     if (scenario.crlf) {
       crlfPath = stagedCrlfPath;
       const original = readFileSync(join(root, crlfPath), 'utf8');
-      assert.ok(original.includes('\n') && !original.includes('\r'), 'Prova CRLF exige referência original LF.');
+      assert.ok(original.includes('\n') && !original.includes('\r'), 'The CRLF proof needs an original LF reference.');
       git('config', 'core.autocrlf', 'true');
       write(crlfPath, original.replaceAll('\n', '\r\n'));
       git('add', '-f', '--', crlfPath);
-      assert.equal(git('show', ':' + crlfPath), original, 'O índice deve conter a referência LF da fixture.');
+      assert.equal(git('show', ':' + crlfPath), original, 'The index must hold the LF reference of the fixture.');
     }
-    write('src/app.mjs', 'export const trabalhoHumano = "edição após init";\n');
-    appendFileSync(join(root, '.claude/skills/equipe/SKILL.md'), '\nAlteração humana da skill.\n');
-    for (const path of entryPaths) appendFileSync(join(root, path), '\nOrientação humana acrescentada após a instalação antiga.\n');
+    write('src/app.mjs', 'export const humanWork = "edited after init";\n');
+    appendFileSync(join(root, '.claude/skills/team/SKILL.md'), '\nTeam change to the skill.\n');
+    for (const path of entryPaths) appendFileSync(join(root, path), '\nTeam guidance added after the earlier installation.\n');
     const userFiles = capture([...humanPaths, ...(crlfPath ? [crlfPath] : [])]);
     const humanEntries = Object.fromEntries(entryPaths.map(path =>
       [path, stripManagedContent(readRegularEntrypoint(root, path, entryBeforeInit[path]), initialState.blocks?.[path])]));
@@ -357,18 +357,18 @@ function runScenario(work, env, scenario, from, to) {
       stage = 'verify-origin';
       const observed = workspace(root);
       report.originSync = verifySync(from, 'sync-origin', legacy021);
-      assert.deepEqual(workspace(root), observed, 'Sync --check de origem alterou a instalação.');
-      assert.deepEqual(snapshotGit(root, git), beforeUpdate, 'Sync --check de origem alterou o Git.');
-      passed(legacy021 ? 'diagnóstico da origem publicada 0.0.21' : 'recusa conservadora comprovada na origem');
+      assert.deepEqual(workspace(root), observed, 'The source sync --check changed the installation.');
+      assert.deepEqual(snapshotGit(root, git), beforeUpdate, 'The source sync --check changed Git.');
+      passed(legacy021 ? 'diagnostic of the published 0.0.21 source' : 'conservative refusal proven on the source');
     }
 
     stage = 'update';
     const update = cli(to, 'update', ['update', '--yes']);
     const updatedState = stateJson(root, statePath), afterUpdate = snapshotGit(root, git);
     book('after-update', { git: afterUpdate, human: capture(Object.keys(userFiles)), entrypoints: capture(entryPaths), state: updatedState });
-    assert.equal(updatedState.version, to.evidence.version, 'O estado não avançou para a versão do pacote candidato.');
-    assert.deepEqual(updatedState.clients, initialState.clients, 'A atualização alterou os clientes selecionados.');
-    assert.equal(updatedState.language, initialState.language, 'A atualização alterou o idioma salvo.');
+    assert.equal(updatedState.version, to.evidence.version, 'The state did not move to the candidate package version.');
+    assert.deepEqual(updatedState.clients, initialState.clients, 'The update changed the selected clients.');
+    assert.equal(updatedState.language, initialState.language, 'The update changed the stored language.');
     if (legacyIgnore) {
       assertGitExceptExclude(afterUpdate, beforeUpdate);
       assert.deepEqual(readFileSync(join(root, excludePath)), legacyIgnore.expected);
@@ -381,35 +381,35 @@ function runScenario(work, env, scenario, from, to) {
       const backup = migration.backup + '/exclude';
       const original = beforeUpdate.raw[excludePath];
       const file = fileSnapshot(root, backup);
-      assert.equal(file.kind, 'file', 'Backup do exclude deve ser arquivo regular.');
-      assert.equal(file.sha256, original.sha256, 'Backup deve conter bytes anteriores à migração.');
-      if (process.platform !== 'win32') assert.equal(file.mode, original.mode, 'Backup deve preservar o modo original.');
+      assert.equal(file.kind, 'file', 'The exclude backup must be a regular file.');
+      assert.equal(file.sha256, original.sha256, 'The backup must hold the bytes from before the migration.');
+      if (process.platform !== 'win32') assert.equal(file.mode, original.mode, 'The backup must keep the original mode.');
       report.legacyIgnore = { ...migration, beforeSha256: original.sha256, afterSha256: afterUpdate.exclude };
     } else {
-      assert.deepEqual(afterUpdate, beforeUpdate, 'A atualização alterou o Git ou as exclusões locais.');
+      assert.deepEqual(afterUpdate, beforeUpdate, 'The update changed Git or the local excludes.');
     }
     if (legacyClaude) report.legacyClaude = verifyPublished021Claude(root, initialState, updatedState, legacyClaude, update);
-    assert.deepEqual(capture(Object.keys(userFiles)), userFiles, 'A atualização alterou conteúdo humano ou a referência CRLF staged.');
+    assert.deepEqual(capture(Object.keys(userFiles)), userFiles, 'The update changed human content or the staged CRLF reference.');
     for (const path of entryPaths) {
       assert.equal(stripManagedContent(readRegularEntrypoint(root, path, entryBeforeInit[path]), updatedState.blocks?.[path]), humanEntries[path],
-        'A atualização alterou texto fora do bloco gerenciado em ' + path);
+        'The update changed text outside the managed block in ' + path);
     }
     report.update = { changed: update.changed, preserved: update.preserved ?? [] };
-    passed('atualização e preservação');
+    passed('update and preservation');
 
     stage = 'verify';
     const observed = workspace(root);
     report.syncCheck = verifySync(to, 'sync-check');
-    assert.deepEqual(workspace(root), observed, 'Sync --check alterou a instalação.');
-    assert.deepEqual(snapshotGit(root, git), afterUpdate, 'Sync --check alterou o Git.');
-    passed(retained.length ? 'recusa conservadora esperada sem alterações' : 'sync --check somente leitura');
+    assert.deepEqual(workspace(root), observed, 'Sync --check changed the installation.');
+    assert.deepEqual(snapshotGit(root, git), afterUpdate, 'Sync --check changed Git.');
+    passed(retained.length ? 'expected conservative refusal without changes' : 'read-only sync --check');
 
     stage = 'repeat-update';
     const repeat = cli(to, 'update-repeat', ['update', '--yes']);
-    assert.equal(repeat.changed, false, 'Repetição da atualização deve ser idempotente.');
-    assert.deepEqual(workspace(root), observed, 'Repetição alterou a instalação.');
-    assert.deepEqual(snapshotGit(root, git), afterUpdate, 'Repetição alterou o Git.');
-    passed('repetição idempotente');
+    assert.equal(repeat.changed, false, 'A repeated update must be idempotent.');
+    assert.deepEqual(workspace(root), observed, 'The repeat changed the installation.');
+    assert.deepEqual(snapshotGit(root, git), afterUpdate, 'The repeat changed Git.');
+    passed('idempotent repeat');
     report.status = 'passed';
   } catch (error) {
     report.failure = { stage, message: error.message, ...(error.code ? { code: error.code } : {}) };
@@ -458,7 +458,7 @@ function runTeamHubScenario(work, env, from, to) {
       'README.md': '# Team project\n',
       'src/app.mjs': 'export const teamWork = true;\n',
       'docs/prd.md': '---\nstatus: aprovado\n---\n\n# PRD\n',
-      '.claude/skills/equipe/SKILL.md': nativeHuman['.claude/skills/equipe/SKILL.md'],
+      '.claude/skills/team/SKILL.md': nativeHuman['.claude/skills/team/SKILL.md'],
     };
     for (const [path, content] of Object.entries(human)) write(path, content);
     git('add', '--', ...Object.keys(human));
@@ -472,7 +472,7 @@ function runTeamHubScenario(work, env, from, to) {
     write(teamHub.agent[0], read(teamHub.agent[0]).replace(/^---\r?\n/, '---\nmodel: sonnet\n'));
     write(teamHub.command, `---\ndescription: Team review.\n---\n\n# Team review\n\nFollow the [review skill](${teamHub.link[0]}).\n`);
     const earlierState = existsSync(join(root, '.pbai4devs/estado')) ? '.pbai4devs/estado' : '.pbai4devs/state';
-    const configuration = '---\npreparacao: concluido\nconfiguracao_tecnica: concluido\ndocumentos:\n  prd: docs/prd.md\n---\n\n# Estado\n\nAnotação da equipe.\n';
+    const configuration = '---\npreparacao: concluido\nconfiguracao_tecnica: concluido\ndocumentos:\n  prd: docs/prd.md\n---\n\n# Estado\n\nTeam note.\n';
     write(earlierState + '/configuracao/ESTADO.md', configuration);
     cli(from, 'sync-origin', ['sync']);
     git('add', '-A');
@@ -533,11 +533,85 @@ function runTeamHubScenario(work, env, from, to) {
   return report;
 }
 
+// A clone of an earlier hub lacks the ignored state file. The update must refuse it, and both ways
+// printed to get the file back must work.
+function runCloneScenario(work, env, from, to) {
+  const id = 'claude-clone-without-state';
+  const base = join(work, 'projects', id), evidence = join(work, 'results', id);
+  const origin = join(base, 'origin'), fresh = join(base, 'fresh');
+  for (const directory of [origin, fresh, evidence]) mkdirSync(directory, { recursive: true });
+  const { run, commands } = recorder(evidence, env, limits);
+  const report = { id, client: 'claude', status: 'failed', checks: [] };
+  const passed = name => { report.checks.push(name); console.log(id + ': ' + name + '=passed'); };
+  const git = (root, ...args) => run('git-' + args[0], 'git', ['-C', root, ...args], root);
+  const cli = (artifact, root, name, args, expected = 0) => {
+    const stdout = run(name, process.execPath, [artifact.bin, ...args, '--target', root, '--json'], root, null);
+    return parseCliResult(stdout, commands.at(-1).status, { name, expected, version: artifact.evidence.version });
+  };
+  const note = 'Team note: keep this step.';
+  let stage = 'prepare';
+  try {
+    git(origin, 'init', '--quiet', '--template=');
+    git(origin, 'config', 'core.autocrlf', 'false');
+    cli(from, origin, 'init-origin', ['init', '--yes', '--agents', 'claude', '--lang', 'pt']);
+    appendFileSync(join(origin, teamHub.skill[0]), '\n' + note + '\n');
+    cli(from, origin, 'sync-origin', ['sync']);
+    git(origin, 'add', '-A');
+    git(origin, 'add', '-f', '--', '.claude', '.pbai4devs/agents', '.pbai4devs/commands', '.pbai4devs/rules', '.pbai4devs/skills');
+    git(origin, '-c', 'user.name=Fixture AgentDevKit', '-c', 'user.email=agentdevkit@example.invalid', 'commit', '-qm', 'Team commits the hub');
+    const clone = name => {
+      const root = join(base, name);
+      git(origin, 'clone', '--quiet', '--template=', '--config', 'core.autocrlf=false', origin, root);
+      assert.deepEqual(fileSnapshot(root, statePath), { kind: 'missing' }, 'The fixture clone has a state file.');
+      return root;
+    };
+    const copied = clone('copied');
+    passed('clone of an earlier installation without its state file');
+
+    stage = 'refusal';
+    const observed = workspace(copied);
+    for (const args of [['update'], ['init'], ['sync']]) {
+      const refused = cli(to, copied, args[0] + '-refused', [...args, '--yes'], 1);
+      assert.equal(refused.error.code, 'E_EARLIER_STATE');
+      assert.equal(refused.next.length, 2);
+    }
+    assert.deepEqual(workspace(copied), observed, 'A refused command changed the clone.');
+    passed('init, update and sync refused without changes');
+
+    const upgraded = (root, name) => {
+      cli(to, root, name + '-update', ['update', '--yes']);
+      assert.ok(readFileSync(join(root, teamHub.skill[1]), 'utf8').includes(note), 'The committed team edit was lost.');
+      for (const path of [teamHub.skill[0], teamHub.agent[0], ...teamHub.earlierMirrors]) {
+        assert.deepEqual(fileSnapshot(root, path), { kind: 'missing' }, 'The earlier path is still there: ' + path);
+      }
+      assert.deepEqual(cli(to, root, name + '-sync-check', ['sync', '--check']).plan, []);
+    };
+    stage = 'state-copy';
+    put(join(copied, statePath), readFileSync(join(origin, statePath)));
+    upgraded(copied, 'copied');
+    passed('state file copied from the installing machine');
+
+    stage = 'state-recreated';
+    const recreated = clone('recreated');
+    cli(from, fresh, 'init-fresh', ['init', '--yes', '--agents', 'claude', '--lang', 'pt']);
+    put(join(recreated, statePath), readFileSync(join(fresh, statePath)));
+    upgraded(recreated, 'recreated');
+    passed('state file recreated with the earlier release');
+    report.status = 'passed';
+  } catch (error) {
+    report.failure = { stage, message: error.message, ...(error.code ? { code: error.code } : {}) };
+  }
+  report.commands = commands.length;
+  put(join(evidence, 'RESULT.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(id + '=' + report.status + (report.failure ? ' (' + stage + '): ' + report.failure.message : ''));
+  return report;
+}
+
 export function main(args = process.argv.slice(2)) {
   const options = parse(args);
   if (options.help) { console.log(help); return 0; }
   const npm = findNpmCli();
-  assert.ok(npm, 'Node e npm são necessários.');
+  assert.ok(npm, 'Node and npm are required.');
   const work = outputDirectory(options.output || 'tmp/upgrade-packages/' + randomUUID());
   const prepared = prepareOutput(work);
   console.log(work);
@@ -545,21 +619,21 @@ export function main(args = process.argv.slice(2)) {
   const { run } = recorder(join(work, 'packages'), env);
   const controller = fileURLToPath(import.meta.url), controllerSha256 = hash(readFileSync(controller));
   const report = { status: 'failed', packageName, node: process.version, platform: process.platform, arch: process.arch, controllerSha256, outcomes: [],
-    limits: ['Fixtures sintéticas e caminhos observados. A prova não executa clientes nem mede todos os metadados ou alterações transitórias.',
-      'Pacotes são instalados de tarballs locais com npm offline e sem scripts. A origem pública é consultada no npm quando solicitada.',
-      'A confirmação de proveniência identifica o registry e a integridade observada, ou o tarball local escolhido.'] };
+    limits: ['Synthetic fixtures and observed paths. The proof runs no clients and does not measure all metadata or transient changes.',
+      'Packages are installed from local tarballs with npm offline and without scripts. The public registry is queried when asked.',
+      'The provenance check identifies the registry and the observed integrity, or the chosen local tarball.'] };
   try {
     prepared.verifyOutput();
     const checkout = json(join(repositoryRoot, 'package.json'));
-    assert.equal(checkout.name, packageName, 'Checkout deve fornecer o pacote AgentDevKit.');
-    assert.match(checkout.version, versionPattern, 'Checkout deve fornecer uma versão estável.');
+    assert.equal(checkout.name, packageName, 'The checkout must provide the AgentDevKit package.');
+    assert.match(checkout.version, versionPattern, 'The checkout must have a stable version.');
     report.expectedDestinationVersion = checkout.version;
     const from = installArtifact({ work, run, npm, label: 'from', fromVersion: options['from-version'], input: options['from-tarball'] });
     report.from = from.evidence;
     const to = installArtifact({ work, run, npm, label: 'to', input: options['to-tarball'], expectedVersion: checkout.version });
     report.to = to.evidence;
     const transition = compareVersions(to.evidence.version, from.evidence.version);
-    assert.ok(transition >= 0, 'Pacote candidato não pode ser uma versão anterior à origem.');
+    assert.ok(transition >= 0, 'The candidate package cannot be older than the source.');
     report.transition = transition === 0 ? 'same-version' : 'upgrade';
     for (const scenario of scenarios) {
       prepared.verifyOutput();
@@ -570,12 +644,14 @@ export function main(args = process.argv.slice(2)) {
     if (earlierHub) {
       prepared.verifyOutput();
       report.outcomes.push(runTeamHubScenario(work, env, from, to));
+      prepared.verifyOutput();
+      report.outcomes.push(runCloneScenario(work, env, from, to));
     }
     report.artifactsUnchanged = [from, to].every(({ evidence }) =>
       [evidence.source, evidence.staged].every(path => artifactDigest(path).sha256 === evidence.sha256));
     report.controllerUnchanged = hash(readFileSync(controller)) === controllerSha256;
     report.status = report.artifactsUnchanged && report.controllerUnchanged
-      && report.outcomes.length === scenarios.length + Number(earlierHub)
+      && report.outcomes.length === scenarios.length + 2 * Number(earlierHub)
       && report.outcomes.every(item => item.status === 'passed') ? 'passed' : 'failed';
   } catch (error) {
     report.failure = { message: error.message, ...(error.code ? { code: error.code } : {}) };

@@ -1,6 +1,9 @@
 // Names AgentDevKit used before 0.1.0 and the ones that replaced them. Data only: installations made
 // by earlier versions keep the earlier names until an upgrade maps them.
 
+// The last release that installed the earlier names.
+export const lastEarlierRelease = '0.0.45';
+
 // Resource names by kind. A skill lives in skills/<category>/<name>, and either part may have changed.
 export const legacyNames = Object.freeze({
   agents: Object.freeze({

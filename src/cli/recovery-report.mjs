@@ -5,6 +5,7 @@ import { availableClients } from '../adapters/index.mjs';
 import { inspectProjectRecovery, resolveProjectRecovery } from '../../.pbai4devs/scripts/lib/project-recovery.mjs';
 import { claudeInspectionWarning, movedProjectWarning } from './warnings.mjs';
 import { print } from './output.mjs';
+import { installedLanguage } from '../installed-language.mjs';
 
 export function recoverySummary(observed) {
   const summary = { status: observed.status };
@@ -24,7 +25,7 @@ export function publishedOperation(raw) {
 }
 
 export function recoveryReport(options, target, recovery, previous, configurationStatus, configurationError, output) {
-  const language = options.language || normalizeLanguage(previous?.language) || 'pt';
+  const language = options.language || normalizeLanguage(previous?.language) || installedLanguage(target);
   const effect = classifyRecoveryEffects(options);
   const result = {
     command: options.command, version: packageInfo.version, language, target, recovery: recoverySummary(recovery), configurationStatus,
