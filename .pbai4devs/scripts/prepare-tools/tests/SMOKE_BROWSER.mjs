@@ -18,7 +18,7 @@ const candidates = [process.env.AGENT_BROWSER_EXECUTABLE_PATH,
   process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Chromium/Application/chrome.exe'),
   'google-chrome', 'chromium', 'chromium-browser'].filter(Boolean);
 const browser = candidates.map(name => findExecutable(name)).find(Boolean);
-if (!browser) { console.error('Navegador ausente; defina AGENT_BROWSER_EXECUTABLE_PATH.'); process.exit(69); }
+if (!browser) { console.error('No browser found; set AGENT_BROWSER_EXECUTABLE_PATH.'); process.exit(69); }
 const output = join(projectRoot, '.agent-tests/tools-browser');
 mkdirSync(output, { recursive: true });
 const session = `agents-tool-smoke-${process.pid}`;
@@ -35,7 +35,7 @@ const close = () => {
     { encoding: 'utf8', timeout: 10000, windowsHide: true });
   writeFileSync(join(output, 'close.json'), JSON.stringify({ status: result.status, error: result.error?.message, stdout: result.stdout, stderr: result.stderr }, null, 2) + '\n');
   assert.ifError(result.error);
-  assert.equal(result.status, 0, 'Falha ao encerrar a sessao do navegador; veja close.json.');
+  assert.equal(result.status, 0, 'Could not end the browser session; see close.json.');
 };
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
   try { close(); } catch (error) { console.error(error.message); }
@@ -46,10 +46,10 @@ try {
   const fixture = 'data:text/html;charset=utf-8,' + encodeURIComponent(readFileSync(join(here, 'FIXTURE.html'), 'utf8'));
   run(['--executable-path', browser, 'open', fixture], 'open.txt');
   run(['snapshot', '-i'], 'snapshot.txt');
-  run(['find', 'label', 'Nome', 'fill', 'Agente'], 'fill.txt');
-  run(['find', 'text', 'Confirmar', 'click'], 'click.txt');
+  run(['find', 'label', 'Name', 'fill', 'Agent'], 'fill.txt');
+  run(['find', 'text', 'Confirm', 'click'], 'click.txt');
   run(['snapshot'], 'result.txt');
-  assert.equal(run(['get', 'text', '[role="status"]']), 'Ola, Agente');
-  run(['screenshot', join(output, 'tela.png')], 'screenshot.txt');
+  assert.equal(run(['get', 'text', '[role="status"]']), 'Hello, Agent');
+  run(['screenshot', join(output, 'screen.png')], 'screenshot.txt');
 } finally { close(); }
 console.log('agent-browser-functional=passed');

@@ -53,10 +53,10 @@ test('native download follows only anonymous official asset hosts with limits', 
   const fetcher = async (url, options) => { seen.push({ url, options }); return seen.length === 1 ? new Response(null, { status: 302, headers: { location: 'https://release-assets.githubusercontent.com/file?signature=x' } }) : new Response('data'); };
   assert.equal((await downloadNative('https://github.com/owner/repo/releases/download/v1/tool', { fetcher })).toString(), 'data');
   assert.ok(seen.every(({ options }) => !Object.keys(options.headers).some(key => /authorization|token/i.test(key))));
-  await assert.rejects(downloadNative('http://github.com/file', { fetcher }), /Host/);
+  await assert.rejects(downloadNative('http://github.com/file', { fetcher }), /host is not allowed/);
   await assert.rejects(downloadNative('https://evil.example/file', { fetcher }), /GitHub/);
-  await assert.rejects(downloadNative('https://github.com/file', { fetcher: async () => new Response(null, { status: 302, headers: { location: 'https://evil.example/file' } }) }), /Host/);
-  await assert.rejects(downloadNative('https://github.com/file', { maxBytes: 2, fetcher: async () => new Response('four') }), /limite/);
+  await assert.rejects(downloadNative('https://github.com/file', { fetcher: async () => new Response(null, { status: 302, headers: { location: 'https://evil.example/file' } }) }), /host is not allowed/);
+  await assert.rejects(downloadNative('https://github.com/file', { maxBytes: 2, fetcher: async () => new Response('four') }), /exceeds the limit/);
   await assert.rejects(downloadNative('https://github.com/file', { fetcher: async () => new Response('missing', { status: 404 }) }), /404/);
 });
 
@@ -67,25 +67,25 @@ test('native extraction accepts exact raw/tar/zip executable and rejects travers
     const archive = pack([{ name: 'LICENSE', bytes: Buffer.from('license') }, { name: 'tool', bytes: raw }]);
     assert.deepEqual(extractNative(archive, asset(archive, format)), raw);
     for (const name of ['../escape', '/absolute', 'C:/drive', 'folder\\escape']) {
-      const bad = pack([{ name }, { name: 'tool' }]); assert.throws(() => extractNative(bad, asset(bad, format)), /Caminho/);
+      const bad = pack([{ name }, { name: 'tool' }]); assert.throws(() => extractNative(bad, asset(bad, format)), /Invalid path/);
     }
-    const duplicate = pack([{ name: 'tool' }, { name: 'TOOL' }]); assert.throws(() => extractNative(duplicate, asset(duplicate, format)), /duplicada/);
+    const duplicate = pack([{ name: 'tool' }, { name: 'TOOL' }]); assert.throws(() => extractNative(duplicate, asset(duplicate, format)), /Duplicate entry/);
     const link = pack([{ name: 'link', type: '2', mode: 0o120777 }, { name: 'tool' }]); assert.throws(() => extractNative(link, asset(link, format)), /Links|Link/);
     assert.throws(() => extractNative(archive, { ...asset(archive, format), sha256: '0'.repeat(64) }), /SHA-256/);
-    assert.throws(() => extractNative(archive, asset(archive, format, 'absent')), /ausente/);
+    assert.throws(() => extractNative(archive, asset(archive, format, 'absent')), /missing from the/);
   }
 });
 
 test('native receipts reject tampering and symbolic files without following them', async t => {
   const root = fixture(t), bytes = Buffer.from('binary'), entry = config(bytes); const prefix = join(root, 'stage'); mkdirSync(prefix);
   const receipt = await installNative(prefix, entry, platformKey(), { download: async () => bytes }); assert.equal(checkNative(prefix, entry, platformKey()).binarySha256, receipt.binarySha256);
-  const executable = join(prefix, receipt.executable); writeFileSync(executable, 'tampered'); assert.throws(() => checkNative(prefix, entry, platformKey()), /alterado/);
+  const executable = join(prefix, receipt.executable); writeFileSync(executable, 'tampered'); assert.throws(() => checkNative(prefix, entry, platformKey()), /was changed/);
   writeFileSync(executable, bytes); const outside = join(root, 'outside'); writeFileSync(outside, 'preserve'); rmSync(executable);
   try { symlinkSync(outside, executable); } catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) return; throw error; }
-  assert.throws(() => checkNative(prefix, entry, platformKey()), /simbolico/); assert.equal(readFileSync(outside, 'utf8'), 'preserve');
+  assert.throws(() => checkNative(prefix, entry, platformKey()), /Symbolic link/); assert.equal(readFileSync(outside, 'utf8'), 'preserve');
 });
 
-test('native manager installs, reuses without network, updates reviewed pins and rolls back', { skip: process.platform === 'win32' && 'O pacote sintético fornece um executável POSIX com shebang.' }, async t => {
+test('native manager installs, reuses without network, updates reviewed pins and rolls back', { skip: process.platform === 'win32' && 'The synthetic package ships a POSIX executable with a shebang.' }, async t => {
   const root = fixture(t); let bytes = Buffer.from('#!/bin/sh\nif [ "$1" = "exit" ]; then exit 37; fi\necho 1.2.3\n'), installs = 0, fail = false;
   let entry = config(bytes); const manager = new ToolManager({ root, catalog: { 'native-test': entry }, install: async prefix => { installs++; if (fail) throw Error('download failed'); await installNative(prefix, entry, platformKey(), { download: async () => bytes }); } });
   const installed = await manager.install(entry.name); assert.equal(installed.version, '1.2.3'); assert.equal(manager.check(entry.name).version, '1.2.3'); assert.equal(manager.run(entry.name, ['exit']), 37);

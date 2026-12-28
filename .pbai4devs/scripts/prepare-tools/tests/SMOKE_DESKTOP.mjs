@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Opens only a Chrome test and reads your window by accessibility.
+// Opens only a test Chrome and reads its window through accessibility.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +10,7 @@ requireNode();
 const output = join(projectRoot, '.agent-tests/tools-desktop');
 mkdirSync(output, { recursive: true });
 const session = `desktop-smoke-${process.pid}`;
-const title = `Prova desktop ${process.pid}`;
+const title = `Desktop check ${process.pid}`;
 const application = process.env.AGENT_DESKTOP_TEST_APP || (process.platform === 'darwin' ? 'Google Chrome' : 'chrome');
 const paths = [process.env.AGENT_BROWSER_EXECUTABLE_PATH,
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -18,7 +18,7 @@ const paths = [process.env.AGENT_BROWSER_EXECUTABLE_PATH,
   process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
   'google-chrome', 'chromium', 'chrome'].filter(Boolean);
 const browserPath = paths.map(path => findExecutable(path)).find(Boolean);
-assert.ok(browserPath, 'Configure AGENT_BROWSER_EXECUTABLE_PATH para um Chrome instalado.');
+assert.ok(browserPath, 'Set AGENT_BROWSER_EXECUTABLE_PATH to an installed Chrome.');
 
 function run(tool, args, log, allowFailure = false) {
   const result = spawnSync(process.execPath, [join(projectRoot, '.pbai4devs/tools', tool, 'SCRIPT.mjs'), 'run', ...args],
@@ -31,7 +31,7 @@ function run(tool, args, log, allowFailure = false) {
 
 let passed = false;
 try {
-  const html = `<title>${title}</title><h1>Prova controlada</h1><button>Confirmar teste</button>`;
+  const html = `<title>${title}</title><h1>Controlled check</h1><button>Confirm test</button>`;
   run('agent-browser', ['--session', session, '--headed', '--args', '--force-renderer-accessibility', '--executable-path', browserPath, 'open', 'data:text/html,' + encodeURIComponent(html)], 'open.json');
   let ownWindow;
   for (let attempt = 0; attempt < 10 && !ownWindow; attempt++) {
@@ -41,9 +41,9 @@ try {
     ownWindow = windows.find(window => JSON.stringify(window).includes(title));
     if (!ownWindow) await new Promise(resolve => setTimeout(resolve, 300));
   }
-  assert.ok(ownWindow, 'Janela isolada de teste nao encontrada.');
+  assert.ok(ownWindow, 'The isolated test window was not found.');
   const id = ownWindow.id || ownWindow.window_id || ownWindow.windowId;
-  assert.ok(id, 'Identificador da janela ausente.');
+  assert.ok(id, 'The window identifier is missing.');
   writeFileSync(join(output, 'window.json'), JSON.stringify(ownWindow, null, 2) + '\n');
   let result;
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -52,7 +52,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 300));
   }
   assert.equal(result.ok, true);
-  assert.match(JSON.stringify(result.data), /Confirmar teste/);
+  assert.match(JSON.stringify(result.data), /Confirm test/);
   passed = true;
 } finally {
   run('agent-browser', ['--session', session, 'close'], 'close.json');

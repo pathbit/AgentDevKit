@@ -25,7 +25,7 @@ const spawnSync = (command, args, options = {}) => {
   return childProcess.spawnSync(command, ['-c', 'core.fsmonitor=false', ...args], { ...options, env });
 };
 
-// Small fixtures isolate copy; the source-only case uses the real renderer.
+// Small fixtures isolate the copy; the source-only case uses the real renderer.
 const prepareExamples = options => prepare({ ...options, renderResources: () => {} });
 
 requireNode();
@@ -40,12 +40,12 @@ function fixture(t) {
   for (const key of Object.keys(oldEnv)) process.env[key] = space;
   t.after(() => { for (const [key, value] of Object.entries(oldEnv)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } rmSync(space, { recursive: true, force: true }); });
   const put = (name, content = '') => { const file = join(root, name); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, content); return file; };
-  put('.pbai4devs/espelhos.conf', 'agente|.codex|plano\nagente|.github|plano\nagente|.agents|plano\nagente|.agent|plano\nagente|.gemini|plano\ngitignore|.vscode\n');
+  put('.pbai4devs/mirrors.conf', 'agent|.codex|flat\nagent|.github|flat\nagent|.agents|flat\nagent|.agent|flat\nagent|.gemini|flat\ngitignore|.vscode\n');
   put('.pbai4devs/skills.json', '{"entries":[{"path":".pbai4devs/skills/project/demo"}]}');
   put('.pbai4devs/skills/project/demo/SKILL.md', '---\nname: demo\ndescription: Fixture.\n---\n\n# Demo\n');
-  put('.codex/skills/demo/SKILL.md', 'ponteiro'); put('.github/skills/demo/SKILL.md', 'ponteiro');
-  for (const client of ['.agents', '.agent', '.gemini']) put(`${client}/skills/demo/SKILL.md`, 'ponteiro');
-  put('.gemini/commands/demo.toml', 'description = "Fixture"\nprompt = "Leia o recurso compartilhado."\n');
+  put('.codex/skills/demo/SKILL.md', 'pointer'); put('.github/skills/demo/SKILL.md', 'pointer');
+  for (const client of ['.agents', '.agent', '.gemini']) put(`${client}/skills/demo/SKILL.md`, 'pointer');
+  put('.gemini/commands/demo.toml', 'description = "Fixture"\nprompt = "Read the shared resource."\n');
   put('.vscode/settings.json', '{"fixture":true}\n');
   for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'README.md', '.gitattributes', '.editorconfig']) put(name, 'fixture\n');
   // npm packages omit the root .gitignore; use a synthetic equivalent there.
@@ -67,7 +67,7 @@ function controlledSource(root) {
     let current = projectRoot;
     for (const part of path.split('/')) {
       current = join(current, part);
-      assert.equal(lstatSync(current).isSymbolicLink(), false, `Fonte não pode ser link: ${path}`);
+      assert.equal(lstatSync(current).isSymbolicLink(), false, `The source cannot be a link: ${path}`);
     }
     const destination = join(source, path);
     mkdirSync(dirname(destination), { recursive: true });
@@ -84,18 +84,18 @@ function gitFixtureSnapshot(directory) {
       const name = prefix ? `${prefix}/${entry.name}` : entry.name, file = join(current, entry.name);
       if (entry.isDirectory()) visit(file, name);
       else if (entry.isFile()) snapshot[name] = createHash('sha256').update(readFileSync(file)).digest('hex');
-      else throw new Error(`Fixture Git inesperada: ${name}`);
+      else throw new Error(`Unexpected Git fixture entry: ${name}`);
     }
   };
   visit(directory);
   return snapshot;
 }
 
-test("example startup does not inherit directory, worktree or external Git index", t => {
+test('preparing examples does not inherit an external Git directory, worktree, or index', t => {
   const { root, space, outputRoot } = fixture(t), external = join(space, 'external');
   const env = isolatedGitEnvironment();
   let result = spawnSync('git', ['init', '--quiet', '--template=', external], { env, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
-  writeFileSync(join(external, 'human.txt'), 'conteúdo staged\n');
+  writeFileSync(join(external, 'human.txt'), 'staged content\n');
   result = spawnSync('git', ['-C', external, 'add', '--', 'human.txt'], { env, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   const gitDir = join(external, '.git'), before = gitFixtureSnapshot(gitDir);
   const keys = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0'];
@@ -104,13 +104,13 @@ test("example startup does not inherit directory, worktree or external Git index
   let example;
   try { [example] = prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: true }); }
   finally { for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } }
-  assert.deepEqual(gitFixtureSnapshot(gitDir), before, 'Arquivos Git externos foram alterados.');
-  assert.ok(lstatSync(join(example.root, '.git')).isDirectory(), 'Repositório local do exemplo ausente.');
+  assert.deepEqual(gitFixtureSnapshot(gitDir), before, 'External Git files were changed.');
+  assert.ok(lstatSync(join(example.root, '.git')).isDirectory(), 'The local repository of the example is missing.');
   result = spawnSync('git', ['-C', example.root, 'rev-parse', '--show-toplevel'], { env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr); assert.equal(realpathSync(result.stdout.trim()), realpathSync(example.root));
 });
 
-test("index comparison considers Windows short names without til and distinguishes real entries", t => {
+test('the index comparison handles Windows short names without a tilde and keeps real entries apart', t => {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'maturity-short-name-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const staged = 'tmp/ALT/human', target = 'tmp/long-directory/run';
@@ -124,11 +124,11 @@ test("index comparison considers Windows short names without til and distinguish
   assert.equal(mayAliasPath('tmp/LONGDI~1/human', target, { root, platform: 'win32' }), existsSync(join(root, 'tmp', 'LONGDI~1')));
 });
 
-test("simulated maturity flow on Windows accepts absent output ancestor and src staged existing", t => {
+test('simulated Windows accepts a missing output ancestor next to an existing staged src', t => {
   const { root } = fixture(t), target = join(root, 'tmp', 'long-directory', 'run');
   let result = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(join(root, '.gitignore'), '/tmp/\n'); mkdirSync(join(root, 'src'));
-  writeFileSync(join(root, 'src', 'file.js'), 'humano\n');
+  writeFileSync(join(root, 'src', 'file.js'), 'human\n');
   result = spawnSync('git', ['-C', root, 'add', '--', 'src/file.js'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   const index = readFileSync(join(root, '.git/index')), descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
   try {
@@ -138,52 +138,52 @@ test("simulated maturity flow on Windows accepts absent output ancestor and src 
     const output = createExampleOutput({ sourceRoot: root, outputRoot: target });
     output.verifyOutput();
   } finally { Object.defineProperty(process, 'platform', descriptor); }
-  assert.equal(readFileSync(join(root, 'src', 'file.js'), 'utf8'), 'humano\n');
+  assert.equal(readFileSync(join(root, 'src', 'file.js'), 'utf8'), 'human\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("Native or simulated Windows refusal short name staged missing without changing index", t => {
+test('native or simulated Windows refuses a staged short name that is missing on disk, without changing the index', t => {
   const { root } = fixture(t), target = join(root, 'tmp', 'long-directory');
   let result = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(join(root, '.gitignore'), '/tmp/\n'); mkdirSync(join(root, 'tmp'));
-  result = spawnSync('git', ['-C', root, 'hash-object', '-w', '--stdin'], { input: 'humano', encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['-C', root, 'hash-object', '-w', '--stdin'], { input: 'human', encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   const hash = result.stdout.trim();
   result = spawnSync('git', ['-C', root, 'update-index', '--index-info'], { input: `100644 ${hash}\ttmp/ALT/human\n`, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   const before = readFileSync(join(root, '.git/index'));
   const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
-  try { Object.defineProperty(process, 'platform', { value: 'win32' }); assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /índice Git/); }
+  try { Object.defineProperty(process, 'platform', { value: 'win32' }); assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /Git index/); }
   finally { Object.defineProperty(process, 'platform', descriptor); }
   assert.equal(existsSync(target), false); assert.deepEqual(readFileSync(join(root, '.git/index')), before);
 });
 
-test("index with unicode decomposed alias blocks composite output before creation", t => {
+test('a decomposed Unicode alias in the index blocks a composed output before creation', t => {
   const { root } = fixture(t), target = join(root, 'tmp', 'é', 'run');
   let result = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   result = spawnSync('git', ['-C', root, 'config', 'core.precomposeunicode', 'false'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(join(root, '.gitignore'), '/tmp/\n'); mkdirSync(join(root, 'tmp'));
-  const staged = join(root, 'tmp', 'e\u0301'); writeFileSync(staged, 'humano');
+  const staged = join(root, 'tmp', 'e\u0301'); writeFileSync(staged, 'human');
   result = spawnSync('git', ['-C', root, 'add', '-f', '--', 'tmp/e\u0301'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   unlinkSync(staged); const index = readFileSync(join(root, '.git/index'));
-  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /índice Git/);
+  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Git index/);
   assert.equal(existsSync(target), false); assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("decomposed design prefix finds alias compound in the index", t => {
+test('a decomposed source prefix finds the composed alias in the index', t => {
   const { space } = fixture(t), repo = join(space, 'repo-unicode');
   let result = spawnSync('git', ['init', '--quiet', '--template=', repo], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   result = spawnSync('git', ['-C', repo, 'config', 'core.precomposeunicode', 'false'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(join(repo, '.gitignore'), '**/tmp/\n');
   const composed = join(repo, 'zzzé'); mkdirSync(join(composed, 'tmp', 'case'), { recursive: true });
-  writeFileSync(join(composed, 'tmp', 'case', 'human.txt'), 'humano');
+  writeFileSync(join(composed, 'tmp', 'case', 'human.txt'), 'human');
   result = spawnSync('git', ['-C', repo, 'add', '-f', '--', 'zzzé/tmp/case/human.txt'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   rmSync(composed, { recursive: true });
   const sourceRoot = join(repo, 'zzze\u0301'); mkdirSync(sourceRoot);
   const target = join(sourceRoot, 'tmp', 'case'), index = readFileSync(join(repo, '.git/index'));
-  assert.throws(() => createExampleOutput({ sourceRoot, outputRoot: target }), /índice Git/);
+  assert.throws(() => createExampleOutput({ sourceRoot, outputRoot: target }), /Git index/);
   assert.equal(existsSync(target), false); assert.deepEqual(readFileSync(join(repo, '.git/index')), index);
 });
 
-test("Ignore local respects effective and injected global Git configuration", t => {
+test('the local ignore check follows the effective and injected global Git configuration', t => {
   const { root, space } = fixture(t), home = join(space, 'test-home'); mkdirSync(home);
   const configuredIgnore = join(space, 'configured-ignore'), emptyIgnore = join(space, 'empty-ignore');
   writeFileSync(configuredIgnore, 'tmp/\n'); writeFileSync(emptyIgnore, '');
@@ -200,12 +200,12 @@ test("Ignore local respects effective and injected global Git configuration", t 
   Object.assign(process.env, { HOME: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1' });
   try {
     const target = join(root, 'tmp', 'explicit-global-disabled');
-    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /precisa estar ignorada/);
+    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /must be ignored by Git/);
     assert.equal(existsSync(target), false);
     writeFileSync(globalConfig, `[core]\n excludesfile = ${JSON.stringify(configuredIgnore)}\n`);
     Object.assign(process.env, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.excludesfile', GIT_CONFIG_VALUE_0: emptyIgnore });
     const injected = join(root, 'tmp', 'injected-override');
-    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: injected }), /precisa estar ignorada/);
+    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: injected }), /must be ignored by Git/);
     assert.equal(existsSync(injected), false);
     process.env.GIT_CONFIG_VALUE_0 = configuredIgnore;
     const accepted = createExampleOutput({ sourceRoot: root, outputRoot: join(root, 'tmp', 'effective-ignore') });
@@ -213,7 +213,7 @@ test("Ignore local respects effective and injected global Git configuration", t 
   } finally { for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } }
 });
 
-test("consultation respects COUNT missing, zero and incompletely injected Git configuration", t => {
+test('the ignore check follows a missing, zero, or incomplete GIT_CONFIG_COUNT injection', t => {
   const { root, space } = fixture(t), config = join(space, 'effective-config');
   const ignored = join(space, 'ignored-global'), empty = join(space, 'empty-global');
   writeFileSync(ignored, '/tmp/\n'); writeFileSync(empty, ''); writeFileSync(config, '');
@@ -242,33 +242,33 @@ test("consultation respects COUNT missing, zero and incompletely injected Git co
       assert.equal(result.status, item.status, `${item.id}: ${result.stderr}`);
       if (item.status === 0) assert.equal(createExampleOutput({ sourceRoot: root, outputRoot: target }).outputRoot, target);
       else {
-        assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), item.status === 1 ? /precisa estar ignorada/ : /repositório Git válido/);
+        assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), item.status === 1 ? /must be ignored by Git/ : /valid Git repository/);
         assert.equal(existsSync(target), false);
       }
     }
   } finally { for (const name of names) { if (previous[name] === undefined) delete process.env[name]; else process.env[name] = previous[name]; } }
 });
 
-test("local output refusal alternative Git index without changing any index", t => {
+test('local output refuses an alternate Git index without changing any index', t => {
   const { root, space } = fixture(t), alternate = join(space, 'alternate-index');
   const env = isolatedGitEnvironment();
   let result = spawnSync('git', ['init', '--quiet', '--template=', root], { env, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(join(root, '.gitignore'), '/tmp/\n'); mkdirSync(join(root, 'tmp', 'run'), { recursive: true });
-  writeFileSync(join(root, 'tmp', 'run', 'human.txt'), 'humano');
+  writeFileSync(join(root, 'tmp', 'run', 'human.txt'), 'human');
   // Explicit exception: the alternate index is a newly created test fixture.
   result = childProcess.spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', root, 'add', '-f', '--', 'tmp/run/human.txt'], { env: { ...env, GIT_INDEX_FILE: alternate }, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   rmSync(join(root, 'tmp', 'run'), { recursive: true });
   const alternateBefore = readFileSync(alternate), defaultPath = join(root, '.git/index');
   const defaultBefore = existsSync(defaultPath) ? readFileSync(defaultPath) : null;
   const previous = process.env.GIT_INDEX_FILE; process.env.GIT_INDEX_FILE = alternate;
-  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(root, 'tmp', 'run') }), /índice Git alternativo/); }
+  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(root, 'tmp', 'run') }), /alternate Git index/); }
   finally { if (previous === undefined) delete process.env.GIT_INDEX_FILE; else process.env.GIT_INDEX_FILE = previous; }
   assert.equal(existsSync(join(root, 'tmp', 'run')), false); assert.deepEqual(readFileSync(alternate), alternateBefore);
   assert.deepEqual(existsSync(defaultPath) ? readFileSync(defaultPath) : null, defaultBefore);
 });
 
-test("local output accepts repository with space at the end of name", t => {
-  if (process.platform === 'win32') { t.skip('Windows não permite diretório com espaço final pelo caminho convencional.'); return; }
+test('local output accepts a repository whose name ends with a space', t => {
+  if (process.platform === 'win32') { t.skip('Windows does not allow a directory with a trailing space through the normal path.'); return; }
   const { space } = fixture(t), root = join(space, 'repo-space ');
   const initialized = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(initialized.status, 0, initialized.stderr);
   writeFileSync(join(root, '.gitignore'), '/tmp/\n');
@@ -288,17 +288,17 @@ test(unicodeAliasTest, t => {
   const index = readFileSync(join(root, '.git/index'));
   for (const name of ['ß', 'ſ', 'ﬀ']) {
     const target = join(root, 'tmp', name);
-    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /índice Git/);
+    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /Git index/);
     assert.equal(existsSync(target), false);
   }
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("Git queries do not perform local fsmonitor or injected", t => {
-  if (process.platform === 'win32') { t.skip('Hook sentinela usa /bin/sh.'); return; }
+test('Git queries do not run a local or injected fsmonitor', t => {
+  if (process.platform === 'win32') { t.skip('The sentinel hook uses /bin/sh.'); return; }
   const { root, space } = fixture(t), hook = join(space, 'monitor-hook'), marker = join(space, 'monitor-ran');
   let result = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
-  writeFileSync(join(root, '.gitignore'), '/tmp/\n'); writeFileSync(join(root, 'human.txt'), 'humano');
+  writeFileSync(join(root, '.gitignore'), '/tmp/\n'); writeFileSync(join(root, 'human.txt'), 'human');
   result = spawnSync('git', ['-C', root, 'add', '--', 'human.txt'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(hook, '#!/bin/sh\nprintf invoked > "$HOOK_SENTINEL"\nprintf "v1\\0"\n'); chmodSync(hook, 0o700);
   const keys = ['HOOK_SENTINEL', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0'];
@@ -308,20 +308,20 @@ test("Git queries do not perform local fsmonitor or injected", t => {
     result = spawnSync('git', ['-C', root, 'config', 'core.fsmonitor', hook], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
     const plainEnv = isolatedGitEnvironment();
     result = childProcess.spawnSync('git', ['-C', root, 'status', '--porcelain'], { env: plainEnv, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
-    assert.ok(existsSync(marker), 'Fixture não executou o hook.'); unlinkSync(marker);
+    assert.ok(existsSync(marker), 'The fixture did not run the hook.'); unlinkSync(marker);
     createExampleOutput({ sourceRoot: root, outputRoot: join(root, 'tmp', 'local-config') });
-    assert.equal(existsSync(marker), false, 'Consulta executou hook da configuração local.');
+    assert.equal(existsSync(marker), false, 'A query ran the hook from the local configuration.');
     result = spawnSync('git', ['-C', root, 'config', '--unset', 'core.fsmonitor'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
     Object.assign(process.env, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.fsmonitor', GIT_CONFIG_VALUE_0: hook });
     const injectedEnv = { ...isolatedGitEnvironment(), GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.fsmonitor', GIT_CONFIG_VALUE_0: hook };
     result = childProcess.spawnSync('git', ['-C', root, 'status', '--porcelain'], { env: injectedEnv, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
-    assert.ok(existsSync(marker), 'Fixture injetada não executou o hook.'); unlinkSync(marker);
+    assert.ok(existsSync(marker), 'The injected fixture did not run the hook.'); unlinkSync(marker);
     createExampleOutput({ sourceRoot: root, outputRoot: join(root, 'tmp', 'injected-config') });
-    assert.equal(existsSync(marker), false, 'Consulta executou hook da configuração injetada.');
+    assert.equal(existsSync(marker), false, 'A query ran the hook from the injected configuration.');
   } finally { for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } }
 });
 
-test("fixtures isolate external Git even when the suite receives contaminated environment", { timeout: 60000 }, t => {
+test('fixtures isolate external Git even when the suite gets a contaminated environment', { timeout: 60000 }, t => {
   const { space } = fixture(t), external = join(space, 'external-test-suite');
   let result = spawnSync('git', ['init', '--quiet', '--template=', external], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   writeFileSync(join(external, 'human.txt'), 'staged\n');
@@ -333,11 +333,11 @@ test("fixtures isolate external Git even when the suite receives contaminated en
   result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-name-pattern=^${unicodeAliasTest}$`, runner], { env, encoding: 'utf8', timeout: 30000 });
   assert.ifError(result.error); assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.split(/\r?\n/).includes(`ok 1 - ${unicodeAliasTest}`), result.stdout);
-  assert.deepEqual(gitFixtureSnapshot(gitDir), before, 'Suíte alterou o Git externo.');
+  assert.deepEqual(gitFixtureSnapshot(gitDir), before, 'The suite changed the external Git repository.');
 });
 
-test("synthetic runner disables user global configuration fsmonitor", t => {
-  if (process.platform === 'win32') { t.skip('Hook sentinela usa /bin/sh.'); return; }
+test('the scenario runner disables the fsmonitor from the user global configuration', t => {
+  if (process.platform === 'win32') { t.skip('The sentinel hook uses /bin/sh.'); return; }
   const { space } = fixture(t), scenario = join(space, 'runner-work'), gitConfig = join(space, 'runner-gitconfig');
   mkdirSync(scenario);
   const hook = join(space, 'runner-hook'), marker = join(space, 'runner-hook-ran');
@@ -348,20 +348,20 @@ test("synthetic runner disables user global configuration fsmonitor", t => {
   process.env.HOOK_SENTINEL = marker;
   try {
     runner(scenario, 'logs', [])('probe.mjs');
-    assert.equal(existsSync(marker), false, 'Runner executou fsmonitor global.');
+    assert.equal(existsSync(marker), false, 'The runner ran the global fsmonitor.');
     const plainEnv = { ...isolatedGitEnvironment(), GIT_CONFIG_GLOBAL: gitConfig };
     const normal = childProcess.spawnSync('git', ['-C', scenario, 'status', '--porcelain'], { env: plainEnv, encoding: 'utf8' });
-    assert.equal(normal.status, 0, normal.stderr); assert.equal(existsSync(marker), true, 'Fixture global não habilitou o hook.');
+    assert.equal(normal.status, 0, normal.stderr); assert.equal(existsSync(marker), true, 'The global fixture did not enable the hook.');
   } finally {
     if (oldSentinel === undefined) delete process.env.HOOK_SENTINEL; else process.env.HOOK_SENTINEL = oldSentinel;
   }
 });
 
-test("scenario subprocess isolates external Git and initializes local repository", t => {
+test('a scenario subprocess is isolated from external Git and initializes a local repository', t => {
   const { space } = fixture(t), external = join(space, 'runner-external'), scenario = join(space, 'runner-scenario');
   const env = isolatedGitEnvironment();
   let result = spawnSync('git', ['init', '--quiet', '--template=', external], { env, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
-  writeFileSync(join(external, 'human.txt'), 'conteúdo staged\n');
+  writeFileSync(join(external, 'human.txt'), 'staged content\n');
   result = spawnSync('git', ['-C', external, 'add', '--', 'human.txt'], { env, encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   const gitDir = join(external, '.git'), before = gitFixtureSnapshot(gitDir);
   mkdirSync(scenario);
@@ -373,13 +373,13 @@ test("scenario subprocess isolates external Git and initializes local repository
   try { runner(scenario, 'logs', commands)('probe.mjs'); }
   finally { for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } }
   assert.equal(commands.length, 1); assert.equal(commands[0].status, 0);
-  assert.deepEqual(gitFixtureSnapshot(gitDir), before, 'Arquivos Git externos foram alterados.');
+  assert.deepEqual(gitFixtureSnapshot(gitDir), before, 'External Git files were changed.');
   assert.ok(lstatSync(join(scenario, '.git')).isDirectory());
   result = spawnSync('git', ['-C', scenario, 'rev-parse', '--show-toplevel'], { env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr); assert.equal(realpathSync(result.stdout.trim()), realpathSync(scenario));
 });
 
-test("copy features and settings, excluding payloads, caches and secrets", t => {
+test('the copy takes resources and settings and leaves out payloads, caches, and secrets', t => {
   const { root, put } = fixture(t);
   put('.pbai4devs/tools/demo/TOOL.json', '{}'); put('.pbai4devs/tools/demo/SCRIPT.mjs', 'export {};'); put('.pbai4devs/tools/demo/README.md', '# Tool');
   put('.pbai4devs/templates/demo/TEMPLATE.md', '# Template');
@@ -391,49 +391,49 @@ test("copy features and settings, excluding payloads, caches and secrets", t => 
   excluded.push('.pbai4devs/bin/agentdevkit.mjs', '.pbai4devs/src/cli.mjs', '.pbai4devs/release/pipeline.mjs', '.pbai4devs/tests/cli.test.mjs', '.pbai4devs/DEVELOPMENT.md');
   excluded.push('bin/agentdevkit.mjs', 'src/cli.mjs', 'scripts/release/pipeline.mjs', 'tests/cli.test.mjs', 'examples/README.md');
   const kept = ['.pbai4devs/scripts/demo/tests/fixtures/cache/input.json', '.pbai4devs/scripts/demo/tests/fixtures/playwright-response.json', '.pbai4devs/templates/demo/compose.local.yml.template'];
-  for (const file of kept) put(file, 'fixture versionavel');
-  for (const file of excluded) put(file, 'não copiar');
+  for (const file of kept) put(file, 'versioned fixture');
+  for (const file of excluded) put(file, 'do not copy');
   const destination = join(root, 'copy');
   const result = copyAgentStructure(root, destination);
   assert.ok(result.copiedFiles > 10);
   for (const file of excluded) assert.equal(existsSync(join(destination, file)), false, file);
-  for (const file of excluded) assert.equal(readFileSync(join(root, file), 'utf8'), 'não copiar', `Origem alterada: ${file}`);
+  for (const file of excluded) assert.equal(readFileSync(join(root, file), 'utf8'), 'do not copy', `Source changed: ${file}`);
   for (const file of ['.pbai4devs/tools/demo/TOOL.json', '.pbai4devs/tools/demo/SCRIPT.mjs', '.pbai4devs/external-skills/CATALOG.json', '.pbai4devs/templates/demo/TEMPLATE.md', '.pbai4devs/scripts/demo/tests/fixture.json', '.vscode/settings.json', '.gitattributes', '.env.example', '.agents/skills/demo/SKILL.md', '.agent/skills/demo/SKILL.md', '.gemini/skills/demo/SKILL.md', '.gemini/commands/demo.toml', 'GEMINI.md']) assert.ok(existsSync(join(destination, file)), file);
-  for (const file of kept) assert.equal(readFileSync(join(destination, file), 'utf8'), 'fixture versionavel');
+  for (const file of kept) assert.equal(readFileSync(join(destination, file), 'utf8'), 'versioned fixture');
   assert.deepEqual(result.roots, ['.pbai4devs', '.codex', '.github', '.agents', '.agent', '.gemini', '.vscode']);
 });
 
-test("existing explicit destination is refused without altering human or generated projects", t => {
+test('an existing explicit destination is refused without changing user or generated projects', t => {
   const { root, put, outputRoot } = fixture(t);
-  mkdirSync(join(outputRoot, 'anotacoes'), { recursive: true });
-  writeFileSync(join(outputRoot, 'anotacoes/keep.txt'), 'preservado');
-  put('examples/README.md', 'Guia humano.');
+  mkdirSync(join(outputRoot, 'notes'), { recursive: true });
+  writeFileSync(join(outputRoot, 'notes/keep.txt'), 'preserved');
+  put('examples/README.md', 'Human guide.');
   const options = { sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false };
-  assert.throws(() => prepareExamples(options), /saída já existe/);
-  assert.equal(readFileSync(join(outputRoot, 'anotacoes/keep.txt'), 'utf8'), 'preservado');
-  assert.equal(readFileSync(join(root, 'examples/README.md'), 'utf8'), 'Guia humano.');
-  const output = join(outputRoot, 'nova-execucao');
+  assert.throws(() => prepareExamples(options), /output folder already exists/);
+  assert.equal(readFileSync(join(outputRoot, 'notes/keep.txt'), 'utf8'), 'preserved');
+  assert.equal(readFileSync(join(root, 'examples/README.md'), 'utf8'), 'Human guide.');
+  const output = join(outputRoot, 'new-run');
   const [example] = prepareExamples({ ...options, outputRoot: output });
-  writeFileSync(join(example.root, 'anotacao-humana.txt'), 'não apagar');
+  writeFileSync(join(example.root, 'human-note.txt'), 'do not delete');
   const report = readFileSync(join(output, 'REPORT.json'));
-  assert.throws(() => prepareExamples({ ...options, outputRoot: output, scenarios: [SCENARIOS[1]] }), /saída já existe/);
-  assert.throws(() => prepareExamples({ ...options, outputRoot: join(example.root, 'nova'), scenarios: [SCENARIOS[1]] }), /execução anterior/);
+  assert.throws(() => prepareExamples({ ...options, outputRoot: output, scenarios: [SCENARIOS[1]] }), /output folder already exists/);
+  assert.throws(() => prepareExamples({ ...options, outputRoot: join(example.root, 'new'), scenarios: [SCENARIOS[1]] }), /earlier run/);
   assert.deepEqual(readFileSync(join(output, 'REPORT.json')), report);
-  assert.equal(readFileSync(join(example.root, 'anotacao-humana.txt'), 'utf8'), 'não apagar');
-  assert.throws(() => prepareExamples({ ...options, outputRoot: join(outputRoot, 'invalid'), scenarios: [{ ...SCENARIOS[0], id: '../outside' }] }), /IDs únicos e seguros/);
+  assert.equal(readFileSync(join(example.root, 'human-note.txt'), 'utf8'), 'do not delete');
+  assert.throws(() => prepareExamples({ ...options, outputRoot: join(outputRoot, 'invalid'), scenarios: [{ ...SCENARIOS[0], id: '../outside' }] }), /unique, safe IDs/);
   assert.equal(existsSync(join(outputRoot, 'invalid')), false);
 });
 
-test("switch from ancestor to symlink before creation does not write in external destination", t => {
+test('an ancestor swapped for a symlink before creation does not write outside', t => {
   const { root, outputRoot } = fixture(t);
   const outside = mkdtempSync(join(dirname(root), 'maturity-outside-'));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
   mkdirSync(outputRoot, { recursive: true });
   const externalSentinel = join(outside, 'sentinel.txt');
-  writeFileSync(externalSentinel, 'externo preservado\n');
+  writeFileSync(externalSentinel, 'external preserved\n');
   const linkProbe = join(root, 'probe-link');
   try { symlinkSync(outside, linkProbe, process.platform === 'win32' ? 'junction' : 'dir'); }
-  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para links simbólicos.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No permission to create symbolic links.'); return; } throw error; }
   unlinkSync(linkProbe);
   const canonical = realpathSync(outputRoot);
   const original = childProcess.spawnSync;
@@ -448,25 +448,25 @@ test("switch from ancestor to symlink before creation does not write in external
   };
   syncBuiltinESMExports();
   try {
-    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'nova'), scenarios: [SCENARIOS[0]], initializeGit: false }), /diretório exclusivo|ancestral|link simbólico/i);
+    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'new'), scenarios: [SCENARIOS[0]], initializeGit: false }), /exclusive directory|ancestor|symbolic link/i);
     assert.equal(injected, true);
     assert.deepEqual(readdirSync(outside), ['sentinel.txt']);
-    assert.equal(readFileSync(externalSentinel, 'utf8'), 'externo preservado\n');
+    assert.equal(readFileSync(externalSentinel, 'utf8'), 'external preserved\n');
   } finally {
     childProcess.spawnSync = original;
     syncBuiltinESMExports();
   }
 });
 
-test("output exchange during writing is detected without claiming atomicity", t => {
+test('swapping the output during a write is detected without claiming atomicity', t => {
   const { root, outputRoot } = fixture(t);
   mkdirSync(outputRoot);
   const target = join(outputRoot, 'race-output'), outside = mkdtempSync(join(root, 'race-outside-'));
-  const sentinel = join(outside, 'sentinel'); writeFileSync(sentinel, 'Não alterar.\n');
+  const sentinel = join(outside, 'sentinel'); writeFileSync(sentinel, 'Do not change.\n');
   const linkType = process.platform === 'win32' ? 'junction' : 'dir';
   const probe = join(root, 'race-link-probe');
   try { symlinkSync(outside, probe, linkType); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Links simbólicos indisponíveis.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Symbolic links are unavailable.'); return; } throw error; }
   unlinkSync(probe);
   const original = fs.writeFileSync; let injected = false;
   try {
@@ -477,17 +477,17 @@ test("output exchange during writing is detected without claiming atomicity", t 
       return original.call(fs, file, ...args);
     };
     syncBuiltinESMExports();
-    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /link|alterado/i);
+    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /link|changed/i);
   } finally { fs.writeFileSync = original; syncBuiltinESMExports(); }
   assert.equal(injected, true);
-  assert.equal(readFileSync(sentinel, 'utf8'), 'Não alterar.\n');
-  // Writing already in progress may have created the marker in the external destination: a
-  // verification detects the exchange, but it's not an atomic directory operation.
+  assert.equal(readFileSync(sentinel, 'utf8'), 'Do not change.\n');
+  // A write already in progress may have created the marker in the external folder.
+  // The check detects the swap, but it is not an atomic directory operation.
   assert.equal(existsSync(join(outside, '.maturity-suite.json')), true);
   assert.equal(existsSync(join(outside, 'REPORT.json')), false);
 });
 
-test("Each default destination is unique, stays out of Git and preserves previous proofs", t => {
+test('each default destination is unique, stays out of Git, and keeps earlier evidence', t => {
   const { root, space } = fixture(t);
   const git = (...args) => {
     const result = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', shell: false });
@@ -498,7 +498,7 @@ test("Each default destination is unique, stays out of Git and preserves previou
   const [first] = prepareExamples(options);
   const firstOutput = dirname(first.root);
   assert.equal(dirname(firstOutput), space);
-  const human = 'Prova humana que não pode ser apagada.\n';
+  const human = 'Human evidence that must not be deleted.\n';
   writeFileSync(join(first.root, 'human.txt'), human);
   const reportFile = join(firstOutput, 'REPORT.json');
   const oldReport = readFileSync(reportFile);
@@ -513,23 +513,23 @@ test("Each default destination is unique, stays out of Git and preserves previou
   }
 });
 
-test("refusal output not ignored within Git before copying or changing index", t => {
+test('an output inside Git that is not ignored is refused before copying or changing the index', t => {
   const { root, put } = fixture(t);
   const git = (...args) => { const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git('init', '--quiet', '--template=');
-  put('.gitignore', '/outra-pasta/\n'); put('user.txt', 'conteúdo staged e humano\n'); git('add', '--', '.gitignore', 'user.txt');
+  put('.gitignore', '/other-folder/\n'); put('user.txt', 'staged human content\n'); git('add', '--', '.gitignore', 'user.txt');
   mkdirSync(join(root, 'examples/generated'), { recursive: true });
   const index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
   let copied = false; const original = fs.copyFileSync;
   fs.copyFileSync = (...args) => { copied = true; return original(...args); }; syncBuiltinESMExports();
-  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(root, 'examples/generated/run'), scenarios: [SCENARIOS[0]], initializeGit: false }), /precisa estar ignorada/); }
+  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(root, 'examples/generated/run'), scenarios: [SCENARIOS[0]], initializeGit: false }), /must be ignored by Git/); }
   finally { fs.copyFileSync = original; syncBuiltinESMExports(); }
   assert.equal(copied, false); assert.deepEqual(readFileSync(join(root, '.git/index')), index); assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
-  assert.equal(readFileSync(join(root, 'user.txt'), 'utf8'), 'conteúdo staged e humano\n');
+  assert.equal(readFileSync(join(root, 'user.txt'), 'utf8'), 'staged human content\n');
   assert.equal(existsSync(join(root, 'examples/generated/run')), false);
 });
 
-test("explicitly ignored tmp without changing index or ignoring human", t => {
+test('an explicitly ignored tmp works without changing the index or ignoring user files', t => {
   const { root, put } = fixture(t), tmp = join(root, 'tmp'), target = join(tmp, 'run');
   const git = (...args) => { const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git('init', '--quiet', '--template='); put('.gitignore', '/tmp/\n'); put('human.txt', 'staged\n'); git('add', '--', '.gitignore', 'human.txt'); mkdirSync(tmp);
@@ -541,10 +541,10 @@ test("explicitly ignored tmp without changing index or ignoring human", t => {
   git('add', '-A'); assert.equal(git('ls-files', '--', 'tmp/run').trim(), '');
 });
 
-test("accepts still missing tmp root ignored by exclusive directory rule", t => {
+test('a still missing tmp root ignored by a directory-only rule is accepted', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp');
   const init = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(init.status, 0, init.stderr);
-  put('.gitignore', '/tmp/\n'); put('human.txt', 'preservado\n');
+  put('.gitignore', '/tmp/\n'); put('human.txt', 'preserved\n');
   const add = spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt'], { encoding: 'utf8' }); assert.equal(add.status, 0, add.stderr);
   const index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
   assert.equal(existsSync(target), false);
@@ -552,47 +552,47 @@ test("accepts still missing tmp root ignored by exclusive directory rule", t => 
   assert.equal(result.outputRoot, target);
   const ignored = spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', '--', 'tmp/'], { encoding: 'utf8' }); assert.equal(ignored.status, 0, ignored.stderr);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index); assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
-  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'preservado\n');
+  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'preserved\n');
 });
 
-test("refuses output directory whose ancestor is missing staged file", t => {
+test('an output whose ancestor is a staged file missing on disk is refused', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'run');
   const init = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(init.status, 0, init.stderr);
-  put('.gitignore', '/tmp/\n'); put('tmp', 'arquivo humano staged\n');
+  put('.gitignore', '/tmp/\n'); put('tmp', 'staged human file\n');
   const add = spawnSync('git', ['-C', root, 'add', '-f', '--', '.gitignore', 'tmp'], { encoding: 'utf8' }); assert.equal(add.status, 0, add.stderr);
   unlinkSync(join(root, 'tmp'));
   const index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
-  assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /índice Git/);
+  assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: target }), /Git index/);
   assert.equal(existsSync(join(root, 'tmp')), false);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index); assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
 });
 
-test("creates absent ancestors of ignored tmp without touching human content or index", t => {
+test('missing ancestors under an ignored tmp are created without touching user content or the index', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'examples', 'run');
   const git = (...args) => { const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
-  git('init', '--quiet', '--template='); put('.gitignore', '/tmp/\n'); put('human.txt', 'staged humano\n'); git('add', '--', '.gitignore', 'human.txt');
+  git('init', '--quiet', '--template='); put('.gitignore', '/tmp/\n'); put('human.txt', 'staged human\n'); git('add', '--', '.gitignore', 'human.txt');
   const beforeIndex = readFileSync(join(root, '.git/index')), beforeIgnore = readFileSync(join(root, '.gitignore'));
   const [example] = prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false });
   assert.equal(example.root, join(target, SCENARIOS[0].id));
   assert.equal(git('check-ignore', '--no-index', '--', 'tmp/examples/run/agents-only/README.md').trim(), 'tmp/examples/run/agents-only/README.md');
-  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'staged humano\n');
+  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'staged human\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), beforeIndex); assert.deepEqual(readFileSync(join(root, '.gitignore')), beforeIgnore);
 });
 
-test("does not create local ancestors if ignore not protecting fate", t => {
+test('no local ancestor is created when the ignore rules do not protect the destination', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'examples', 'run');
   const initialized = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(initialized.status, 0, initialized.stderr);
-  put('.gitignore', '/outra-pasta/\n');
-  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /precisa estar ignorada/);
-  assert.equal(existsSync(join(root, 'tmp')), false); assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '/outra-pasta/\n');
+  put('.gitignore', '/other-folder/\n');
+  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /must be ignored by Git/);
+  assert.equal(existsSync(join(root, 'tmp')), false); assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '/other-folder/\n');
 });
 
-test("link created concurrently in the absent ancestor is not followed", t => {
+test('a link created concurrently at a missing ancestor is not followed', t => {
   const { root, put, space } = fixture(t), outside = join(space, 'outside-user'), target = join(root, 'tmp', 'examples', 'run');
-  mkdirSync(outside); writeFileSync(join(outside, 'human.txt'), 'não alterar\n');
+  mkdirSync(outside); writeFileSync(join(outside, 'human.txt'), 'do not change\n');
   const probe = join(space, 'link-capability');
   try { symlinkSync(outside, probe, process.platform === 'win32' ? 'junction' : 'dir'); unlinkSync(probe); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Links simbólicos indisponíveis.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Symbolic links are unavailable.'); return; } throw error; }
   const git = (...args) => { const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git('init', '--quiet', '--template='); put('.gitignore', '/tmp/\n'); put('human.txt', 'staged\n'); git('add', '--', '.gitignore', 'human.txt');
   const index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
@@ -602,14 +602,14 @@ test("link created concurrently in the absent ancestor is not followed", t => {
     return original(command, args, ...rest);
   };
   syncBuiltinESMExports();
-  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /diretório exclusivo|link/i); }
+  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /exclusive directory|link/i); }
   finally { childProcess.spawnSync = original; syncBuiltinESMExports(); }
   assert.equal(injected, true); assert.equal(lstatSync(join(root, 'tmp')).isSymbolicLink(), true);
-  assert.equal(readFileSync(join(outside, 'human.txt'), 'utf8'), 'não alterar\n'); assert.equal(existsSync(join(outside, 'examples')), false);
+  assert.equal(readFileSync(join(outside, 'human.txt'), 'utf8'), 'do not change\n'); assert.equal(existsSync(join(outside, 'examples')), false);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index); assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
 });
 
-test("index consultation in full and blocks aliases or ambiguities Unicode", t => {
+test('the whole index is read, and Unicode aliases or ambiguities are blocked', t => {
   const { root, put } = fixture(t);
   const git = (args, input) => { const r = spawnSync('git', ['-C', root, ...args], { input, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git(['init', '--quiet', '--template=']); put('.gitignore', '/[Tt][Mm][Pp]/\n');
@@ -621,7 +621,7 @@ test("index consultation in full and blocks aliases or ambiguities Unicode", t =
   childProcess.spawnSync = (command, args, ...rest) => { const result = original(command, args, ...rest); if (command === 'git' && args.includes('ls-files')) observations.push({ args, stdout: result.stdout }); return result; };
   syncBuiltinESMExports();
   try {
-    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(root, 'tmp', 'kelvin'), scenarios: [SCENARIOS[0]], initializeGit: false }), /índice Git/);
+    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(root, 'tmp', 'kelvin'), scenarios: [SCENARIOS[0]], initializeGit: false }), /Git index/);
     assert.equal(existsSync(join(root, 'tmp')), false);
     // On Windows a missing short directory name can alias another missing
     // index entry. Create this unrelated parent so its identity proves that
@@ -637,22 +637,22 @@ test("index consultation in full and blocks aliases or ambiguities Unicode", t =
   assert.deepEqual(readFileSync(join(root, '.git/index')), beforeIndex); assert.deepEqual(readFileSync(join(root, '.gitignore')), beforeIgnore);
 });
 
-test("nested project accepts ignored output and preserves staged sibling project", t => {
+test('a nested project accepts an ignored output and keeps the staged sibling project', t => {
   const { space } = fixture(t), repo = space, source = join(repo, 'packages', 'app'), sibling = join(repo, 'packages', 'other');
   mkdirSync(source, { recursive: true }); mkdirSync(sibling, { recursive: true });
   const git = (...args) => { const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git('init', '--quiet', '--template='); writeFileSync(join(repo, '.gitignore'), '/packages/app/tmp/\n');
-  writeFileSync(join(source, 'README.md'), '# Humano\n'); mkdirSync(join(sibling, 'tmp', 'run'), { recursive: true });
-  writeFileSync(join(sibling, 'tmp', 'run', 'human.txt'), 'irmão staged\n'); git('add', '--', '.gitignore', 'packages/app/README.md', 'packages/other/tmp/run/human.txt');
+  writeFileSync(join(source, 'README.md'), '# Human\n'); mkdirSync(join(sibling, 'tmp', 'run'), { recursive: true });
+  writeFileSync(join(sibling, 'tmp', 'run', 'human.txt'), 'staged sibling\n'); git('add', '--', '.gitignore', 'packages/app/README.md', 'packages/other/tmp/run/human.txt');
   const index = readFileSync(join(repo, '.git/index')), ignore = readFileSync(join(repo, '.gitignore'));
   const target = join(source, 'tmp', 'examples', 'run');
   const result = createExampleOutput({ sourceRoot: source, outputRoot: target });
   assert.equal(result.outputRoot, target); assert.equal(git('check-ignore', '--no-index', '--', 'packages/app/tmp/examples/run').trim(), 'packages/app/tmp/examples/run');
-  assert.equal(readFileSync(join(sibling, 'tmp', 'run', 'human.txt'), 'utf8'), 'irmão staged\n');
+  assert.equal(readFileSync(join(sibling, 'tmp', 'run', 'human.txt'), 'utf8'), 'staged sibling\n');
   assert.deepEqual(readFileSync(join(repo, '.git/index')), index); assert.deepEqual(readFileSync(join(repo, '.gitignore')), ignore);
 });
 
-test('projeto aninhado detecta aliases staged Unicode no prefixo e no destino', t => {
+test('a nested project finds staged Unicode aliases in the prefix and in the destination', t => {
   const { space } = fixture(t), repo = space, source = join(repo, 'packages', 'app'); mkdirSync(source, { recursive: true });
   const git = (args, input) => { const r = spawnSync('git', ['-C', repo, ...args], { input, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git(['init', '--quiet', '--template=']); writeFileSync(join(repo, '.gitignore'), '/packages/app/tmp/\n');
@@ -663,7 +663,7 @@ test('projeto aninhado detecta aliases staged Unicode no prefixo e no destino', 
   const original = childProcess.spawnSync, observations = [];
   childProcess.spawnSync = (command, args, ...rest) => { const result = original(command, args, ...rest); if (command === 'git' && args.includes('ls-files')) observations.push({ args, stdout: result.stdout }); return result; };
   syncBuiltinESMExports();
-  try { assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'kelvin') }), /índice Git/); }
+  try { assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'kelvin') }), /Git index/); }
   finally { childProcess.spawnSync = original; syncBuiltinESMExports(); }
   assert.equal(existsSync(join(source, 'tmp')), false); assert.ok(observations.length > 0);
   for (const call of observations) {
@@ -673,7 +673,7 @@ test('projeto aninhado detecta aliases staged Unicode no prefixo e no destino', 
   assert.deepEqual(readFileSync(join(repo, '.git/index')), index); assert.deepEqual(readFileSync(join(repo, '.gitignore')), ignore);
 });
 
-test("whole index is consulted when nested prefix does not allow Unicode filter safe", t => {
+test('the whole index is read when the nested prefix does not allow a safe Unicode filter', t => {
   const { space } = fixture(t), repo = space, source = join(repo, 'kappa', 'app'); mkdirSync(source, { recursive: true });
   const git = (args, input) => { const r = spawnSync('git', ['-C', repo, ...args], { input, encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git(['init', '--quiet', '--template=']); writeFileSync(join(repo, '.gitignore'), '/kappa/app/tmp/\n');
@@ -683,35 +683,35 @@ test("whole index is consulted when nested prefix does not allow Unicode filter 
   const original = childProcess.spawnSync, observations = [];
   childProcess.spawnSync = (command, args, ...rest) => { const result = original(command, args, ...rest); if (command === 'git' && args.includes('ls-files')) observations.push(args); return result; };
   syncBuiltinESMExports();
-  try { assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'run') }), /índice Git/); }
+  try { assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'run') }), /Git index/); }
   finally { childProcess.spawnSync = original; syncBuiltinESMExports(); }
   assert.ok(observations.length > 0); for (const args of observations) assert.equal(args.includes('--'), false, JSON.stringify(args));
   assert.equal(existsSync(join(source, 'tmp')), false); assert.deepEqual(readFileSync(join(repo, '.git/index')), index); assert.deepEqual(readFileSync(join(repo, '.gitignore')), ignore);
 });
 
-test("nested project refusal alias staged Unicode in intermediate component", t => {
+test('a nested project refuses a staged alias in an intermediate path component', t => {
   const { space } = fixture(t), repo = space, source = join(repo, 'packages', 'kit'); mkdirSync(source, { recursive: true });
   const git = (args, input) => { const r = spawnSync('git', ['-C', repo, ...args], { input, encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git(['init', '--quiet', '--template=']); writeFileSync(join(repo, '.gitignore'), '/packages/kit/tmp/\n');
   const hash = git(['hash-object', '-w', '--stdin'], 'fixture\n').trim();
   git(['update-index', '--index-info'], `100644 ${hash}\tpackages/KIT/tmp/run/human.txt\n`);
   const index = readFileSync(join(repo, '.git/index')), ignore = readFileSync(join(repo, '.gitignore'));
-  assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'run') }), /índice Git/);
+  assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'run') }), /Git index/);
   assert.equal(existsSync(join(source, 'tmp')), false); assert.deepEqual(readFileSync(join(repo, '.git/index')), index); assert.deepEqual(readFileSync(join(repo, '.gitignore')), ignore);
 });
 
-test("Unicode staged alias refusal when lowercase expands on ASCII and combinant", t => {
+test('a staged Unicode alias is refused when lowercasing expands into ASCII plus a combining mark', t => {
   const { space } = fixture(t), repo = space, source = join(repo, 'i\u0307dea', 'app'); mkdirSync(source, { recursive: true });
   const git = (args, input) => { const r = spawnSync('git', ['-C', repo, ...args], { input, encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
   git(['init', '--quiet', '--template=']); writeFileSync(join(repo, '.gitignore'), '/i\u0307dea/app/tmp/\n');
   const hash = git(['hash-object', '-w', '--stdin'], 'fixture\n').trim();
   git(['update-index', '--index-info'], `100644 ${hash}\tİdea/app/tmp/run/human.txt\n`);
   const index = readFileSync(join(repo, '.git/index')), ignore = readFileSync(join(repo, '.gitignore'));
-  assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'run') }), /índice Git/);
+  assert.throws(() => createExampleOutput({ sourceRoot: source, outputRoot: join(source, 'tmp', 'run') }), /Git index/);
   assert.equal(existsSync(join(source, 'tmp')), false); assert.deepEqual(readFileSync(join(repo, '.git/index')), index); assert.deepEqual(readFileSync(join(repo, '.gitignore')), ignore);
 });
 
-test('destinos TMP e TEMP em caixa mista exigem ignore efetivo', t => {
+test('mixed-case TMP and TEMP destinations require an effective ignore rule', t => {
   const { root, put } = fixture(t);
   const initialized = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(initialized.status, 0, initialized.stderr);
   put('.gitignore', '/[Tt][Mm][Pp]/\n/[Tt][Ee][Mm][Pp]/\n');
@@ -725,100 +725,100 @@ test('destinos TMP e TEMP em caixa mista exigem ignore efetivo', t => {
   }
 });
 
-test('recusa destino ignorado com entrada staged ausente no disco', t => {
+test('an ignored destination with a staged entry missing on disk is refused', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'run');
   const git = (...args) => { const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }); assert.ifError(r.error); assert.equal(r.status, 0, r.stderr); return r.stdout; };
-  git('init', '--quiet', '--template='); put('.gitignore', '/tmp/\n'); put('tmp/run/human.txt', 'conteúdo humano staged\n'); git('add', '-f', '--', 'tmp/run/human.txt');
+  git('init', '--quiet', '--template='); put('.gitignore', '/tmp/\n'); put('tmp/run/human.txt', 'staged human content\n'); git('add', '-f', '--', 'tmp/run/human.txt');
   rmSync(target, { recursive: true }); const index = readFileSync(join(root, '.git/index'));
-  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /índice Git/);
+  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Git index/);
   assert.equal(existsSync(target), false); assert.deepEqual(readFileSync(join(root, '.git/index')), index);
-  assert.equal(git('show', ':tmp/run/human.txt'), 'conteúdo humano staged\n');
+  assert.equal(git('show', ':tmp/run/human.txt'), 'staged human content\n');
 });
 
-test("concurrent change that removes ignore local is detected without hiding the limit", t => {
+test('a concurrent change that removes the local ignore rule is detected without hiding the limit', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'run');
   let r = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
   put('.gitignore', '/tmp/\n'); mkdirSync(join(root, 'tmp')); let injected = false;
   const original = fs.copyFileSync;
-  fs.copyFileSync = (...args) => { const value = original(...args); if (!injected) { injected = true; writeFileSync(join(root, '.gitignore'), '# removido pelo usuário\n'); } return value; };
+  fs.copyFileSync = (...args) => { const value = original(...args); if (!injected) { injected = true; writeFileSync(join(root, '.gitignore'), '# removed by the user\n'); } return value; };
   syncBuiltinESMExports();
-  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /precisa estar ignorada/); }
+  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /must be ignored by Git/); }
   finally { fs.copyFileSync = original; syncBuiltinESMExports(); }
-  assert.equal(injected, true); assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '# removido pelo usuário\n');
-  // Between checks a concurrent process can use git add -f: this
-  // does not constitute an atomic guarantee that files will not be staged.
+  assert.equal(injected, true); assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '# removed by the user\n');
+  // A concurrent process can run git add -f between the checks: this is not
+  // an atomic guarantee that files will never be staged.
 });
 
-test("ignore execution removal is detected without editing project ignore", t => {
+test('removing the run ignore file is detected without editing the project ignore file', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'run');
   const initialized = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(initialized.status, 0, initialized.stderr);
   put('.gitignore', '/tmp/\n'); mkdirSync(join(root, 'tmp')); let injected = false;
   const original = fs.copyFileSync;
   fs.copyFileSync = (...args) => { const value = original(...args); if (!injected) { injected = true; unlinkSync(join(target, '.gitignore')); } return value; };
   syncBuiltinESMExports();
-  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Proteção da saída alterada/); }
+  try { assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Output protection changed/); }
   finally { fs.copyFileSync = original; syncBuiltinESMExports(); }
   assert.equal(injected, true); assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), '/tmp/\n');
 });
 
-test('recusa TMPDIR dentro de Git, inclusive fora da origem e ignorado', t => {
+test('a TMPDIR inside Git is refused, even outside the source and ignored', t => {
   const { root, space } = fixture(t), repo = join(space, 'synthetic-repo'); mkdirSync(repo);
   const initialized = spawnSync('git', ['init', '--quiet', '--template=', repo], { encoding: 'utf8' }); assert.equal(initialized.status, 0, initialized.stderr);
   writeFileSync(join(repo, '.gitignore'), '/local-temp/\n'); const local = join(repo, 'local-temp'); mkdirSync(local);
   for (const key of ['TMPDIR', 'TMP', 'TEMP']) process.env[key] = local;
-  assert.throws(() => prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS[0]], initializeGit: false }), /repositório Git/);
+  assert.throws(() => prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS[0]], initializeGit: false }), /inside a Git repository/);
   assert.deepEqual(readdirSync(local), []);
 });
 
-test("refuses destinations in a bare repository and ignores GIT_DIR/GIT_CEILING_DIRECTORY inherited", t => {
+test('destinations in bare and working repositories are refused despite inherited GIT_DIR and GIT_CEILING_DIRECTORIES', t => {
   const { root, space } = fixture(t), bare = join(space, 'bare.git'), repo = join(space, 'git-work'); mkdirSync(repo);
   for (const args of [['init', '--bare', '--quiet', bare], ['init', '--quiet', '--template=', repo]]) { const r = spawnSync('git', args, { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); }
   const previous = { GIT_DIR: process.env.GIT_DIR, GIT_CEILING_DIRECTORIES: process.env.GIT_CEILING_DIRECTORIES };
   process.env.GIT_DIR = join(space, 'irrelevant'); process.env.GIT_CEILING_DIRECTORIES = repo;
   try {
-    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(bare, 'unsafe') }), /repositório Git/);
-    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(repo, 'unsafe') }), /repositório Git/);
+    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(bare, 'unsafe') }), /inside a Git repository/);
+    assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(repo, 'unsafe') }), /inside a Git repository/);
   } finally { for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } }
   assert.equal(existsSync(join(bare, 'unsafe')), false); assert.equal(existsSync(join(repo, 'unsafe')), false);
 });
 
-test("repo bare is refused before consulting Git who lies about the directory", t => {
+test('a bare repository is refused before asking a Git that lies about the directory', t => {
   const { root, space } = fixture(t), bare = join(space, 'bare.git'), parent = join(bare, 'outputs');
   const r = spawnSync('git', ['init', '--bare', '--quiet', bare], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); mkdirSync(parent);
   const head = readFileSync(join(bare, 'HEAD')), config = readFileSync(join(bare, 'config')); let invoked = false;
   const original = childProcess.spawnSync; childProcess.spawnSync = (cmd, ...args) => { if (cmd === 'git') { invoked = true; return { status: 128, stderr: 'fatal: not a git repository\n' }; } return original(cmd, ...args); };
   syncBuiltinESMExports();
-  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(parent, 'case') }), /repositório Git/); }
+  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(parent, 'case') }), /inside a Git repository/); }
   finally { childProcess.spawnSync = original; syncBuiltinESMExports(); }
   assert.equal(invoked, false); assert.equal(existsSync(join(parent, 'case')), false);
   assert.deepEqual(readFileSync(join(bare, 'HEAD')), head); assert.deepEqual(readFileSync(join(bare, 'config')), config);
 });
 
-test("repo bare is refused even with fake Git in PATH", t => {
-  if (process.platform === 'win32') { t.skip('Fixture de executável falso usa /bin/sh; a proteção bare foi testada acima.'); return; }
+test('a bare repository is refused even with a fake Git in PATH', t => {
+  if (process.platform === 'win32') { t.skip('The fake executable fixture uses /bin/sh; the bare protection is tested above.'); return; }
   const { root, space } = fixture(t), bare = join(space, 'bare.git'), parent = join(bare, 'outputs'), bin = join(space, 'fake-bin');
   const r = spawnSync('git', ['init', '--bare', '--quiet', bare], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); mkdirSync(parent); mkdirSync(bin);
   const fake = join(bin, 'git'); writeFileSync(fake, '#!/bin/sh\nprintf "fatal: not a git repository\\n" >&2\nexit 128\n'); chmodSync(fake, 0o700);
   const oldPath = process.env.PATH; process.env.PATH = bin;
-  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(parent, 'case') }), /repositório Git/); }
+  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(parent, 'case') }), /inside a Git repository/); }
   finally { process.env.PATH = oldPath; }
   assert.equal(existsSync(join(parent, 'case')), false);
 });
 
-test("temporary refusal defined by human symlink and Git unavailable", t => {
+test('a symlinked temporary folder and an unavailable Git are refused', t => {
   const { root, space, outputs } = fixture(t), alias = join(space, 'temp-link');
   try { symlinkSync(outputs, alias, process.platform === 'win32' ? 'junction' : 'dir'); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Links simbólicos indisponíveis.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Symbolic links are unavailable.'); return; } throw error; }
   for (const key of ['TMPDIR', 'TMP', 'TEMP']) process.env[key] = alias;
-  assert.throws(() => createExampleOutput({ sourceRoot: root }), /não pode ser link/);
+  assert.throws(() => createExampleOutput({ sourceRoot: root }), /cannot be a (symbolic )?link/);
   for (const key of ['TMPDIR', 'TMP', 'TEMP']) process.env[key] = space;
   const previousPath = process.env.PATH; process.env.PATH = '';
-  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(outputs, 'no-git') }), /Não foi possível verificar Git/); }
+  try { assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(outputs, 'no-git') }), /Could not check Git/); }
   finally { process.env.PATH = previousPath; }
   assert.equal(existsSync(join(outputs, 'no-git')), false);
 });
 
-test("API without startup Git prepares out of repositories even without Git in PATH", t => {
+test('without Git initialization the API prepares outside repositories even with no Git in PATH', t => {
   const { root, outputRoot } = fixture(t);
   const previousPath = process.env.PATH; process.env.PATH = '';
   try {
@@ -829,7 +829,7 @@ test("API without startup Git prepares out of repositories even without Git in P
   } finally { process.env.PATH = previousPath; }
 });
 
-test("API without Git keeps blocking repositories and local output without proving ignore", t => {
+test('without Git the API still blocks repositories and local output it cannot prove ignored', t => {
   const { root, space } = fixture(t), repo = join(space, 'repo'), bare = join(space, 'bare.git');
   for (const args of [['init', '--quiet', '--template=', repo], ['init', '--bare', '--quiet', bare], ['init', '--quiet', '--template=', root]]) {
     const result = spawnSync('git', args, { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
@@ -839,16 +839,16 @@ test("API without Git keeps blocking repositories and local output without provi
   try {
     const options = { sourceRoot: root, scenarios: [SCENARIOS[0]], initializeGit: false };
     for (const target of [join(repo, 'generated'), join(bare, 'generated')]) {
-      assert.throws(() => prepareExamples({ ...options, outputRoot: target }), /repositório Git/);
+      assert.throws(() => prepareExamples({ ...options, outputRoot: target }), /inside a Git repository/);
       assert.equal(existsSync(target), false);
     }
     const local = join(root, 'tmp', 'generated');
-    assert.throws(() => prepareExamples({ ...options, outputRoot: local }), /Não foi possível verificar Git/);
+    assert.throws(() => prepareExamples({ ...options, outputRoot: local }), /Could not check Git/);
     assert.equal(existsSync(local), false);
   } finally { process.env.PATH = previousPath; }
 });
 
-test('API sem Git recusa worktree definido externamente no ambiente', t => {
+test('without Git the API refuses a worktree set externally in the environment', t => {
   const { root, outputRoot } = fixture(t);
   const previous = Object.fromEntries(['PATH', 'GIT_DIR', 'GIT_WORK_TREE'].map(key => [key, process.env[key]]));
   process.env.PATH = '';
@@ -856,7 +856,7 @@ test('API sem Git recusa worktree definido externamente no ambiente', t => {
     for (const key of ['GIT_DIR', 'GIT_WORK_TREE']) {
       delete process.env.GIT_DIR; delete process.env.GIT_WORK_TREE;
       process.env[key] = join(root, 'external');
-      assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false }), /worktree definido externamente/);
+      assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false }), /externally defined worktree/);
       assert.equal(existsSync(outputRoot), false);
     }
   } finally {
@@ -864,8 +864,8 @@ test('API sem Git recusa worktree definido externamente no ambiente', t => {
   }
 });
 
-test("empty Git executable success does not prove ignore local", t => {
-  if (process.platform === 'win32') { t.skip('Fixture de executável falso usa /bin/sh.'); return; }
+test('a Git executable that succeeds with no output does not prove the local ignore rule', t => {
+  if (process.platform === 'win32') { t.skip('The fake executable fixture uses /bin/sh.'); return; }
   const { root, space } = fixture(t), bin = join(space, 'fake-bin'), target = join(root, 'tmp', 'case');
   const initialized = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(initialized.status, 0, initialized.stderr);
   mkdirSync(bin); writeFileSync(join(root, '.gitignore'), '/tmp/\n');
@@ -884,7 +884,7 @@ test("empty Git executable success does not prove ignore local", t => {
   const oldPath = process.env.PATH, oldRoot = process.env.FAKE_TEST_ROOT;
   process.env.PATH = bin; process.env.FAKE_TEST_ROOT = root;
   try {
-    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Resposta Git inválida ao verificar ignore/);
+    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Invalid Git response while checking the ignore rules/);
     assert.equal(existsSync(target), false);
   } finally {
     process.env.PATH = oldPath;
@@ -892,71 +892,72 @@ test("empty Git executable success does not prove ignore local", t => {
   }
 });
 
-test("malformed response in index query blocks output before creating directories", t => {
+test('a malformed index query response blocks the output before any directory is created', t => {
   const { root, put } = fixture(t), target = join(root, 'tmp', 'case');
   let result = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
-  put('.gitignore', '/tmp/\n'); put('human.txt', 'existente');
+  put('.gitignore', '/tmp/\n'); put('human.txt', 'existing');
   result = spawnSync('git', ['-C', root, 'add', '--', 'human.txt'], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr);
   const index = readFileSync(join(root, '.git/index'));
   const original = childProcess.spawnSync;
-  childProcess.spawnSync = (cmd, args, ...rest) => cmd === 'git' && args.includes('ls-files') ? { status: 0, stdout: 'incompleto', stderr: '' } : original(cmd, args, ...rest);
+  childProcess.spawnSync = (cmd, args, ...rest) => cmd === 'git' && args.includes('ls-files') ? { status: 0, stdout: 'incomplete', stderr: '' } : original(cmd, args, ...rest);
   syncBuiltinESMExports();
   try {
-    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Resposta Git inválida ao verificar índice/);
+    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: target, scenarios: [SCENARIOS[0]], initializeGit: false }), /Invalid Git response while checking the index/);
   } finally { childProcess.spawnSync = original; syncBuiltinESMExports(); }
   assert.equal(existsSync(target), false); assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("the two ILCs refuse --output inside Git before creating project", t => {
+test('both CLIs refuse --output inside Git before creating a project', t => {
   const { space } = fixture(t), repo = join(space, 'repo'), target = join(repo, 'tmp', 'output'); mkdirSync(repo);
   let r = spawnSync('git', ['init', '--quiet', '--template=', repo], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
   mkdirSync(join(repo, 'tmp')); writeFileSync(join(repo, '.gitignore'), '/tmp/\n'); writeFileSync(join(repo, 'human'), 'staged\n');
   r = spawnSync('git', ['-C', repo, 'add', '--', '.gitignore', 'human'], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
   const index = readFileSync(join(repo, '.git/index')), ignore = readFileSync(join(repo, '.gitignore'));
   const commands = [
+    // legacy-name: the earlier scenario ID is still accepted.
     [join(projectRoot, '.pbai4devs/scripts/test-maturity/SCRIPT.mjs'), 'prepare', '--case', 'somente-agentes', '--output', target],
     [join(projectRoot, 'tests/example-workflows.mjs'), '0.0.30', '--tarball', join(space, 'unused.tgz'), '--output', target],
   ];
   for (const [script, ...args] of commands) {
     if (!existsSync(script)) continue; // Product-only workflow is not shipped in npm.
     r = spawnSync(process.execPath, [script, ...args], { cwd: projectRoot, encoding: 'utf8', timeout: 30000 });
-    assert.notEqual(r.status, 0); assert.match(r.stderr, /repositório Git/); assert.equal(existsSync(target), false);
+    assert.notEqual(r.status, 0); assert.match(r.stderr, /inside a Git repository/); assert.equal(existsSync(target), false);
     assert.deepEqual(readFileSync(join(repo, '.git/index')), index); assert.deepEqual(readFileSync(join(repo, '.gitignore')), ignore);
   }
 });
 
-test("previous workflow destination does not receive nested execution or is replaced", t => {
+test('an earlier workflow destination is not replaced and gets no nested run', t => {
   const { root, outputRoot } = fixture(t);
   const first = createExampleOutput({ sourceRoot: root, outputRoot, prefix: 'agentdevkit-workflows-' });
   const marker = join(first.outputRoot, '.agentdevkit-example-output.json');
-  const original = readFileSync(marker); writeFileSync(join(first.outputRoot, 'human.txt'), 'preservar\n');
-  assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(first.outputRoot, 'nova') }), /execução anterior/);
-  assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: first.outputRoot }), /saída já existe/);
-  assert.deepEqual(readFileSync(marker), original); assert.equal(readFileSync(join(first.outputRoot, 'human.txt'), 'utf8'), 'preservar\n');
-  assert.equal(existsSync(join(first.outputRoot, 'nova')), false);
+  const original = readFileSync(marker); writeFileSync(join(first.outputRoot, 'human.txt'), 'keep\n');
+  assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: join(first.outputRoot, 'new') }), /earlier run/);
+  assert.throws(() => createExampleOutput({ sourceRoot: root, outputRoot: first.outputRoot }), /output folder already exists/);
+  assert.deepEqual(readFileSync(marker), original); assert.equal(readFileSync(join(first.outputRoot, 'human.txt'), 'utf8'), 'keep\n');
+  assert.equal(existsSync(join(first.outputRoot, 'new')), false);
 });
 
-test("preserves existing examples at source and accepts new destinations outside the tree", t => {
+test('existing examples in the source are kept and new destinations outside the tree are accepted', t => {
   const { root, put, space, outputs } = fixture(t);
   const options = { sourceRoot: root, scenarios: [SCENARIOS[0]], initializeGit: false };
   put('examples/generated/.gitignore', '!README.md\n');
   put('examples/generated/.maturity-suite.json', '{"owner":"test-maturity"}\n');
   put('examples/generated/agents-only/.maturity-case.json', '{"owner":"test-maturity","id":"agents-only"}\n');
-  put('examples/generated/agents-only/anotacao.txt', 'Conteúdo humano anterior.\n');
-  put('examples/generated/REPORT.json', '{"resultado":"anterior"}\n');
+  put('examples/generated/agents-only/note.txt', 'Earlier human content.\n');
+  put('examples/generated/REPORT.json', '{"result":"earlier"}\n');
   const [generated] = prepareExamples(options);
   assert.equal(dirname(dirname(generated.root)), space);
   assert.equal(readFileSync(join(root, 'examples/generated/.gitignore'), 'utf8'), '!README.md\n');
-  assert.equal(readFileSync(join(root, 'examples/generated/agents-only/anotacao.txt'), 'utf8'), 'Conteúdo humano anterior.\n');
-  assert.equal(readFileSync(join(root, 'examples/generated/REPORT.json'), 'utf8'), '{"resultado":"anterior"}\n');
-  for (const target of ['caso-novo', 'cases']) {
+  assert.equal(readFileSync(join(root, 'examples/generated/agents-only/note.txt'), 'utf8'), 'Earlier human content.\n');
+  assert.equal(readFileSync(join(root, 'examples/generated/REPORT.json'), 'utf8'), '{"result":"earlier"}\n');
+  for (const target of ['new-case', 'cases']) {
     const outputRoot = join(outputs, target);
     const [example] = prepareExamples({ ...options, outputRoot });
     assert.equal(example.root, join(outputRoot, SCENARIOS[0].id));
   }
 });
 
-test("interrupted preparation does not change previous result or declare success", t => {
+test('an interrupted preparation does not change the earlier result or report success', t => {
   const { root, put, space } = fixture(t);
   const options = { sourceRoot: root, scenarios: [SCENARIOS[0]], initializeGit: false };
   const [first] = prepareExamples(options);
@@ -964,7 +965,7 @@ test("interrupted preparation does not change previous result or declare success
   const report = join(firstOutput, 'REPORT.json');
   const previous = readFileSync(report);
   put('.pbai4devs/state/agentdevkit.json', JSON.stringify({ blocks: null }));
-  assert.throws(() => prepareExamples(options), /Estado da instalação/);
+  assert.throws(() => prepareExamples(options), /installation state/i);
   assert.deepEqual(readFileSync(report), previous);
   const failed = readdirSync(space).filter(name => name.startsWith('agentdevkit-maturity-') && join(space, name) !== firstOutput);
   assert.equal(failed.length, 1);
@@ -974,20 +975,20 @@ test("interrupted preparation does not change previous result or declare success
   assert.doesNotMatch(readFileSync(index, 'utf8'), /status: passed|\| passed \|/);
 });
 
-test("human symbolic inputs are preserved and informed without following destiny", t => {
+test('symbolic entry files are kept and reported without following their targets', t => {
   const { root, space, outputs } = fixture(t);
   const original = readFileSync(join(root, 'AGENTS.md'));
-  const external = join(space, 'externo.txt');
-  writeFileSync(external, 'Conteúdo externo a preservar.\n');
+  const external = join(space, 'external.txt');
+  writeFileSync(external, 'External content to keep.\n');
   for (const name of ['CLAUDE.md', 'GEMINI.md']) rmSync(join(root, name));
   try {
     symlinkSync('AGENTS.md', join(root, 'CLAUDE.md'));
     symlinkSync(external, join(root, 'GEMINI.md'));
   } catch (error) {
-    if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar links.'); return; }
+    if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) { t.skip('No permission to create links.'); return; }
     throw error;
   }
-  const outputRoot = join(outputs, 'entradas-simbolicas');
+  const outputRoot = join(outputs, 'symbolic-entries');
   const [example] = prepare({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false, renderResources() {} });
   assert.deepEqual(example.copied.omittedEntrypoints, ['CLAUDE.md', 'GEMINI.md']);
   assert.equal(existsSync(join(example.root, 'CLAUDE.md')), false);
@@ -995,12 +996,12 @@ test("human symbolic inputs are preserved and informed without following destiny
   assert.equal(fs.readlinkSync(join(root, 'CLAUDE.md')), 'AGENTS.md');
   assert.equal(fs.readlinkSync(join(root, 'GEMINI.md')), external);
   assert.deepEqual(readFileSync(join(root, 'AGENTS.md')), original);
-  assert.equal(readFileSync(external, 'utf8'), 'Conteúdo externo a preservar.\n');
+  assert.equal(readFileSync(external, 'utf8'), 'External content to keep.\n');
   const report = JSON.parse(readFileSync(join(outputRoot, 'REPORT.json'), 'utf8'));
   assert.deepEqual(report.copies[0].omittedEntrypoints, ['CLAUDE.md', 'GEMINI.md']);
 });
 
-test("fixture ignores local artifacts without changing the origin gitignore", t => {
+test('the example ignores local artifacts without changing the source .gitignore', t => {
   const { root, put, outputs } = fixture(t);
   put('.gitignore', 'node_modules/\n');
   let git = spawnSync('git', ['init', '--quiet', '--template=', root], { encoding: 'utf8' });
@@ -1014,18 +1015,18 @@ test("fixture ignores local artifacts without changing the origin gitignore", t 
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(example.root, '.gitignore')), original);
   assert.equal(readFileSync(join(example.root, '.agent-tests/.gitignore'), 'utf8'), '*\n');
-  git = spawnSync('git', ['-C', example.root, 'check-ignore', '--no-index', '-q', '.agent-tests/prova.log'], { encoding: 'utf8' });
+  git = spawnSync('git', ['-C', example.root, 'check-ignore', '--no-index', '-q', '.agent-tests/proof.log'], { encoding: 'utf8' });
   assert.equal(git.status, 0, git.stderr);
 });
 
-test("package font mode ignores selection, mirrors and local preferences", t => {
+test('package-source mode ignores the client selection, mirrors, and local preferences', t => {
   const { root, put, outputRoot } = fixture(t);
   put('package.json', JSON.stringify({
     name: '@pathbit/agentdevkit', version: '1.0.0', files: ['.pbai4devs/'],
     scripts: { prepack: 'node -e "require(\'fs\').writeFileSync(\'prepack-called\', \'\')"' },
   }));
   put('.pbai4devs/.npmignore', '/local-note.md\n');
-  const state = put('.pbai4devs/state/agentdevkit.json', '{estado local inválido');
+  const state = put('.pbai4devs/state/agentdevkit.json', '{invalid local state');
   const excludes = [
     '.pbai4devs/skills.json', '.pbai4devs/catalog.json',
     '.pbai4devs/state/derived.json', '.pbai4devs/state/configuration/STATE.md',
@@ -1034,8 +1035,12 @@ test("package font mode ignores selection, mirrors and local preferences", t => 
     'AGENTS.md', 'CLAUDE.md', 'GEMINI.md',
   ];
   for (const path of excludes) put(path, `original local: ${path}`);
-  const manualManifest = 'agente|.claude|agrupado\nagente|.gemini|agrupado\n';
-  const manifest = put('.pbai4devs/espelhos.conf', manualManifest);
+  const manifests = {
+    '.pbai4devs/mirrors.conf': 'agent|.claude|grouped\nagent|.gemini|grouped\n',
+    // legacy-name: a manifest that an earlier version left behind.
+    '.pbai4devs/espelhos.conf': 'agente|.claude|agrupado\nagente|.gemini|agrupado\n',
+  };
+  for (const [path, content] of Object.entries(manifests)) put(path, content);
   const [example] = prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false, sourceOnly: true });
   assert.deepEqual(example.copied.roots, ['.pbai4devs']);
   assert.deepEqual(example.copied.catalogSnapshots, []);
@@ -1047,37 +1052,39 @@ test("package font mode ignores selection, mirrors and local preferences", t => 
     assert.equal(readFileSync(join(root, path), 'utf8'), `original local: ${path}`);
   }
   assert.equal(existsSync(join(example.root, '.agent-tests/test-maturity/original-catalogs')), false);
-  assert.equal(existsSync(join(example.root, '.pbai4devs/espelhos.conf')), false);
-  assert.equal(readFileSync(manifest, 'utf8'), manualManifest);
-  assert.equal(readFileSync(state, 'utf8'), '{estado local inválido');
+  for (const [path, content] of Object.entries(manifests)) {
+    assert.equal(existsSync(join(example.root, path)), false, path);
+    assert.equal(readFileSync(join(root, path), 'utf8'), content, path);
+  }
+  assert.equal(readFileSync(state, 'utf8'), '{invalid local state');
   assert.equal(existsSync(join(root, 'prepack-called')), false);
   assert.equal(JSON.parse(readFileSync(join(outputRoot, 'REPORT.json'), 'utf8')).sourceMode, 'package-source');
 });
 
-test("with no proven state conserves human inputs even with template", t => {
+test('without proven state the user entry files are kept even when a template exists', t => {
   const { root, put } = fixture(t);
-  const template = '---\ndescription: Entrada genérica.\n---\n\n# Agentes do projeto\n';
-  put('AGENTS.md', '# Produto do distribuidor\n\n[PRD](docs/prd.md)\n');
+  const template = '---\ndescription: Generic entry.\n---\n\n# Project agents\n';
+  put('AGENTS.md', '# Distributor product\n\n[PRD](docs/prd.md)\n');
   put('.pbai4devs/templates/entrypoints/AGENTS.md', template);
   const destination = join(root, 'copy');
   const copied = copyAgentStructure(root, destination);
-  assert.equal(readFileSync(join(destination, 'AGENTS.md'), 'utf8'), '# Produto do distribuidor\n\n[PRD](docs/prd.md)\n');
+  assert.equal(readFileSync(join(destination, 'AGENTS.md'), 'utf8'), '# Distributor product\n\n[PRD](docs/prd.md)\n');
   assert.equal(readFileSync(join(destination, 'CLAUDE.md'), 'utf8'), 'fixture\n');
   assert.equal(copied.entrypoints['AGENTS.md'], 'AGENTS.md');
   assert.equal(copied.entrypoints['CLAUDE.md'], 'CLAUDE.md');
-  assert.equal(readFileSync(join(root, 'AGENTS.md'), 'utf8'), '# Produto do distribuidor\n\n[PRD](docs/prd.md)\n');
+  assert.equal(readFileSync(join(root, 'AGENTS.md'), 'utf8'), '# Distributor product\n\n[PRD](docs/prd.md)\n');
 });
 
-test("copies respect customers and partial installations entrances", async t => {
+test('copies respect the selected clients and the entry files of partial installations', async t => {
   for (const [client, manifest, entrypoints] of [
-    ['claude', 'agente|.claude|plano\n', ['AGENTS.md', 'CLAUDE.md']],
-    ['codex', 'agente|.codex|agrupado\nagente|.agents|agrupado\n', ['AGENTS.md']],
+    ['claude', 'agent|.claude|flat\n', ['AGENTS.md', 'CLAUDE.md']],
+    ['codex', 'agent|.codex|grouped\nagent|.agents|grouped\n', ['AGENTS.md']],
   ]) await t.test(client, t => {
     const { root, put } = fixture(t);
-    put('.pbai4devs/espelhos.conf', manifest);
-    put('.claude/skills/demo/SKILL.md', 'ponteiro');
+    put('.pbai4devs/mirrors.conf', manifest);
+    put('.claude/skills/demo/SKILL.md', 'pointer');
     for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) {
-      put(`.pbai4devs/templates/entrypoints/${name}`, `# Modelo ${name}\n`);
+      put(`.pbai4devs/templates/entrypoints/${name}`, `# Template ${name}\n`);
       if (!entrypoints.includes(name)) rmSync(join(root, name));
     }
     const destination = join(root, 'copy');
@@ -1102,28 +1109,28 @@ test("copies respect customers and partial installations entrances", async t => 
   });
 });
 
-test("editor settings require explicit log in manifest", t => {
+test('editor settings require an explicit manifest entry', t => {
   const { root, put } = fixture(t);
-  put('.pbai4devs/espelhos.conf', 'agente|.codex|plano\nagente|.vscode|plano\ngitignore|.vscode\n');
+  put('.pbai4devs/mirrors.conf', 'agent|.codex|flat\nagent|.vscode|flat\ngitignore|.vscode\n');
   const destination = join(root, 'copy');
   const copied = copyAgentStructure(root, destination);
   assert.deepEqual(copied.roots, ['.pbai4devs', '.codex', '.vscode']);
   assert.equal(readFileSync(join(destination, '.vscode/settings.json'), 'utf8'), '{"fixture":true}\n');
 });
 
-test("Partial installation preserves own inputs and edited blocks", t => {
+test('a partial installation keeps user entry files and edited blocks', t => {
   const { root, put } = fixture(t);
-  put('.pbai4devs/espelhos.conf', 'agente|.codex|agrupado\nagente|.agents|agrupado\n');
-  const block = '<!-- BEGIN AGENTDEVKIT -->\nEntrada gerenciada.\n<!-- END AGENTDEVKIT -->';
+  put('.pbai4devs/mirrors.conf', 'agent|.codex|grouped\nagent|.agents|grouped\n');
+  const block = '<!-- BEGIN AGENTDEVKIT -->\nManaged entry.\n<!-- END AGENTDEVKIT -->';
   put('.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: '1.0.0', language: 'pt', clients: ['codex'], files: {}, blocks: { 'AGENTS.md': createHash('sha256').update(block).digest('hex') } }));
-  put('AGENTS.md', `# Agentes\n\n${block}\n`);
-  const human = '# Claude pessoal\r\n\r\nPreservar byte a byte: ação.\r\n';
+  put('AGENTS.md', `# Agents\n\n${block}\n`);
+  const human = '# Personal Claude\r\n\r\nKeep byte for byte: café, naïve.\r\n';
   put('CLAUDE.md', human);
   rmSync(join(root, 'GEMINI.md'));
-  for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) put(`.pbai4devs/templates/entrypoints/${name}`, `# Modelo ${name}\n`);
+  for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) put(`.pbai4devs/templates/entrypoints/${name}`, `# Template ${name}\n`);
   const destination = join(root, 'copy');
   const copied = copyAgentStructure(root, destination);
-  assert.equal(readFileSync(join(destination, 'AGENTS.md'), 'utf8'), '# Modelo AGENTS.md\n');
+  assert.equal(readFileSync(join(destination, 'AGENTS.md'), 'utf8'), '# Template AGENTS.md\n');
   assert.deepEqual(readFileSync(join(destination, 'CLAUDE.md')), Buffer.from(human));
   assert.doesNotMatch(readFileSync(join(destination, 'CLAUDE.md'), 'utf8'), /BEGIN AGENTDEVKIT/);
   assert.equal(copied.entrypoints['AGENTS.md'], '.pbai4devs/templates/entrypoints/AGENTS.md');
@@ -1131,74 +1138,89 @@ test("Partial installation preserves own inputs and edited blocks", t => {
   assert.equal(existsSync(join(destination, 'GEMINI.md')), false);
   assert.equal(existsSync(join(destination, '.claude')), false);
   assert.equal(existsSync(join(destination, '.vscode')), false);
-  put('AGENTS.md', `# Agentes\n\n${block.replace('gerenciada', 'editada')}\n`);
+  put('AGENTS.md', `# Agents\n\n${block.replace('Managed', 'Edited')}\n`);
   const changed = join(root, 'changed-copy');
   copyAgentStructure(root, changed);
   assert.deepEqual(readFileSync(join(changed, 'AGENTS.md')), readFileSync(join(root, 'AGENTS.md')));
 });
 
-test('localiza apontamentos pelo formato de cada tipo e por overrides nativos', t => {
+test('pointers are located by the layout of each kind and by native overrides', t => {
   const { root, put } = fixture(t);
-  put('.pbai4devs/espelhos.conf', [
-    'agente|.claude|agrupado', 'formato|.claude|skills|plano',
-    'agente|.codex|plano', 'formato|.codex|skills|agrupado',
-    'nativo|.codex/skills/alias/SKILL.md|.pbai4devs/skills/project/demo/SKILL.md',
+  put('.pbai4devs/mirrors.conf', [
+    'agent|.claude|grouped', 'format|.claude|skills|flat',
+    'agent|.codex|flat', 'format|.codex|skills|grouped',
+    'native|.codex/skills/alias/SKILL.md|.pbai4devs/skills/project/demo/SKILL.md',
   ].join('\n') + '\n');
   assert.deepEqual(resourceTargets(root, '.pbai4devs/skills/project/demo/SKILL.md'), [
     '.claude/skills/demo/SKILL.md', '.codex/skills/project/demo/SKILL.md', '.codex/skills/alias/SKILL.md',
   ]);
 });
 
-test('respeita tipo sem espelho e exclui rotas Gemini do manifesto manual', t => {
+test('an earlier manifest with its earlier words is still read', t => {
   const { root, put } = fixture(t);
+  rmSync(join(root, '.pbai4devs/mirrors.conf'));
+  // legacy-name: the file name and the words that earlier versions wrote.
   put('.pbai4devs/espelhos.conf', [
-    'agente|.agents|agrupado',
-    'agente|.codex|agrupado', 'formato|.codex|skills|nenhum',
-    'agente|.gemini|agrupado', 'formato|.gemini|commands|arquivo',
+    'agente|.claude|agrupado', 'formato|.claude|skills|plano', // legacy-name
+    'agente|.codex|plano', 'formato|.codex|skills|agrupado', // legacy-name
+    'nativo|.codex/skills/alias/SKILL.md|.pbai4devs/skills/project/demo/SKILL.md', // legacy-name
+  ].join('\n') + '\n');
+  assert.deepEqual(registeredRoots(root), ['.claude', '.codex']);
+  assert.deepEqual(resourceTargets(root, '.pbai4devs/skills/project/demo/SKILL.md'), [
+    '.claude/skills/demo/SKILL.md', '.codex/skills/project/demo/SKILL.md', '.codex/skills/alias/SKILL.md',
+  ]);
+});
+
+test('a kind with no mirror is respected and Gemini routes in a hand-written manifest are excluded', t => {
+  const { root, put } = fixture(t);
+  put('.pbai4devs/mirrors.conf', [
+    'agent|.agents|grouped',
+    'agent|.codex|grouped', 'format|.codex|skills|none',
+    'agent|.gemini|grouped', 'format|.gemini|commands|file',
     'fallback|.gemini|.agents|skills', 'fallback|.codex|.gemini|skills',
-    'nativo|.GeMiNi/commands/demo.toml|.pbai4devs/commands/projeto/demo/COMMAND.md',
+    'native|.GeMiNi/commands/demo.toml|.pbai4devs/commands/project/demo/COMMAND.md',
   ].join('\n') + '\n');
   mkdirSync(join(root, '.agents/skills/project/demo/SKILL.md'), { recursive: true });
   mkdirSync(join(root, '.gemini/skills/project/demo/SKILL.md'), { recursive: true });
   const skill = resourceTargets(root, '.pbai4devs/skills/project/demo/SKILL.md');
   assert.deepEqual(skill, ['.agents/skills/project/demo/SKILL.md']);
-  const command = resourceTargets(root, '.pbai4devs/commands/projeto/demo/COMMAND.md', 'commands');
-  assert.ok(command.includes('.codex/commands/projeto/demo/COMMAND.md'));
+  const command = resourceTargets(root, '.pbai4devs/commands/project/demo/COMMAND.md', 'commands');
+  assert.ok(command.includes('.codex/commands/project/demo/COMMAND.md'));
   assert.ok(!command.some(target => /^\.gemini\//i.test(target)));
 });
 
-test("identifies the fallback Codex only for the skill whose primary route is obstructed", t => {
+test('the Codex fallback applies only to the skill whose primary route is blocked', t => {
   const { root, put } = fixture(t);
-  put('.pbai4devs/espelhos.conf', [
-    'agente|.agents|agrupado', 'agente|.codex|agrupado',
-    'formato|.codex|skills|nenhum', 'fallback|.codex|.agents|skills',
+  put('.pbai4devs/mirrors.conf', [
+    'agent|.agents|grouped', 'agent|.codex|grouped',
+    'format|.codex|skills|none', 'fallback|.codex|.agents|skills',
   ].join('\n') + '\n');
   const blocked = '.pbai4devs/skills/project/demo/SKILL.md';
-  const available = '.pbai4devs/skills/project/outra/SKILL.md';
+  const available = '.pbai4devs/skills/project/other/SKILL.md';
   const target = join(root, '.agents/skills/project/demo/SKILL.md');
   mkdirSync(target, { recursive: true });
   assert.deepEqual(resourceTargets(root, blocked), ['.codex/skills/project/demo/SKILL.md']);
-  assert.deepEqual(resourceTargets(root, available), ['.agents/skills/project/outra/SKILL.md']);
+  assert.deepEqual(resourceTargets(root, available), ['.agents/skills/project/other/SKILL.md']);
   rmSync(target, { recursive: true });
   assert.deepEqual(resourceTargets(root, blocked), ['.agents/skills/project/demo/SKILL.md']);
 });
 
-test("checkout without manifest uses only hub until saved selection", t => {
+test('a checkout without a manifest uses only the hub until a selection is saved', t => {
   const { root, put } = fixture(t);
-  const manifest = join(root, '.pbai4devs/espelhos.conf');
+  const manifest = join(root, '.pbai4devs/mirrors.conf');
   rmSync(manifest);
   const source = '.pbai4devs/skills/project/demo/SKILL.md';
   assert.deepEqual(registeredRoots(root), []);
   assert.deepEqual(resourceTargets(root, source), []);
   put('.pbai4devs/state/agentdevkit.json', '{}');
-  assert.ok(registeredRoots(root).includes('.claude'), 'Estado legado sem seleção preserva all.');
+  assert.ok(registeredRoots(root).includes('.claude'), 'A legacy state without a selection keeps all.');
   put('.pbai4devs/state/agentdevkit.json', JSON.stringify({ clients: ['claude'] }));
   assert.deepEqual(registeredRoots(root), ['.claude']);
   assert.deepEqual(resourceTargets(root, source), ['.claude/skills/demo/SKILL.md']);
   assert.equal(existsSync(manifest), false);
 });
 
-for (const selection of ['none', 'claude']) test(`maturidade verifica reparo de saída gerenciada com seleção ${selection}`, t => {
+for (const selection of ['none', 'claude']) test(`maturity checks the repair of a managed output with selection ${selection}`, t => {
   const { root } = fixture(t);
   const sourceRoot = join(root, `source-${selection}`);
   copyAgentStructure(controlledSource(root), sourceRoot);
@@ -1231,12 +1253,12 @@ for (const selection of ['none', 'claude']) test(`maturidade verifica reparo de 
   for (const file of ['src/cli.mjs', 'bin/agentdevkit.mjs', 'scripts/release/pipeline.mjs', 'tests/cli.test.mjs']) assert.equal(existsSync(join(example.root, file)), false, file);
 });
 
-for (const withState of [false, true]) test(`prepare preserva catálogos humanos na cópia e na origem (estado=${withState})`, t => {
+for (const withState of [false, true]) test(`prepare keeps user catalogs in the copy and in the source (state=${withState})`, t => {
   const { root } = fixture(t), sourceRoot = join(root, `source-catalog-${withState}`);
   copyAgentStructure(controlledSource(root), sourceRoot);
   // Source checkouts do not include generated manifests; provide this fixture
   // explicitly instead of depending on ignored files in the developer's tree.
-  writeFileSync(join(sourceRoot, '.pbai4devs/espelhos.conf'), adapterManifest(sourceRoot, { clients: ['codex'] }));
+  writeFileSync(join(sourceRoot, '.pbai4devs/mirrors.conf'), adapterManifest(sourceRoot, { clients: ['codex'] }));
   const state = join(sourceRoot, '.pbai4devs/state/agentdevkit.json');
   const derived = join(sourceRoot, '.pbai4devs/state/derived.json');
   rmSync(state, { force: true }); rmSync(derived, { force: true }); // Only copies created in this fixture.
@@ -1246,50 +1268,50 @@ for (const withState of [false, true]) test(`prepare preserva catálogos humanos
   }
   const originals = {};
   for (const name of ['catalog.json', 'skills.json', 'agents.json', 'rules.json']) {
-    const file = join(sourceRoot, '.pbai4devs', name), content = `{ "arquivo humano": ${JSON.stringify(name)} }\n`;
+    const file = join(sourceRoot, '.pbai4devs', name), content = `{ "human file": ${JSON.stringify(name)} }\n`;
     writeFileSync(file, content); originals[name] = content;
   }
   for (const path of ['.pbai4devs/.gitignore', '.codex/.gitignore']) {
     const file = join(sourceRoot, path);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, '# BEGIN AGENT IGNORE\n# Alteração humana dentro do bloco\n!/nao-apagar/\n# END AGENT IGNORE\n');
+    writeFileSync(file, '# BEGIN AGENT IGNORE\n# Human change inside the block\n!/do-not-delete/\n# END AGENT IGNORE\n');
   }
-  const skill = '.pbai4devs/skills/project/equipe-local/SKILL.md';
+  const skill = '.pbai4devs/skills/project/local-team/SKILL.md';
   const skillFile = join(sourceRoot, skill);
   mkdirSync(dirname(skillFile), { recursive: true });
-  writeFileSync(skillFile, '---\nname: equipe-local\ndescription: Conteúdo próprio.\n---\n\n# Equipe local\n');
+  writeFileSync(skillFile, '---\nname: local-team\ndescription: Own content.\n---\n\n# Local team\n');
   const sourceIgnore = readFileSync(join(sourceRoot, '.gitignore'));
-  const sourceConfig = readFileSync(join(sourceRoot, '.pbai4devs/espelhos.conf'));
+  const sourceConfig = readFileSync(join(sourceRoot, '.pbai4devs/mirrors.conf'));
   const [example] = prepare({ sourceRoot, scenarios: [SCENARIOS[0]], initializeGit: false });
   assert.equal(example.copied.catalogSnapshots.length, 4);
   for (const [name, content] of Object.entries(originals)) {
     assert.equal(readFileSync(join(sourceRoot, '.pbai4devs', name), 'utf8'), content);
     assert.equal(readFileSync(join(example.root, '.agent-tests/test-maturity/original-catalogs', name), 'utf8'), content);
-    assert.doesNotMatch(readFileSync(join(example.root, '.pbai4devs', name), 'utf8'), /arquivo humano/);
+    assert.doesNotMatch(readFileSync(join(example.root, '.pbai4devs', name), 'utf8'), /human file/);
   }
   for (const path of ['.pbai4devs/.gitignore', '.codex/.gitignore']) {
     const original = readFileSync(join(sourceRoot, path));
     const saved = example.copied.overriddenSnapshots.find(item => item.source === path);
     assert.ok(saved, path);
     assert.deepEqual(readFileSync(join(example.root, saved.snapshot)), original);
-    assert.match(original.toString('utf8'), /Alteração humana/);
+    assert.match(original.toString('utf8'), /Human change/);
     if (path === '.codex/.gitignore') assert.equal(existsSync(join(example.root, path)), false);
-    else assert.doesNotMatch(readFileSync(join(example.root, path), 'utf8'), /Alteração humana/);
+    else assert.doesNotMatch(readFileSync(join(example.root, path), 'utf8'), /Human change/);
   }
   assert.equal(readFileSync(join(example.root, skill), 'utf8'), readFileSync(skillFile, 'utf8'));
   assert.deepEqual(readFileSync(join(sourceRoot, '.gitignore')), sourceIgnore);
-  assert.deepEqual(readFileSync(join(sourceRoot, '.pbai4devs/espelhos.conf')), sourceConfig);
+  assert.deepEqual(readFileSync(join(sourceRoot, '.pbai4devs/mirrors.conf')), sourceConfig);
   const report = JSON.parse(readFileSync(join(dirname(example.root), 'REPORT.json'), 'utf8'));
   assert.deepEqual(report.copies[0].catalogSnapshots, example.copied.catalogSnapshots);
-  assert.match(readFileSync(join(example.root, 'README.md'), 'utf8'), /não um teste no projeto original/);
+  assert.match(readFileSync(join(example.root, 'README.md'), 'utf8'), /not a test on the original project/);
   assert.equal(existsSync(state), withState);
 });
 
-test("archive overwritten files even when client is not selected", t => {
+test('overwritten files are saved even when their client is not selected', t => {
   const { root, put } = fixture(t);
-  put('.pbai4devs/espelhos.conf', 'agente|.codex|plano\n');
+  put('.pbai4devs/mirrors.conf', 'agent|.codex|flat\n');
   const files = ['.vscode/settings.json', '.github/workflows/legacy.yml'];
-  for (const path of files) put(path, `Conteúdo de equipe: ${path}\r\n`);
+  for (const path of files) put(path, `Team content: ${path}\r\n`);
   const [example] = prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS.find(item => item.id === 'legacy')], initializeGit: false });
   for (const path of files) {
     const saved = example.copied.overriddenSnapshots.filter(item => item.source === path);
@@ -1298,22 +1320,22 @@ test("archive overwritten files even when client is not selected", t => {
   }
 });
 
-test("Unselected client file with symbolic ancestor is refused", t => {
+test('a file of an unselected client with a symbolic ancestor is refused', t => {
   const { root, put } = fixture(t);
-  put('.pbai4devs/espelhos.conf', 'agente|.codex|plano\n');
+  put('.pbai4devs/mirrors.conf', 'agent|.codex|flat\n');
   const outside = mkdtempSync(join(root, 'outside-'));
-  writeFileSync(join(outside, 'settings.json'), 'Conteúdo externo.\n');
+  writeFileSync(join(outside, 'settings.json'), 'External content.\n');
   rmSync(join(root, '.vscode'), { recursive: true });
   try { symlinkSync(outside, join(root, '.vscode'), 'dir'); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Links simbólicos indisponíveis.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Symbolic links are unavailable.'); return; } throw error; }
   assert.throws(() => prepareExamples({ sourceRoot: root, scenarios: [SCENARIOS.find(item => item.id === 'legacy')], initializeGit: false }), /link/i);
-  assert.equal(readFileSync(join(outside, 'settings.json'), 'utf8'), 'Conteúdo externo.\n');
+  assert.equal(readFileSync(join(outside, 'settings.json'), 'utf8'), 'External content.\n');
 });
 
-test("source files replaced by fixtures have byte a byte copies", t => {
+test('source files replaced by fixtures are saved byte for byte', t => {
   const { root, put } = fixture(t);
   const files = ['README.md', 'Makefile', '.dockerignore', '.env.example', '.pbai4devs/state/README.md', '.pbai4devs/state/configuration/STATE.md', '.vscode/settings.json', '.github/workflows/legacy.yml'];
-  const contents = Object.fromEntries(files.map(file => [file, `Conteúdo humano sintético: ${file}\r\n`]));
+  const contents = Object.fromEntries(files.map(file => [file, `Synthetic human content: ${file}\r\n`]));
   for (const [file, content] of Object.entries(contents)) put(file, content);
   const cases = [SCENARIOS.find(item => item.id === 'configured-app'), SCENARIOS.find(item => item.id === 'legacy')];
   const examples = prepareExamples({ sourceRoot: root, scenarios: cases, initializeGit: false });
@@ -1328,20 +1350,20 @@ test("source files replaced by fixtures have byte a byte copies", t => {
   }
 });
 
-test("output cannot override source resources or escape from test areas", t => {
+test('the output cannot overwrite source resources or leave the allowed test folders', t => {
   const { root, outputRoot } = fixture(t);
-  const original = readFileSync(join(root, '.pbai4devs/espelhos.conf'), 'utf8');
+  const original = readFileSync(join(root, '.pbai4devs/mirrors.conf'), 'utf8');
   for (const location of ['.pbai4devs/generated', '.github', '.codex', '.agents', '.agent', '.gemini', 'examples', 'tmp', 'output']) {
-    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(root, location), scenarios: [SCENARIOS[0]], initializeGit: false }), /Saída local|pasta pai/);
-    assert.equal(readFileSync(join(root, '.pbai4devs/espelhos.conf'), 'utf8'), original);
+    assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot: join(root, location), scenarios: [SCENARIOS[0]], initializeGit: false }), /Local output|parent folder/);
+    assert.equal(readFileSync(join(root, '.pbai4devs/mirrors.conf'), 'utf8'), original);
     assert.equal(existsSync(join(root, location, '.maturity-suite.json')), false);
   }
   const examples = prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false });
   assert.equal(examples.length, 1);
-  assert.equal(readFileSync(join(root, '.pbai4devs/espelhos.conf'), 'utf8'), original);
+  assert.equal(readFileSync(join(root, '.pbai4devs/mirrors.conf'), 'utf8'), original);
 });
 
-test("eight copies exercise the six levels and preserve layouts legado/monorepo", t => {
+test('eight copies cover the six levels and keep the legacy and monorepo layouts', t => {
   const { root, outputRoot } = fixture(t);
   const examples = prepareExamples({ sourceRoot: root, outputRoot, initializeGit: false });
   assert.equal(examples.length, 8);
@@ -1357,23 +1379,23 @@ test("eight copies exercise the six levels and preserve layouts legado/monorepo"
   assert.ok(existsSync(join(legacy.root, 'legacy/server.mjs')));
   assert.match(readFileSync(join(legacy.root, 'package.json'), 'utf8'), /dev:old/);
   const monorepo = examples.find(example => example.id === 'monorepo');
-  assert.ok(existsSync(join(monorepo.root, 'apps/painel com espaços/package.json')));
-  assert.ok(existsSync(join(monorepo.root, 'packages/cálculo/package.json')));
+  assert.ok(existsSync(join(monorepo.root, 'apps/café dashboard/package.json')));
+  assert.ok(existsSync(join(monorepo.root, 'packages/naïve-math/package.json')));
   assert.equal(existsSync(join(monorepo.root, 'src')), false);
 });
 
-test("configured scenarios complete missing fixtures without changing source or copied files", t => {
+test('configured scenarios add missing files without changing the source or copied files', t => {
   const { root, put, outputRoot } = fixture(t);
   mkdirSync(outputRoot);
   const files = ['.gitignore', '.gitattributes', '.editorconfig'];
-  const source = Object.fromEntries(files.map(file => [file, `# configuração própria de ${file}\n`]));
-  // The two missing fonts play a distributed installation; the file
-  // existing proof that the preparation does not replace copied settings.
+  const source = Object.fromEntries(files.map(file => [file, `# own settings of ${file}\n`]));
+  // The two missing files simulate a distributed installation; the existing
+  // one proves that preparation does not replace copied settings.
   rmSync(join(root, '.gitattributes'));
   rmSync(join(root, '.editorconfig'));
   put('.gitignore', source['.gitignore']);
   const scenarios = SCENARIOS.filter(example => ['configured-app', 'maintenance', 'initial-app'].includes(example.id));
-  const examples = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'parcial'), scenarios, initializeGit: false });
+  const examples = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'partial'), scenarios, initializeGit: false });
   assert.equal(readFileSync(join(root, '.gitignore'), 'utf8'), source['.gitignore']);
   for (const file of ['.gitattributes', '.editorconfig']) assert.equal(existsSync(join(root, file)), false, file);
   for (const example of examples) {
@@ -1391,20 +1413,20 @@ test("configured scenarios complete missing fixtures without changing source or 
   // Retest with every file absent, as in the released npm tarball.
   rmSync(join(root, '.gitignore'));
   const configured = scenarios.find(example => example.id === 'configured-app');
-  const missing = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'ausentes'), scenarios: [configured], initializeGit: false })[0];
+  const missing = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'missing'), scenarios: [configured], initializeGit: false })[0];
   for (const file of files) {
     assert.equal(existsSync(join(root, file)), false, file);
     assert.ok(readFileSync(join(missing.root, file), 'utf8').trim(), file);
   }
   for (const file of files) put(file, source[file]);
-  const preserved = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'presentes'), scenarios: [configured], initializeGit: false })[0];
+  const preserved = prepareExamples({ sourceRoot: root, outputRoot: join(outputRoot, 'present'), scenarios: [configured], initializeGit: false })[0];
   for (const file of files) {
     assert.equal(readFileSync(join(root, file), 'utf8'), source[file]);
     assert.equal(readFileSync(join(preserved.root, file), 'utf8'), source[file]);
   }
 });
 
-test("fixtures standard, legacy and monorepo perform HTTP real and close", t => {
+test('the standard, legacy, and monorepo examples serve real HTTP and close', t => {
   const { root, outputRoot } = fixture(t);
   const scenarios = SCENARIOS.filter(example => ['initial-app', 'legacy', 'monorepo'].includes(example.id));
   const examples = prepareExamples({ sourceRoot: root, outputRoot, scenarios, initializeGit: false });
@@ -1417,28 +1439,28 @@ test("fixtures standard, legacy and monorepo perform HTTP real and close", t => 
   }
 });
 
-test("refuses source and output links, including broken", t => {
+test('source and output links are refused, including broken ones', t => {
   const { root, put, outputRoot } = fixture(t);
-  const target = put('payload.txt', 'fora da cópia');
+  const target = put('payload.txt', 'outside the copy');
   const link = join(root, '.pbai4devs/scripts/alias.mjs');
   try { symlinkSync(target, link); }
-  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar symlink de arquivo.'); return; } throw error; }
-  assert.throws(() => copyAgentStructure(root, join(root, 'copy')), /recusa links/);
+  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) { t.skip('No permission to create file symlinks.'); return; } throw error; }
+  assert.throws(() => copyAgentStructure(root, join(root, 'copy')), /refuses symbolic links/);
   rmSync(link); symlinkSync(join(root, 'missing.mjs'), link);
-  assert.throws(() => copyAgentStructure(root, join(root, 'copy')), /recusa links/);
+  assert.throws(() => copyAgentStructure(root, join(root, 'copy')), /refuses symbolic links/);
   rmSync(link);
   mkdirSync(dirname(outputRoot), { recursive: true });
   symlinkSync(join(root, 'missing-output'), outputRoot, process.platform === 'win32' ? 'junction' : 'dir');
-  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false }), /não pode ser link/);
+  assert.throws(() => prepareExamples({ sourceRoot: root, outputRoot, scenarios: [SCENARIOS[0]], initializeGit: false }), /cannot be a (symbolic )?link/);
 });
 
 const exampleWorkflowTimeout = process.platform === 'win32' ? 300000 : 180000;
 const exampleFixtureTimeout = process.platform === 'win32' ? 420000 : 240000;
 
-test("two project generator uses local package offline and keeps out of Git", { timeout: exampleFixtureTimeout }, t => {
+test('the two-project generator uses the local package offline and stays out of Git', { timeout: exampleFixtureTimeout }, t => {
   const runner = join(projectRoot, 'tests/example-workflows.mjs'), packageFile = join(projectRoot, 'package.json');
-  if (!existsSync(runner) || !existsSync(packageFile)) { t.skip('Runner de desenvolvimento não é distribuído no pacote.'); return; }
-  const npm = findNpmCli(); assert.ok(npm, 'npm CLI é necessário.');
+  if (!existsSync(runner) || !existsSync(packageFile)) { t.skip('The development runner is not shipped in the package.'); return; }
+  const npm = findNpmCli(); assert.ok(npm, 'The npm CLI is required.');
   const { outputs, space } = fixture(t), tarDir = join(space, 'package'), target = join(outputs, 'workflows'); mkdirSync(tarDir);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^npm_|^git_|^node_options$|^node_test_context$/i.test(key)));
   Object.assign(env, isolatedGitSettings);
@@ -1455,12 +1477,12 @@ test("two project generator uses local package offline and keeps out of Git", { 
   const contaminatedEnv = { ...env, GIT_DIR: externalDir, GIT_WORK_TREE: external, GIT_INDEX_FILE: join(externalDir, 'index') };
   const r = spawnSync(process.execPath, [runner, version, '--tarball', tar, '--output', target], { cwd: projectRoot, env: contaminatedEnv, encoding: 'utf8', timeout: exampleWorkflowTimeout, maxBuffer: 16 * 1024 * 1024 });
   assert.ifError(r.error); assert.equal(r.status, 0, `${r.stderr}\n${r.stdout}`);
-  assert.deepEqual(gitFixtureSnapshot(externalDir), externalBefore, 'Runner alterou Git externo.');
+  assert.deepEqual(gitFixtureSnapshot(externalDir), externalBefore, 'The runner changed the external Git repository.');
   const report = JSON.parse(readFileSync(join(target, 'REPORT.json'), 'utf8'));
   assert.equal(report.status, 'passed'); assert.equal(report.examples.length, 2);
   for (const example of report.examples) {
     assert.equal(example.stages.length, 3); assert.ok(example.stages.every(stage => stage.status === 'passed'));
-    assert.ok(lstatSync(join(example.directory, '.git')).isDirectory(), 'Repositório local do exemplo ausente.');
+    assert.ok(lstatSync(join(example.directory, '.git')).isDirectory(), 'The local repository of the example is missing.');
     const probeLocal = spawnSync('git', ['-C', example.directory, 'rev-parse', '--show-toplevel'], { env, encoding: 'utf8' });
     assert.equal(probeLocal.status, 0, probeLocal.stderr); assert.equal(realpathSync(probeLocal.stdout.trim()), realpathSync(example.directory));
   }
@@ -1469,7 +1491,10 @@ test("two project generator uses local package offline and keeps out of Git", { 
   const previousReport = readFileSync(join(target, 'REPORT.json')), mismatch = join(outputs, 'mismatch');
   const wrongVersion = version === '0.0.0' ? '0.0.1' : '0.0.0';
   const bad = spawnSync(process.execPath, [runner, wrongVersion, '--tarball', tar, '--output', mismatch], { cwd: projectRoot, env, encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024 });
-  assert.ifError(bad.error); assert.notEqual(bad.status, 0); assert.match(bad.stderr, /versão do pacote/i);
+  assert.ifError(bad.error); assert.notEqual(bad.status, 0);
   assert.deepEqual(readFileSync(join(target, 'REPORT.json')), previousReport);
-  assert.equal(JSON.parse(readFileSync(join(mismatch, 'REPORT.json'), 'utf8')).status, 'failed');
+  // The runner stops at the version check, before any example.
+  const refused = JSON.parse(readFileSync(join(mismatch, 'REPORT.json'), 'utf8'));
+  assert.equal(refused.status, 'failed'); assert.equal(refused.examples.length, 0);
+  assert.match(refused.error, /vers/i); assert.ok(bad.stderr.includes(refused.error), bad.stderr);
 });

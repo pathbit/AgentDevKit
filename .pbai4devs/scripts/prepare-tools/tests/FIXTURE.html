@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prova da ferramenta local</title>
+<title>Local tool check</title>
 <main>
-  <h1>Prova da ferramenta local</h1>
+  <h1>Local tool check</h1>
   <form>
-    <label>Nome<input name="nome" required></label>
-    <button type="submit">Confirmar</button>
+    <label>Name<input name="name" required></label>
+    <button type="submit">Confirm</button>
   </form>
   <p role="status"></p>
 </main>
 <script>
 document.querySelector('form').onsubmit = event => {
   event.preventDefault();
-  document.querySelector('[role="status"]').textContent = `Ola, ${event.target.nome.value}`;
+  document.querySelector('[role="status"]').textContent = `Hello, ${event.target.elements.name.value}`;
 };
 </script>
 </html>

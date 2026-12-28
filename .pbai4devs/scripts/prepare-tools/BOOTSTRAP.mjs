@@ -13,15 +13,15 @@ import { legacyFlags } from '../lib/legacy-names.mjs';
 const versionPattern = /^\d+\.\d+\.\d+$/;
 const stat = path => { try { return lstatSync(path); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
 const failure = message => { throw new Error(message); };
-const contaminated = () => failure('Nao foi possivel validar Node/npm: resposta invalida ou contaminada. Revise os preloads do ambiente.');
-const failedVerification = () => failure('Nao foi possivel validar Node/npm: verificacao falhou ou foi interrompida. Revise as configuracoes do ambiente.');
+const contaminated = () => failure('Could not validate Node/npm: the response is invalid or contaminated. Check the preloads in your environment.');
+const failedVerification = () => failure('Could not validate Node/npm: the check failed or was interrupted. Check your environment settings.');
 function checkProbeFailure(diagnostics) {
   if (diagnostics.invalidProbe) contaminated();
   if (diagnostics.failedProbe) failedVerification();
 }
 const runtimeProbe = "require('node:fs').writeSync(3, JSON.stringify({version:process.versions.node,node:process.execPath,bun:Boolean(process.versions.bun)}))";
 const directRuntimeProbe = 'JSON.stringify({version:process.versions.node,node:process.execPath,bun:Boolean(process.versions.bun)})';
-// The bookmark separates messages prior to npm execution without changing your stdout.
+// The marker separates anything printed before npm runs from the output of npm itself.
 function npmProbe(marker) {
   return `const f=require('node:fs');f.writeSync(1,${JSON.stringify(marker)});const i=process.execArgv.findIndex((v,j)=>v==='-e'&&process.execArgv[j+1]===process._eval);if(i>=0)process.execArgv.splice(i,2);require('node:module').runMain()`;
 }
@@ -29,7 +29,7 @@ const probeOptions = { encoding: 'utf8', timeout: 20000, maxBuffer: 65536, stdio
 const directProbeOptions = { encoding: 'utf8', timeout: 20000 };
 const instrumentedNpmProbeOptions = { ...directProbeOptions, maxBuffer: 65536 };
 function usesNodeOptions(environment, platform) {
-  // In Windows, spamn orders and deduplicates keys without differentiating capitals.
+  // On Windows, spawn sorts the keys and drops duplicates, ignoring letter case.
   const key = platform === 'win32'
     ? Object.keys(environment).sort().find(name => name.toUpperCase() === 'NODE_OPTIONS')
     : 'NODE_OPTIONS';
@@ -39,9 +39,9 @@ function usesNodeOptions(environment, platform) {
 function safePath(root, parts) {
   let path = root;
   for (const part of parts) {
-    if (!part || part === '..' || part.includes('/') || part.includes('\\')) failure('Caminho de runtime invalido.');
+    if (!part || part === '..' || part.includes('/') || part.includes('\\')) failure('Invalid runtime path.');
     path = join(path, part);
-    if (stat(path)?.isSymbolicLink()) failure(`Cache nao pode ser link simbolico: ${path}`);
+    if (stat(path)?.isSymbolicLink()) failure(`The cache cannot be a symbolic link: ${path}`);
   }
   return path;
 }
@@ -55,15 +55,15 @@ export function environmentWithNode(environment, node) {
 
 export async function downloadOfficial(url, destination) {
   const parsed = new URL(url);
-  if (parsed.protocol !== 'https:' || parsed.hostname !== 'nodejs.org' || parsed.username || parsed.password) failure('Origem de runtime nao autorizada.');
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'nodejs.org' || parsed.username || parsed.password) failure('Unauthorized runtime origin.');
   const response = await new Promise((accept, reject) => {
     const request = get(parsed, accept);
     request.on('error', reject);
-    request.setTimeout(300000, () => request.destroy(new Error('Tempo limite no download do Node.')));
+    request.setTimeout(300000, () => request.destroy(new Error('The Node download timed out.')));
   });
-  if (response.statusCode !== 200) { response.resume(); failure(`Download do Node falhou: HTTP ${response.statusCode}`); }
+  if (response.statusCode !== 200) { response.resume(); failure(`The Node download failed: HTTP ${response.statusCode}`); }
   let size = 0;
-  response.on('data', chunk => { size += chunk.length; if (size > 150 * 1024 * 1024) response.destroy(new Error('Download do Node excedeu o limite.')); });
+  response.on('data', chunk => { size += chunk.length; if (size > 150 * 1024 * 1024) response.destroy(new Error('The Node download exceeded the size limit.')); });
   await pipeline(response, createWriteStream(destination, { flags: 'wx' }));
 }
 
@@ -114,7 +114,7 @@ function npmFor(node, run, environment, platform, diagnostics, localOnly = false
 }
 
 function platformName(platform, arch, run, environment, libc) {
-  if (!['darwin', 'linux', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch)) failure('Node local suporta Windows, macOS e Linux x64/arm64.');
+  if (!['darwin', 'linux', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch)) failure('The local Node runtime supports Windows, macOS, and Linux on x64 and arm64.');
   if (platform === 'win32') return `win-${arch}`;
   if (platform === 'darwin') return `darwin-${arch}`;
   if (!libc) {
@@ -125,14 +125,14 @@ function platformName(platform, arch, run, environment, libc) {
       libc = /musl/i.test(text) ? 'musl' : /glibc|gnu/i.test(text) ? 'glibc' : null;
     }
   }
-  if (!['glibc', 'musl'].includes(libc)) failure('Nao foi possivel identificar glibc/musl.');
+  if (!['glibc', 'musl'].includes(libc)) failure('Could not identify glibc or musl.');
   return `linux-${arch}${libc === 'musl' ? '-musl' : ''}`;
 }
 
 export function validateArchive(members, top) {
-  if (!members.trim()) failure('Arquivo vazio.');
+  if (!members.trim()) failure('The archive is empty.');
   for (const name of members.trimEnd().split(/\r?\n/)) {
-    if (/[\\:\x00-\x1f\x7f]/.test(name) || name.startsWith('/') || name.split('/').includes('..') || (name !== top && name !== top + '/' && !name.startsWith(top + '/'))) failure('Arquivo contem caminho fora da distribuicao.');
+    if (/[\\:\x00-\x1f\x7f]/.test(name) || name.startsWith('/') || name.split('/').includes('..') || (name !== top && name !== top + '/' && !name.startsWith(top + '/'))) failure('The archive has a path outside the distribution.');
   }
 }
 
@@ -144,16 +144,16 @@ export function validateExtracted(root) {
       const file = join(directory, name), info = lstatSync(file);
       if (info.isSymbolicLink()) {
         const target = readlinkSync(file);
-        if (isAbsolute(target) || !inside(resolve(directory, target)) || !inside(realpathSync(file))) failure('Arquivo contem link fora da distribuicao.');
+        if (isAbsolute(target) || !inside(resolve(directory, target)) || !inside(realpathSync(file))) failure('The archive has a link outside the distribution.');
       } else if (info.isDirectory()) visit(file);
-      else if (!info.isFile() || info.nlink > 1) failure('Arquivo contem tipo ou hardlink inseguro.');
+      else if (!info.isFile() || info.nlink > 1) failure('The archive has an unsafe file type or hard link.');
     }
   }
   visit(base);
 }
 
 export async function ensureRuntime({ root = projectRoot, minimum = 24, node = process.execPath, platform = process.platform, arch = process.arch, libc, run = spawnSync, download = downloadOfficial, environment = process.env, allowDownload = true, searchPath = false } = {}) {
-  if (Number(process.versions.node.split('.')[0]) < 18) failure('O inicializador requer Node.js 18+; instale Node.js 24+ pelo gerenciador do SO.');
+  if (Number(process.versions.node.split('.')[0]) < 18) failure('The bootstrap needs Node.js 18+; install Node.js 24+ with your operating system package manager.');
   root = realpathSync(root);
   const diagnostics = { invalidProbe: false, failedProbe: false };
   const current = probe(node, minimum, run, environment, diagnostics, platform);
@@ -171,7 +171,7 @@ export async function ensureRuntime({ root = projectRoot, minimum = 24, node = p
   try { targetPlatform = platformName(platform, arch, run, environment, libc); }
   catch (error) { checkProbeFailure(diagnostics); throw error; }
   const cache = safePath(root, ['.pbai4devs', 'tools', '.cache', 'runtime', 'node', targetPlatform]);
-  if (stat(cache) && !stat(cache).isDirectory()) failure('Cache de runtime nao e diretorio.');
+  if (stat(cache) && !stat(cache).isDirectory()) failure('The runtime cache is not a directory.');
   if (existsSync(cache)) for (const version of readdirSync(cache).filter(name => /^v24\.\d+\.\d+$/.test(name)).sort((left, right) => right.localeCompare(left, undefined, { numeric: true }))) {
     const base = safePath(cache, [version]);
     const executable = safePath(base, platform === 'win32' ? ['node.exe'] : ['bin', 'node']);
@@ -179,14 +179,14 @@ export async function ensureRuntime({ root = projectRoot, minimum = 24, node = p
     if (found) { const npm = npmFor(executable, run, environment, platform, diagnostics, true); if (npm) return { node: executable, npm, version: found.version, source: 'cache' }; }
   }
   checkProbeFailure(diagnostics);
-  const windows = platform === 'win32' ? ` No Windows, use Node.js LTS ${windowsNode24Minimum}+ ou 26+.` : '';
-  if (!allowDownload) failure(`Node.js 24+ e npm nao encontrados; prepare o runtime antes de continuar.${windows}`);
+  const windows = platform === 'win32' ? ` On Windows, use Node.js LTS ${windowsNode24Minimum}+ or 26+.` : '';
+  if (!allowDownload) failure(`Node.js 24+ and npm were not found; prepare the runtime before you continue.${windows}`);
   if (process.platform === 'win32' && Number(process.versions.node.split('.')[0]) >= 23 && !isSupportedNodeVersion(process.versions.node)) {
     // Installing a replacement from this process would use its affected rmSync.
-    failure(`Atualize o Node.js pelo gerenciador do sistema para a versão LTS ${windowsNode24Minimum}+ ou 26+.`);
+    failure(`Update Node.js with your system package manager to LTS ${windowsNode24Minimum}+ or 26+.`);
   }
   const tar = findExecutable('tar', environment, platform);
-  if (!tar) failure('Instale tar pelo gerenciador do SO para extrair o Node local.');
+  if (!tar) failure('Install tar with your operating system package manager to extract the local Node runtime.');
   mkdirSync(cache, { recursive: true });
   const stage = mkdtempSync(join(cache, '.stage.')); let backup, target;
   const cleanup = () => {
@@ -200,14 +200,14 @@ export async function ensureRuntime({ root = projectRoot, minimum = 24, node = p
     await download('https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt', manifest);
     const extension = platform === 'win32' ? 'zip' : 'tar.gz';
     const candidates = readFileSync(manifest, 'utf8').split(/\r?\n/).map(line => line.match(/^([a-f0-9]{64})\s+(node-v24\.\d+\.\d+-[^\s]+)$/i)).filter(match => match && match[2].endsWith(`-${targetPlatform}.${extension}`));
-    if (candidates.length !== 1) failure(`Distribuicao oficial Node 24 indisponivel para ${targetPlatform}.`);
+    if (candidates.length !== 1) failure(`The official Node 24 distribution is unavailable for ${targetPlatform}.`);
     const [, expected, filename] = candidates[0], archive = join(stage, filename);
     await download(`https://nodejs.org/dist/${filename.match(/^node-(v24\.\d+\.\d+)-/)[1]}/${filename}`, archive);
     const hash = createHash('sha256'); for await (const chunk of createReadStream(archive)) hash.update(chunk);
-    if (hash.digest('hex') !== expected.toLowerCase()) failure('SHA-256 divergente; arquivo recusado.');
+    if (hash.digest('hex') !== expected.toLowerCase()) failure('The SHA-256 differs; the archive was refused.');
     const list = args => {
       const result = run(tar, args, { encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024, env: environment });
-      if (result.error || result.status !== 0) failure(`tar falhou: ${result.error?.message || result.stderr || result.status}`);
+      if (result.error || result.status !== 0) failure(`tar failed: ${result.error?.message || result.stderr || result.status}`);
       return result.stdout;
     };
     const top = filename.slice(0, -extension.length - 1);
@@ -219,7 +219,7 @@ export async function ensureRuntime({ root = projectRoot, minimum = 24, node = p
     const executable = safePath(installation, platform === 'win32' ? ['node.exe'] : ['bin', 'node']);
     const found = probe(executable, minimum, run, environment, diagnostics, platform);
     const npm = found && npmFor(executable, run, environment, platform, diagnostics, true);
-    if (!found || !npm) failure('Node/npm extraidos falharam na verificacao.');
+    if (!found || !npm) failure('The extracted Node/npm failed the check.');
     const version = filename.match(/^node-(v24\.\d+\.\d+)-/)[1]; target = safePath(cache, [version]);
     if (existsSync(target)) { backup = join(stage, 'previous'); renameSync(target, backup); }
     renameSync(installation, target);
@@ -233,16 +233,16 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const selected = execute ? args.slice(1) : [];
   let plan = false, noInstall = false, raw = false;
   while (execute && ['--plan', '--no-install', '--raw'].includes(selected[0])) {
-    if (selected[0] === '--plan') { if (plan) failure('--plan duplicado.'); plan = true; }
-    else if (selected[0] === '--no-install') { if (noInstall) failure('--no-install duplicado.'); noInstall = true; }
-    else { if (raw) failure('--raw duplicado.'); raw = true; }
+    if (selected[0] === '--plan') { if (plan) failure('Duplicate --plan.'); plan = true; }
+    else if (selected[0] === '--no-install') { if (noInstall) failure('Duplicate --no-install.'); noInstall = true; }
+    else { if (raw) failure('Duplicate --raw.'); raw = true; }
     selected.shift();
   }
-  if (runtimeOnly && args.length !== 1) failure('--runtime-only nao aceita selecao ou outros argumentos.');
-  if (execute && !selected[0]) failure('Use --execute [--no-install] [--plan] [--raw] <nome-ou-caminho> [argumentos].');
-  if (!runtimeOnly && !execute && args.some(arg => arg.startsWith('-'))) failure('Use --runtime-only ou uma selecao de ferramentas.');
+  if (runtimeOnly && args.length !== 1) failure('--runtime-only takes no selection or other arguments.');
+  if (execute && !selected[0]) failure('Use --execute [--no-install] [--plan] [--raw] <name-or-path> [arguments].');
+  if (!runtimeOnly && !execute && args.some(arg => arg.startsWith('-'))) failure('Use --runtime-only or a tool selection.');
   if (execute && ['--help', '-h'].includes(selected[0])) {
-    (raw ? process.stderr : process.stdout).write('Uso: --execute [--no-install] [--plan] [--raw] <nome-ou-caminho> [argumentos]\n');
+    (raw ? process.stderr : process.stdout).write('Usage: --execute [--no-install] [--plan] [--raw] <name-or-path> [arguments]\n');
     return 0;
   }
   if (execute) {

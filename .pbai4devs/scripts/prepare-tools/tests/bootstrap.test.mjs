@@ -17,7 +17,7 @@ const nodeOption = (kind, path) => `--${kind}=${JSON.stringify(kind === 'import'
 function preflight(node, args, environment, expected = 0) {
   const result = spawnSync(node, args, { env: environment, encoding: 'utf8', timeout: 30000,
     maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
-  assert.equal(result.status, expected, `Preflight falhou (erro=${result.error?.code || 'nenhum'}, sinal=${result.signal || 'nenhum'}).`);
+  assert.equal(result.status, expected, `Preflight failed (error=${result.error?.code || 'none'}, signal=${result.signal || 'none'}).`);
   return result;
 }
 function copyRuntime(executable) {
@@ -69,7 +69,7 @@ function fixture(t) {
   return { root, options, archive, key, cache: join(root, '.pbai4devs/tools/.cache/runtime/node', key), script: name => write(join(root, '.pbai4devs/scripts', name, 'SCRIPT.mjs'), ''), setManifest: value => { manifest = value; }, calls: () => calls };
 }
 
-test("bootstrap Node extracts real file, scans npm and reuses cache without network", async t => {
+test("bootstrap Node extracts a real archive, probes npm, and reuses the cache without the network", async t => {
   const f = fixture(t), runtime = await ensureRuntime(f.options);
   assert.equal(runtime.source, 'download'); assert.equal(runtime.version, fixtureVersion); assert.equal(f.calls(), 2);
   assert.ok(existsSync(runtime.node)); assert.ok(existsSync(runtime.npm));
@@ -78,19 +78,19 @@ test("bootstrap Node extracts real file, scans npm and reuses cache without netw
   assert.ok(readdirSync(f.cache).every(name => !name.startsWith('.stage.')));
 });
 
-test("checksum, ambiguous manifesto and failed download do not promote runtime", async t => {
+test("a bad checksum, an ambiguous manifest, or a failed download does not promote a runtime", async t => {
   for (const kind of ['checksum', 'manifest', 'download']) await t.test(kind, async subtest => {
     const f = fixture(subtest), previous = join(f.cache, `v${fixtureVersion}`); mkdirSync(previous, { recursive: true }); writeFileSync(join(previous, 'preserved'), 'original');
     if (kind === 'checksum') f.setManifest(`${'0'.repeat(64)}  node-v${fixtureVersion}-${f.key}.${process.platform === 'win32' ? 'zip' : 'tar.gz'}\n`);
     if (kind === 'manifest') f.setManifest('no matching official archive\n');
     const options = kind === 'download' ? { ...f.options, download: async () => { throw new Error('offline'); } } : f.options;
-    await assert.rejects(ensureRuntime(options), /SHA-256|indisponivel|offline/);
+    await assert.rejects(ensureRuntime(options), /SHA-256|unavailable|offline/);
     assert.equal(readFileSync(join(previous, 'preserved'), 'utf8'), 'original');
     assert.ok(readdirSync(f.cache).every(name => !name.startsWith('.stage.')));
   });
 });
 
-test('bootstrap Windows ignora Node afetado e usa somente um runtime corrigido no cache', async t => {
+test('bootstrap on Windows ignores an affected Node and uses only a fixed runtime from the cache', async t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-windows-runtime-')));
   t.after(() => rm(root, { recursive: true, force: true }));
   const current = join(root, 'node.exe');
@@ -128,7 +128,7 @@ test('bootstrap Windows ignora Node afetado e usa somente um runtime corrigido n
 test("validation refuses names outside the distribution before extraction", () => {
   const top = 'node-v24.1.2-linux-x64';
   assert.doesNotThrow(() => validateArchive(`${top}/bin/npm\n`, top));
-  for (const name of ['../../outside', `${top}/../outside`, '/absolute/file', `${top}/C:file`]) assert.throws(() => validateArchive(`${name}\n`, top), /fora/);
+  for (const name of ['../../outside', `${top}/../outside`, '/absolute/file', `${top}/C:file`]) assert.throws(() => validateArchive(`${name}\n`, top), /outside the distribution/);
 });
 
 test("extracted internal links are accepted and external links are refused", t => {
@@ -136,50 +136,50 @@ test("extracted internal links are accepted and external links are refused", t =
   try { symlinkSync('file', join(inside, 'link')); } catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No symlink privilege'); return; } throw error; }
   assert.doesNotThrow(() => validateExtracted(inside));
   symlinkSync(outside, join(inside, 'escape'), 'dir');
-  assert.throws(() => validateExtracted(inside), /fora/);
+  assert.throws(() => validateExtracted(inside), /outside the distribution/);
 });
 
-test("Symbolic cache is refused without playing external target", async t => {
+test("a symbolic cache is refused without touching the external target", async t => {
   const f = fixture(t), outside = join(f.root, 'outside'); mkdirSync(outside);
   const cacheRoot = join(f.root, '.pbai4devs/tools/.cache'); mkdirSync(dirname(cacheRoot), { recursive: true });
   try { symlinkSync(outside, cacheRoot, 'dir'); } catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No symlink privilege'); return; } throw error; }
-  await assert.rejects(ensureRuntime(f.options), /link simbolico/); assert.deepEqual(readdirSync(outside), []);
+  await assert.rejects(ensureRuntime(f.options), /symbolic link/); assert.deepEqual(readdirSync(outside), []);
 });
 
-test("invalid options fail before network or cache creation", async () => {
-  await assert.rejects(main(['--runtime-only', 'all']), /nao aceita/);
+test("invalid options fail before the network or cache creation", async () => {
+  await assert.rejects(main(['--runtime-only', 'all']), /takes no selection/);
   await assert.rejects(main(['--unknown']), /runtime-only/);
 });
 
-test("current healthy runtime does not change PATH do not save cache", async t => {
+test("a healthy current runtime does not change PATH or write a cache", async t => {
   const f = fixture(t), original = process.env.PATH;
   const result = await ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]) });
   assert.equal(result.source, 'current'); assert.equal(process.env.PATH, original); assert.equal(existsSync(f.cache), false);
 });
 
-test("verbose synchronous preload does not prevent locating Node and npm or altering its main entry", async t => {
-  const f = fixture(t), bin = join(f.root, 'runtime com espaços');
+test("a noisy synchronous preload does not stop locating Node and npm or change the main entry", async t => {
+  const f = fixture(t), bin = join(f.root, 'café runtime with spaces');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const npm = join(bin, 'node_modules/npm/bin/npm-cli.js');
   mkdirSync(dirname(npm), { recursive: true });
   copyRuntime(executable);
   if (process.platform !== 'win32') chmodSync(executable, 0o755);
   writeFileSync(npm, "if (require.main!==module || process.argv.slice(2).join(' ')!=='--version' || process.execArgv.length!==0) process.exitCode=9; else console.log('11.0.0');\n");
-  const preload = join(f.root, 'preload com espaços.cjs');
-  writeFileSync(preload, "process.stdout.write('SAIDA_ANTERIOR\\n'); process.stderr.write('DIAGNOSTICO_ANTERIOR\\n');\n");
-  const options = [[nodeOption('require', preload), 'SAIDA_ANTERIOR']];
+  const preload = join(f.root, 'café preload with spaces.cjs');
+  writeFileSync(preload, "process.stdout.write('EARLIER_OUTPUT\\n'); process.stderr.write('EARLIER_DIAGNOSTIC\\n');\n");
+  const options = [[nodeOption('require', preload), 'EARLIER_OUTPUT']];
   if (Number(process.versions.node.split('.')[0]) >= 20) {
-    const esm = join(f.root, 'preload com espaços.mjs');
-    writeFileSync(esm, "process.stdout.write('SAIDA_ESM\\n');\n");
-    options.push([nodeOption('import', esm), 'SAIDA_ESM']);
+    const esm = join(f.root, 'café preload with spaces.mjs');
+    writeFileSync(esm, "process.stdout.write('ESM_OUTPUT\\n');\n");
+    options.push([nodeOption('import', esm), 'ESM_OUTPUT']);
   }
   for (const [nodeOptions, expectedPreload] of options) {
     const environment = { ...process.env, PATH: bin, Path: bin, npm_execpath: '', NODE_OPTIONS: nodeOptions };
     const check = preflight(executable, [npm, '--version'], environment);
-    assert.ok(check.stdout.includes(expectedPreload), 'O preload precisa executar no preflight.');
-    assert.ok(check.stdout.includes('11.0.0'), 'O npm sintético precisa executar no preflight.');
+    assert.ok(check.stdout.includes(expectedPreload), 'The preload must run in the preflight.');
+    assert.ok(check.stdout.includes('11.0.0'), 'The synthetic npm must run in the preflight.');
     const result = await ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-      environment, allowDownload: false, download: async () => { throw new Error('rede indevida'); } });
+      environment, allowDownload: false, download: async () => { throw new Error('unexpected network access'); } });
     assert.equal(result.source, 'current');
     assert.equal(result.node, executable);
     assert.equal(result.npm, npm);
@@ -188,21 +188,21 @@ test("verbose synchronous preload does not prevent locating Node and npm or alte
   }
 });
 
-test("asynchronous preloads or channel injection refuse verification without exposing output or accessing network", async t => {
-  const f = fixture(t), bin = join(f.root, 'runtime com espaços');
+test("asynchronous preloads or channel injection are refused without exposing output or using the network", async t => {
+  const f = fixture(t), bin = join(f.root, 'café runtime with spaces');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const npm = join(bin, 'node_modules/npm/bin/npm-cli.js');
   mkdirSync(dirname(npm), { recursive: true });
   copyRuntime(executable);
   if (process.platform !== 'win32') chmodSync(executable, 0o755);
-  const npmMarker = join(f.root, 'npm-preflight-negativo.txt');
+  const npmMarker = join(f.root, 'npm-preflight-negative.txt');
   writeFileSync(npm, `require('node:fs').writeFileSync(${JSON.stringify(npmMarker)},'npm');console.log('11.0.0');\n`);
   let downloads = 0;
   const cases = [
-    ['async', 'cjs', 'require', "process.nextTick(()=>process.stdout.write('DADO_PRIVADO\\n'));\n"],
-    ['fd3', 'cjs', 'require', "try{require('node:fs').writeSync(3,'DADO_PRIVADO\\n')}catch{}\n"],
+    ['async', 'cjs', 'require', "process.nextTick(()=>process.stdout.write('PRIVATE_DATA\\n'));\n"],
+    ['fd3', 'cjs', 'require', "try{require('node:fs').writeSync(3,'PRIVATE_DATA\\n')}catch{}\n"],
   ];
-  if (Number(process.versions.node.split('.')[0]) >= 20) cases.push(['esm-async', 'mjs', 'import', "process.nextTick(()=>process.stdout.write('DADO_PRIVADO\\n'));\n"]);
+  if (Number(process.versions.node.split('.')[0]) >= 20) cases.push(['esm-async', 'mjs', 'import', "process.nextTick(()=>process.stdout.write('PRIVATE_DATA\\n'));\n"]);
   for (const [name, extension, option, source] of cases) {
     const preload = join(f.root, `preload-${name}.${extension}`), marker = join(f.root, `preflight-${name}.txt`);
     const mark = extension === 'mjs'
@@ -216,9 +216,9 @@ test("asynchronous preloads or channel injection refuse verification without exp
     assert.equal(readFileSync(npmMarker, 'utf8'), 'npm');
     for (const allowDownload of [false, true]) {
       await assert.rejects(ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-        environment, allowDownload, download: async () => { downloads++; throw new Error('rede indevida'); } }), error => {
-        assert.match(error.message, /resposta invalida ou contaminada/);
-        assert.doesNotMatch(error.message, /DADO_PRIVADO/);
+        environment, allowDownload, download: async () => { downloads++; throw new Error('unexpected network access'); } }), error => {
+        assert.match(error.message, /invalid or contaminated/);
+        assert.doesNotMatch(error.message, /PRIVATE_DATA/);
         return true;
       });
       assert.equal(existsSync(f.cache), false);
@@ -227,8 +227,8 @@ test("asynchronous preloads or channel injection refuse verification without exp
   assert.equal(downloads, 0);
 });
 
-test('npm customizado que recusa contexto eval do probe falha fechado sem download', async t => {
-  const f = fixture(t), bin = join(f.root, 'node personalizado');
+test('a custom npm that rejects the eval context of the probe fails closed without a download', async t => {
+  const f = fixture(t), bin = join(f.root, 'custom node');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const npm = join(bin, 'node_modules/npm/bin/npm-cli.js');
   mkdirSync(dirname(npm), { recursive: true });
@@ -244,12 +244,12 @@ test('npm customizado que recusa contexto eval do probe falha fechado sem downlo
   assert.equal(readFileSync(npmMarker, 'utf8'), 'npm');
   let downloads = 0;
   await assert.rejects(ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-    environment, download: async () => { downloads++; } }), /verificacao falhou ou foi interrompida/);
+    environment, download: async () => { downloads++; } }), /check failed or was interrupted/);
   assert.equal(downloads, 0);
   assert.equal(existsSync(f.cache), false);
 });
 
-test("npm writing direct in fd 1 is recognized with and without synchronous preload", async t => {
+test("an npm that writes straight to fd 1 is recognized with and without a synchronous preload", async t => {
   const f = fixture(t), bin = join(f.root, 'node custom');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const npm = join(bin, 'node_modules/npm/bin/npm-cli.js');
@@ -259,9 +259,9 @@ test("npm writing direct in fd 1 is recognized with and without synchronous prel
   writeFileSync(npm, "if(require.main!==module || process.execArgv.length || process.argv.slice(2).join(' ')!=='--version')process.exitCode=9;else require('node:fs').writeSync(1,'11.0.0\\n');\n");
   const env = { ...process.env, PATH: bin, Path: bin, npm_execpath: '', NODE_OPTIONS: '' };
   const common = { root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-    allowDownload: false, download: async () => { throw new Error('rede indevida'); } };
+    allowDownload: false, download: async () => { throw new Error('unexpected network access'); } };
   assert.equal((await ensureRuntime({ ...common, environment: env })).npm, npm);
-  // No NODE_OPTIONS, preserves the standard spanSync limit and the previous trim.
+  // Without NODE_OPTIONS, keeps the default spawnSync limit and the earlier trim.
   writeFileSync(npm, "process.stdout.write(' '.repeat(128*1024)+'11.0.0\\n');\n");
   assert.equal((await ensureRuntime({ ...common, environment: env })).npm, npm);
   writeFileSync(npm, "if(require.main!==module || process.execArgv.length || process.argv.slice(2).join(' ')!=='--version')process.exitCode=9;else require('node:fs').writeSync(1,'11.0.0\\n');\n");
@@ -271,24 +271,24 @@ test("npm writing direct in fd 1 is recognized with and without synchronous prel
   assert.equal(existsSync(f.cache), false);
 });
 
-test("probe isolated preserves execArgv added by preload and removes only its eval", async t => {
+test("the isolated probe keeps the execArgv added by a preload and removes only its own eval", async t => {
   const f = fixture(t), bin = join(f.root, 'node flags');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const npm = join(bin, 'node_modules/npm/bin/npm-cli.js');
   mkdirSync(dirname(npm), { recursive: true });
   copyRuntime(executable);
   if (process.platform !== 'win32') chmodSync(executable, 0o755);
-  writeFileSync(npm, "if(require.main!==module || process.execArgv.join(' ')!=='--flag-do-preload')process.exitCode=9;else console.log('11.0.0');\n");
+  writeFileSync(npm, "if(require.main!==module || process.execArgv.join(' ')!=='--flag-from-preload')process.exitCode=9;else console.log('11.0.0');\n");
   const preload = join(f.root, 'preload.cjs');
-  writeFileSync(preload, "process.execArgv.unshift('--flag-do-preload');process.stdout.write('LOG\\n');\n");
+  writeFileSync(preload, "process.execArgv.unshift('--flag-from-preload');process.stdout.write('LOG\\n');\n");
   const environment = { ...process.env, PATH: bin, Path: bin, npm_execpath: '', NODE_OPTIONS: nodeOption('require', preload) };
   const result = await ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-    environment, allowDownload: false, download: async () => { throw new Error('rede indevida'); } });
+    environment, allowDownload: false, download: async () => { throw new Error('unexpected network access'); } });
   assert.equal(result.npm, npm);
   assert.equal(existsSync(f.cache), false);
 });
 
-test("npm customized ESM runs as input with original arguments", async t => {
+test("a custom ESM npm runs as the entry point with the original arguments", async t => {
   const f = fixture(t), bin = join(f.root, 'node esm');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const npm = join(bin, 'node_modules/npm/bin/npm-cli.js');
@@ -300,12 +300,12 @@ test("npm customized ESM runs as input with original arguments", async t => {
   const preload = join(f.root, 'preload.cjs'); writeFileSync(preload, "process.stdout.write('LOG\\n');\n");
   const environment = { ...process.env, PATH: bin, Path: bin, npm_execpath: '', NODE_OPTIONS: nodeOption('require', preload) };
   const result = await ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-    environment, allowDownload: false, download: async () => { throw new Error('rede indevida'); } });
+    environment, allowDownload: false, download: async () => { throw new Error('unexpected network access'); } });
   assert.equal(result.npm, npm);
   assert.equal(existsSync(f.cache), false);
 });
 
-test("missing or duplicate npm marker does not authorize result or download", async t => {
+test("a missing or duplicate npm marker does not authorize a result or a download", async t => {
   const f = fixture(t), bin = join(f.root, 'isolated', 'bin'), node = join(bin, 'node');
   const npm = join(f.root, 'isolated', 'lib/node_modules/npm/bin/npm-cli.js');
   mkdirSync(bin, { recursive: true }); mkdirSync(dirname(npm), { recursive: true });
@@ -322,64 +322,64 @@ test("missing or duplicate npm marker does not authorize result or download", as
       }
       return f.options.run(file, argv, settings);
     };
-    const environment = { ...f.options.environment, NODE_OPTIONS: '--require=exemplo' };
+    const environment = { ...f.options.environment, NODE_OPTIONS: '--require=example' };
     await assert.rejects(ensureRuntime({ ...f.options, node, environment, run,
-      download: async () => { downloads++; } }), /resposta invalida ou contaminada/);
+      download: async () => { downloads++; } }), /invalid or contaminated/);
     assert.equal(downloads, 0);
     assert.equal(existsSync(f.cache), false);
   }
 });
 
-test("Node_Options respects insensitive box only on Windows", async t => {
+test("Node_Options is case-insensitive only on Windows", async t => {
   const f = fixture(t), bin = join(f.root, 'node-mock'), executable = join(bin, 'node.exe');
   mkdirSync(join(bin, 'node_modules/npm/bin'), { recursive: true });
   writeFileSync(executable, 'fixture-node');
   writeFileSync(join(bin, 'node_modules/npm/bin/npm-cli.js'), 'fixture-npm');
   for (const [platform, expected] of [['win32', '-e'], ['linux', '-p']]) {
-    const calls = [], environment = { PATH: bin, Path: bin, Node_Options: '--require=exemplo' };
+    const calls = [], environment = { PATH: bin, Path: bin, Node_Options: '--require=example' };
     const run = (file, argv, options) => { calls.push(argv); return f.options.run(file, argv, options); };
     const result = await ensureRuntime({ ...f.options, platform, node: executable, environment, run, allowDownload: false });
     assert.equal(result.source, 'current');
     assert.equal(calls[0][0], expected);
     assert.equal(calls[1][0] === '-e', expected === '-e');
   }
-  // Duplicate keys in Windows are sorted and the first is maintained by spamn.
-  const calls = [], environment = { PATH: bin, Node_Options: '--require=exemplo', NODE_OPTIONS: '' };
+  // On Windows spawn sorts duplicate keys and keeps the first one.
+  const calls = [], environment = { PATH: bin, Node_Options: '--require=example', NODE_OPTIONS: '' };
   const run = (file, argv, options) => { calls.push(argv); return f.options.run(file, argv, options); };
   await ensureRuntime({ ...f.options, platform: 'win32', node: executable, environment, run, allowDownload: false });
   assert.equal(calls[0][0], '-p');
   assert.equal(existsSync(f.cache), false);
 });
 
-test("probe interrupted, timeout or exit limit do not trigger download or cache", async t => {
+test("an interrupted probe, a timeout, or an output limit does not trigger a download or a cache", async t => {
   const f = fixture(t);
   for (const result of [{ error: { code: 'ETIMEDOUT' }, status: null }, { error: { code: 'ENOBUFS' }, status: null }, { signal: 'SIGTERM', status: null }]) {
     let downloads = 0;
-    await assert.rejects(ensureRuntime({ ...f.options, run: () => result, download: async () => { downloads++; } }), /verificacao falhou ou foi interrompida/);
+    await assert.rejects(ensureRuntime({ ...f.options, run: () => result, download: async () => { downloads++; } }), /check failed or was interrupted/);
     assert.equal(downloads, 0);
     assert.equal(existsSync(f.cache), false);
   }
 });
 
-test("runtime by symlink whose probe fails is not treated as absent", async t => {
+test("a symlinked runtime whose probe fails is not treated as missing", async t => {
   const f = fixture(t), target = join(f.root, 'node-real'), executable = join(f.root, 'node-link');
   writeFileSync(target, 'fixture-node');
   try { symlinkSync(target, executable, 'file'); }
   catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No symlink privilege'); return; } throw error; }
   let downloads = 0;
-  await assert.rejects(ensureRuntime({ ...f.options, node: executable, run: () => ({ status: 1 }), download: async () => { downloads++; } }), /verificacao falhou ou foi interrompida/);
+  await assert.rejects(ensureRuntime({ ...f.options, node: executable, run: () => ({ status: 1 }), download: async () => { downloads++; } }), /check failed or was interrupted/);
   assert.equal(downloads, 0);
   assert.equal(existsSync(f.cache), false);
 });
 
-test('preload real que excede limite do canal falha sem download nem cache', async t => {
-  const f = fixture(t), preload = join(f.root, 'enorme.cjs');
-  const marker = join(f.root, 'preflight-fd3.txt'), programMarker = join(f.root, 'preflight-programa.txt');
+test('a real preload that exceeds the channel limit fails without a download or a cache', async t => {
+  const f = fixture(t), preload = join(f.root, 'huge.cjs');
+  const marker = join(f.root, 'preflight-fd3.txt'), programMarker = join(f.root, 'preflight-program.txt');
   writeFileSync(preload, `const f=require('node:fs');f.writeFileSync(${JSON.stringify(marker)},'preload');const b=Buffer.alloc(1024*1024,65);for(let n=0;n<b.length;)n+=f.writeSync(3,b,n,b.length-n);\n`);
   const environment = { ...process.env, NODE_OPTIONS: nodeOption('require', preload) };
-  const initial = preflight(process.execPath, ['-e', `require('node:fs').writeFileSync(${JSON.stringify(programMarker)},'programa')`], environment);
+  const initial = preflight(process.execPath, ['-e', `require('node:fs').writeFileSync(${JSON.stringify(programMarker)},'program')`], environment);
   assert.equal(readFileSync(marker, 'utf8'), 'preload');
-  assert.equal(readFileSync(programMarker, 'utf8'), 'programa');
+  assert.equal(readFileSync(programMarker, 'utf8'), 'program');
   assert.equal(Buffer.byteLength(initial.output[3]), 1024 * 1024);
   assert.equal(createHash('sha256').update(initial.output[3]).digest('hex'), createHash('sha256').update(Buffer.alloc(1024 * 1024, 65)).digest('hex'));
   let downloads = 0;
@@ -390,16 +390,16 @@ test('preload real que excede limite do canal falha sem download nem cache', asy
     return result;
   };
   await assert.rejects(ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: process.execPath,
-    environment, run, download: async () => { downloads++; } }), /verificacao falhou ou foi interrompida/);
+    environment, run, download: async () => { downloads++; } }), /check failed or was interrupted/);
   assert.deepEqual(attempts, [{ file: process.execPath, error: 'ENOBUFS' }]);
   assert.equal(downloads, 0);
   assert.equal(existsSync(f.cache), false);
 });
 
-test('preload que excede limite do stdout do npm falha sem rede nem cache', async t => {
-  const f = fixture(t), preload = join(f.root, 'excesso.cjs');
+test('a preload that exceeds the npm stdout limit fails without the network or a cache', async t => {
+  const f = fixture(t), preload = join(f.root, 'overflow.cjs');
   const marker = join(f.root, 'preflight-stdout.txt'), npmMarker = join(f.root, 'preflight-npm.txt');
-  const bin = join(f.root, 'node com espaços');
+  const bin = join(f.root, 'café node with spaces');
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   const fakeNpm = join(bin, 'node_modules/npm/bin/npm-cli.js');
   mkdirSync(dirname(fakeNpm), { recursive: true });
@@ -421,7 +421,7 @@ test('preload que excede limite do stdout do npm falha sem rede nem cache', asyn
     return result;
   };
   await assert.rejects(ensureRuntime({ root: f.root, minimum: Number(process.versions.node.split('.')[0]), node: executable,
-    environment, libc: 'glibc', run, download: async () => { downloads++; } }), /verificacao falhou ou foi interrompida/);
+    environment, libc: 'glibc', run, download: async () => { downloads++; } }), /check failed or was interrupted/);
   assert.equal(attempts.length, 1);
   assert.equal(attempts[0].file, executable);
   assert.equal(realpathSync(attempts[0].target), realpathSync(fakeNpm));
@@ -430,16 +430,16 @@ test('preload que excede limite do stdout do npm falha sem rede nem cache', asyn
   assert.equal(existsSync(f.cache), false);
 });
 
-test("single entry prepares runtime, diagnoses and forwards arguments and status without shell", async t => {
+test("the single entry point prepares the runtime, diagnoses, and forwards arguments and status without a shell", async t => {
   const f = fixture(t), calls = [];
-  f.script('script com espaços');
-  const args = ['script com espaços', '--flag', 'valor com espaços', '$(não executar)', '', '--', 'final'];
+  f.script('café script with spaces');
+  const args = ['café script with spaces', '--flag', 'café value with spaces', '$(do not run)', '', '--', 'final'];
   const options = { ...f.options, run: (file, argv, settings) => {
     if (argv[0] === '-e' || argv[0] === '-p' || argv[1] === '--version' || file === tar) return f.options.run(file, argv, settings);
     calls.push({ file, argv, settings });
     return { status: calls.length === 1 ? 0 : 69 };
   } };
-  assert.equal(await main(['--executar', ...args], options), 69);
+  assert.equal(await main(['--execute', ...args], options), 69);
   assert.equal(f.calls(), 2);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].file, calls[1].file);
@@ -451,118 +451,137 @@ test("single entry prepares runtime, diagnoses and forwards arguments and status
   assert.equal(calls[1].settings.stdio, 'inherit');
 });
 
-test("diagnostic failure prevents execution and spread status", async t => {
+test("a failed diagnosis stops the execution and passes on its status", async t => {
   const f = fixture(t), calls = [];
-  f.script('qualquer');
+  f.script('any');
   const options = { ...f.options, run: (file, argv, settings) => {
     if (argv[0] === '-e' || argv[0] === '-p' || argv[1] === '--version' || file === tar) return f.options.run(file, argv, settings);
     calls.push(argv); return { status: 23 };
   } };
-  assert.equal(await main(['--executar', 'qualquer'], options), 23);
+  assert.equal(await main(['--execute', 'any'], options), 23);
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], join(f.root, '.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs'));
 });
 
-test("plan does not install or diagnose; uses only runtime available", async t => {
+test("plan does not install or diagnose; it uses only an available runtime", async t => {
   const f = fixture(t), calls = [];
-  f.script('qualquer');
-  await assert.rejects(main(['--executar', '--plan', 'qualquer'], f.options), /prepare o runtime/);
+  f.script('any');
+  await assert.rejects(main(['--execute', '--plan', 'any'], f.options), /prepare the runtime/);
   assert.equal(f.calls(), 0);
   assert.equal(existsSync(f.cache), false);
   await ensureRuntime(f.options);
   const callsBefore = f.calls();
-  const options = { ...f.options, download: async () => { throw new Error('rede indevida'); }, run: (file, argv, settings) => {
+  const options = { ...f.options, download: async () => { throw new Error('unexpected network access'); }, run: (file, argv, settings) => {
     if (argv[0] === '-e' || argv[0] === '-p' || argv[1] === '--version' || file === tar) return f.options.run(file, argv, settings);
     calls.push(argv); return { status: 0 };
   } };
-  assert.equal(await main(['--executar', '--plan', 'qualquer', 'argumento'], options), 0);
+  assert.equal(await main(['--execute', '--plan', 'any', 'argument'], options), 0);
   assert.equal(f.calls(), callsBefore);
-  assert.deepEqual(calls, [[join(f.root, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), '--plan', 'qualquer', 'argumento']]);
+  assert.deepEqual(calls, [[join(f.root, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), '--plan', 'any', 'argument']]);
 });
 
-test("--no-install failure without runtime and uses networkless cache; preserve target flag", async t => {
+test("--no-install fails without a runtime and uses the cache without the network; the target flag is preserved", async t => {
   const f = fixture(t), calls = [];
-  f.script('alvo');
-  await assert.rejects(main(['--executar', '--no-install', 'alvo'], f.options), /prepare o runtime/);
+  f.script('target');
+  await assert.rejects(main(['--execute', '--no-install', 'target'], f.options), /prepare the runtime/);
   assert.equal(f.calls(), 0);
   assert.equal(existsSync(f.cache), false);
   await ensureRuntime(f.options);
-  const options = { ...f.options, download: async () => { throw new Error('rede indevida'); }, run: (file, argv, settings) => {
+  const options = { ...f.options, download: async () => { throw new Error('unexpected network access'); }, run: (file, argv, settings) => {
     if (argv[0] === '-e' || argv[0] === '-p' || argv[1] === '--version' || file === tar) return f.options.run(file, argv, settings);
     calls.push(argv); return { status: 0 };
   } };
-  assert.equal(await main(['--executar', '--no-install', 'alvo', '--no-install'], options), 0);
+  assert.equal(await main(['--execute', '--no-install', 'target', '--no-install'], options), 0);
   assert.equal(calls.length, 2);
-  assert.deepEqual(calls[1], [join(f.root, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), 'alvo', '--no-install']);
+  assert.deepEqual(calls[1], [join(f.root, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), 'target', '--no-install']);
   calls.length = 0;
-  assert.equal(await main(['--executar', '--plan', '--no-install', 'alvo'], options), 0);
-  assert.deepEqual(calls, [[join(f.root, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), '--plan', 'alvo']]);
+  assert.equal(await main(['--execute', '--plan', '--no-install', 'target'], options), 0);
+  assert.deepEqual(calls, [[join(f.root, '.pbai4devs/scripts/run-script/SCRIPT.mjs'), '--plan', 'target']]);
 });
 
-test("New mode meets Node 24 in PATH with spaces without downloading runtime", async t => {
-  const f = fixture(t), calls = [], bin = join(f.root, 'bin com espaços');
-  f.script('alvo');
+test("the new mode finds Node 24 in a PATH with spaces without downloading a runtime", async t => {
+  const f = fixture(t), calls = [], bin = join(f.root, 'café bin with spaces');
+  f.script('target');
   mkdirSync(join(bin, 'node_modules/npm/bin'), { recursive: true });
   const executable = join(bin, process.platform === 'win32' ? 'node.exe' : 'node');
   writeFileSync(executable, 'fixture-node');
   if (process.platform !== 'win32') chmodSync(executable, 0o755);
   writeFileSync(join(bin, 'node_modules/npm/bin/npm-cli.js'), 'fixture-npm');
-  const options = { ...f.options, environment: { PATH: bin }, download: async () => { throw new Error('rede indevida'); }, run: (file, argv, settings) => {
+  const options = { ...f.options, environment: { PATH: bin }, download: async () => { throw new Error('unexpected network access'); }, run: (file, argv, settings) => {
     if (argv[0] === '-e' || argv[0] === '-p' || argv[1] === '--version') return f.options.run(file, argv, settings);
     calls.push({ file, argv }); return { status: 0 };
   } };
   const runtime = await ensureRuntime({ ...options, searchPath: true, allowDownload: false });
   assert.equal(runtime.source, 'path');
   assert.equal(runtime.node, executable);
-  assert.equal(await main(['--executar', '--no-install', 'alvo', 'argumento com espaços'], options), 0);
+  assert.equal(await main(['--execute', '--no-install', 'target', 'argument with spaces'], options), 0);
   assert.equal(calls.length, 2);
   assert.equal(calls[1].file, executable);
-  assert.deepEqual(calls[1].argv.slice(-2), ['alvo', 'argumento com espaços']);
+  assert.deepEqual(calls[1].argv.slice(-2), ['target', 'argument with spaces']);
   assert.equal(existsSync(f.cache), false);
   assert.equal(f.calls(), 0);
 });
 
-test("single entry without target failure before preparing runtime", async t => {
+test("the single entry point without a target fails before preparing the runtime", async t => {
   const f = fixture(t);
-  for (const args of [['--executar'], ['--executar', '--plan'], ['--executar', '--no-install'], ['--executar', '--plan', '--no-install']]) await assert.rejects(main(args, f.options), /nome-ou-caminho/);
+  for (const args of [['--execute'], ['--execute', '--plan'], ['--execute', '--no-install'], ['--execute', '--plan', '--no-install']]) await assert.rejects(main(args, f.options), /name-or-path/);
   assert.equal(f.calls(), 0);
   assert.equal(existsSync(f.cache), false);
 });
 
-test("help does not seek runtime, network access or start diagnosis", async t => {
+test('the flag of earlier versions stays an alias of --execute', async t => {
+  const earlier = '--executar'; // legacy-name
   const f = fixture(t), unexpected = [];
   const options = { ...f.options, run: (...args) => { unexpected.push(args); return f.options.run(...args); } };
-  for (const args of [['--executar', '--help'], ['--executar', '-h'], ['--executar', '--no-install', '--plan', '--help']]) assert.equal(await main(args, options), 0);
+  assert.equal(await main([earlier, '--help'], options), 0);
+  await assert.rejects(main([earlier], options), /name-or-path/);
+  f.script('target');
+  await assert.rejects(main([earlier, '--no-install', 'target'], f.options), /prepare the runtime/);
+  assert.equal(unexpected.length, 0);
+  assert.equal(f.calls(), 0);
+});
+
+test("help does not look for a runtime, use the network, or start a diagnosis", async t => {
+  const f = fixture(t), unexpected = [];
+  const options = { ...f.options, run: (...args) => { unexpected.push(args); return f.options.run(...args); } };
+  for (const args of [['--execute', '--help'], ['--execute', '-h'], ['--execute', '--no-install', '--plan', '--help']]) assert.equal(await main(args, options), 0);
   assert.equal(unexpected.length, 0);
   assert.equal(f.calls(), 0);
   assert.equal(existsSync(f.cache), false);
 });
 
-test("invalid target or configuration fails before runtime, network and diagnosis", async t => {
+test("an invalid target or configuration fails before the runtime, network, and diagnosis", async t => {
   const f = fixture(t), scripts = join(f.root, '.pbai4devs/scripts');
-  const invalid = join(scripts, 'invalido'); mkdirSync(invalid, { recursive: true });
+  const invalid = join(scripts, 'invalid'); mkdirSync(invalid, { recursive: true });
   writeFileSync(join(invalid, 'SCRIPT.mjs'), '');
-  writeFileSync(join(invalid, 'SCRIPT.conf'), 'executor=desconhecido\n');
+  writeFileSync(join(invalid, 'SCRIPT.conf'), 'executor=unknown\n');
   writeFileSync(join(f.root, 'shell.sh'), '');
   const unexpected = [];
   const options = { ...f.options, run: (...args) => { unexpected.push(args); return f.options.run(...args); } };
-  for (const target of ['ausente', 'invalido', 'shell.sh', '../fora.mjs']) {
-    await assert.rejects(main(['--executar', target], options), /ausente|SCRIPT.conf|JavaScript|fora/);
+  // The selector words its refusals; each case checks what stays the same in any wording.
+  for (const [target, reason] of [['missing', /missing/i], ['invalid', /SCRIPT\.conf/], ['shell.sh', /JavaScript/], ['../outside.mjs', /reposit/i]]) {
+    await assert.rejects(main(['--execute', target], options), error => {
+      assert.equal(error.exitCode, 2, target);
+      assert.match(error.message, reason, target);
+      return true;
+    });
   }
   assert.equal(unexpected.length, 0);
   assert.equal(f.calls(), 0);
   assert.equal(existsSync(f.cache), false);
 });
 
-test("CLI preserves selector code when target does not exist", t => {
-  const f = fixture(t), target = join(f.root, 'ausente.mjs');
+test("the CLI keeps the selector exit code when the target does not exist", t => {
+  const f = fixture(t), target = join(f.root, 'missing.mjs');
   const selector = join(project, '.pbai4devs/scripts/run-script/SCRIPT.mjs');
   const bootstrap = join(project, '.pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs');
   const direct = spawnSync(process.execPath, [selector, target], { encoding: 'utf8', timeout: 30000 });
-  const viaBootstrap = spawnSync(process.execPath, [bootstrap, '--executar', target], { encoding: 'utf8', timeout: 30000 });
+  const viaBootstrap = spawnSync(process.execPath, [bootstrap, '--execute', target], { encoding: 'utf8', timeout: 30000 });
   assert.equal(direct.status, 2, direct.stderr);
   assert.equal(viaBootstrap.status, direct.status, viaBootstrap.stderr);
-  assert.match(viaBootstrap.stderr, /ausente/);
+  // The bootstrap passes the selector's own message on.
+  assert.ok(direct.stderr.includes('missing.mjs'), direct.stderr);
+  assert.ok(viaBootstrap.stderr.includes(direct.stderr.trim()), viaBootstrap.stderr);
   assert.doesNotMatch(viaBootstrap.stdout, /node=/);
   assert.equal(existsSync(f.cache), false);
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Definicoes versionadas por ferramenta; pacotes e estado permanecem locais.
+// Tool definitions are versioned. Packages and state stay local.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, realpathSync, openSync, readSync, closeSync, chmodSync, readdirSync, lstatSync, rmdirSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve, delimiter, isAbsolute, relative, extname, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -11,9 +11,9 @@ import { validateNativeDownload, nativeRelease, validateNativeRelease, installNa
 
 const registry = 'https://registry.npmjs.org/';
 const versionPattern = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
-const json = (file, label = 'arquivo local') => {
+const json = (file, label = 'local file') => {
   const text = readFileSync(file, 'utf8');
-  try { return JSON.parse(text); } catch { throw new SyntaxError(`JSON invalido (${label}).`); }
+  try { return JSON.parse(text); } catch { throw new SyntaxError(`Invalid JSON (${label}).`); }
 };
 const fail = (message, exitCode) => { const error = new Error(message); if (Number.isInteger(exitCode)) error.exitCode = exitCode; throw error; };
 const failureCode = error => Number.isInteger(error?.exitCode) && error.exitCode > 0 ? error.exitCode : 1;
@@ -27,86 +27,86 @@ function selectTools(catalog, selected) {
   const grouped = Object.keys(catalog).filter(name => catalog[name].group === selected);
   const names = selected === 'all' ? Object.keys(catalog).filter(name => !catalog[name].optIn)
     : selected === 'base' ? grouped : Object.hasOwn(catalog, selected) || !grouped.length ? [selected] : grouped;
-  if (!names.length) fail(`Nenhuma ferramenta definida para: ${selected}`);
+  if (!names.length) fail(`No tool is defined for: ${selected}`);
   return names;
 }
 
 export function platformKey(platform = process.platform, arch = process.arch) {
-  if (!['darwin', 'linux', 'win32'].includes(platform) || !['arm64', 'x64'].includes(arch)) fail(`SO/arquitetura nao suportado: ${platform}-${arch}`);
+  if (!['darwin', 'linux', 'win32'].includes(platform) || !['arm64', 'x64'].includes(arch)) fail(`Unsupported OS or architecture: ${platform}-${arch}`);
   return `${platform}-${arch}`;
 }
 
 export function validateToolConfig(name, value) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || value?.name !== name) fail(`Nome de ferramenta invalido: ${name}`);
-  if (typeof value.description !== 'string' || !value.description.trim() || value.description.includes('\0')) fail(`Descricao ausente ou invalida: ${name}`);
-  if (value.optIn !== undefined && typeof value.optIn !== 'boolean') fail(`Selecao explicita invalida: ${name}`);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || value?.name !== name) fail(`Invalid tool name: ${name}`);
+  if (typeof value.description !== 'string' || !value.description.trim() || value.description.includes('\0')) fail(`Missing or invalid description: ${name}`);
+  if (value.optIn !== undefined && typeof value.optIn !== 'boolean') fail(`Invalid optIn flag: ${name}`);
   const download = value.download;
-  if (!['npm', 'github-release'].includes(download?.provider)) fail(`Download nao suportado: ${name}`);
+  if (!['npm', 'github-release'].includes(download?.provider)) fail(`Unsupported download: ${name}`);
   if (download.provider === 'npm') {
-    if (download.registry !== registry || download.channel !== 'latest') fail(`Download nao suportado: ${name}`);
-    if (!/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(download.package || '') || !/^[\w.-]+\/[\w.-]+$/.test(download.repository || '')) fail(`Origem invalida: ${name}`);
+    if (download.registry !== registry || download.channel !== 'latest') fail(`Unsupported download: ${name}`);
+    if (!/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(download.package || '') || !/^[\w.-]+\/[\w.-]+$/.test(download.repository || '')) fail(`Invalid source: ${name}`);
   }
-  if (!/^[a-z][a-z0-9-]*$/.test(value.group || '') || !Array.isArray(value.platforms) || !value.platforms.length || new Set(value.platforms).size !== value.platforms.length || value.platforms.some(item => !/^(?:darwin|linux|win32)-(?:arm64|x64)$/.test(item))) fail(`Grupo/plataformas invalidos: ${name}`);
+  if (!/^[a-z][a-z0-9-]*$/.test(value.group || '') || !Array.isArray(value.platforms) || !value.platforms.length || new Set(value.platforms).size !== value.platforms.length || value.platforms.some(item => !/^(?:darwin|linux|win32)-(?:arm64|x64)$/.test(item))) fail(`Invalid group or platforms: ${name}`);
   if (download.provider === 'github-release') validateNativeDownload(download, value.platforms);
-  if (!Array.isArray(value.probe) || !value.probe.length || value.probe.some(item => typeof item !== 'string' || item.includes('\0')) || (value.probeInput !== undefined && (typeof value.probeInput !== 'string' || value.probeInput.includes('\0')))) fail(`Verificacao invalida: ${name}`);
-  if (value.binary !== undefined && (typeof value.binary !== 'string' || !/^[\w.-]+$/.test(value.binary))) fail(`Executavel invalido: ${name}`);
+  if (!Array.isArray(value.probe) || !value.probe.length || value.probe.some(item => typeof item !== 'string' || item.includes('\0')) || (value.probeInput !== undefined && (typeof value.probeInput !== 'string' || value.probeInput.includes('\0')))) fail(`Invalid probe: ${name}`);
+  if (value.binary !== undefined && (typeof value.binary !== 'string' || !/^[\w.-]+$/.test(value.binary))) fail(`Invalid executable: ${name}`);
   if (value.executables !== undefined) {
-    if (!value.executables || typeof value.executables !== 'object' || Array.isArray(value.executables) || !Object.keys(value.executables).length) fail(`Mapa de executaveis invalido: ${name}`);
+    if (!value.executables || typeof value.executables !== 'object' || Array.isArray(value.executables) || !Object.keys(value.executables).length) fail(`Invalid executables map: ${name}`);
     for (const [platform, files] of Object.entries(value.executables)) {
-      if (!value.platforms.includes(platform) || !/^(?:darwin|linux)-(?:arm64|x64)$/.test(platform)) fail(`Plataforma de executaveis invalida: ${name}/${platform}`);
-      if (!Array.isArray(files) || !files.length || new Set(files).size !== files.length) fail(`Lista de executaveis invalida: ${name}/${platform}`);
+      if (!value.platforms.includes(platform) || !/^(?:darwin|linux)-(?:arm64|x64)$/.test(platform)) fail(`Invalid executables platform: ${name}/${platform}`);
+      if (!Array.isArray(files) || !files.length || new Set(files).size !== files.length) fail(`Invalid executables list: ${name}/${platform}`);
       for (const file of files) {
-        if (typeof file !== 'string' || !file || file.includes('\0') || file.includes('\\') || file.includes(':') || file.split('/').some(part => !part || part === '.' || part === '..')) fail(`Caminho de executavel deve ser relativo ao pacote: ${name}`);
+        if (typeof file !== 'string' || !file || file.includes('\0') || file.includes('\\') || file.includes(':') || file.split('/').some(part => !part || part === '.' || part === '..')) fail(`An executable path must be relative to the package: ${name}`);
       }
     }
   }
   if (value.optionalExecutables !== undefined) {
-    if (download.provider !== 'npm' || !value.optionalExecutables || typeof value.optionalExecutables !== 'object' || Array.isArray(value.optionalExecutables) || !Object.keys(value.optionalExecutables).length) fail(`Mapa de executaveis opcionais invalido: ${name}`);
+    if (download.provider !== 'npm' || !value.optionalExecutables || typeof value.optionalExecutables !== 'object' || Array.isArray(value.optionalExecutables) || !Object.keys(value.optionalExecutables).length) fail(`Invalid optional executables map: ${name}`);
     for (const [platform, files] of Object.entries(value.optionalExecutables)) {
-      if (!value.platforms.includes(platform) || !Array.isArray(files) || !files.length) fail(`Plataforma de executaveis opcionais invalida: ${name}/${platform}`);
+      if (!value.platforms.includes(platform) || !Array.isArray(files) || !files.length) fail(`Invalid optional executables platform: ${name}/${platform}`);
       const seen = new Set();
       for (const item of files) {
         if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).sort().join(',') !== 'file,package'
           || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(item.package || '') || seen.has(item.package)
           || typeof item.file !== 'string' || !item.file || item.file.includes('\0') || item.file.includes('\\') || item.file.includes(':')
-          || item.file.split('/').some(part => !part || part === '.' || part === '..')) fail(`Executavel opcional deve ser relativo ao pacote: ${name}`);
+          || item.file.split('/').some(part => !part || part === '.' || part === '..')) fail(`An optional executable must be relative to the package: ${name}`);
         seen.add(item.package);
       }
     }
   }
-  if (value.scripts?.entry !== 'SCRIPT.mjs' || Object.keys(value.scripts).length !== 1) fail(`Script invalido; use scripts.entry=SCRIPT.mjs: ${name}`);
-  if (value.nodeMinimum !== undefined) fail(`nodeMinimum foi substituido pelo requisito comum Node >=24: ${name}`);
+  if (value.scripts?.entry !== 'SCRIPT.mjs' || Object.keys(value.scripts).length !== 1) fail(`Invalid script; use scripts.entry=SCRIPT.mjs: ${name}`);
+  if (value.nodeMinimum !== undefined) fail(`nodeMinimum was replaced by the shared Node >=24 requirement: ${name}`);
   const environmentKeys = new Set();
   for (const field of ['env', 'envPaths']) {
     if (value[field] === undefined) continue;
-    if (!value[field] || typeof value[field] !== 'object' || Array.isArray(value[field])) fail(`${field} invalido: ${name}`);
+    if (!value[field] || typeof value[field] !== 'object' || Array.isArray(value[field])) fail(`Invalid ${field}: ${name}`);
     for (const [key, content] of Object.entries(value[field])) {
       const normalized = key.toUpperCase();
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || ['HOME', 'CODEX_HOME', 'PATH'].includes(normalized)) fail(`Variavel de ambiente protegida ou invalida: ${key}`);
-      if (environmentKeys.has(normalized)) fail(`Variavel de ambiente duplicada: ${key}`);
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || ['HOME', 'CODEX_HOME', 'PATH'].includes(normalized)) fail(`Protected or invalid environment variable: ${key}`);
+      if (environmentKeys.has(normalized)) fail(`Duplicate environment variable: ${key}`);
       environmentKeys.add(normalized);
-      if (typeof content !== 'string' || content.includes('\0')) fail(`Valor de ambiente invalido: ${key}`);
+      if (typeof content !== 'string' || content.includes('\0')) fail(`Invalid environment value: ${key}`);
     }
   }
   if (value.envPaths !== undefined) {
     for (const [key, location] of Object.entries(value.envPaths)) {
-      if (!location || location.includes('\\') || /^[A-Za-z]:/.test(location) || location.split('/').some(part => !part || part === '.' || part === '..')) fail(`Caminho de ambiente deve ser relativo: ${key}`);
+      if (!location || location.includes('\\') || /^[A-Za-z]:/.test(location) || location.split('/').some(part => !part || part === '.' || part === '..')) fail(`An environment path must be relative: ${key}`);
     }
   }
-  let source; try { source = new URL(value.source); } catch { fail(`Documentacao invalida: ${name}`); }
-  if (source.protocol !== 'https:' || source.username || source.password) fail(`Documentacao invalida: ${name}`);
+  let source; try { source = new URL(value.source); } catch { fail(`Invalid documentation URL: ${name}`); }
+  if (source.protocol !== 'https:' || source.username || source.password) fail(`Invalid documentation URL: ${name}`);
   return value;
 }
 
 export function toolActions(name, entry) {
   validateToolConfig(name, entry);
   const descriptions = {
-    install: 'Instala ou reutiliza uma instalacao saudavel.',
-    update: entry.download.provider === 'github-release' ? 'Aplica a versao revisada do catalogo com rollback.' : 'Consulta latest e atualiza com rollback em caso de falha.',
-    check: 'Executa o probe local sem instalar nem consultar latest.',
-    info: 'Mostra configuracao, plataforma, runtime e versao registrada.',
-    run: 'Executa o CLI instalado com os argumentos informados.',
-    unlock: 'Remove apenas um lock local cujo processo comprovadamente terminou.',
+    install: 'Installs, or reuses a healthy installation.',
+    update: entry.download.provider === 'github-release' ? 'Applies the reviewed catalog version, with rollback.' : 'Looks up latest and updates, with rollback on failure.',
+    check: 'Runs the local probe without installing or looking up latest.',
+    info: 'Shows the configuration, platform, runtime, and installed version.',
+    run: 'Runs the installed CLI with the given arguments.',
+    unlock: 'Removes only a local lock whose process has clearly ended.',
   };
   return Object.fromEntries(Object.entries(descriptions).map(([action, description]) => [action, {
     executor: 'node', argv: ['node', `.pbai4devs/tools/${name}/${entry.scripts.entry}`, action], description,
@@ -115,7 +115,7 @@ export function toolActions(name, entry) {
 }
 
 export function toolWrapper(name) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) fail(`Nome de ferramenta invalido: ${name}`);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) fail(`Invalid tool name: ${name}`);
   return `#!/usr/bin/env node\nimport { main } from '../../scripts/prepare-tools/SCRIPT.mjs';\n\ntry { process.exitCode = await main(['--tool', ${JSON.stringify(name)}, ...process.argv.slice(2)]); }\ncatch (error) { console.error(error.message); process.exitCode = 1; }\n`;
 }
 
@@ -124,11 +124,11 @@ export const earlierToolWrapper = name => toolWrapper(name).replace('/scripts/pr
 
 function sourcePath(root, name) {
   const file = resolve(root, name); const child = relative(root, file);
-  if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`)) fail(`Caminho fora da raiz: ${name}`);
+  if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`)) fail(`Path outside the root: ${name}`);
   let current = root;
   for (const part of child.split(sep).filter(Boolean)) {
     current = join(current, part);
-    try { if (lstatSync(current).isSymbolicLink()) fail(`Fonte de ferramenta nao pode ser um link: ${name}`); }
+    try { if (lstatSync(current).isSymbolicLink()) fail(`A tool source cannot be a link: ${name}`); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   return file;
@@ -138,7 +138,7 @@ function storagePath(root, name, kind) {
   const file = sourcePath(root, name);
   let item;
   try { item = lstatSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-  if (item && !(kind === 'directory' ? item.isDirectory() : item.isFile())) fail(`Caminho local exige ${kind}: ${name}`);
+  if (item && !(kind === 'directory' ? item.isDirectory() : item.isFile())) fail(`The local path must be a ${kind}: ${name}`);
   return file;
 }
 
@@ -151,15 +151,15 @@ export function loadCatalog(root = projectRoot) {
     const folder = sourcePath(root, join('.pbai4devs/tools', item.name));
     if (!lstatSync(folder).isDirectory()) continue;
     const file = sourcePath(root, join('.pbai4devs/tools', item.name, 'TOOL.json'));
-    if (!existsSync(file) || !lstatSync(file).isFile()) fail(`TOOL.json ausente ou invalido: ${item.name}`);
+    if (!existsSync(file) || !lstatSync(file).isFile()) fail(`Missing or invalid TOOL.json: ${item.name}`);
     const entry = validateToolConfig(item.name, json(file, 'TOOL.json'));
     const script = sourcePath(root, join('.pbai4devs/tools', item.name, entry.scripts.entry));
-    if (!existsSync(script) || !lstatSync(script).isFile()) fail(`Script ausente ou invalido: ${item.name}/${entry.scripts.entry}`);
+    if (!existsSync(script) || !lstatSync(script).isFile()) fail(`Missing or invalid script: ${item.name}/${entry.scripts.entry}`);
     const written = readFileSync(script, 'utf8').replace(/\r\n?/g, '\n');
     // The earlier pointer is valid only where the script it imports still exists, in a hub not updated yet.
     if (written !== toolWrapper(item.name)
       && !(written === earlierToolWrapper(item.name) && existsSync(join(root, '.pbai4devs/scripts', earlierFolder, 'SCRIPT.mjs')))) {
-      fail(`Apontamento de ferramenta divergente: ${item.name}; use toolWrapper(nome).`);
+      fail(`The tool pointer differs: ${item.name}; use toolWrapper(name).`);
     }
     catalog[item.name] = entry;
   }
@@ -170,11 +170,11 @@ export function validateRelease(name, entry, release, platform = platformKey()) 
   if (entry.download.provider === 'github-release') return validateNativeRelease(entry, release, platform);
   const expected = entry.download.package;
   const repository = typeof release.repository === 'string' ? release.repository : release.repository?.url;
-  if (release.name !== expected || !versionPattern.test(release.version || '')) fail(`Nome/versao invalido no registro: ${name}`);
+  if (release.name !== expected || !versionPattern.test(release.version || '')) fail(`Invalid name or version in the registry: ${name}`);
   const origin = new URL(repository?.replace(/^git\+/, '').replace(/\.git$/, ''));
-  if (origin.protocol !== 'https:' || origin.hostname !== 'github.com' || origin.pathname !== `/${entry.download.repository}`) fail('Repositorio de origem divergente.');
+  if (origin.protocol !== 'https:' || origin.hostname !== 'github.com' || origin.pathname !== `/${entry.download.repository}`) fail('The source repository does not match.');
   const tarball = new URL(release.dist?.tarball);
-  if (tarball.origin !== registry.slice(0, -1) || !decodeURIComponent(tarball.pathname).startsWith(`/${expected}/-/`) || tarball.search || tarball.hash || !release.dist?.integrity?.startsWith('sha512-')) fail('Tarball ou integridade invalida.');
+  if (tarball.origin !== registry.slice(0, -1) || !decodeURIComponent(tarball.pathname).startsWith(`/${expected}/-/`) || tarball.search || tarball.hash || !release.dist?.integrity?.startsWith('sha512-')) fail('Invalid tarball or integrity.');
   return release;
 }
 
@@ -185,18 +185,18 @@ function npmCli(runtime, environment) {
     if (existsSync(file)) candidates.push(realpathSync(file), join(entry, 'node_modules/npm/bin/npm-cli.js'));
   }
   const cli = candidates.find(file => file && file.endsWith('npm-cli.js') && existsSync(file));
-  if (!cli) fail('npm nao encontrado junto do Node; siga os pre-requisitos do projeto.');
+  if (!cli) fail('npm was not found next to Node; follow the project prerequisites.');
   return cli;
 }
 
 export function binaryInvocation(prefix, name, args = [], binaryName = name.split('/').at(-1), node = process.execPath) {
   const base = join(prefix, 'node_modules', name); const pkg = json(join(base, 'package.json'), 'package.json');
   const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.[binaryName];
-  if (typeof bin !== 'string' || !bin || bin.includes('\0')) fail(`Executavel ausente ou invalido: ${name}`);
+  if (typeof bin !== 'string' || !bin || bin.includes('\0')) fail(`Missing or invalid executable: ${name}`);
   const binary = resolve(base, bin); const traversal = relative(base, binary);
-  if (isAbsolute(traversal) || traversal === '..' || traversal.startsWith('..' + (process.platform === 'win32' ? '\\' : '/'))) fail('Executavel fora do pacote.');
+  if (isAbsolute(traversal) || traversal === '..' || traversal.startsWith('..' + (process.platform === 'win32' ? '\\' : '/'))) fail('The executable is outside the package.');
   const resolved = relative(realpathSync(prefix), realpathSync(binary));
-  if (isAbsolute(resolved) || resolved === '..' || resolved.startsWith('..' + (process.platform === 'win32' ? '\\' : '/'))) fail('Executavel fora da instalacao local.');
+  if (isAbsolute(resolved) || resolved === '..' || resolved.startsWith('..' + (process.platform === 'win32' ? '\\' : '/'))) fail('The executable is outside the local installation.');
   const header = Buffer.alloc(128); const handle = openSync(binary, 'r');
   try { readSync(handle, header, 0, header.length, 0); } finally { closeSync(handle); }
   return /^#![^\n]*\bnode\b/.test(header.toString()) || ['.js', '.mjs', '.cjs'].includes(extname(binary)) ? [node, [binary, ...args]] : [binary, args];
@@ -216,7 +216,7 @@ export function toolEnvironment(entry, local, runtime) {
     let directory = resolve(local);
     for (const part of ['', ...location.split('/')]) {
       if (part) directory = join(directory, part);
-      try { if (lstatSync(directory).isSymbolicLink()) fail(`Caminho de ambiente nao pode ser um link: ${key}`); }
+      try { if (lstatSync(directory).isSymbolicLink()) fail(`An environment path cannot be a link: ${key}`); }
       catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
     set(key, resolve(local, location));
@@ -231,7 +231,7 @@ function execute(prefix, entry, args, capture = false, input, environment, runti
     : binaryInvocation(prefix, entry.download.package, args, entry.binary || entry.name, runtime.file);
   const result = spawnSync(file, options, { stdio: capture ? 'pipe' : 'inherit', cwd: capture ? prefix : undefined, input, env: environment, encoding: 'utf8', timeout: capture ? 30000 : undefined, windowsHide: true });
   if (result.error) throw result.error;
-  if (capture && result.status !== 0) fail(`${entry.name}: ${result.stderr?.trim().slice(0, 400) || result.stdout?.trim().slice(0, 400) || `falha ${result.status}`}`, result.status ?? 1);
+  if (capture && result.status !== 0) fail(`${entry.name}: ${result.stderr?.trim().slice(0, 400) || result.stdout?.trim().slice(0, 400) || `failed with exit code ${result.status}`}`, result.status ?? 1);
   if (capture && native) assertNativeVersion(`${result.stdout || ''}\n${result.stderr || ''}`, entry.download.version);
   return result.status ?? 1;
 }
@@ -243,14 +243,14 @@ async function prepareExecutables(prefix, entry, platform, pkg, lock, fetchOptio
   const within = (base, file) => { const child = relative(base, file); return !isAbsolute(child) && child !== '..' && !child.startsWith(`..${sep}`); };
   const stage = realpathSync(prefix);
   const packageRoot = realpathSync(join(prefix, 'node_modules', entry.download.package));
-  if (!within(stage, packageRoot)) fail(`Pacote fora do staging: ${entry.name}`);
+  if (!within(stage, packageRoot)) fail(`The package is outside the staging folder: ${entry.name}`);
   const declared = optional.filter(item => Object.hasOwn(pkg.optionalDependencies || {}, item.package));
   const targets = [];
   const collect = (base, file, label) => {
     const target = realpathSync(join(base, file));
-    if (!within(base, target)) fail(`Executavel fora do pacote: ${label}`);
+    if (!within(base, target)) fail(`The executable is outside the package: ${label}`);
     const info = lstatSync(target);
-    if (!info.isFile()) fail(`Executavel nao e arquivo regular: ${label}`);
+    if (!info.isFile()) fail(`The executable is not a regular file: ${label}`);
     targets.push({ target, mode: (info.mode & 0o777) | 0o111 });
   };
   // Older releases contain all of their binaries in the main package. Newer
@@ -265,11 +265,11 @@ async function prepareExecutables(prefix, entry, platform, pkg, lock, fetchOptio
     let installed = 0;
     for (const item of declared) {
       const version = pkg.optionalDependencies[item.package];
-      if (!versionPattern.test(version || '')) fail(`Versao de executavel opcional invalida: ${item.package}`);
+      if (!versionPattern.test(version || '')) fail(`Invalid optional executable version: ${item.package}`);
       const directory = sourcePath(prefix, join('node_modules', item.package));
       try { lstatSync(directory); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
       const optionalRoot = realpathSync(directory);
-      if (!within(realpathSync(join(prefix, 'node_modules')), optionalRoot)) fail(`Pacote opcional fora de node_modules: ${item.package}`);
+      if (!within(realpathSync(join(prefix, 'node_modules')), optionalRoot)) fail(`The optional package is outside node_modules: ${item.package}`);
       const manifest = json(join(optionalRoot, 'package.json'), 'package.json');
       const record = lock.packages?.[`node_modules/${item.package}`];
       const official = await fetchOptional(item.package, version);
@@ -277,10 +277,10 @@ async function prepareExecutables(prefix, entry, platform, pkg, lock, fetchOptio
       if (official.name !== item.package || official.version !== version || tarball.origin !== registry.slice(0, -1)
         || !decodeURIComponent(tarball.pathname).startsWith(`/${item.package}/-/`) || tarball.search || tarball.hash
         || !official.dist?.integrity?.startsWith('sha512-') || manifest.name !== item.package || manifest.version !== version
-        || record?.version !== version || record.integrity !== official.dist.integrity || record.resolved !== official.dist.tarball) fail(`Pacote opcional instalado nao corresponde ao registro oficial: ${item.package}`);
+        || record?.version !== version || record.integrity !== official.dist.integrity || record.resolved !== official.dist.tarball) fail(`The installed optional package does not match the official registry: ${item.package}`);
       collect(optionalRoot, item.file, `${item.package}/${item.file}`); installed++;
     }
-    if (!installed) fail(`Executavel opcional ausente para ${entry.name}/${platform}; instale as dependencias opcionais.`);
+    if (!installed) fail(`Missing optional executable for ${entry.name}/${platform}; install the optional dependencies.`);
   }
   if (process.platform !== 'win32') for (const { target, mode } of targets) chmodSync(target, mode);
 }
@@ -294,12 +294,12 @@ export class ToolManager {
     this.fetchRelease = fetchRelease || (async (name, entry) => {
       if (entry.download.provider === 'github-release') return nativeRelease(entry, this.target);
       const response = await fetch(`${entry.download.registry}${encodeURIComponent(entry.download.package)}/${entry.download.channel}`, { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) fail(`Registro indisponivel: HTTP ${response.status}`);
+      if (!response.ok) fail(`Registry unavailable: HTTP ${response.status}`);
       return response.json();
     });
     this.fetchOptional = fetchOptional || (async (name, version) => {
       const response = await fetch(`${registry}${encodeURIComponent(name)}/${version}`, { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) fail(`Registro indisponivel para ${name}: HTTP ${response.status}`);
+      if (!response.ok) fail(`Registry unavailable for ${name}: HTTP ${response.status}`);
       return response.json();
     });
     this.installPackage = install || (async (prefix, packageName, version, entry, runtime) => {
@@ -316,19 +316,19 @@ export class ToolManager {
     });
   }
   entry(name) {
-    if (!Object.hasOwn(this.catalog, name)) fail(`Ferramenta desconhecida: ${name}`);
+    if (!Object.hasOwn(this.catalog, name)) fail(`Unknown tool: ${name}`);
     return this.catalog[name];
   }
   runtime(name) {
     const entry = this.entry(name);
-    if (!entry.platforms.includes(this.target)) fail(`Plataforma nao suportada por ${name}: ${this.target}`);
+    if (!entry.platforms.includes(this.target)) fail(`Unsupported platform for ${name}: ${this.target}`);
     requireNode(24, this.nodeVersion);
     return { file: process.execPath, version: process.version, platform: this.target };
   }
   preflight(names) {
     const issues = [];
     for (const name of names) try { this.runtime(name); } catch (error) { issues.push(`${name}: ${error.message}`); }
-    if (issues.length) fail(`Pre-requisitos indisponiveis; nenhuma ferramenta foi alterada:\n${issues.join('\n')}`);
+    if (issues.length) fail(`Prerequisites are missing; no tool was changed:\n${issues.join('\n')}`);
   }
   checkNpm() {
     requireNode(24, this.nodeVersion);
@@ -336,11 +336,11 @@ export class ToolManager {
     const environment = { ...toolEnvironment({}, this.home, runtime), npm_config_update_notifier: 'false' };
     let file;
     try { file = realpathSync(this.npm(runtime, environment)); }
-    catch (error) { fail(`npm indisponivel: ${error.message}. Instale Node.js 24+ com npm: https://nodejs.org/en/download .`); }
-    if (!lstatSync(file).isFile()) fail(`npm nao e um arquivo: ${file}`);
+    catch (error) { fail(`npm is unavailable: ${error.message}. Install Node.js 24+ with npm: https://nodejs.org/en/download .`); }
+    if (!lstatSync(file).isFile()) fail(`npm is not a file: ${file}`);
     const result = spawnSync(runtime.file, [file, '--version'], { cwd: this.root, env: environment, encoding: 'utf8', timeout: 15000, windowsHide: true });
     const version = result.stdout?.trim();
-    if (result.error || result.status !== 0 || !versionPattern.test(version || '')) fail(`npm indisponivel: ${result.error?.message || result.stderr?.trim() || version || result.status}. Instale Node.js 24+ com npm: https://nodejs.org/en/download .`, result.status || 1);
+    if (result.error || result.status !== 0 || !versionPattern.test(version || '')) fail(`npm is unavailable: ${result.error?.message || result.stderr?.trim() || version || result.status}. Install Node.js 24+ with npm: https://nodejs.org/en/download .`, result.status || 1);
     return { path: file, version };
   }
   async setup(selected = 'all') {
@@ -350,7 +350,7 @@ export class ToolManager {
     let npm = null;
     for (const name of names) {
       if (this.entry(name).platforms.includes(this.target)) compatible.push(name);
-      else results.set(name, { name, status: explicit ? 'failed' : 'not-applicable', phase: 'platform', exitCode: explicit ? 1 : null, reason: `Plataforma nao suportada: ${this.target}` });
+      else results.set(name, { name, status: explicit ? 'failed' : 'not-applicable', phase: 'platform', exitCode: explicit ? 1 : null, reason: `Unsupported platform: ${this.target}` });
     }
     try { if (compatible.length) { this.preflight(compatible); npm = this.checkNpm(); } }
     catch (error) { for (const name of compatible) results.set(name, { name, status: 'failed', phase: 'preflight', exitCode: failureCode(error), reason: error.message }); }
@@ -377,9 +377,9 @@ export class ToolManager {
     const { local, tool: legacy } = this.storage(name);
     const base = existsSync(join(local, 'CURRENT.json')) ? local : legacy;
     const file = join(base, 'CURRENT.json');
-    if (!existsSync(file)) fail(`Ferramenta ausente: ${name}; execute install ${name}.`);
+    if (!existsSync(file)) fail(`Tool not installed: ${name}; run install ${name}.`);
     const info = json(file, 'CURRENT.json');
-    if (info.name !== name || info.platform !== this.target || !versionPattern.test(info.version || '')) fail(`Instalacao incompativel: ${name}`);
+    if (info.name !== name || info.platform !== this.target || !versionPattern.test(info.version || '')) fail(`Incompatible installation: ${name}`);
     const prefix = storagePath(this.root, join(base, 'versions', `${info.version}-${this.target}`), 'directory');
     return { ...info, layout: base === local ? 'local' : 'legacy', prefix };
   }
@@ -387,10 +387,10 @@ export class ToolManager {
     const entry = this.entry(name); const runtime = this.runtime(name); const info = this.current(name);
     if (entry.download.provider === 'github-release') {
       const receipt = checkNative(info.prefix, entry, this.target);
-      if (receipt.version !== info.version || receipt.binarySha256 !== info.binarySha256) fail(`Versao local divergente: ${name}`);
+      if (receipt.version !== info.version || receipt.binarySha256 !== info.binarySha256) fail(`The local version differs: ${name}`);
     } else {
       const pkg = json(join(info.prefix, 'node_modules', entry.download.package, 'package.json'), 'package.json');
-      if (pkg.name !== entry.download.package || pkg.version !== info.version) fail(`Versao local divergente: ${name}`);
+      if (pkg.name !== entry.download.package || pkg.version !== info.version) fail(`The local version differs: ${name}`);
     }
     execute(info.prefix, entry, entry.probe, true, entry.probeInput, toolEnvironment(entry, this.local(name), runtime), runtime);
     return info;
@@ -412,7 +412,7 @@ export class ToolManager {
       const holds = expected => size === expected.length && readFileSync(launcher).equals(expected);
       if (holds(content)) return;
       // Only the launcher this script wrote itself is replaced; it cannot run after the folder was renamed.
-      if (!holds(launcherContent(name, earlierFolder))) fail(`Atalho local divergente; arquivo preservado: ${launcher}`);
+      if (!holds(launcherContent(name, earlierFolder))) fail(`The local launcher differs; the file was preserved: ${launcher}`);
       if (!verifyOnly) rmSync(launcher);
     }
     if (verifyOnly) return;
@@ -423,8 +423,8 @@ export class ToolManager {
     const { local, tool } = this.storage(name);
     const legacyState = join(tool, 'CURRENT.json'); const legacyVersions = join(tool, 'versions');
     if (existsSync(legacyState)) {
-      if (existsSync(join(local, 'CURRENT.json')) || (existsSync(join(local, 'versions')) && readdirSync(join(local, 'versions')).length)) fail(`Layouts local e antigo coexistem: ${name}; revise antes de migrar.`);
-      if (!existsSync(legacyVersions)) fail(`Versoes antigas ausentes: ${name}`);
+      if (existsSync(join(local, 'CURRENT.json')) || (existsSync(join(local, 'versions')) && readdirSync(join(local, 'versions')).length)) fail(`Both the local and the legacy layout exist: ${name}; review them before migrating.`);
+      if (!existsSync(legacyVersions)) fail(`Missing legacy versions: ${name}`);
       if (existsSync(join(local, 'versions'))) rmdirSync(join(local, 'versions'));
       renameSync(legacyVersions, join(local, 'versions'));
       try { renameSync(legacyState, join(local, 'CURRENT.json')); }
@@ -444,7 +444,7 @@ export class ToolManager {
     try { mkdirSync(lock); } catch (error) {
       if (error.code === 'EEXIST') {
         const status = this.lockStatus(name);
-        fail(status.state === 'stale' ? `Lock orfao: ${name}; use unlock ${name}.` : `Atualizacao em andamento ou lock indeterminado: ${name}`);
+        fail(status.state === 'stale' ? `Stale lock: ${name}; use unlock ${name}.` : `An update is in progress or the lock state is unknown: ${name}`);
       }
       throw error;
     }
@@ -474,22 +474,22 @@ export class ToolManager {
       const ownerFile = sourcePath(this.root, join(lock, 'owner.json'));
       const ownerSnapshot = readFileSync(ownerFile, 'utf8');
       const status = this.lockStatus(name);
-      if (status.state !== 'stale') fail(`Lock ${status.state}: ${name}; nenhum lock foi removido.`);
-      if (json(sourcePath(this.root, recovery)).token !== token || readFileSync(ownerFile, 'utf8') !== ownerSnapshot) fail(`Lock mudou durante a recuperacao: ${name}.`);
+      if (status.state !== 'stale') fail(`Lock ${status.state}: ${name}; no lock was removed.`);
+      if (json(sourcePath(this.root, recovery)).token !== token || readFileSync(ownerFile, 'utf8') !== ownerSnapshot) fail(`The lock changed during recovery: ${name}.`);
       const retired = sourcePath(this.root, join(this.local(name), `.unlocked-${token}`));
       renameSync(lock, retired); moved = true;
       rmSync(retired, { recursive: true });
       return { name, removed: true, state: 'stale' };
     } finally {
       if (claimed && !moved) {
-        try { if (json(recovery).token === token) unlinkSync(recovery); } catch { /* O dono pode ter concluido e removido o lock. */ }
+        try { if (json(recovery).token === token) unlinkSync(recovery); } catch { /* The owner may have finished and removed the lock. */ }
       }
     }
   }
   async install(name) { this.preflight([name]); this.launchers(name, { verifyOnly: true }); return this.withLock(name, async () => {
     this.migrate(name);
     let installed;
-    try { installed = this.check(name); } catch { /* Ausente ou quebrado: preparar uma instalacao. */ }
+    try { installed = this.check(name); } catch { /* Missing or broken: prepare an installation. */ }
     if (installed) { this.launchers(name); return { ...installed, changed: false }; }
     return this.updateLocked(name);
   }); }
@@ -503,7 +503,7 @@ export class ToolManager {
     const { local } = this.storage(name);
     const target = storagePath(this.root, join(local, 'versions', `${release.version}-${this.target}`), 'directory');
     let installed;
-    try { installed = this.check(name); } catch { /* Ausente ou quebrado: reparar em staging. */ }
+    try { installed = this.check(name); } catch { /* Missing or broken: repair it in staging. */ }
     if (installed?.version === release.version) { this.launchers(name); return { ...installed, changed: false }; }
     mkdirSync(storagePath(this.root, join(local, 'versions'), 'directory'), { recursive: true });
     const stage = mkdtempSync(join(local, '.stage-'));
@@ -518,7 +518,7 @@ export class ToolManager {
       if (entry.download.provider === 'github-release') receipt = checkNative(stage, entry, this.target);
       else {
         const pkg = json(join(stage, 'node_modules', entry.download.package, 'package.json'), 'package.json'); const lock = json(join(stage, 'package-lock.json'), 'package-lock.json');
-        if (pkg.name !== entry.download.package || pkg.version !== release.version || lock.packages?.[`node_modules/${entry.download.package}`]?.integrity !== release.dist.integrity) fail('Pacote instalado nao corresponde ao registro.');
+        if (pkg.name !== entry.download.package || pkg.version !== release.version || lock.packages?.[`node_modules/${entry.download.package}`]?.integrity !== release.dist.integrity) fail('The installed package does not match the registry.');
         await prepareExecutables(stage, entry, this.target, pkg, lock, this.fetchOptional);
       }
       execute(stage, entry, entry.probe, true, entry.probeInput, toolEnvironment(entry, local, runtime), runtime);
@@ -534,29 +534,29 @@ export class ToolManager {
   }
   run(name, args) {
     const entry = this.entry(name), runtime = this.runtime(name), current = this.current(name);
-    if (entry.download.provider === 'github-release' && checkNative(current.prefix, entry, this.target).binarySha256 !== current.binarySha256) fail(`Recibo local divergente: ${name}`);
+    if (entry.download.provider === 'github-release' && checkNative(current.prefix, entry, this.target).binarySha256 !== current.binarySha256) fail(`The local receipt differs: ${name}`);
     return execute(current.prefix, entry, args, false, undefined, toolEnvironment(entry, this.local(name), runtime), runtime);
   }
 }
 
-const help = 'Uso: setup [all|grupo|nome]; [install|update|check|info] [base|all|grupo|nome]; list; unlock <nome>; run <nome> [argumentos]; --tool <nome> <acao> [argumentos].';
-const focusedHelp = name => `${name}: setup | install | update | check | info | unlock | run [argumentos]\nsetup instala e verifica; unlock recupera lock local orfao; check verifica; info mostra a configuracao; run executa.`;
+const help = 'Usage: setup [all|group|name]; [install|update|check|info] [base|all|group|name]; list; unlock <name>; run <name> [arguments]; --tool <name> <action> [arguments].';
+const focusedHelp = name => `${name}: setup | install | update | check | info | unlock | run [arguments]\nsetup installs and checks; unlock recovers a stale local lock; check probes the tool; info shows the configuration; run runs it.`;
 export async function main(input = process.argv.slice(2), manager) {
   requireNode();
   const args = [...input]; let focused;
-  if (args[0] === '--tool') { args.shift(); focused = args.shift(); if (!focused) usage('Falta o nome de --tool.'); }
+  if (args[0] === '--tool') { args.shift(); focused = args.shift(); if (!focused) usage('--tool needs a tool name.'); }
   const aliases = { '--setup': 'setup', '--update': 'update', '--check': 'check', '--run': 'run', '--info': 'info', '--install': 'install' };
   const supplied = args.shift(); const mode = aliases[supplied] || supplied || 'help';
   if (['help', '--help', '-h'].includes(mode)) { console.log(focused ? focusedHelp(focused) : help); return 0; }
   manager ??= new ToolManager();
   if (focused) manager.entry(focused);
   if (mode === 'unlock') {
-    const name = focused || args.shift(); if (!name || args.length) usage('Use unlock <nome> para uma unica ferramenta.');
+    const name = focused || args.shift(); if (!name || args.length) usage('Use unlock <name> for a single tool.');
     console.log(JSON.stringify(manager.unlock(name))); return 0;
   }
-  if (mode === 'run') { const name = focused || args.shift(); if (!name) usage('Uso: run <ferramenta> [argumentos]'); return manager.run(name, args); }
+  if (mode === 'run') { const name = focused || args.shift(); if (!name) usage('Usage: run <tool> [arguments]'); return manager.run(name, args); }
   if (mode === 'list') {
-    if (focused || args.length) usage('list nao aceita argumentos.');
+    if (focused || args.length) usage('list takes no arguments.');
     for (const name of Object.keys(manager.catalog)) {
       const info = manager.info(name);
       console.log(JSON.stringify({ name, group: info.group, platform: info.platform, supported: info.supported, installed: info.installed?.version || null, ...(info.issue ? { issue: info.issue } : {}) }));
@@ -564,14 +564,14 @@ export async function main(input = process.argv.slice(2), manager) {
     return 0;
   }
   if (mode === 'setup') {
-    const selected = focused || args.shift() || 'all'; if (args.length) usage('Argumentos excedentes.');
+    const selected = focused || args.shift() || 'all'; if (args.length) usage('Too many arguments.');
     const { results, ...summary } = await manager.setup(selected);
     for (const result of results) console.log(JSON.stringify({ event: 'tool', ...result }));
     console.log(JSON.stringify({ event: 'summary', ...summary }));
     return summary.exitCode;
   }
   if (!['install', 'update', 'check', 'info'].includes(mode)) usage(help);
-  const selected = focused || args.shift() || 'base'; if (args.length) usage('Argumentos excedentes.');
+  const selected = focused || args.shift() || 'base'; if (args.length) usage('Too many arguments.');
   const names = selectTools(manager.catalog, selected);
   if (mode === 'install' || mode === 'update') manager.preflight?.(names);
   for (const name of names) {

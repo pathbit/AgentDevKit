@@ -1,1 +1,1 @@
-Fixture para escrita somente em memória.
+Fixture for in-memory writes only.

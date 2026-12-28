@@ -18,11 +18,11 @@ const runRoot = mkdtempSync(join(artifacts, 'smoke-'));
 const reportFile = join(runRoot, 'REPORT.json');
 const report = {
   startedAt: new Date().toISOString(),
-  scope: 'CLIs locais com fixtures; sem browser, produto, proxy, TLS ou chamadas de modelo.',
+  scope: 'Local CLIs with fixtures; no browser, product, proxy, TLS, or model calls.',
   limitations: [
-    'Probes de versão/ajuda comprovam inicialização, não o fluxo de um produto.',
-    'webreel valida e resolve roteiro; gravação de vídeo e Chrome não são exercitados.',
-    'opensrc lista cache local; resolução de registries e download de fontes não são exercitados.',
+    'Version and help probes prove that the CLI starts, not a product flow.',
+    'webreel validates and resolves the script; video recording and Chrome are not exercised.',
+    'opensrc lists the local cache; registry resolution and source downloads are not exercised.',
   ],
   steps: [],
 };
@@ -53,11 +53,11 @@ function fixture(name) {
 
 function stateDirectory(tool, variable) {
   const config = JSON.parse(readFileSync(join(project, '.pbai4devs/tools', tool, 'TOOL.json'), 'utf8'));
-  assert.equal(typeof config.envPaths?.[variable], 'string', `TOOL.json deve isolar ${variable} via envPaths.`);
+  assert.equal(typeof config.envPaths?.[variable], 'string', `TOOL.json must isolate ${variable} through envPaths.`);
   const local = join(project, '.pbai4devs/tools', tool, '.local');
   const state = resolve(local, config.envPaths[variable]);
   const traversal = relative(local, state);
-  assert.ok(traversal && !isAbsolute(traversal) && traversal !== '..' && !traversal.startsWith('../') && !traversal.startsWith('..\\'), `${variable} fora da instalação local.`);
+  assert.ok(traversal && !isAbsolute(traversal) && traversal !== '..' && !traversal.startsWith('../') && !traversal.startsWith('..\\'), `${variable} is outside the local installation.`);
   return state;
 }
 
@@ -75,8 +75,8 @@ function run(tool, args, cwd) {
   writeFileSync(log, JSON.stringify({ executable: process.execPath, args: command, cwd, status: result.status, signal: result.signal, error: result.error?.message, stdout: result.stdout, stderr: result.stderr }, null, 2) + '\n');
   report.steps.at(-1).logs.push(log);
   assert.ifError(result.error);
-  assert.equal(result.signal, null, `${tool}: processo interrompido; veja ${log}`);
-  assert.equal(result.status, 0, `${tool}: saída ${result.status}; veja ${log}`);
+  assert.equal(result.signal, null, `${tool}: the process was interrupted; see ${log}`);
+  assert.equal(result.status, 0, `${tool}: exit ${result.status}; see ${log}`);
   return result.stdout;
 }
 
@@ -95,28 +95,28 @@ function check(name, kind, action) {
 }
 
 const tools = ['skills', 'just-bash', 'opensrc', 'webreel', 'portless'];
-check('Instalações locais disponíveis', 'precondition', () => {
+check('Local installations are available', 'precondition', () => {
   for (const name of tools) {
     const folder = join(project, '.pbai4devs/tools', name);
-    assert.ok(existsSync(join(folder, 'TOOL.json')), `Definição ausente: ${name}. Configure antes de executar este smoke.`);
-    assert.ok(existsSync(join(folder, '.local/CURRENT.json')), `Ferramenta ausente: ${name}. Execute install ${name} antes deste smoke; ele não instala pacotes.`);
+    assert.ok(existsSync(join(folder, 'TOOL.json')), `Missing definition: ${name}. Configure it before running this smoke test.`);
+    assert.ok(existsSync(join(folder, '.local/CURRENT.json')), `Tool not installed: ${name}. Run install ${name} before this smoke test; it does not install packages.`);
   }
 });
 
 if (report.steps[0].status === 'passed') {
-  check('skills descobre skill local sem instalar nem criar apontamentos', 'functional', () => {
+  check('skills finds a local skill without installing or creating pointers', 'functional', () => {
     const cwd = fixture('skills');
     const before = snapshot(cwd);
     const state = stateDirectory('skills', 'XDG_STATE_HOME');
     const stateBefore = snapshot(state);
     const stdout = run('skills', ['add', join(cwd, 'agentdevkit-smoke'), '--list'], cwd);
     assert.match(stdout, /agentdevkit-smoke/);
-    assert.deepEqual(snapshot(cwd), before, 'A listagem criou ou alterou arquivos, links, locks ou pastas de clientes.');
-    assert.deepEqual(snapshot(state), stateBefore, 'A listagem criou ou alterou estado/locks de skills fora do cwd.');
+    assert.deepEqual(snapshot(cwd), before, 'Listing created or changed files, links, locks, or client folders.');
+    assert.deepEqual(snapshot(state), stateBefore, 'Listing created or changed skills state or locks outside the cwd.');
     assert.ok(before.every(item => item.type !== 'symlink'));
   });
 
-  check('just-bash executa cat e grep com saída JSON', 'functional', () => {
+  check('just-bash runs cat and grep with JSON output', 'functional', () => {
     const cwd = fixture('just-bash');
     const before = snapshot(cwd);
     const result = JSON.parse(run('just-bash', ['--root', cwd, '-c', 'cat input.txt | grep agentdevkit', '--json'], cwd));
@@ -126,7 +126,7 @@ if (report.steps[0].status === 'passed') {
     assert.deepEqual(snapshot(cwd), before);
   });
 
-  check('just-bash escreve no overlay sem persistir no disco', 'functional', () => {
+  check('just-bash writes to the overlay without persisting to disk', 'functional', () => {
     const cwd = fixture('just-bash-overlay');
     const before = snapshot(cwd);
     const result = JSON.parse(run('just-bash', ['--root', cwd, '--allow-write', '-c', 'printf overlay > output.txt; cat output.txt', '--json'], cwd));
@@ -137,7 +137,7 @@ if (report.steps[0].status === 'passed') {
     assert.deepEqual(snapshot(cwd), before);
   });
 
-  check('opensrc lista somente o cache local configurado', 'functional', () => {
+  check('opensrc lists only the configured local cache', 'functional', () => {
     const cache = stateDirectory('opensrc', 'OPENSRC_HOME');
     const before = snapshot(cache);
     const cwd = join(runRoot, 'opensrc');
@@ -148,20 +148,20 @@ if (report.steps[0].status === 'passed') {
       const index = JSON.parse(stdout);
       assert.ok(index && typeof index === 'object' && !Array.isArray(index));
       for (const key of ['packages', 'repos']) if (index[key] !== undefined) assert.ok(Array.isArray(index[key]));
-      detail = 'Índice JSON local lido sem downloads.';
+      detail = 'Local JSON index read without downloads.';
     } else {
       assert.match(stdout, /^No sources cached yet\./);
       const indexFile = join(cache, 'sources.json');
       const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')) : {};
       assert.equal((index.packages?.length || 0) + (index.repos?.length || 0), 0);
-      detail = 'Cache vazio. A CLI upstream retorna texto mesmo com --json nesse estado.';
+      detail = 'Empty cache. In this state the upstream CLI returns text even with --json.';
     }
-    assert.deepEqual(snapshot(cache), before, 'A listagem alterou o cache.');
+    assert.deepEqual(snapshot(cache), before, 'Listing changed the cache.');
     assert.deepEqual(readdirSync(cwd), []);
     return detail;
   });
 
-  check('webreel valida roteiro local e resolve dry-run sem gravar', 'functional', () => {
+  check('webreel validates a local script and resolves a dry run without recording', 'functional', () => {
     const cwd = fixture('webreel');
     const config = join(cwd, 'webreel.config.json');
     const before = snapshot(cwd);
@@ -171,10 +171,10 @@ if (report.steps[0].status === 'passed') {
     assert.match(stdout, /agentdevkit-smoke/);
     assert.match(stdout, /pause 10ms/);
     assert.match(stdout, /index\.html/);
-    assert.deepEqual(snapshot(cwd), before, 'O dry-run criou artefatos ou alterou a fixture.');
+    assert.deepEqual(snapshot(cwd), before, 'The dry run created artifacts or changed the fixture.');
   });
 
-  check('portless inicia versão e ajuda sem iniciar proxy', 'probe', () => {
+  check('portless prints its version and help without starting a proxy', 'probe', () => {
     const cwd = join(runRoot, 'portless');
     mkdirSync(cwd);
     const state = stateDirectory('portless', 'PORTLESS_STATE_DIR');
@@ -182,7 +182,7 @@ if (report.steps[0].status === 'passed') {
     assert.match(run('portless', ['--version'], cwd), /\d+\.\d+\.\d+/);
     assert.match(run('portless', ['--help'], cwd), /portless/i);
     assert.deepEqual(readdirSync(cwd), []);
-    assert.deepEqual(snapshot(state), stateBefore, 'Versão/ajuda criaram ou alteraram estado do proxy.');
+    assert.deepEqual(snapshot(state), stateBefore, 'Version or help created or changed proxy state.');
   });
 }
 
