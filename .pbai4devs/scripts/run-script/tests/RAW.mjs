@@ -31,8 +31,8 @@ const status = (result, code) => {
 
 test("Raw preserves JSON and opaque arguments after target name in both streams", t => {
   const f = fixture(t, 'process.stdout.write(JSON.stringify({args:process.argv.slice(2)})); process.stderr.write("TARGET-ERR\\n");');
-  const args = ['--raw', '--plan', '--', '', 'espaço ☃', '$(nao-executar)', '--no-install'];
-  for (const [entry, prefix] of [[f.selector, ['--raw']], [f.bootstrap, ['--executar', '--no-install', '--raw']]]) {
+  const args = ['--raw', '--plan', '--', '', 'space ☃', '$(do-not-run)', '--no-install'];
+  for (const [entry, prefix] of [[f.selector, ['--raw']], [f.bootstrap, ['--execute', '--no-install', '--raw']]]) {
     const r = f.run(entry, [...prefix, f.target, ...args]); status(r, 0);
     assert.deepEqual(JSON.parse(r.stdout.toString()), { args });
     assert.match(r.stderr.toString(), /runtime=node/);
@@ -41,48 +41,48 @@ test("Raw preserves JSON and opaque arguments after target name in both streams"
   }
 });
 
-test('raw transmite bytes binarios grandes sem inserir metadados nem buffer do seletor', t => {
+test('raw passes large binary output without metadata or selector buffering', t => {
   const f = fixture(t, 'process.stdout.write(Buffer.alloc(3*1024*1024, 0xa5));');
-  for (const [entry, prefix] of [[f.selector, ['--raw']], [f.bootstrap, ['--executar', '--no-install', '--raw']]]) {
+  for (const [entry, prefix] of [[f.selector, ['--raw']], [f.bootstrap, ['--execute', '--no-install', '--raw']]]) {
     const r = f.run(entry, [...prefix, f.target]); status(r, 0);
     assert.deepEqual(r.stdout, Buffer.alloc(3*1024*1024, 0xa5));
     assert.match(r.stderr.toString(), /runtime=node/);
   }
 });
 
-test('raw plan e help escrevem orientacao em stderr sem executar alvo, diagnostico ou cache', t => {
+test('raw plan and help write guidance to stderr without running the target, diagnosis or cache', t => {
   const f = fixture(t, `import {writeFileSync} from 'node:fs'; writeFileSync('executed','yes');`);
   const diagnostic = join(f.root, '.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs');
   writeFileSync(diagnostic, `import {writeFileSync} from 'node:fs'; writeFileSync('diagnosed','yes'); process.exit(38);`);
-  for (const [entry, args] of [[f.selector, ['--raw', '--plan', f.target]], [f.selector, ['--plan', '--raw', f.target]], [f.bootstrap, ['--executar', '--no-install', '--plan', '--raw', f.target]], [f.bootstrap, ['--executar', '--raw', '--plan', '--no-install', f.target]], [f.selector, ['--raw', '--help']], [f.bootstrap, ['--executar', '--raw', '--help']]]) {
+  for (const [entry, args] of [[f.selector, ['--raw', '--plan', f.target]], [f.selector, ['--plan', '--raw', f.target]], [f.bootstrap, ['--execute', '--no-install', '--plan', '--raw', f.target]], [f.bootstrap, ['--execute', '--raw', '--plan', '--no-install', f.target]], [f.selector, ['--raw', '--help']], [f.bootstrap, ['--execute', '--raw', '--help']]]) {
     const r = f.run(entry,args); status(r, 0); assert.equal(r.stdout.length, 0);
-    assert.match(r.stderr.toString(), /runtime=node|Uso:|Usage:/);
+    assert.match(r.stderr.toString(), /runtime=node|Usage:/);
     assert.equal(existsSync(join(f.root,'executed')), false);
     assert.equal(existsSync(join(f.root,'diagnosed')), false);
     assert.equal(existsSync(join(f.root,'.pbai4devs/tools/.cache/runtime')), false);
   }
 });
 
-test('falha diagnostica vai a stderr, impede alvo e preserva status', t => {
+test('a diagnosis failure goes to stderr, blocks the target and keeps the status', t => {
   const f = fixture(t, `import {writeFileSync} from 'node:fs'; writeFileSync('executed','yes');`);
   writeFileSync(join(f.root,'.pbai4devs/scripts/diagnose-environment/SCRIPT.mjs'), `process.stdout.write('DIAG-OUT\\n'); process.stderr.write('DIAG-ERR\\n'); process.exitCode=37;`);
-  const r = f.run(f.bootstrap,['--executar','--no-install','--raw',f.target]); status(r,37);
+  const r = f.run(f.bootstrap,['--execute','--no-install','--raw',f.target]); status(r,37);
   assert.equal(r.stdout.length,0); assert.match(r.stderr.toString(),/DIAG-OUT/); assert.match(r.stderr.toString(),/DIAG-ERR/);
   assert.equal(existsSync(join(f.root,'executed')),false);
 });
 
-test('raw preserva erros e retorno do alvo e status especial do Playwright', t => {
+test('raw keeps target errors and status and the special Playwright status', t => {
   const f = fixture(t, `process.stdout.write('OUTPUT');process.stderr.write('TARGET FAILURE\\n');process.exitCode=23;`);
-  for(const [entry,prefix] of [[f.selector,['--raw']],[f.bootstrap,['--executar','--no-install','--raw']]]) {
+  for(const [entry,prefix] of [[f.selector,['--raw']],[f.bootstrap,['--execute','--no-install','--raw']]]) {
     const r=f.run(entry,[...prefix,f.target]); status(r,23); assert.equal(r.stdout.toString(),'OUTPUT'); assert.match(r.stderr.toString(),/TARGET FAILURE/);
     const connector=f.run(entry,[...prefix,'test-browser']);status(connector,69);assert.equal(connector.stdout.length,0);assert.match(connector.stderr.toString(),/playwright-mcp/);
-    const missing=f.run(entry,[...prefix,'missing-script']);status(missing,2);assert.equal(missing.stdout.length,0);assert.match(missing.stderr.toString(),/ausente/);
+    const missing=f.run(entry,[...prefix,'missing-script']);status(missing,2);assert.equal(missing.stdout.length,0);assert.match(missing.stderr.toString(),/Missing script/);
   }
 });
 
-test('modo padrao continua misturando cabecalhos em stdout', t => {
+test('the default mode still mixes headers into stdout', t => {
   const f=fixture(t,`process.stdout.write('TARGET');`);
-  for(const [entry,prefix] of [[f.selector,[]],[f.bootstrap,['--executar','--no-install']]]){
+  for(const [entry,prefix] of [[f.selector,[]],[f.bootstrap,['--execute','--no-install']]]){
     const r=f.run(entry,[...prefix,f.target]);status(r,0);const out=r.stdout.toString();assert.match(out,/runtime=node/);assert.match(out,/TARGET/);
     if(entry===f.bootstrap){assert.match(out,/node=/);assert.match(out,/"platform"/);}
   }
@@ -90,8 +90,8 @@ test('modo padrao continua misturando cabecalhos em stdout', t => {
 
 test("duplicate flags fail before target; target flags are opaque",t=>{
  const f=fixture(t,`process.stdout.write(JSON.stringify(process.argv.slice(2)));`);
- for(const [entry,prefix] of [[f.selector,[]],[f.bootstrap,['--executar','--no-install']]]){
-  const bad=f.run(entry,[...prefix,'--raw','--raw',f.target]);status(bad,entry===f.selector?2:1);assert.equal(bad.stdout.length,0);assert.match(bad.stderr.toString(),/duplicado|Duplicate/);
+ for(const [entry,prefix] of [[f.selector,[]],[f.bootstrap,['--execute','--no-install']]]){
+  const bad=f.run(entry,[...prefix,'--raw','--raw',f.target]);status(bad,entry===f.selector?2:1);assert.equal(bad.stdout.length,0);assert.match(bad.stderr.toString(),/Duplicate/);
   const ok=f.run(entry,[...prefix,'--raw',f.target,'--raw','--plan']);status(ok,0);assert.deepEqual(JSON.parse(ok.stdout.toString()),['--raw','--plan']);
  }
 });
@@ -103,16 +103,16 @@ test("raw does not silence preloads: environment can emit stdout before kit", t 
   const env = { NODE_OPTIONS: `--require ${JSON.stringify(preload)}` };
   const target = f.run(f.selector, ['--raw', f.target], env); status(target, 0);
   assert.equal(target.stdout.toString(), 'PRELOAD|PRELOAD|TARGET');
-  for (const [entry, args] of [[f.selector, ['--raw', '--plan', f.target]], [f.selector, ['--raw', '--help']], [f.bootstrap, ['--executar', '--raw', '--help']]]) {
+  for (const [entry, args] of [[f.selector, ['--raw', '--plan', f.target]], [f.selector, ['--raw', '--help']], [f.bootstrap, ['--execute', '--raw', '--help']]]) {
     const result = f.run(entry, args, env); status(result, 0);
     assert.equal(result.stdout.toString(), 'PRELOAD|');
   }
   // Probe ignores synchronous preload stdout, but the main processes
   // they still issue it before the --raw processing kit.
-  const plan = f.run(f.bootstrap, ['--executar', '--no-install', '--raw', '--plan', f.target], env);
+  const plan = f.run(f.bootstrap, ['--execute', '--no-install', '--raw', '--plan', f.target], env);
   status(plan, 0); assert.equal(plan.stdout.toString(), 'PRELOAD|PRELOAD|');
   assert.match(plan.stderr.toString(), /runtime=node/);
-  const execute = f.run(f.bootstrap, ['--executar', '--no-install', '--raw', f.target], env);
+  const execute = f.run(f.bootstrap, ['--execute', '--no-install', '--raw', f.target], env);
   status(execute, 0); assert.equal(execute.stdout.toString(), 'PRELOAD|PRELOAD|PRELOAD|TARGET');
   assert.match(execute.stderr.toString(), /runtime=node/);
   assert.equal(existsSync(join(f.root, '.pbai4devs/tools/.cache/runtime')), false);
