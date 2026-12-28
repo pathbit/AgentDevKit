@@ -326,11 +326,11 @@ acceptance criterion requires a passing proof; all are pending.
   write, and mode change calls on the pointer; it fails with the current code.
   Expand to create, remove, and ambiguous publication in both entries; the
   tracing covers only instrumented APIs and does not prove the absence of other
-  mutations. Proposed evidence: `operacoes.log`.
+  mutations. Proposed evidence: `operations.log`.
 - **AC-002 — pending:** With Node 24+, run the command below. Six additional
   cases swap content after publication and before recovery, without depending on
   a removal, and check bytes, mode, and identity. Expand the proof to other types
-  of change and failure points. Proposed evidence: `concorrencia.log`.
+  of change and failure points. Proposed evidence: `concurrency.log`.
 
   ```sh
   ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs
@@ -344,11 +344,11 @@ acceptance criterion requires a passing proof; all are pending.
   cooperative processes, using CLI and direct sync. Start, migration, partial or
   ambiguous receipt, and abandoned lock keep the block; query and explicit
   resolution work. Include commands forwarded to subprocesses and ensure that new
-  commands do not escape the classification. Evidence: `pendencia.log`.
+  commands do not escape the classification. Evidence: `pending.log`.
 - **AC-005 — pending:** Proposed tests of the CLI in PT/EN/ES, human and
   `--json`, and direct sync. Check the original error and guidance, without
   synthetic bytes or secrets, and correct limits and codes. Evidence:
-  `diagnostico.log`.
+  `diagnostics.log`.
   A local increment reports known backup paths as uncertain and advises reviewing
   possibly incomplete copies. Fixtures exercise an immutable error, grouped
   cause, JSON output, and direct sync, including a failure in the private stage.
@@ -356,18 +356,18 @@ acceptance criterion requires a passing proof; all are pending.
   sensitive content; the criterion remains pending.
 - **AC-006 — pending:** Migration and failure tests with a Git repository and a
   staged index. Compare bytes, modes, directories, index, and configuration
-  observed after the failure; no automatic restore. Evidence: `estado-git.log`.
+  observed after the failure; no automatic restore. Evidence: `git-state.log`.
 - **AC-007 — pending:** Tests of mode, ACL, or declared limitation on each
   platform, with cleanup failures. Check permissions from creation, including with
   a permissive `umask`, reported leftovers, preserved data and substitutes, and
-  recorded limits of ACL and durability. Evidence: `privacidade.log`.
+  recorded limits of ACL and durability. Evidence: `privacy.log`.
 - **AC-008 — pending:** Review of guides and PT/EN/ES messages against the
   executed scenarios. Manual recovery and the limits match the proven behavior.
-  Evidence: `documentacao.log`.
+  Evidence: `documentation.log`.
 - **AC-009 — pending:** Relevant tests, project suite, and CI on Linux, macOS,
   and Windows, with independent review. Regressions and platform cases pass,
   without hiding failures or eliminating human protection. Evidence:
-  `regressoes.log`.
+  `regressions.log`.
 
 ### Reproduction before integration
 

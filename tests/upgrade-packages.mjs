@@ -426,12 +426,12 @@ function runScenario(work, env, scenario, from, to) {
 const teamHub = {
   skill: ['.pbai4devs/skills/qualidade/revisar-codigo/SKILL.md', '.pbai4devs/skills/quality/review-code/SKILL.md'],
   agent: ['.pbai4devs/agents/revisor/claude.yaml', '.pbai4devs/agents/reviewer/claude.yaml'],
-  command: '.pbai4devs/commands/equipe-revisao/COMMAND.md',
+  command: '.pbai4devs/commands/team-review/COMMAND.md',
   link: ['../../skills/qualidade/revisar-codigo/SKILL.md', '../../skills/quality/review-code/SKILL.md'],
   earlierMirrors: ['.claude/agents/revisor.md', '.claude/skills/revisar-codigo/SKILL.md', '.claude/rules/ambiente-local/RULE.md',
     '.claude/commands/revisar-entrega.md'],
   currentMirrors: ['.claude/agents/reviewer.md', '.claude/skills/review-code/SKILL.md', '.claude/rules/local-environment/RULE.md',
-    '.claude/commands/review-delivery.md', '.claude/commands/equipe-revisao.md'],
+    '.claude/commands/review-delivery.md', '.claude/commands/team-review.md'],
 };
 
 function runTeamHubScenario(work, env, from, to, { versioned = false } = {}) {
@@ -491,7 +491,7 @@ function runTeamHubScenario(work, env, from, to, { versioned = false } = {}) {
       commit('Team edits a mirror');
     }
     const tracked = git('ls-files', '-z').split('\0');
-    for (const path of [...teamHub.earlierMirrors, '.claude/commands/equipe-revisao.md']) assert.ok(tracked.includes(path), 'Mirror was not committed: ' + path);
+    for (const path of [...teamHub.earlierMirrors, '.claude/commands/team-review.md']) assert.ok(tracked.includes(path), 'Mirror was not committed: ' + path);
     const before = Object.fromEntries([teamHub.skill[0], teamHub.agent[0], teamHub.command].map(path => [path, read(path)]));
     const humanBefore = Object.fromEntries(Object.keys(human).map(path => [path, fileSnapshot(root, path)]));
     const beforeUpdate = snapshotGit(root, git);

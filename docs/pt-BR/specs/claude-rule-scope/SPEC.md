@@ -77,28 +77,28 @@ critérios estão pendentes e exigem execução e revisão independentes.
   integração. Em regras e YAML sintéticos, gatilhos e metadados inválidos não
   ampliam escopo, inclusive em linhas `nativo` do manifesto. Referências
   manuais, por decisão ou sem `paths` não entram em `.claude/rules`.
-  Evidência: `planejamento.log`.
+  Evidência: `planning.log`.
 - **AC-002 — pending:** Com Git e fixtures com conteúdo humano e staged,
   execute `init`, `update`, `agents` e `sync` e compare dados humanos, índice,
   configuração, `.git/info/exclude` e ignores byte a byte. Inclua conteúdo
   humano idêntico ou mesclado, alteração e exclusão staged, links e aliases.
-  Evidência: `preservacao.log`.
+  Evidência: `preservation.log`.
 - **AC-003 — pending:** Em fixtures com referências próprias, humanas, editadas
   e staged, os testes de migração removem apenas referências próprias, intactas
   e não rastreadas, com propriedade e metadados comprovados; demais casos são
   preservados e sinalizados, inclusive após desmarcar Claude. Inclua substituto
   de bytes idênticos e alterações de modo e atributos. Confira destinos, estado,
-  catálogo e manifesto. Evidência: `migracao.log`.
+  catálogo e manifesto. Evidência: `migration.log`.
 - **AC-004 — pending:** Com Claude disponível e fixture isolada, registre
   `InstructionsLoaded` para referência gerada pelo instalador: ela carrega no
   arquivo correspondente, sem carregar no início ou fora do escopo. Verifique
   a leitura da origem separadamente. Evidência: `claude.json`.
 - **AC-005 — pending:** Com seleções Claude, Copilot e Antigravity, os testes de
   adaptadores e fixtures mistas não ampliam escopo nem declaram equivalência não
-  comprovada. Evidência: `clientes.log`.
+  comprovada. Evidência: `clients.log`.
 - **AC-006 — pending:** Em macOS, Linux e Windows, execute testes de falhas e
   concorrência aplicáveis e registre limitações de plataforma. Assertiva: nenhuma
-  pendência é contada como aprovada. Evidência: `plataformas.log`.
+  pendência é contada como aprovada. Evidência: `platforms.log`.
 
 Os testes `tests/claude-rule-scope.test.mjs` e
 `tests/claude-rule-scope-integration.test.mjs` cobrem o planejador e o sync

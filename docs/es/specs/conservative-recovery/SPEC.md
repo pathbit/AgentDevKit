@@ -366,12 +366,12 @@ criterio de aceptación exige una prueba aprobada; todos están pendientes.
   referencia; falla con el código actual.
   Ampliar a create, remove y publicación ambigua en las dos entradas; el
   rastreo cubre solo las API instrumentadas y no demuestra que no haya otras
-  mutaciones. Evidencia propuesta: `operacoes.log`.
+  mutaciones. Evidencia propuesta: `operations.log`.
 - **AC-002 — pending:** Con Node 24+, ejecutar el comando siguiente. Seis casos
   adicionales cambian contenido después de publicar y antes de recuperar, sin
   depender de una eliminación, y comprueban bytes, modo e identidad. Ampliar la
   prueba a otros tipos de cambio y puntos de fallo. Evidencia propuesta:
-  `concorrencia.log`.
+  `concurrency.log`.
 
   ```sh
   ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs
@@ -387,11 +387,11 @@ criterio de aceptación exige una prueba aprobada; todos están pendientes.
   migración, un recibo parcial o ambiguo y un lock abandonado mantienen el
   bloqueo; la consulta y la resolución explícita funcionan. Incluir los
   comandos reenviados a subprocesos y garantizar que los comandos nuevos no
-  escapen a la clasificación. Evidencia: `pendencia.log`.
+  escapen a la clasificación. Evidencia: `pending.log`.
 - **AC-005 — pending:** Pruebas propuestas de la CLI en PT/EN/ES, con salida
   humana y `--json`, y del sync directo. Verificar el error original y la
   orientación, sin bytes ni secretos sintéticos, y los límites y códigos
-  correctos. Evidencia: `diagnostico.log`.
+  correctos. Evidencia: `diagnostics.log`.
   Un incremento local informa como inciertas las rutas de respaldo conocidas e
   indica revisar las copias posiblemente incompletas. Las fixtures ejercitan un
   error inmutable, una causa agrupada, la salida JSON y el sync directo,
@@ -401,19 +401,19 @@ criterio de aceptación exige una prueba aprobada; todos están pendientes.
 - **AC-006 — pending:** Pruebas de migración y de fallo con un repositorio Git
   e índice staged. Comparar los bytes, modos, directorios, índice y
   configuración observados tras el fallo; ninguna restauración automática.
-  Evidencia: `estado-git.log`.
+  Evidencia: `git-state.log`.
 - **AC-007 — pending:** Pruebas de modo, ACL o limitación declarada en cada
   plataforma, con fallos de limpieza. Verificar los permisos desde la creación,
   incluso con un `umask` permisivo, los residuos informados, los datos y
   sustitutos preservados y los límites de ACL y durabilidad registrados.
-  Evidencia: `privacidade.log`.
+  Evidencia: `privacy.log`.
 - **AC-008 — pending:** Revisión de las guías y los mensajes en PT/EN/ES frente
   a los escenarios ejecutados. La recuperación manual y los límites
-  corresponden al comportamiento comprobado. Evidencia: `documentacao.log`.
+  corresponden al comportamiento comprobado. Evidencia: `documentation.log`.
 - **AC-009 — pending:** Pruebas relevantes, suite del proyecto y CI en Linux,
   macOS y Windows, con revisión independiente. Las regresiones y los casos de
   plataforma pasan, sin ocultar fallos ni eliminar la protección humana.
-  Evidencia: `regressoes.log`.
+  Evidencia: `regressions.log`.
 
 ### Reproducción antes de la integración
 

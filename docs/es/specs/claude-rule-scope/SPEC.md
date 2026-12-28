@@ -87,29 +87,29 @@ los criterios están pendientes y exigen ejecución y revisión independientes.
   válidos no amplían el alcance, incluidas las líneas `nativo` del manifiesto.
   Las referencias manuales, por decisión o sin `paths` no entran en
   `.claude/rules`.
-  Evidencia: `planejamento.log`.
+  Evidencia: `planning.log`.
 - **AC-002 — pending:** Con Git y fixtures con contenido humano y staged,
   ejecuta `init`, `update`, `agents` y `sync` y compara byte a byte los datos
   humanos, el índice, la configuración, `.git/info/exclude` y los ignores.
   Incluye contenido humano idéntico o fusionado, modificación y eliminación
-  staged, enlaces y alias. Evidencia: `preservacao.log`.
+  staged, enlaces y alias. Evidencia: `preservation.log`.
 - **AC-003 — pending:** En fixtures con referencias propias, humanas, editadas
   y staged, las pruebas de migración eliminan solo las referencias propias,
   intactas y sin rastrear, con propiedad y metadatos comprobados; los demás
   casos se preservan y se señalan, incluso después de desmarcar Claude. Incluye
   un sustituto de bytes idénticos y cambios de modo y de atributos. Comprueba
-  destinos, estado, catálogo y manifiesto. Evidencia: `migracao.log`.
+  destinos, estado, catálogo y manifiesto. Evidencia: `migration.log`.
 - **AC-004 — pending:** Con Claude disponible y una fixture aislada, registra
   `InstructionsLoaded` para una referencia generada por el instalador: se carga
   con el archivo correspondiente, sin cargarse al inicio ni fuera del alcance.
   Verifica por separado la lectura del origen. Evidencia: `claude.json`.
 - **AC-005 — pending:** Con selecciones de Claude, Copilot y Antigravity, las
   pruebas de adaptadores y las fixtures mixtas no amplían el alcance ni
-  declaran una equivalencia no comprobada. Evidencia: `clientes.log`.
+  declaran una equivalencia no comprobada. Evidencia: `clients.log`.
 - **AC-006 — pending:** En macOS, Linux y Windows, ejecuta las pruebas de
   fallos y concurrencia aplicables y registra las limitaciones de plataforma.
   Aserción: ningún pendiente cuenta como aprobado. Evidencia:
-  `plataformas.log`.
+  `platforms.log`.
 
 Las pruebas `tests/claude-rule-scope.test.mjs` y
 `tests/claude-rule-scope-integration.test.mjs` cubren el planificador y el sync

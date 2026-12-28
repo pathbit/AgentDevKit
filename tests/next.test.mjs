@@ -140,13 +140,13 @@ test("product steps require evidence in the default and product flows", t => {
 test("a project that still writes the keys and values of earlier versions follows the same workflow", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
   const earlier = (technical, prd) => {
-    write('.pbai4devs/state/configuracao/ESTADO.md', `---\npreparacao: concluido\nconfiguracao_tecnica: ${technical}\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/planos/ROADMAP.md\n  specs: docs/incrementos\n---\n`);
+    write('.pbai4devs/state/configuracao/ESTADO.md', `---\npreparacao: concluido\nconfiguracao_tecnica: ${technical}\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/team/ROADMAP.md\n  specs: docs/team-specs\n---\n`);
     for (const [name, status] of [['prd', prd], ['ux', 'nao-aplicavel'], ['design', 'aprovado']]) write(`docs/${name}.md`, `---\nstatus: ${status}\n---\n# ${name}\n`);
   };
   earlier('pendente', 'rascunho'); assert.equal(next().skill, 'create-prd');
   earlier('pendente', 'aprovado');
-  write('docs/planos/ROADMAP.md', '---\nstatus: planejado\n---\n# Roadmap\n- [ ] [Spec](../incrementos/primeiro/SPEC.md)\n');
-  write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: aprovado\n---\n# Spec\n');
+  write('docs/team/ROADMAP.md', '---\nstatus: planejado\n---\n# Roadmap\n- [ ] [Spec](../team-specs/first/SPEC.md)\n');
+  write('docs/team-specs/first/SPEC.md', '---\nstatus: aprovado\n---\n# Spec\n');
   assert.equal(next().skill, 'implement-spec');
 });
 
