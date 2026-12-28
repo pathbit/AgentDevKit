@@ -28,7 +28,7 @@ function fixture(t) {
   return { root, directory, file, run };
 }
 
-test("inventory several specs in stable order", t => {
+test("inventories several specs in a stable order", t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-spec-inventory-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => {
@@ -38,7 +38,7 @@ test("inventory several specs in stable order", t => {
   };
   file('.pbai4devs/state/configuration/STATE.md', '---\npreparation: done\ntechnical_setup: pending\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
   for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: approved\n---\n');
-  file('docs/roadmap.md', '---\nstatus: approved\n---\n# Roadmap\n- [ ] [Primeira](specs/01/SPEC.md)\n');
+  file('docs/roadmap.md', '---\nstatus: approved\n---\n# Roadmap\n- [ ] [First](specs/01/SPEC.md)\n');
   const spec = number => file(`docs/specs/${String(number).padStart(2, '0')}/SPEC.md`, '---\nstatus: approved\n---\n# Spec\n');
   spec(1);
   spec(26);
@@ -54,7 +54,7 @@ test("inventory several specs in stable order", t => {
   assert.ok(report.items.every(item => item.status === 'approved'));
 });
 
-test("late changes in specs folder invalidate inventory", t => {
+test("late changes in the specs folder invalidate the inventory", t => {
   for (const mode of ['insert', 'remove']) {
     {
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-spec-race-')));
@@ -86,20 +86,20 @@ test("late changes in specs folder invalidate inventory", t => {
   }
 });
 
-test("aggregate limit of inputs discards partial inventory", t => {
+test("the aggregate entry limit discards the partial inventory", t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-spec-entries-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
   file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  specs: docs/specs\n---\n');
   for (let folder = 0; folder < 4; folder++) {
     file(`docs/specs/${folder}/SPEC.md`, '# Spec\n');
-    for (let index = 0; index < 130; index++) file(`docs/specs/${folder}/nota-${index}.md`, '');
+    for (let index = 0; index < 130; index++) file(`docs/specs/${folder}/note-${index}.md`, '');
   }
   const specs = inspectProject(root).maturity.planning.specs;
   assert.equal(specs.present, true); assert.equal(specs.complete, false); assert.deepEqual(specs.items, []);
 });
 
-test("spec change already read invalidates inventory even with the same size", t => {
+test("a change to a spec that was already read invalidates the inventory, even with the same size", t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-spec-content-race-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
@@ -122,7 +122,7 @@ test("spec change already read invalidates inventory even with the same size", t
   assert.equal(specs.complete, false); assert.deepEqual(specs.items, []);
 });
 
-test('limite agregado de bytes permite o teto e recusa leitura parcial acima dele', t => {
+test('the aggregate byte limit accepts the cap and refuses a partial read above it', t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-spec-bytes-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
@@ -136,7 +136,7 @@ test('limite agregado de bytes permite o teto e recusa leitura parcial acima del
   assert.equal(specs.complete, false); assert.deepEqual(specs.items, []);
 });
 
-test("identifies repository without application and informs missing structure", t => {
+test("identifies a repository without an application and reports the missing structure", t => {
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
@@ -145,7 +145,7 @@ test("identifies repository without application and informs missing structure", 
   assert.equal(run('--check').status, 1);
 });
 
-test("ignores agents, dependencies, state and symbolic links", t => {
+test("ignores agent folders, dependencies, state, and symbolic links", t => {
   const { root, file, run } = fixture(t);
   file('.pbai4devs/tools/node_modules/example/package.json', '{"scripts":{"wrong":"secret"}}');
   file('node_modules/example/package.json', '{}');
@@ -155,12 +155,12 @@ test("ignores agents, dependencies, state and symbolic links", t => {
   try { symlinkSync(join(projectRoot, 'README.md'), join(root, 'linked.py')); }
   catch (error) {
     if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
-    t.diagnostic('Link simbólico indisponível sem permissão do Windows.');
+    t.diagnostic('Symbolic links need a permission that Windows did not grant.');
   }
   assert.equal(run().report.mode, 'agents-without-application');
 });
 
-test('descobre linguagens e comandos sem expor valores nem executar Python', t => {
+test('finds languages and commands without exposing values or running Python', t => {
   const { root, file, run } = fixture(t);
   const secret = 'THIS_VALUE_MUST_NEVER_APPEAR_393838';
   file('.env', `TOKEN=${secret}`);
@@ -184,9 +184,9 @@ test('descobre linguagens e comandos sem expor valores nem executar Python', t =
   assert.equal(readFileSync(join(root, '.env'), 'utf8'), `TOKEN=${secret}`);
 });
 
-test("manifests with alternative box follow the volume and preserve the spelling of the path", t => {
+test("manifests in another letter case follow the volume and keep the spelling of the path", t => {
   const { root, file, run } = fixture(t);
-  const module = 'Módulo local';
+  const module = 'Café module';
   file(`${module}/PACKAGE.JSON`, '{"scripts":{"start":"echo test"}}');
   file(`${module}/PACKAGE-LOCK.JSON`, '{}');
   file(`${module}/REQUIREMENTS.TXT`, 'example');
@@ -211,7 +211,7 @@ test("manifests with alternative box follow the volume and preserve the spelling
   }
 });
 
-test("accepts complete structure and configured agent roots", t => {
+test("accepts a complete structure and the configured agent roots", t => {
   const { directory, file, run } = fixture(t);
   for (const name of ['.pbai4devs', '.agents', '.agent', '.gemini', '.claude', '.codex', '.cursor', '.github', '.opencode', 'src', 'tests', 'infra']) directory(name);
   for (const name of ['.gitignore', '.gitattributes', '.editorconfig', '.dockerignore', 'README.md', 'Makefile']) file(name);
@@ -220,15 +220,15 @@ test("accepts complete structure and configured agent roots", t => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.report.contract.complete, true);
   assert.deepEqual(result.report.structure.missing, []);
-  file('.pbai4devs/espelhos.conf', 'agente|.github|plano\nagente|.dsh|plano\n');
+  file('.pbai4devs/mirrors.conf', 'agent|.github|flat\nagent|.dsh|flat\n');
   file('.dsh/skills/tool/package.json', '{"scripts":{"hidden":"secret"}}');
   const configured = run('--check');
   assert.equal(configured.status, 0, configured.stderr);
   assert.ok(configured.report.structure.present.includes('.dsh'));
   assert.ok(!configured.report.manifests.some(name => name.startsWith('.dsh/')));
-  file('.pbai4devs/espelhos.conf', 'agente|.github|plano\nagente|.dsh|plano\ngitignore|.vscode\n');
-  assert.equal(run('--check').status, 0, 'Uma entrada de ignore não exige a pasta do editor.');
-  file('.pbai4devs/espelhos.conf', 'agente|.github|plano\nagente|.dsh|plano\nagente|.vscode|plano\n');
+  file('.pbai4devs/mirrors.conf', 'agent|.github|flat\nagent|.dsh|flat\ngitignore|.vscode\n');
+  assert.equal(run('--check').status, 0, 'An ignore entry does not require the editor folder.');
+  file('.pbai4devs/mirrors.conf', 'agent|.github|flat\nagent|.dsh|flat\nagent|.vscode|flat\n');
   const missingEditor = run('--check');
   assert.equal(missingEditor.status, 1);
   assert.deepEqual(missingEditor.report.structure.missing, ['.vscode']);
@@ -236,13 +236,13 @@ test("accepts complete structure and configured agent roots", t => {
   assert.equal(run('--check').status, 0);
 });
 
-test("complete structure with selection none dispenses all client folders", t => {
+test("a complete structure with the none selection requires no client folder", t => {
   const { root, directory, file, run } = fixture(t);
   for (const name of ['.pbai4devs', 'src', 'tests', 'infra']) directory(name);
   for (const name of ['.gitignore', '.gitattributes', '.editorconfig', '.dockerignore', 'README.md', 'Makefile']) file(name);
   file('infra/compose/compose.local.yml', 'services: {}\n');
   const legacy = run('--check');
-  assert.equal(legacy.status, 1, 'Sem manifesto, vale a compatibilidade dos clientes ativos.');
+  assert.equal(legacy.status, 1, 'Without a manifest, the active clients stay required for compatibility.');
   assert.ok(legacy.report.structure.missing.includes('.codex'));
   for (const retired of ['.agent', '.gemini']) assert.ok(!legacy.report.structure.missing.includes(retired));
   file('.pbai4devs/mirrors.conf', adapterManifest(root, { clients: ['none'] }));
@@ -252,7 +252,7 @@ test("complete structure with selection none dispenses all client folders", t =>
   assert.deepEqual(result.report.structure.missing, []);
 });
 
-test("Invalid manifests generate warning without revealing its content", t => {
+test("invalid manifests produce a warning without revealing their content", t => {
   const { file, run } = fixture(t);
   const secret = 'MALFORMED_PRIVATE_VALUE';
   file('package.json', '{ malformed ' + secret);
@@ -262,7 +262,7 @@ test("Invalid manifests generate warning without revealing its content", t => {
   assert.ok(!result.stdout.includes(secret));
 });
 
-test("rejects origins outside fixtures and unknown options", () => {
+test("refuses roots outside the fixtures and unknown options", () => {
   for (const args of [['--root', dirname(projectRoot)], ['--root', '.pbai4devs'], ['--root', 'examples'], ['--root', 'examples/custom'], ['--unknown']]) {
     const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
     assert.ifError(result.error);
@@ -272,9 +272,9 @@ test("rejects origins outside fixtures and unknown options", () => {
   }
 });
 
-test("classifies signs of maturity without confusing planning with working product", t => {
+test("classifies maturity signals without confusing planning with a working product", t => {
   const { directory, file, run } = fixture(t);
-  const state = stage => file('.pbai4devs/state/configuration/STATE.md', `---\npreparation: done\ntechnical_setup: ${stage}\ndocuments:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n---\n# Estado\n`);
+  const state = stage => file('.pbai4devs/state/configuration/STATE.md', `---\npreparation: done\ntechnical_setup: ${stage}\ndocuments:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n---\n# State\n`);
   assert.equal(run().report.maturity.level, 'preparation');
   state('pending'); file('docs/PRD.md', '---\nstatus: draft\n---\n# PRD\n');
   assert.equal(run().report.maturity.level, 'discovery');
@@ -291,13 +291,13 @@ test("classifies signs of maturity without confusing planning with working produ
   const result = run('--check'); assert.equal(result.status, 0);
   assert.equal(result.report.maturity.level, 'maintenance');
   assert.equal(result.report.maturity.released, true);
-  assert.match(result.report.maturity.limits[0], /nao substitui/);
+  assert.match(result.report.maturity.limits[0], /does not replace approval/);
 });
 
-test("inspection reads legacy decisions and reports conflict between state folders", t => {
+test("inspection reads legacy decisions and reports a conflict between state folders", t => {
   const { file, run } = fixture(t);
-  const decisions = '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n# Estado\n';
-  file('.pbai4devs/estado/configuracao/ESTADO.md', decisions);
+  const decisions = '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n# Estado\n'; // legacy-name
+  file('.pbai4devs/estado/configuracao/ESTADO.md', decisions); // legacy-name
   const legacy = run();
   assert.equal(legacy.status, 0, legacy.stderr);
   assert.equal(legacy.report.maturity.configuration.present, true);
@@ -305,17 +305,17 @@ test("inspection reads legacy decisions and reports conflict between state folde
   file('.pbai4devs/state/configuration/STATE.md', decisions);
   const conflict = run();
   assert.equal(conflict.status, 2);
-  assert.match(JSON.parse(conflict.stderr).error, /coexistem/);
+  assert.match(JSON.parse(conflict.stderr).error, /Both \.pbai4devs\/state and \.pbai4devs\/estado exist/); // legacy-name
 });
 
 test("classifies a project that still uses the keys, values and manifest of earlier versions", t => {
   const { directory, file, run } = fixture(t);
-  const state = '---\npreparacao: concluido\nconfiguracao_tecnica: concluido\ndocumentos:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n  contribuicao: CONTRIBUTING.md\n---\n# Estado\n';
-  file('.pbai4devs/state/configuracao/ESTADO.md', state); file('CONTRIBUTING.md', '# Contribuir\n');
+  const state = '---\npreparacao: concluido\nconfiguracao_tecnica: concluido\ndocumentos:\n  prd: docs/PRD.md\n  ux_ui: docs/UX.md\n  design: docs/DESIGN.md\n  releases: docs/releases\n  contribuicao: CONTRIBUTING.md\n---\n# Estado\n'; // legacy-name
+  file('.pbai4devs/state/configuracao/ESTADO.md', state); file('CONTRIBUTING.md', '# Contributing\n'); // legacy-name
   for (const name of ['PRD', 'DESIGN']) file(`docs/${name}.md`, `---\nstatus: aprovado\n---\n# ${name}\n`);
-  file('docs/UX.md', '---\nstatus: nao-aplicavel\n---\n# UX\n');
+  file('docs/UX.md', '---\nstatus: nao-aplicavel\n---\n# UX\n'); // legacy-name
   file('docs/releases/v1/RELEASE.md', '---\nstatus: publicado\n---\n# Release\n');
-  file('.pbai4devs/espelhos.conf', 'agente|.codex|agrupado\n');
+  file('.pbai4devs/espelhos.conf', 'agente|.codex|agrupado\n'); // legacy-name
   file('package.json', '{"scripts":{"test":"node --test"}}'); file('src/main.mjs', 'export const answer = 42;');
   for (const name of ['.codex', 'tests', 'infra']) directory(name);
   for (const name of ['.gitignore', '.gitattributes', '.editorconfig', '.dockerignore', 'README.md', 'Makefile']) file(name);
@@ -327,7 +327,7 @@ test("classifies a project that still uses the keys, values and manifest of earl
   assert.ok(result.report.documentation.configured.some(item => item.role === 'contributing' && item.path === 'CONTRIBUTING.md'));
 });
 
-test("Playwright examples and caches did not see actual project application", t => {
+test("examples, Playwright files, and caches do not count as the project application", t => {
   const { file, run } = fixture(t);
   for (const folder of ['examples/generated/a', 'examples/fixture', 'tmp/examples/a', 'TEMP/project', '.PLAYWRIGHT-MCP', 'playwright-results']) {
     file(`${folder}/package.json`, '{}'); file(`${folder}/main.mjs`, 'export const fake=1;');
@@ -338,7 +338,7 @@ test("Playwright examples and caches did not see actual project application", t 
   assert.deepEqual(report.manifests, []); assert.deepEqual(report.sources, []);
 });
 
-test("accepts to inspect scenario in examples/generated without releasing other folders", t => {
+test("inspects a scenario in examples/generated without opening other folders", t => {
   const base = join(projectRoot, 'examples/generated'); mkdirSync(base, { recursive: true });
   const root = mkdtempSync(join(base, 'inspector-fixture-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -348,9 +348,9 @@ test("accepts to inspect scenario in examples/generated without releasing other 
   assert.equal(JSON.parse(result.stdout).mode, 'application-detected');
 });
 
-test("arbitrary status and out-of-root references do not expose configuration data", t => {
+test("arbitrary status values and references outside the root do not expose configuration data", t => {
   const { file, run } = fixture(t); const secret = 'PRIVATE_STATUS_192819';
-  file('.pbai4devs/state/configuration/STATE.md', `---\npreparation: ${secret}\ntechnical_setup: ${secret}\ndocuments:\n  prd: ../outside.md\n  design: docs/DESIGN.md\n---\n# Estado\n`);
+  file('.pbai4devs/state/configuration/STATE.md', `---\npreparation: ${secret}\ntechnical_setup: ${secret}\ndocuments:\n  prd: ../outside.md\n  design: docs/DESIGN.md\n---\n# State\n`);
   file('docs/DESIGN.md', `---\nstatus: ${secret}\n---\n# Design\n`);
   const result = run(); assert.equal(result.status, 0);
   assert.equal(result.report.maturity.planning.prd.path, null);
@@ -358,7 +358,7 @@ test("arbitrary status and out-of-root references do not expose configuration da
   assert.ok(!result.stdout.includes(secret));
 });
 
-test("empty documentary inventory does not create files or assume approval", t => {
+test("an empty documentation inventory creates no files and assumes no approval", t => {
   const { root, run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
@@ -367,10 +367,10 @@ test("empty documentary inventory does not create files or assume approval", t =
   assert.equal(result.report.documentation.scan.truncated, false);
   assert.equal(result.report.documentation.scan.complete, true);
   assert.deepEqual(readdirSync(root), []);
-  assert.match(result.report.documentation.limits.at(-1), /nao cria documentos/);
+  assert.match(result.report.documentation.limits.at(-1), /does not create documents/);
 });
 
-test("discovers real documentation without imposing box, docs folder or frontmatter", t => {
+test("finds existing documentation without requiring a letter case, a docs folder, or front matter", t => {
   const { root, file, run } = fixture(t);
   const content = 'DOC_CONTENT_MUST_NOT_BE_EMITTED_182711';
   for (const name of ['Readme.md', 'CONTRIBUTING.rst', 'SECURITY.adoc', 'History.md', 'ARCHITECTURE.md', 'AGENTS.md', 'LICENSE', 'examples/README', '_examples/server/README.md', 'wiki/guide.mdx', 'rfcs/001-change.md', 'packages/docs/content/api.mdx', '.github/CONTRIBUTING.md', '.github/SECURITY.md', '.github/copilot-instructions.md']) file(name, content);
@@ -384,7 +384,7 @@ test("discovers real documentation without imposing box, docs folder or frontmat
   const docs = result.report.documentation;
   assert.equal(docs.files.length, 15);
   assert.ok(docs.exclusions.directories.includes('.copilot'));
-  assert.deepEqual(result.report.manifests, [], 'configuração de clientes não vira manifesto da aplicação');
+  assert.deepEqual(result.report.manifests, [], 'client configuration does not become an application manifest');
   assert.equal(docs.files.find(item => item.path === 'Readme.md').role, 'readme');
   assert.equal(docs.files.find(item => item.path === 'rfcs/001-change.md').role, 'decision');
   assert.equal(docs.files.find(item => item.path === 'ARCHITECTURE.md').role, 'design');
@@ -399,9 +399,9 @@ test("discovers real documentation without imposing box, docs folder or frontmat
   assert.equal(readFileSync(join(root, 'Readme.md'), 'utf8'), content);
 });
 
-test("registered paths have provenance without taking status or reading configuration files", t => {
+test("configured paths record their origin without assuming a status or reading configuration files", t => {
   const { file, run } = fixture(t);
-  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  design: architecture/current.md\n  specs: specifications\n  prd: planning/absent.md\n  readme: ../private-secret.md\n  security: .env\n---\n# Estado\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  design: architecture/current.md\n  specs: specifications\n  prd: planning/absent.md\n  readme: ../private-secret.md\n  security: .env\n---\n# State\n');
   file('architecture/current.md', '# Existing architecture\n');
   file('specifications/current.mdx', '# Increment\n');
   file('.env', 'DO_NOT_EMIT_OR_HASH_THIS_SECRET');
@@ -418,7 +418,7 @@ test("registered paths have provenance without taking status or reading configur
   assert.equal(docs.files.some(item => Object.hasOwn(item, 'status')), false);
 });
 
-test("symbolic documents remain opaque without reading internal, external or absent destinations", t => {
+test("symbolic documents stay opaque: internal, external, and missing targets are not read", t => {
   const { root, file, run } = fixture(t);
   const outside = mkdtempSync(join(projectRoot, '.agent-tests', 'outside-docs-'));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
@@ -431,7 +431,7 @@ test("symbolic documents remain opaque without reading internal, external or abs
     symlinkSync(outside, join(root, 'external'), process.platform === 'win32' ? 'junction' : 'dir');
   } catch (error) {
     if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
-    t.skip('Links simbólicos indisponíveis sem permissão do Windows.'); return;
+    t.skip('Symbolic links need a permission that Windows did not grant.'); return;
   }
   file('.pbai4devs/state/configuration/STATE.md', '---\ndocuments:\n  design: external/private.md\n---\n# State\n');
   const result = run();
@@ -449,7 +449,7 @@ test("symbolic documents remain opaque without reading internal, external or abs
   assert.equal(readFileSync(join(outside, 'private.md'), 'utf8'), 'OUTSIDE_SECRET_MUST_NOT_APPEAR');
 });
 
-test("symbolic documental folders without registration do not hide an incomplete reading", t => {
+test("unconfigured symbolic documentation folders do not hide an incomplete read", t => {
   const { root, run } = fixture(t);
   const outside = mkdtempSync(join(projectRoot, '.agent-tests', 'outside-doc-tree-'));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
@@ -460,7 +460,7 @@ test("symbolic documental folders without registration do not hide an incomplete
     symlinkSync('absent-directory', join(root, 'missing-directory'), process.platform === 'win32' ? 'junction' : 'dir');
   } catch (error) {
     if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
-    t.skip('Links simbólicos indisponíveis sem permissão do Windows.'); return;
+    t.skip('Symbolic links need a permission that Windows did not grant.'); return;
   }
   const result = run();
   assert.equal(result.status, 0, result.stderr);
@@ -479,7 +479,7 @@ test("symbolic documental folders without registration do not hide an incomplete
   assert.equal(limited.scan.complete, false);
 });
 
-test("documentary limits are explicit and do not return partial inventory as complete", t => {
+test("documentation limits are explicit and never report a partial inventory as complete", t => {
   const { root, file } = fixture(t);
   file('a.md', '123'); file('b.md', '456'); file('deep/nested/c.md', '789');
   const files = inspectDocumentation(root, { maxFiles: 1 });
@@ -496,10 +496,10 @@ test("documentary limits are explicit and do not return partial inventory as com
   const total = inspectDocumentation(root, { maxTotalBytes: 4 });
   assert.ok(total.scan.bytesRead <= 4); assert.ok(total.scan.bytesHashed <= 4);
   assert.equal(total.scan.truncated, true);
-  for (const limits of [{ maxFiles: -1 }, { maxEntries: 25001 }, { unknown: 1 }]) assert.throws(() => inspectDocumentation(root, limits), /Limite documental/);
+  for (const limits of [{ maxFiles: -1 }, { maxEntries: 25001 }, { unknown: 1 }]) assert.throws(() => inspectDocumentation(root, limits), /Invalid documentation limit/);
 });
 
-test("Repeated inventory preserves bytes, modes, paths and Git index", t => {
+test("a repeated inventory preserves bytes, modes, paths, and the Git index", t => {
   const { root, file, run } = fixture(t);
   file('README.md', '# Existing\n'); file('docs/guide.md', 'No imposed frontmatter\n');
   const git = (...args) => {

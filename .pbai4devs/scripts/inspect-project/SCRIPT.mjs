@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reading only inventory; names and paths, never configuration values.
+// Read-only inventory: names and paths, never configuration values.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -248,6 +248,7 @@ function referenceState(roadmap, roadmapFile, specFile) {
   for (const line of lines) {
     const list = line.match(/^([ \t]*)(?:[-+*]|\d+[.)])\s+(.*)$/);
     const marker = list?.[2].match(/^\[([ xX-])\](?:\s|$)/);
+    // People write their roadmaps in English, Portuguese, or Spanish.
     const closed = /(?:^|[^\p{L}])(?:cancelad[ao]s?|conclu[ií]d[ao]s?|publicad[ao]s?|finalizad[ao]s?|descartad[ao]s?|done|cancell?ed|completed|finished|discarded|published)(?=$|[^\p{L}])/iu.test(line);
     let state = 'unknown';
     if (list) {
@@ -316,7 +317,7 @@ function maturity(root, report) {
   if (planning.ready) level = 'planned';
   if (report.mode === 'application-detected') level = 'implementation';
   if (report.mode === 'application-detected' && planning.ready && report.contract.complete && configuration.technicalSetup === 'done') level = released ? 'maintenance' : 'configured';
-  return { level, planning, configuration, released, releasesComplete, signals: { application: report.mode === 'application-detected', structure: report.contract.complete }, limits: ['Classificacao descritiva; status em arquivos nao substitui aprovacao, testes ou provas de funcionamento.'] };
+  return { level, planning, configuration, released, releasesComplete, signals: { application: report.mode === 'application-detected', structure: report.contract.complete }, limits: ['Descriptive classification: a status in a file does not replace approval, tests, or proof that the product works.'] };
 }
 
 const documentRoles = new Set(['readme', 'contributing', 'changelog', 'security', 'adrs', 'prd', 'ux_ui', 'design', 'roadmap', 'releases', 'specs', 'tasks']);
@@ -332,6 +333,7 @@ const documentRole = file => {
   if (/^security(?:\.|$)/.test(name)) return 'security';
   if (/^(?:changelog|history)(?:\.|$)/.test(name)) return 'changelog';
   if (/(^|\/)(?:adr|adrs|decisions|rfcs)(\/|$)/i.test(file) || /^adr[-_.]/.test(name)) return 'decision';
+  // Projects may also name their product and design documents in Portuguese.
   if (/(^|\/)(?:prd|product|requisitos)(?:\.|\/|$)/i.test(file)) return 'product';
   if (/(?:architecture|arquitetura|design)(?:\.|\/|$)/i.test(file)) return 'design';
   if (/roadmap/i.test(name)) return 'roadmap';
@@ -344,7 +346,7 @@ export function inspectDocumentation(root, limits = {}, { excludeFixtures = fals
   root = fs.realpathSync(path.resolve(root));
   const bounds = { ...documentLimits, ...limits };
   for (const [key, value] of Object.entries(bounds)) {
-    if (!(key in documentLimits) || !Number.isSafeInteger(value) || value < 0 || value > documentLimits[key]) throw new Error('Limite documental invalido.');
+    if (!(key in documentLimits) || !Number.isSafeInteger(value) || value < 0 || value > documentLimits[key]) throw new Error('Invalid documentation limit.');
   }
   const ignored = new Set([...defaultExcluded, ...agentRoots(root)].filter(name => !['examples', '.github'].includes(name)).map(name => name.toLowerCase()));
   if (excludeFixtures) for (const name of surveyFixtures) ignored.add(name);
@@ -463,14 +465,14 @@ export function inspectDocumentation(root, limits = {}, { excludeFixtures = fals
     files: [...files.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
     configured, scan: { ...scan, complete: !scan.truncated && warnings.length === 0 }, warnings,
     exclusions: { directories: [...ignored].sort(), paths: excludedPaths, prefixes: ['playwright', '.playwright'] },
-    limits: ['Papeis inferidos por nome; confirme o conteudo antes de propor alteracoes.', 'Links simbolicos sao opacos; destinos nao sao lidos.', 'O inventario nao cria documentos nem comprova aprovacao ou completude.'],
+    limits: ['Roles are inferred from names; check the content before proposing changes.', 'Symbolic links are opaque; their targets are not read.', 'The inventory does not create documents and does not prove approval or completeness.'],
   };
 }
 
 export function inspectProject(root = repository, { check = false, documentationLimits, survey = false } = {}) {
   requireNode();
   root = fs.realpathSync(path.resolve(root));
-  if (!fs.statSync(root).isDirectory()) throw new Error('A origem deve ser um diretorio.');
+  if (!fs.statSync(root).isDirectory()) throw new Error('The project root must be a directory.');
   const excluded = new Set(defaultExcluded);
   const planningRoots = new Set(['_bmad', '_bmad-output', '.specify', '.specs', '.context']);
   const configuredAgents = agentRoots(root); configuredAgents.forEach(name => excluded.add(name));
@@ -585,10 +587,10 @@ export function main(args = process.argv.slice(2)) {
     if (option === '--check') check = true;
     else if (option === '--root' && args.length) {
       const candidate = path.resolve(repository, args.shift());
-      if (!inside(candidate) || !fixturePath(candidate)) throw new Error('--root aceita somente fixtures em examples/generated/, .agent-tests/ ou tmp/examples/ do repositorio ativo.');
+      if (!inside(candidate) || !fixturePath(candidate)) throw new Error('--root accepts only fixtures under examples/generated/, .agent-tests/, or tmp/examples/ in the active repository.');
       root = fs.realpathSync(candidate);
-      if (!inside(root) || !fixturePath(root)) throw new Error('A fixture deve permanecer em examples/generated/, .agent-tests/ ou tmp/examples/ do repositorio ativo.');
-    } else throw new Error('Opcao invalida; use [--check] [--root <fixture-no-repositorio>].');
+      if (!inside(root) || !fixturePath(root)) throw new Error('The fixture must stay under examples/generated/, .agent-tests/, or tmp/examples/ in the active repository.');
+    } else throw new Error('Invalid option; use [--check] [--root <fixture-in-the-repository>].');
   }
   const report = inspectProject(root, { check });
   console.log(JSON.stringify(report));
@@ -598,7 +600,7 @@ export function main(args = process.argv.slice(2)) {
 if (isMain(import.meta.url)) {
   try { process.exitCode = main(); }
   catch (error) {
-    console.error(JSON.stringify({ error: error.code ? `Falha de leitura (${error.code}).` : error.message }));
+    console.error(JSON.stringify({ error: error.code ? `Read failure (${error.code}).` : error.message }));
     process.exitCode = 2;
   }
 }

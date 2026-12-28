@@ -5,7 +5,7 @@ import { isMain, projectRoot, requireNode } from '../lib/runtime.mjs';
 import { stateFile } from '../lib/state-path.mjs';
 import { legacyFlags, legacyStateKeys, legacyStatuses } from '../lib/legacy-names.mjs';
 
-const limit = 'O estado não comprova evidências nem impede um agente de escrever.';
+const limit = 'The state does not prove the evidence and does not stop an agent from writing.';
 const blocked = reason => ({ status: 'blocked', reason, limit });
 // Files written by earlier versions keep their keys and values; they are read, never rewritten.
 const current = (names, value) => Object.hasOwn(names, value) ? names[value] : value;
@@ -58,7 +58,7 @@ export function verifyConfiguration(root = projectRoot, { preparationOnly = fals
 }
 
 export function main(args = process.argv.slice(2)) {
-  if (args.length && !(args.length === 1 && current(legacyFlags, args[0]) === '--preparation')) throw new Error('Uso: check-configuration [--preparation].');
+  if (args.length && !(args.length === 1 && current(legacyFlags, args[0]) === '--preparation')) throw new Error('Usage: check-configuration [--preparation].');
   const report = verifyConfiguration(projectRoot, { preparationOnly: args.length === 1 });
   console.log(JSON.stringify(report));
   return report.status === 'blocked' ? 1 : 0;
