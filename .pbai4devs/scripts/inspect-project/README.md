@@ -33,8 +33,8 @@ inventory as proof that documents are absent.
 The inspector revalidates the identity of the paths during the read; this
 detects changes, but it is not an atomic guarantee against every simultaneous
 swap.
-At the top level of the report, the project inventory reads up to six levels of
-folders: `scan.depthLimited` counts the deeper folders that were not read, and
+The project inventory reads up to six levels of folders. At the top level of the
+report, `scan.depthLimited` counts the deeper folders that were not read, and
 `warnings` lists the first five with `depth-limit`. `scan.truncated` indicates a
 read interrupted by the entry limit, an unreadable folder, or a change.
 

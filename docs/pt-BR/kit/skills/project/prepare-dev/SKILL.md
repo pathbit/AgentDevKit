@@ -14,8 +14,8 @@ Confira README, arquivos ocultos, manifests, lockfiles, Makefile, Compose,
 Dockerfiles, exemplos de configuração, CI e conectores. Identifique o comando
 real e o que é obrigatório para o fluxo. Se a consulta ao Docker falhar, relate
 **não verificado**. Sem rede permitida e sem contexto Docker comprovadamente
-local, execute o script de diagnóstico com `--no-docker-probe`, conforme
-o comando acima. O bootstrap faz seu próprio diagnóstico antes de encaminhar.
+local, execute o script de diagnóstico com `--no-docker-probe`.
+O bootstrap faz seu próprio diagnóstico antes de encaminhar.
 
 Só trate a seleção de clientes se o pedido envolver a instalação ou
 configuração do kit. Reúna dúvidas sobre o erro, objetivo,

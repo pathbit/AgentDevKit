@@ -15,7 +15,7 @@ Compose, Dockerfiles, ejemplos de configuración, CI y conectores. Identifica el
 comando real y lo que exige el flujo. Si falla la consulta a Docker, informa
 **no verificado**. Si no se permite el acceso a la red y no está probado que
 algún contexto de Docker sea local, ejecuta el script de diagnóstico con
-`--no-docker-probe`, como en el comando anterior. El bootstrap ejecuta su propio
+`--no-docker-probe`. El bootstrap ejecuta su propio
 diagnóstico antes de ceder el control.
 
 Ocúpate de la selección de clientes solo si la solicitud implica instalar o

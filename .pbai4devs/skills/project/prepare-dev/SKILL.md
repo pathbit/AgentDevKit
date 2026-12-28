@@ -11,8 +11,8 @@ Check the README, hidden files, manifests, lockfiles, Makefile, Compose,
 Dockerfiles, configuration examples, CI and connectors. Identify the real
 command and what the flow requires. If the Docker query fails, report
 **not verified**. If network access is not allowed and no Docker context is
-proven local, run the diagnostic script with `--no-docker-probe`, as in
-the command above. The bootstrap runs its own diagnosis before it hands off.
+proven local, run the diagnostic script with `--no-docker-probe`.
+The bootstrap runs its own diagnosis before it hands off.
 
 Handle client selection only if the request involves installing or configuring
 the kit. Gather questions about the error, goal,
