@@ -138,8 +138,8 @@ function verifyLegacySurvey(cli, root, version, { empty = false, local = false }
   const [major, minor, patch] = version.split('.').map(Number);
   if (major === 0 && minor === 0 && patch < 35) return false;
   const survey = cli('legacy-survey', ['document', '--target', root]);
-  // Published packages up to 0.0.46 report the earlier status word.
-  assert.equal(survey.documentation.status, !local && major === 0 && minor === 0 && patch <= 46 ? 'rascunho' : 'draft');
+  // Published packages up to 0.0.45 report the earlier status word.
+  assert.equal(survey.documentation.status, !local && major === 0 && minor === 0 && patch <= 45 ? 'rascunho' : 'draft');
   assert.ok(survey.documentation.gaps.includes('behavior-unverified'));
   assert.ok(survey.documentation.evidence.documents.some(item => item.roles.includes('readme')));
   if (empty) {

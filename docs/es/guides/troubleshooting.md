@@ -168,7 +168,7 @@ El campo `preserved` detalla el motivo observado. `claude-metadata-unverified`
 pide revisar la referencia y sus metadatos; no prueba la propiedad ni que la
 regla esté activa. Puede aparecer al reactivar Claude: las reglas conservadas
 al desmarcarlo se reconocen si siguen iguales, pero se informan las editadas o
-las que dejó una versión anterior a la 0.0.46. Compruébalo con
+las que dejó una versión anterior a la 0.1.0. Compruébalo con
 `agents add claude --dry-run --json` y compara con las fuentes del hub; una
 referencia movida fuera de `.claude/rules/` se vuelve a crear.
 `existing-reference-satisfied` indica una referencia idéntica que el kit sigue

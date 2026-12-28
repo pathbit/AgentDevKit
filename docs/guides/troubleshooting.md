@@ -165,7 +165,7 @@ The `preserved` field gives the observed reason. `claude-metadata-unverified`
 asks you to review the reference and its metadata; it does not prove ownership
 or that the rule is active. It can appear when you re-enable Claude: rules
 preserved on deselection are recognised if unchanged, but edited ones, or ones
-left by a version older than 0.0.46, are reported. Check with
+left by a version older than 0.1.0, are reported. Check with
 `agents add claude --dry-run --json` and compare with the sources in the hub; a
 reference moved out of `.claude/rules/` is created again.
 `existing-reference-satisfied` indicates an identical reference that the kit
