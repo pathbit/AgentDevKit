@@ -1,307 +1,292 @@
 ---
-description: O que o AgentDevKit garante ao alterar um projeto e os limites conhecidos, por tema.
+description: What AgentDevKit guarantees when it changes a project and the known limits, by topic.
 ---
 
-# Garantias e limites conhecidos
+# Guarantees and known limits
 
-Referência para investigar um caso de borda. Os procedimentos ficam na
-[solução de problemas](../guides/troubleshooting.md); aqui está o que o kit
-garante, o que não garante e o que ainda está pendente.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Falha pendente: escritor concorrente na pasta de backup
+Reference for investigating an edge case. The procedures are in
+[troubleshooting](../guides/troubleshooting.md); here is what the kit
+guarantees, what it does not guarantee, and what is still pending.
 
-- **Estado:** correção completa pendente.
-- **O que acontece:** em uma fixture, um processo com acesso à pasta de backup
-  trocou um diretório ancestral por um link durante o `sync` e causou a criação
-  de um arquivo fora do projeto.
-- **Como evitar:** não deixe outro processo escrever na pasta de backup durante
-  `init`, `update` ou `sync`. O modo `0700` não impede outro processo do mesmo
-  usuário.
-- **Relacionado:** uma edição concorrente depois da verificação do conteúdo
-  pode fazer o `sync` informar como válido um backup alterado. Confira o backup
-  antes de recuperar arquivos.
+## Pending failure: concurrent writer in the backup folder
 
-## Diário de recuperação
+- **State:** complete fix pending.
+- **What happens:** in a fixture, a process with access to the backup folder
+  swapped an ancestor directory for a link during `sync` and caused a file to be
+  created outside the project.
+- **How to avoid it:** do not let another process write to the backup folder
+  during `init`, `update`, or `sync`. Mode `0700` does not stop another process
+  of the same user.
+- **Related:** a concurrent edit after the content check can make `sync` report
+  an altered backup as valid. Check the backup before recovering files.
 
-- `recovery.backup` indica a pasta do snapshot da operação pendente.
-  `manifest.json` relaciona caminhos, ações planejadas, tipos e modos
-  observados às cópias numeradas em `blobs/`. Ausências planejadas também
-  constam do manifesto. O caminho informado pode apontar para uma pasta ainda
-  ausente.
-- Na pasta da operação, ao lado de `snapshot/` e `stage/`, `root.json`
-  identifica o ancestral existente e os componentes da raiz que faltavam no
-  início.
-- Quando o projeto já existe no primeiro uso, o diário fica em
-  `.pbai4devs/.local/agentdevkit/recovery/`. O kit continua a ler diários
-  existentes em `.agent-tests/agentdevkit/recovery/`.
-- Para um projeto ainda ausente, o kit cria a reserva no ancestral existente
-  mais próximo, em uma pasta `.agentdevkit-recovery-<hash>`, e continua a
-  consultá-la ali depois da criação do projeto. Se o ancestral pertencer a
-  outro repositório Git, confira as regras de ignore desse repositório antes
-  de preparar um commit: o backup pode conter o conteúdo anterior de arquivos
-  do projeto.
-- `E_RECOVERY_UNCERTAIN` na gravação do recibo final: um recibo `done` íntegro
-  pode estar visível quando a sincronização posterior do diretório falhou. A
-  próxima reserva confere os bytes do recibo e solicita de novo a
-  sincronização disponível na plataforma. No Windows, a confirmação abrange o
-  arquivo; a permanência da entrada de diretório após perda de energia
-  continua sem comprovação.
-- O diário admite até 4.000 registros e 1 MiB de conteúdo de registros.
-  `E_RECOVERY_LIMIT` indica que o espaço restante não comporta uma operação
-  completa. Ainda falta um procedimento de manutenção para retomar gravações
-  nesse limite.
-- A publicação dos registros usa hardlinks no mesmo volume. Se o volume não os
-  suportar, a operação falha e os arquivos existentes são preservados.
+## Recovery journal
+
+- `recovery.backup` points to the snapshot folder of the pending operation.
+  `manifest.json` lists paths, planned actions, observed types and modes for the
+  numbered copies in `blobs/`. Planned absences are also in the manifest. The
+  reported path may point to a folder that is still missing.
+- In the operation folder, next to `snapshot/` and `stage/`, `root.json`
+  identifies the existing ancestor and the root components that were missing at
+  the start.
+- When the project already exists on first use, the journal is in
+  `.pbai4devs/.local/agentdevkit/recovery/`. The kit still reads existing
+  journals in `.agent-tests/agentdevkit/recovery/`.
+- For a project that does not exist yet, the kit creates the reservation in the
+  nearest existing ancestor, in an `.agentdevkit-recovery-<hash>` folder, and
+  keeps looking it up there after the project is created. If the ancestor belongs
+  to another Git repository, check that repository's ignore rules before
+  preparing a commit: the backup may contain the previous content of project
+  files.
+- `E_RECOVERY_UNCERTAIN` when writing the final receipt: an intact `done` receipt
+  may be visible when the later directory sync failed. The next reservation
+  checks the receipt bytes and requests the platform's available sync again. On
+  Windows, the confirmation covers the file; the permanence of the directory
+  entry after power loss remains unproven.
+- The journal allows up to 4,000 records and 1 MiB of record content.
+  `E_RECOVERY_LIMIT` indicates that the remaining space cannot hold a complete
+  operation. A maintenance procedure to resume writes at that limit is still
+  missing.
+- Record publishing uses hardlinks on the same volume. If the volume does not
+  support them, the operation fails and the existing files are preserved.
 
 ## Backups
 
-- No POSIX, o instalador cria cada raiz de backup com acesso restrito e
-  preserva o modo dos arquivos copiados. Se o sistema de arquivos informar
-  permissões amplas para a nova pasta, a operação falha com `E_BACKUP` antes da
-  cópia.
-- No macOS, antes de copiar dados para um backup novo, a aplicação recusa a
-  pasta se ela tiver ACL listada ou se a consulta falhar. Essa verificação não
-  comprova privacidade contra alterações concorrentes ou em outros sistemas.
-- ACLs, acesso privilegiado, troca concorrente de pastas e Windows exigem
-  verificação própria: não assuma sigilo apenas pelos bits POSIX.
-- Após uma falha, os caminhos informados para revisão podem incluir uma cópia
-  parcial, um caminho ausente ou dados de outra origem. A presença deles não
-  comprova que o backup está completo ou íntegro.
+- On POSIX, the installer creates each backup root with restricted access and
+  preserves the mode of the copied files. If the file system reports broad
+  permissions for the new folder, the operation fails with `E_BACKUP` before the
+  copy.
+- On macOS, before copying data to a new backup, the application refuses the
+  folder if it has a listed ACL or if the query fails. This check does not prove
+  privacy against concurrent changes or on other systems.
+- ACLs, privileged access, concurrent folder swaps, and Windows require their own
+  check: do not assume secrecy from POSIX bits alone.
+- After a failure, the paths reported for review may include a partial copy, a
+  missing path, or data from another source. Their presence does not prove that
+  the backup is complete or intact.
 
-## ACLs e atributos estendidos
+## ACLs and extended attributes
 
-- Atualizações usam a cópia nativa da plataforma para preservar os metadados
-  suportados; falhas detectadas durante a cópia interrompem a publicação.
-- macOS: ACLs legíveis e xattrs são mantidos. ACLs que negam escrita, flags de
-  proteção, metadados cuja leitura falha ou consultas inconclusivas bloqueiam
-  a alteração. A verificação não cobre ACLs de diretórios nem todos os
-  filesystems.
-- macOS: a remoção de um arquivo com atributos estendidos pode retornar
-  `E_PROTECTED_METADATA` com `metadataReason: xattr-present`. No macOS ARM, o
-  bloqueio foi reproduzido na atualização de 0.0.36 para 0.0.37 e em
-  `agents remove` após uma instalação nova da 0.0.37; os arquivos gerados
-  tinham o atributo `com.apple.provenance`. Preserve os arquivos e os
-  atributos durante a revisão.
-- macOS: fora da atualização com cópia nativa, a aplicação recusa arquivos com
-  ACL listada (`acl-present`) ou com consulta inconclusiva (`acl-unverified`); o
-  plano informa esses bloqueios nos arquivos afetados. A proteção não cobre
-  alterações concorrentes após a consulta.
-- Linux: a cópia pede ao `cp` que preserve xattrs e o verificador compara os
-  atributos quando `getfattr` está disponível. Sem essa ferramenta, a cópia
-  pode prosseguir com aviso, mas a preservação não foi verificada de forma
-  independente.
-- NTFS: a atualização abre o arquivo original com acesso exclusivo, confere as
-  identidades e os hashes do original e da proposta e grava no fluxo
-  principal. O arquivo mantém identidade, DACL e fluxos alternativos. Uma
-  interrupção durante a gravação pode deixar conteúdo parcial: consulte o
-  diário e compare o destino com o backup antes de retomar o trabalho.
-- Remoções, diretórios, mudanças simultâneas e ACLs no Windows têm limites
-  próprios: mantenha uma cópia verificada dos dados importantes antes de
-  recuperar arquivos.
+- Updates use the platform's native copy to preserve the supported metadata;
+  failures detected during the copy stop the publication.
+- macOS: readable ACLs and xattrs are kept. ACLs that deny writing, protection
+  flags, metadata that fails to read, or inconclusive queries block the change.
+  The check does not cover directory ACLs or every filesystem.
+- macOS: removing a file with extended attributes may return
+  `E_PROTECTED_METADATA` with `metadataReason: xattr-present`. On macOS ARM, the
+  block was reproduced when updating from 0.0.36 to 0.0.37 and in
+  `agents remove` after a fresh 0.0.37 installation; the generated files had the
+  `com.apple.provenance` attribute. Preserve the files and the attributes during
+  review.
+- macOS: outside the update with native copy, the application refuses files with
+  a listed ACL (`acl-present`) or with an inconclusive query (`acl-unverified`);
+  the plan reports these blocks on the affected files. The protection does not
+  cover concurrent changes after the query.
+- Linux: the copy asks `cp` to preserve xattrs, and the checker compares the
+  attributes when `getfattr` is available. Without that tool, the copy may
+  proceed with a warning, but preservation was not checked independently.
+- NTFS: the update opens the original file with exclusive access, checks the
+  identities and hashes of the original and of the proposal, and writes to the
+  main stream. The file keeps identity, DACL, and alternate streams. An
+  interruption during the write may leave partial content: check the journal and
+  compare the destination with the backup before resuming work.
+- Removals, directories, simultaneous changes, and ACLs on Windows have their own
+  limits: keep a checked backup of important data before recovering files.
 
-## Estágio temporário e publicação
+## Temporary stage and publishing
 
-- Se o planejamento encontrar um caminho incerto no estágio temporário, o kit
-  pode manter e informar a pasta inteira no diretório temporário do sistema.
-  Ela pode conter cópias de arquivos do projeto, e um caminho informado como
-  incerto pode já não existir. O sigilo depende das permissões e ACLs do
-  ambiente.
-- Uma falha na aplicação ou no `sync`, antes ou depois da tentativa de
-  publicar, pode deixar um temporário no estágio privado da operação.
-- Quando o planejamento do estágio falha e a tentativa de removê-lo também
-  falha, `planInstallation` preserva a cadeia da falha principal em `cause` e
-  disponibiliza a falha de limpeza em `cleanupError`, propriedade não
-  enumerável. Esse valor pode conter mensagens e caminhos sensíveis:
-  inspecione-o apenas localmente. A saída JSON da CLI informa a falha de limpeza
-  com mensagem fixa. Quando a remoção final é a única falha, seu valor fica em
-  `cause`.
-- A substituição exige que o estágio e o destino permitam a mesma operação de
-  publicação. Se o sistema recusar a substituição entre montagens com `EXDEV`,
-  preserve o backup e consulte o diário antes de tentar de novo.
-- No macOS, `/tmp` e `/var/folders` são aceitos quando forem os aliases de
-  sistema esperados. Destinos que atravessam links humanos continuam
-  recusados, inclusive quando apontados por `TMPDIR`, `TEMP` ou `TMP`.
+- If planning finds an uncertain path in the temporary stage, the kit may keep
+  and report the whole folder in the system temporary directory. It may contain
+  copies of project files, and a path reported as uncertain may no longer exist.
+  Secrecy depends on the environment's permissions and ACLs.
+- A failure during application or `sync`, before or after the attempt to publish,
+  may leave a temporary file in the operation's private stage.
+- When planning the stage fails and the attempt to remove it also fails,
+  `planInstallation` preserves the chain of the main failure in `cause` and makes
+  the cleanup failure available in `cleanupError`, a non-enumerable property.
+  This value may contain sensitive messages and paths: inspect it only locally.
+  The CLI JSON output reports the cleanup failure with a fixed message. When the
+  final removal is the only failure, its value is in `cause`.
+- Replacement requires that the stage and the destination allow the same
+  publishing operation. If the system refuses the replacement across mounts with
+  `EXDEV`, preserve the backup and check the journal before trying again.
+- On macOS, `/tmp` and `/var/folders` are accepted when they are the expected
+  system aliases. Destinations that cross human links are still refused,
+  including when pointed to by `TMPDIR`, `TEMP`, or `TMP`.
 
-## Fronteiras Git
+## Git boundaries
 
-- O `sync` escolhe o nome completo do backup antes de verificar o índice, de
-  modo que um submódulo irmão não relacionado pode coexistir com ele. O
-  instalador ainda pode recusar submódulos dentro da pasta de backups por
-  precaução.
-- `--check` não reserva o nome que será usado em outra execução.
-- Se a fronteira com outro repositório surgir durante a operação, ela pode
-  parar parcialmente aplicada e preservar os caminhos informados, sem reverter
-  o que já foi feito.
-- Um índice com nomes que não podem ser decodificados como UTF-8 pode impedir
-  a operação por precaução, mesmo quando o caminho problemático não está
-  relacionado.
-- No Windows, nomes curtos NTFS podem apontar para nomes diferentes. Quando a
-  identidade de caminhos preparados não pode ser verificada, o kit pode
-  indicar `E_STAGED` mesmo para arquivos aparentemente independentes. Sistemas
-  de arquivos remotos podem ter aliases próprios que essa verificação não
-  identifica em todos os casos.
+- `sync` chooses the full backup name before checking the index, so that an
+  unrelated sibling submodule can coexist with it. The installer may still refuse
+  submodules inside the backups folder as a precaution.
+- `--check` does not reserve the name that will be used in another run.
+- If the boundary with another repository appears during the operation, it may
+  stop partially applied and preserve the reported paths, without reverting what
+  was already done.
+- An index with names that cannot be decoded as UTF-8 may prevent the operation
+  as a precaution, even when the problematic path is unrelated.
+- On Windows, NTFS short names may point to different names. When the identity of
+  staged paths cannot be checked, the kit may report `E_STAGED` even for
+  apparently independent files. Remote file systems may have their own aliases
+  that this check does not identify in every case.
 
-## Concorrência
+## Concurrency
 
-- As verificações não são atômicas com outras alterações no sistema de
-  arquivos. A verificação e a remoção ou restauração de um arquivo são
-  operações separadas: uma edição concorrente exatamente nesse intervalo
-  ainda pode ser perdida.
-- Antes de aplicar alterações, o instalador recusa arquivos com múltiplos
-  hardlinks detectados ou cuja contagem não possa ser verificada. A contagem é
-  conferida de novo antes da escrita, o que não elimina alterações concorrentes
-  entre a conferência e a operação. O plano informa esses bloqueios; uma mudança
-  posterior exige nova verificação.
-- Após uma falha, a recuperação tenta preservar e informar caminhos cuja
-  identidade não pôde ser comprovada. O número de identidades acompanhadas é
-  limitado; sob pressão de descritores, outras alterações também podem ser
-  preservadas. Com um limite muito baixo de descritores, como 32, a operação
-  pode falhar: revise os caminhos informados e aumente o limite.
+- The checks are not atomic with other changes in the file system. Checking and
+  removing or restoring a file are separate operations: a concurrent edit exactly
+  in that interval can still be lost.
+- Before applying changes, the installer refuses files with multiple detected
+  hardlinks or whose count cannot be checked. The count is checked again before
+  writing, which does not eliminate concurrent changes between the check and the
+  operation. The plan reports these blocks; a later change requires a new check.
+- After a failure, recovery tries to preserve and report paths whose identity
+  could not be proven. The number of tracked identities is limited; under
+  descriptor pressure, other changes may also be preserved. With a very low
+  descriptor limit, such as 32, the operation may fail: review the reported paths
+  and raise the limit.
 
-## Estado e registros de remoção
+## State and removal records
 
-- `removed-file-unverified`: um registro de remoção em `derived.json` não tem
-  entrada no estado instalado. Se a entrada existir com hash diferente, o
-  estado é inválido e a CLI retorna `E_STATE`. O sincronizador direto também
-  avisa.
-- Se o planejamento falhar depois da leitura, o `sync --check` indica que a
-  observação foi anterior à falha; erros antes da leitura ainda podem
-  ocultá-la.
-- O kit conserva registros desconhecidos e bloqueia alterações no alvo
-  identificado pela mesma grafia, inclusive com `--force`. A comparação de
-  aliases e a reconciliação automática da migração ainda não estão completas.
-- `E_MIGRATION_REVIEW`: a migração automática do caso em que o registro de
-  remoção corresponde ao estado, o alvo está ausente e seria recriado ainda
-  não está disponível.
+- `removed-file-unverified`: a removal record in `derived.json` has no entry in
+  the installed state. If the entry exists with a different hash, the state is
+  invalid and the CLI returns `E_STATE`. The direct synchronizer also warns.
+- If planning fails after reading, `sync --check` indicates that the observation
+  was made before the failure; errors before reading may still hide it.
+- The kit keeps unknown records and blocks changes to the target identified by
+  the same spelling, including with `--force`. Alias comparison and automatic
+  reconciliation of the migration are not complete yet.
+- `E_MIGRATION_REVIEW`: automatic migration of the case where the removal record
+  matches the state, the target is missing, and it would be recreated is not
+  available yet.
 
-## Arquivos humanos, blocos e links
+## Human files, blocks, and links
 
-- Nomes de entradas com caixa diferente são reaproveitados quando há uma única
-  opção. Configurações que não são instruções não recebem mesclagem
-  arbitrária.
-- Recursos nativos humanos são preservados, inclusive com `--force` e nomes
-  iguais aos do kit. A revisão de arquivos desconhecidos continua necessária,
-  inclusive com `--force`.
-- Um exemplo com possível link à origem pode gerar aviso conservador: a
-  detecção não interpreta todas as construções Markdown nem atribui
-  propriedade ao arquivo.
-- Arquivos mistos não passam a pertencer ao kit. A visibilidade deles para o
-  Git depende da regra aplicada à pasta do cliente.
-- `preserved` lista caminhos próprios encontrados no planejamento ou em
-  colisões, sem inventariar rotas não examinadas, como um fallback não
-  utilizado. Um formato não suportado ou um bloco alterado é informado.
-- A preservação de links não autoriza trocar arquivos gerenciados por links.
-  Links em caminhos já pertencentes ao kit, no hub, no estado ou em
-  ferramentas continuam sujeitos à recusa de segurança.
-- Se um recurso for retirado, somente o bloco comprovado dele é removido; o
-  texto humano fica.
-- Destinos dentro de `.git`, `node_modules` ou `.pbai4devs` são recusados,
-  inclusive com variações de maiúsculas e minúsculas.
+- Entry names with different case are reused when there is a single option.
+  Configurations that are not instructions are not merged arbitrarily.
+- Native human resources are preserved, including with `--force` and names equal
+  to the kit's. Review of unknown files is still necessary, including with
+  `--force`.
+- An example with a possible link to the source may trigger a conservative
+  warning: the detection does not interpret every Markdown construct or assign
+  ownership to the file.
+- Mixed files do not come to belong to the kit. Their visibility to Git depends
+  on the rule applied to the client folder.
+- `preserved` lists own paths found during planning or in collisions, without
+  inventorying routes that were not examined, such as an unused fallback. An
+  unsupported format or an altered block is reported.
+- Preserving links does not authorize replacing managed files with links. Links
+  in paths already belonging to the kit, in the hub, in the state, or in tools
+  remain subject to the security refusal.
+- If a resource is removed, only its proven block is removed; the human text
+  stays.
+- Destinations inside `.git`, `node_modules`, or `.pbai4devs` are refused,
+  including with uppercase and lowercase variations.
 
-## Regras Claude legadas
+## Legacy Claude rules
 
-- Ao atualizar uma instalação antiga com regras Claude, a CLI pode preservar
-  as regras e recusar a operação por escopo ou metadados não verificados,
-  inclusive com `--force`. Revise os arquivos indicados, suas fontes e
-  dependências; não apague as regras para contornar a recusa.
-- Um hash registrado não comprova os metadados atuais nem a ativação efetiva
-  no cliente. Uma regra preservada pode continuar ativa globalmente.
-- Na migração da 0.0.21, o kit atualiza referências Claude globais com origem
-  comprovada. A referência Git antiga só é retirada quando o conteúdo exato é
-  comprovado e o caminho está fora do índice.
-- Uma referência Markdown existente, integralmente idêntica à gerada e sem
-  registro anterior, é preservada e pode satisfazer a descoberta sem ser
-  adotada. Registros históricos de remoção seguem a política anterior e
-  exigem revisão.
+- When updating an old installation with Claude rules, the CLI may preserve the
+  rules and refuse the operation because of unchecked scope or metadata,
+  including with `--force`. Review the listed files, their sources and
+  dependencies; do not delete the rules to get around the refusal.
+- A recorded hash does not prove the current metadata or that the rule is really
+  active in the client. A preserved rule may remain globally active.
+- In the migration from 0.0.21, the kit updates global Claude references with a
+  proven source. The old Git reference is removed only when the exact content is
+  proven and the path is outside the index.
+- An existing Markdown reference, fully identical to the generated one and with
+  no previous record, is preserved and can satisfy discovery without being
+  adopted. Historical removal records follow the previous policy and require
+  review.
 
-## Clientes: formatos e comportamento observado
+## Clients: formats and observed behavior
 
-Complementa a [compatibilidade][compat], que é o texto lido pelos agentes: aqui
-ficam o histórico de versões, os relatos de teste e os detalhes por cliente.
-Os padrões de caminho e as fontes de cada cliente estão em `formats` e
-`sources`, em [ADAPTERS.json][adapters].
+Complements [compatibility][compat], which is the text read by the agents: here
+are the version history, the test reports, and the details per client.
+The path patterns and the sources for each client are in `formats` and
+`sources`, in [ADAPTERS.json][adapters].
 
-- **Entradas.** `GEMINI.md` importa `AGENTS.md`; `CLAUDE.md` aponta para esse
-  mesmo guia.
-- **Recursão.** O kit mantém o layout que cada fornecedor documenta e não
-  presume recursão em agentes ou comandos quando só há documentação de
-  arquivos diretos. MiniMax, Copilot CLI/SDK e DeepSeek usam filhos
-  imediatos; ZCode exige skills planas em plugins.
-- **Codex.** Com só o Codex selecionado, `.agents` recebe apenas as skills.
-  Se essa rota estiver obstruída, a skill usa `.codex/skills`, reconhecida
-  pelo carregador do Codex 0.171.0. Uma rota preservada não recebe
-  apontamentos novos: no Zod, `.codex/skills` continua apontando para as
-  skills do projeto e o Codex recebe o kit em `.agents/skills`. Quando a rota
-  principal volta, os apontamentos alternativos obsoletos só saem com
-  propriedade comprovada; com as duas rotas obstruídas, a operação informa o
-  conflito sem substituí-las. Os perfis Markdown em `.codex/agents` servem
-  para consulta. [Carregador][codex-roots] · [Subagentes][codex-agents]
-- **Claude.** O cliente documenta skills no nível `skills/nome` e descoberta
-  recursiva em `.claude/agents/`; o kit usa agentes planos. Apenas `paths`
-  delimita uma regra em `.claude/rules`; referências sem esse campo entram no
-  contexto inicial. A versão `0.0.21` gerou apontamentos condicionais sem
-  `paths`; com eles, uma sessão carregou regras `manual`, `model_decision` e
-  `glob` na inicialização. Hoje o sync gera regras globais apenas para
-  `always_on` e exige `paths` explícito e válido para `glob`. Referências
-  legadas não comprovadas são preservadas e exigem revisão. A migração e a
-  recuperação concorrente ainda precisam de validação completa nas
-  plataformas suportadas. [Memória][claude-memory] ·
-  [Subagentes][claude-agents] · [Nomes repetidos][claude-skills]
-- **Cursor.** Na versão publicada `0.0.21`, a regra Git usa
-  `alwaysApply: true`, embora a origem indique decisão por relevância; pelas
-  [regras do Cursor][cursor-rules], isso a aplica em todas as sessões. As
-  versões seguintes alinham o metadado; confira a versão instalada antes de
-  confiar no escopo pretendido.
-- **Copilot, pastas.** Os recursos de projeto ficam em `.github/skills/`,
-  `.github/agents/` e `.github/instructions/`; a entrada de instruções é
-  `AGENTS.md` ou `.github/copilot-instructions.md`. A configuração da CLI no
-  projeto fica em `.github/copilot/`, no checkout local; a pessoal, em
-  `~/.copilot/` ou no diretório indicado por `COPILOT_HOME`. A seleção
-  `copilot` registra `.vscode` para diagnóstico, sem criar a pasta.
-  [Skills][cp-skills] · [Configuração da CLI][cp-config] ·
-  [Instruções][cp-instructions]
-- **Copilot, regras.** `always_on` usa `applyTo: '**'` e `glob` conserva o
-  padrão da regra. Nos pacotes npm `0.0.21` e `0.0.30`, regras geradas sem
-  YAML do cliente usam `applyTo: '**'` qualquer que seja o `trigger`: uma
-  regra manual ou com glob pode alcançar escopo maior que o pretendido;
-  atualize o kit e confira os metadados gerados. Em teste local, instruções
-  sem `applyTo` também entraram no contexto inicial. O Copilot CLI não
-  expande referências `@` dentro de `*.instructions.md`, e a inclusão por
-  `@` é documentada para [arquivos de instruções específicos][cp-at], não
-  para todo arquivo de agente. Em uma prova, o cliente anunciou descoberta
-  contextual para um arquivo do glob, sem leitura observada da origem; em
-  outra sessão, leu a fonte. O comportamento não é garantido em toda sessão.
-- **Copilot com Claude.** O Copilot CLI pode receber referências equivalentes
-  de `.claude/rules` e de `.github/instructions`; o suporte a instruções
-  varia entre [ambientes do Copilot][cp-support]. Em teste local com Copilot
-  CLI `1.0.109`, referências `.claude/rules` manuais e com glob também
-  entraram no contexto inicial. Os metadados da rota Copilot não restringem
-  as referências vindas de outros clientes.
-- **Copilot, prompts.** Arquivos `.prompt.md` pertencem ao harness Local do
-  VS Code, anunciado para remoção em fevereiro de 2027.
-- **OpenCode.** Os perfis novos usam `permissions` do formato V2, com ações
-  como `shell` e `edit`; o revisor anterior conserva o formato legado.
-  Perfis que não editam fontes partem de uma regra `*`, porque ferramentas
-  MCP e automações também gravam: sem terminal ela nega; com terminal, pede
-  aprovação. Isso vale também para ler fora do projeto.
-  Confira a [migração de permissões][opencode-permissions] na versão usada.
-  Permissão de terminal não isola caminhos: o perfil e os scripts continuam
-  responsáveis por respeitar o escopo autorizado.
-- **Antigravity.** O cliente busca um nível por padrão. Os arquivos
-  `.agents/skills.json`, `rules.json` e `agents.json` registram cada
-  referência e o sincronizador os atualiza ao criar, mover ou remover
-  recursos; não são os índices de mesmo nome em `.pbai4devs`. Comandos ficam
-  como referências. O cliente lê `AGENTS.md` e `GEMINI.md` no projeto e usa
-  `~/.gemini/config/` para preferências pessoais; equipes podem configurar
-  pastas pessoais com `.gemini/config.json` no projeto. O Gemini CLI saiu da
-  seleção na `0.0.36`. [Descoberta][antigravity] ·
-  [Transição do Gemini CLI][gemini-transition]
-- **ZCode.** Cada perfil do kit declara as ferramentas que sua função usa.
-  [Subagentes][zcode-agents]
-- **Kimi.** O cliente também aceita `.agents`. Comandos exigem configuração
-  de plugin. [Agentes][kimi-agents]
+- **Entries.** `GEMINI.md` imports `AGENTS.md`; `CLAUDE.md` points to that same
+  guide.
+- **Recursion.** The kit keeps the layout each vendor documents and does not
+  presume recursion in agents or commands when there is only documentation for
+  direct files. MiniMax, Copilot CLI/SDK, and DeepSeek use immediate children;
+  ZCode requires flat skills in plugins.
+- **Codex.** With only Codex selected, `.agents` receives just the skills.
+  If that route is obstructed, the skill uses `.codex/skills`, recognized by the
+  Codex 0.171.0 loader. A preserved route does not receive new pointers: in Zod,
+  `.codex/skills` still points to the project skills and Codex receives the kit
+  in `.agents/skills`. When the main route comes back, obsolete alternative
+  pointers are removed only with proven ownership; with both routes obstructed,
+  the operation reports the conflict without replacing them. The Markdown
+  profiles in `.codex/agents` are for reference.
+  [Loader][codex-roots] · [Subagents][codex-agents]
+- **Claude.** The client documents skills at the `skills/name` level and
+  recursive discovery in `.claude/agents/`; the kit uses flat agents. Only
+  `paths` scopes a rule in `.claude/rules`; references without that field enter
+  the initial context. Version `0.0.21` generated conditional pointers without
+  `paths`; with them, a session loaded `manual`, `model_decision`, and `glob`
+  rules at startup. Today sync generates global rules only for `always_on` and
+  requires explicit and valid `paths` for `glob`. Unproven legacy references are
+  preserved and require review. Migration and concurrent recovery still need full
+  validation on the supported platforms. [Memory][claude-memory] ·
+  [Subagents][claude-agents] · [Repeated names][claude-skills]
+- **Cursor.** In the published version `0.0.21`, the Git rule uses
+  `alwaysApply: true`, although the source indicates a decision by relevance;
+  according to the [Cursor rules][cursor-rules], this applies it in every
+  session. Later versions align the metadata; check the installed version before
+  trusting the intended scope.
+- **Copilot, folders.** Project resources are in `.github/skills/`,
+  `.github/agents/`, and `.github/instructions/`; the instructions entry is
+  `AGENTS.md` or `.github/copilot-instructions.md`. The CLI configuration for the
+  project is in `.github/copilot/`, in the local checkout; the personal one is in
+  `~/.copilot/` or in the directory given by `COPILOT_HOME`. The `copilot`
+  selection records `.vscode` for diagnosis, without creating the folder.
+  [Skills][cp-skills] · [CLI configuration][cp-config] ·
+  [Instructions][cp-instructions]
+- **Copilot, rules.** `always_on` uses `applyTo: '**'` and `glob` keeps the
+  rule's pattern. In the npm packages `0.0.21` and `0.0.30`, rules generated
+  without client YAML use `applyTo: '**'` whatever the `trigger`: a manual or
+  glob rule may reach a wider scope than intended; update the kit and check the
+  generated metadata. In a local test, instructions without `applyTo` also
+  entered the initial context. Copilot CLI does not expand `@` references inside
+  `*.instructions.md`, and inclusion through `@` is documented for
+  [specific instruction files][cp-at], not for every agent file. In one trial,
+  the client announced contextual discovery for a glob file, with no observed
+  read of the source; in another session, it read the source. The behavior is not
+  guaranteed in every session.
+- **Copilot with Claude.** Copilot CLI may receive equivalent references from
+  `.claude/rules` and from `.github/instructions`; instruction support varies
+  among [Copilot environments][cp-support]. In a local test with Copilot CLI
+  `1.0.109`, manual and glob `.claude/rules` references also entered the initial
+  context. The metadata on the Copilot route does not restrict references coming
+  from other clients.
+- **Copilot, prompts.** `.prompt.md` files belong to the VS Code Local harness,
+  announced for removal in February 2027.
+- **OpenCode.** New profiles use V2-format `permissions`, with actions such as
+  `shell` and `edit`; the previous reviewer keeps the legacy format. Profiles
+  that do not edit sources start from a `*` rule, because MCP tools and
+  automations also write: without a terminal it denies; with a terminal, it asks
+  for approval. This also applies to reading outside the project.
+  Check the [permissions migration][opencode-permissions] in the version used.
+  Terminal permission does not isolate paths: the profile and the scripts remain
+  responsible for respecting the authorized scope.
+- **Antigravity.** The client searches one level by default. The
+  `.agents/skills.json`, `rules.json`, and `agents.json` files register each
+  reference, and the synchronizer updates them when creating, moving, or removing
+  resources; they are not the indexes of the same name in `.pbai4devs`. Commands
+  stay as references. The client reads `AGENTS.md` and `GEMINI.md` in the project
+  and uses `~/.gemini/config/` for personal preferences; teams can configure
+  personal folders with `.gemini/config.json` in the project. Gemini CLI left the
+  selection in `0.0.36`. [Discovery][antigravity] ·
+  [Gemini CLI transition][gemini-transition]
+- **ZCode.** Each kit profile declares the tools its role uses.
+  [Subagents][zcode-agents]
+- **Kimi.** The client also accepts `.agents`. Commands require plugin
+  configuration. [Agents][kimi-agents]
 
-[Voltar à manutenção](README.md)
+[Back to maintenance](README.md)
 
 [compat]: ../../.pbai4devs/COMPATIBILITY.md
 [adapters]: ../../.pbai4devs/templates/clients/ADAPTERS.json
@@ -321,3 +306,7 @@ Os padrões de caminho e as fontes de cada cliente estão em `formats` e
 [gemini-transition]: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
 [zcode-agents]: https://zcode.z.ai/en/docs/subagents#configuration-scope
 [kimi-agents]: https://moonshotai.github.io/kimi-code/en/customization/agents.html
+
+[reading-en]: limits.md
+[reading-pt]: ../pt-BR/maintainers/limits.md
+[reading-es]: ../es/maintainers/limits.md

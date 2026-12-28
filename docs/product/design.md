@@ -1,136 +1,146 @@
 ---
-description: Fontes, geração local e arquitetura do AgentDevKit.
-status: aprovado
+description: Sources, local generation, and architecture of AgentDevKit.
+status: approved
 ---
 
-# Design técnico
+# Technical design
 
-O repositório contém o gerador. A instalação produz a estrutura usada pelos
-agentes em outro projeto. [PRD](prd.md) e [specs](../specs/README.md) definem os
-contratos de cada entrega.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Fontes no repositório
+The repository contains the generator. Installation produces the structure used
+by agents in another project. [PRD](prd.md) and [specs](../specs/README.md)
+define the contracts of each delivery.
+
+## Sources in the repository
 
 ```text
 AgentDevKit/
-├── src/              CLI e instalação
-├── bin/              entrada do pacote npx
-├── tests/            testes do produto
-├── scripts/release/  CI, empacotamento e publicação
-├── examples/         guia de exemplos
-├── docs/             guias e decisões do produto
-└── .pbai4devs/        skills, regras, templates e ferramentas compartilhadas
+├── src/              CLI and installation
+├── bin/              npx package entry point
+├── tests/            product tests
+├── scripts/release/  CI, packaging, and publishing
+├── examples/         example guide
+├── docs/             product guides and decisions
+└── .pbai4devs/        shared skills, rules, templates, and tools
 ```
 
-Metadados npm, licença, documentação e workflows do GitHub ficam nos seus
-locais padrão. Pastas nativas dos clientes, índices e estado local não fazem
-parte da fonte versionada.
+npm metadata, license, documentation, and GitHub workflows stay in their default
+places. Native client folders, indexes, and local state are not part of the
+versioned source.
 
-`npm run examples` gera as árvores de demonstração em uma pasta temporária
-fora de Git, informada pelo comando.
-Elas contêm `.claude`, `.codex` e os demais clientes, sem misturar exemplos com
-a configuração ativa da raiz. `npm run test:examples` executa os cenários.
-O [guia de desenvolvimento](../maintainers/development.md) reúne os comandos
-do projeto.
+`npm run examples` generates the demo trees in a temporary folder outside Git,
+which the command reports.
+They contain `.claude`, `.codex`, and the other clients, without mixing examples
+with the active configuration at the root. `npm run test:examples` runs the
+scenarios. The [development guide](../maintainers/development.md) gathers the
+project commands.
 
-## Resultado instalado
+## Installed result
 
-`.pbai4devs` recebe os recursos compartilhados, sem copiar o núcleo do gerador,
-as automações de release ou os testes exclusivos do produto. Os layouts dos
-clientes vêm da [configuração declarativa][clients]. Os arquivos nativos são
-pequenos apontamentos para o hub, sem symlinks.
+`.pbai4devs` receives the shared resources, without copying the generator core,
+the release automations, or the product-only tests. The client layouts come from
+the [declarative configuration][clients]. Native files are small pointers to the
+hub, without symlinks.
 
-O `LICENSE` da raiz do pacote é a fonte canônica da licença MIT do kit.
-`init` e `update` copiam seus bytes para `.pbai4devs/LICENSE`; a licença da raiz
-do projeto-alvo permanece intacta. Alterações na licença gerenciada
-seguem a mesma proteção de conflitos e backup dos demais arquivos do hub.
+The `LICENSE` at the package root is the canonical source of the kit's MIT
+license. `init` and `update` copy its bytes to `.pbai4devs/LICENSE`; the target
+project's root license stays intact. Changes to the managed license follow the
+same conflict protection and backup as the other hub files.
 
-A escolha salva determina as derivações. Atualizações e sincronizações não
-reativam clientes desmarcados. Em uma instalação nova, `none` deixa apenas
-os recursos compartilhados, incluindo `AGENTS.md`. O manifesto gerado tem
-somente o cabeçalho. `all` preserva a intenção de usar todos; estados antigos
-sem seleção registrada mantêm esse comportamento.
+The saved choice determines the derivations. Updates and syncs do not reactivate
+cleared clients. In a new installation, `none` leaves only the shared resources,
+including `AGENTS.md`. The generated manifest has only the header. `all`
+preserves the intent to use all of them; old states with no recorded selection
+keep this behavior.
 
-## Instalação e propriedade
+## Installation and ownership
 
-O instalador monta um plano, confere hashes e caminhos, apresenta conflitos e
-aplica mudanças com backup local. `--dry-run` não altera arquivos nem índice.
+The installer builds a plan, checks hashes and paths, presents conflicts, and
+applies changes with a local backup. `--dry-run` does not change files or the
+index.
 
-Entradas humanas recebem referências em um bloco delimitado do kit. O texto
-externo, frontmatter e nome existente são preservados; somente o hash do bloco
-é registrado. Alterações externas continuam permitidas; alterações dentro do
-bloco exigem revisão e não autorizam sobrescrever o arquivo com `--force`.
-Arquivos novos e integralmente gerados continuam com propriedade integral.
-O leitor de TOML legado reconhece a contribuição gerenciada em `prompt` na
-migração. Desde `0.0.36`, o kit desativa criação e renovação em `.gemini/`.
-`GEMINI.md` permanece como entrada do Antigravity. Configurações nativas
-permanecem sob controle humano.
-Nunca é possível ignorar somente um trecho de arquivo no Git. Veja a
-[spec de integração][additive].
+Human entries receive references in a delimited kit block. The outside text,
+frontmatter, and existing name are preserved; only the block hash is recorded.
+External changes remain allowed; changes inside the block require review and do
+not authorize overwriting the file with `--force`. New and fully generated files
+keep full ownership.
+The legacy TOML reader recognizes the managed contribution in `prompt` during
+migration. Since `0.0.36`, the kit disables creation and renewal in `.gemini/`.
+`GEMINI.md` remains as the Antigravity entry. Native configurations remain under
+human control.
+It is never possible to ignore only part of a file in Git. See the
+[integration spec][additive].
 
-O kit preserva a configuração Git, os ignores existentes e o índice. Arquivos
-locais podem aparecer no status; o diagnóstico informa essa visibilidade e
-possíveis arquivos privados expostos. A equipe decide as regras do projeto.
+The kit preserves the Git configuration, the existing ignores, and the index.
+Local files may appear in the status; the diagnosis reports this visibility and
+possible exposed private files. The team decides the project's rules.
 
-O estado registra versão, escolha e propriedade local. Índices e manifesto
-podem ser reconstruídos. Downloads, credenciais e relatórios ficam fora do
-pacote; confira os ignores do projeto antes de preparar alterações Git.
+The state records version, choice, and local ownership. Indexes and manifest can
+be rebuilt. Downloads, credentials, and reports stay outside the package; check
+the project's ignores before preparing Git changes.
 
-O catálogo de plugins usa as definições de ferramentas e skills externas.
-`plugins list` e `plugins info` consultam o pacote antes do `init` e o catálogo
-local após a instalação. `plugins install` e `plugins check` encaminham a
-operação ao gerenciador correspondente. [Plugins e créditos](../guides/plugins.md)
+The plugin catalog uses the definitions of external tools and skills.
+`plugins list` and `plugins info` query the package before `init` and the local
+catalog after installation. `plugins install` and `plugins check` forward the
+operation to the corresponding manager.
+[Plugins and credits](../guides/plugins.md)
 
-## Inventário e evolução documental
+## Inventory and documentation evolution
 
-O inspetor inclui metadados de documentação no JSON: caminhos, tipo, papel
-provável, origem da indicação, tamanho e hash quando couber nos limites.
-Ele não escreve arquivos, não emite conteúdo e não lê destinos simbólicos.
-Limites e avisos impedem interpretar uma busca parcial como ausência de docs.
+The inspector includes documentation metadata in the JSON: paths, type, probable
+role, source of the hint, size, and hash when within the limits. It does not
+write files, does not emit content, and does not read symbolic destinations.
+Limits and warnings prevent reading a partial search as absence of docs.
 
-`document` usa essa inspeção para preparar um rascunho de inventário em
-Markdown ou JSON. `next --intent document` orienta o fluxo de leitura pelo
-agente a partir do estado do projeto. [Comandos da CLI](../guides/cli.md)
+`document` uses this inspection to prepare an inventory draft in Markdown or
+JSON. `next --intent document` guides the agent's reading flow based on the
+project state. [CLI commands](../guides/cli.md)
 
-A skill `update-documentation` usa esse inventário antes dos templates.
-O agente lê o material, propõe ações por arquivo e aplica complementos
-autorizados. Organização usa índices e links, preservando caminhos e conteúdo.
-Produto e aprovações dependem das decisões reais do usuário.
+The `update-documentation` skill uses this inventory before the templates. The
+agent reads the material, proposes actions per file, and applies authorized
+additions. Organization uses indexes and links, preserving paths and content.
+Product and approvals depend on the user's real decisions.
 
 ## Runtime
 
-O launcher aceita Node 18+ e prepara Node 24+ antes de carregar o núcleo.
-O bootstrap usa JavaScript, download oficial, SHA-256 e extração por `tar`
-com argumentos separados, sem shell. Falhas preservam o runtime anterior.
-Sem Node, o agente usa primeiro o instalador nativo do sistema operacional.
+The launcher accepts Node 18+ and prepares Node 24+ before loading the core. The
+bootstrap uses JavaScript, official download, SHA-256, and extraction through
+`tar` with separate arguments, without a shell. Failures preserve the previous
+runtime.
+Without Node, the agent first uses the operating system's native installer.
 
-## Verificação e publicação
+## Check and publishing
 
-O CI separa a suíte completa dos testes de portabilidade. A publicação usa um
-artifact aprovado do mesmo commit e verifica versão, origem e checksum.
-Não há novo empacotamento entre teste e publicação.
+CI separates the full suite from the portability tests. Publishing uses an
+approved artifact of the same commit and checks version, source, and checksum.
+There is no new packaging between test and publishing.
 
-Antes de empacotar, o estágio de distribuição deriva o README público da
-fonte: remove o frontmatter YAML e resolve links locais para URLs absolutas
-do GitHub. O README versionado mantém seu YAML e seus links de trabalho.
-O pacote identifica PathBit como autor, inclui palavras-chave e declara MIT.
+Before packaging, the distribution stage derives the public README from the
+source: it removes the YAML frontmatter and resolves local links to absolute
+GitHub URLs. The versioned README keeps its YAML and its working links.
+The package identifies PathBit as author, includes keywords, and declares MIT.
 
-O npm público recebe o mesmo tarball da release, como `@pathbit/agentdevkit`.
-O workflow prioriza o secret `NPMJS_TOKEN` do repositório, recebido pela
-variável interna `NPM_TOKEN`; sem token, usa OIDC. Confirma a integridade da
-versão no registro e testa `--version`, `init`, `doctor` e `sync --check` via
-`npm exec`, em projeto temporário com cache novo.
-Os comandos sugeridos pela CLI e pelas notas usam o nome e a versão do pacote.
-O modo manual de pacote permite publicar uma tag existente sem alterar sua
-release. A instalação no projeto-alvo é validada sem token ou configuração
-de autenticação, conforme [pacote npm](../maintainers/packages.md).
+Public npm receives the same tarball as the release, as `@pathbit/agentdevkit`.
+The workflow prioritizes the repository secret `NPMJS_TOKEN`, received through
+the internal variable `NPM_TOKEN`; without a token, it uses OIDC. It confirms the
+integrity of the version in the registry and tests `--version`, `init`, `doctor`,
+and `sync --check` through `npm exec`, in a temporary project with a new cache.
+The commands suggested by the CLI and the notes use the package name and version.
+The manual package mode allows publishing an existing tag without changing its
+release. Installation in the target project is validated without a token or
+authentication configuration, as described in
+[npm package](../maintainers/packages.md).
 
-Testes comprovam arquivos e operações executadas. O carregamento em um
-aplicativo específico depende das capacidades desse cliente; gerar uma
-referência não comprova a execução da skill.
+Tests prove files and operations performed. Loading in a specific application
+depends on that client's capabilities; generating a reference does not prove that
+the skill runs.
 
-[Wiki](../README.md) · [Manutenção](../maintainers/maintenance.md) ·
-[Recursos](../guides/resources.md)
+[Wiki](../README.md) · [Maintenance](../maintainers/maintenance.md) ·
+[Resources](../guides/resources.md)
 
 [clients]: ../../.pbai4devs/templates/clients/ADAPTERS.json
 [additive]: ../specs/additive-integration/SPEC.md
+
+[reading-en]: design.md
+[reading-pt]: ../pt-BR/product/design.md
+[reading-es]: ../es/product/design.md

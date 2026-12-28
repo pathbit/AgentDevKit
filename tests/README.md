@@ -1,46 +1,48 @@
 ---
-description: Testes do pacote, instalação e distribuição do AgentDevKit.
+description: Tests of the AgentDevKit package, installation, and distribution.
 ---
 
-# Testes do pacote
+# Package tests
 
-Código de teste e fixtures são versionados e não são copiados para os projetos
-atendidos. Clones e resultados ficam em `tmp/`, `.agent-tests/` ou em diretório
-temporário, fora do Git; uma saída local explícita exige ignore comprovado.
-Para um arquivo só, use `node --test tests/<arquivo>.test.mjs`.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Comandos por objetivo
+Test code and fixtures are versioned and are not copied to the served projects.
+Clones and results are kept in `tmp/`, `.agent-tests/`, or a temporary
+directory, outside Git; an explicit local output requires a proven ignore.
+For a single file, use `node --test tests/<file>.test.mjs`.
 
-| Objetivo | Comando | Pré-requisito e saída |
+## Commands by goal
+
+| Goal | Command | Prerequisite and output |
 | --- | --- | --- |
-| Testar o produto | `npm test` | Node 24+, npm e Git. |
-| Conferir recursos, links e documentação | `npm run check` | — |
-| Verificar tudo e o pacote real | `npm run verify` | Constrói o tarball e o passa ao teste de distribuição. |
-| Instalar, atualizar e preservar arquivos com o pacote real | `npm run test:distribution` | Sem `AGENTDEVKIT_TARBALL`, gera um pacote temporário. |
-| Atualizar da versão publicada para a candidata | `npm run test:upgrade -- --from-version <versão> --to-tarball <tgz>` | Rede, com `--from-version`. Resultado em `tmp/upgrade-packages/`, com origem e hashes dos dois pacotes. |
-| Instalar e atualizar nos projetos reais da [matriz](fixtures/oss-projects.json) | `npm run test:oss -- --tarball <tgz>` | Rede; fora do `npm test`. Clones e evidências em `tmp/oss-compatibility/`. |
-| Inventário e manutenção documental nos mesmos projetos | `npm run test:docs -- --tarball <tgz>` | Rede. |
-| Pacote do checkout em Linux isolado, sem rede | `node tests/compose-package-smoke.mjs` | Node 24+, npm, Git, Docker Compose e a imagem `node:24-bookworm` local. |
-| Filtro real do `.dockerignore` | `node tests/dockerignore-context.mjs` | Docker Buildx; depende do builder local. |
-| Instalação sem dependências da aplicação (pasta vazia, documentação, sete linguagens e monorepo) | `node --test tests/project-portability.mjs` | Node 24+ e Git. |
-| 40 projetos sintéticos por rodada com um pacote extraído | `node tests/project-matrix.mjs --package <pasta>/package --version <versão>` | Node 24+. `RESULT.json`, snapshots e logs em pasta exclusiva. |
-| Coerência de uma saída preservada da matriz | `node tests/matrix-audit.mjs <saída> <origem> --package <pasta>/package --runner-root "$PWD"` | `<saída>` contém `RESULT.json`; `<origem>` é o diretório pai do arquivo do campo `report` antes de mover a saída. |
-| Descoberta de skills e perfis em clientes nativos | `node tests/native-client-matrix.mjs --package <pasta>/package --version <versão>` | Node 24+, pacote confiável e as CLIs OpenCode e Copilot. |
-| Atualização de projetos com a seleção do Gemini CLI | `node --test tests/retired-client-migration.test.mjs` | — |
-| Escopo de regras Claude | `node --test tests/claude-rule-scope.test.mjs tests/claude-rule-scope-integration.test.mjs` | — |
-| Recuperação concorrente com pré-requisitos obrigatórios | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | Ver "Pré-requisitos por plataforma". |
-| Gate de metadados nativos, igual ao do CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
-| Modo dos arquivos temporários do sync | `node --test tests/sync-temporary-privacy.test.mjs` | macOS ou Linux. |
-| Bloco gerenciado em 40 exemplos TOML | `node tests/toml-preservation-proof.mjs` | Fora da suíte padrão. [Spec em rascunho](../docs/specs/toml-preservation/SPEC.md). |
-| Auditar uma prova com modelo já realizada | `node tests/<auditor>.mjs <prova> <fixture original> <pacote local>` | Ver "Auditores de evidência". |
+| Test the product | `npm test` | Node 24+, npm, and Git. |
+| Check resources, links, and documentation | `npm run check` | — |
+| Check everything and the real package | `npm run verify` | Builds the tarball and passes it to the distribution test. |
+| Install, update, and preserve files with the real package | `npm run test:distribution` | Without `AGENTDEVKIT_TARBALL`, generates a temporary package. |
+| Update from the published version to the candidate | `npm run test:upgrade -- --from-version <version> --to-tarball <tgz>` | Network, with `--from-version`. Result in `tmp/upgrade-packages/`, with source and hashes of both packages. |
+| Install and update in the real projects of the [matrix](fixtures/oss-projects.json) | `npm run test:oss -- --tarball <tgz>` | Network; outside `npm test`. Clones and evidence in `tmp/oss-compatibility/`. |
+| Inventory and documentation maintenance in the same projects | `npm run test:docs -- --tarball <tgz>` | Network. |
+| Checkout package on an isolated Linux, without network | `node tests/compose-package-smoke.mjs` | Node 24+, npm, Git, Docker Compose, and the local `node:24-bookworm` image. |
+| Real `.dockerignore` filter | `node tests/dockerignore-context.mjs` | Docker Buildx; depends on the local builder. |
+| Installation without application dependencies (empty folder, documentation, seven languages, and monorepo) | `node --test tests/project-portability.mjs` | Node 24+ and Git. |
+| 40 synthetic projects per round with an extracted package | `node tests/project-matrix.mjs --package <folder>/package --version <version>` | Node 24+. `RESULT.json`, snapshots, and logs in an exclusive folder. |
+| Consistency of a preserved matrix output | `node tests/matrix-audit.mjs <output> <source> --package <folder>/package --runner-root "$PWD"` | `<output>` contains `RESULT.json`; `<source>` is the parent directory of the file in the `report` field before moving the output. |
+| Discovery of skills and profiles in native clients | `node tests/native-client-matrix.mjs --package <folder>/package --version <version>` | Node 24+, a trusted package, and the OpenCode and Copilot CLIs. |
+| Update of projects with the Gemini CLI selection | `node --test tests/retired-client-migration.test.mjs` | — |
+| Claude rule scope | `node --test tests/claude-rule-scope.test.mjs tests/claude-rule-scope-integration.test.mjs` | — |
+| Concurrent recovery with mandatory prerequisites | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | See "Prerequisites per platform". |
+| Native metadata gate, same as CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
+| Mode of sync temporary files | `node --test tests/sync-temporary-privacy.test.mjs` | macOS or Linux. |
+| Managed block in 40 TOML examples | `node tests/toml-preservation-proof.mjs` | Outside the default suite. [Draft spec](../docs/specs/toml-preservation/SPEC.md). |
+| Audit a proof with a model that was already run | `node tests/<auditor>.mjs <proof> <original fixture> <local package>` | See "Evidence auditors". |
 
-Runners e auditores retornam `1` em falha, bloqueio, diferença ou matriz
-incompleta.
+Runners and auditors return `1` on failure, block, difference, or incomplete
+matrix.
 
-## Testar um tarball local
+## Test a local tarball
 
-Na validação de uma entrega, gere o tarball do checkout uma vez e reaproveite-o.
-`AGENTDEVKIT_TARBALL` exige caminho absoluto.
+When validating a delivery, generate the checkout tarball once and reuse it.
+`AGENTDEVKIT_TARBALL` requires an absolute path.
 
 ```console
 npm run build
@@ -54,90 +56,95 @@ tar -xzf "$archive" -C "$work"
 node tests/project-matrix.mjs --package "$work/package" --version "$version"
 ```
 
-## Opções e variáveis
+## Options and variables
 
-| Onde | Opção ou variável | Efeito |
+| Where | Option or variable | Effect |
 | --- | --- | --- |
-| `test:distribution` | `AGENTDEVKIT_TARBALL=<tgz>` | Testa o tarball informado e registra os hashes de antes e depois em `.agent-tests/release-artifact-verification.json`. `npm run verify` passa o tarball que acabou de construir. |
-| `test:upgrade` | `--from-version <versão>`, `--from-tarball <tgz>`, `--to-tarball <tgz>` | Origem publicada ou arquivo local; sem `--to-tarball`, empacota o checkout. |
-| `test:oss`, `test:docs` | `--tarball <tgz>`, `--version <versão>`, `--project express`, `--help` | Sem argumentos de pacote, `test:oss` empacota o checkout e `test:docs` reutiliza esse tarball. `--tarball` espera a versão do checkout; acrescente `--version` se for outra. Só `--version` confere o npm público. `--project` roda um caso. |
-| `project-matrix.mjs` | `--rounds <n>`, `--start-round <n>`, `--jobs 1..4`, `--output <dir>` | 40 casos por rodada, até 100 rodadas (`--rounds 25` planeja 1.000 projetos). `--start-round 11 --rounds 5` roda as rodadas 11 a 15 com a numeração da matriz integral. Sem limite global de tempo ou disco. |
-| `compose-package-smoke.mjs`, `native-client-matrix.mjs` | `--output <dir>` | Como na matriz: diretório temporário existente, fora de repositórios Git; o runner cria uma subpasta nova. No macOS, `/tmp` é aceito; links são recusados. |
-| `claude-agent-evidence.mjs` | `--recorded-project <caminho original>` | Compara os caminhos registrados nos eventos de uma prova movida. |
-| `copilot-fleet-evidence.mjs` | quarto argumento `original` ou `path` | `original` para apontamentos do pacote; `path` para o experimento que torna o caminho visível no link. |
-| Recuperação e bits especiais | `ADK_STRICT_RECOVERY_TEST=1` | Pré-requisito ausente falha o teste em vez de pulá-lo. O perfil `full` do pipeline liga a variável. |
-| `runtime-minimum.test.mjs` com Node 18 | `ADK_TEST_NODE24=<caminho absoluto>` | Node 24 com npm: o teste prepara um cache isolado e confirma que o bootstrap o seleciona. Não testa o download do runtime. |
+| `test:distribution` | `AGENTDEVKIT_TARBALL=<tgz>` | Tests the given tarball and records the before and after hashes in `.agent-tests/release-artifact-verification.json`. `npm run verify` passes the tarball it has just built. |
+| `test:upgrade` | `--from-version <version>`, `--from-tarball <tgz>`, `--to-tarball <tgz>` | Published source or local file; without `--to-tarball`, packs the checkout. |
+| `test:oss`, `test:docs` | `--tarball <tgz>`, `--version <version>`, `--project express`, `--help` | Without package arguments, `test:oss` packs the checkout and `test:docs` reuses that tarball. `--tarball` expects the checkout version; add `--version` if it is another. `--version` alone checks public npm. `--project` runs one case. |
+| `project-matrix.mjs` | `--rounds <n>`, `--start-round <n>`, `--jobs 1..4`, `--output <dir>` | 40 cases per round, up to 100 rounds (`--rounds 25` plans 1,000 projects). `--start-round 11 --rounds 5` runs rounds 11 to 15 with the numbering of the full matrix. No global time or disk limit. |
+| `compose-package-smoke.mjs`, `native-client-matrix.mjs` | `--output <dir>` | As in the matrix: existing temporary directory, outside Git repositories; the runner creates a new subfolder. On macOS, `/tmp` is accepted; links are refused. |
+| `claude-agent-evidence.mjs` | `--recorded-project <original path>` | Compares the paths recorded in the events of a moved proof. |
+| `copilot-fleet-evidence.mjs` | fourth argument `original` or `path` | `original` for package pointers; `path` for the experiment that makes the path visible in the link. |
+| Recovery and special bits | `ADK_STRICT_RECOVERY_TEST=1` | A missing prerequisite fails the test instead of skipping it. The pipeline `full` profile sets the variable. |
+| `runtime-minimum.test.mjs` with Node 18 | `ADK_TEST_NODE24=<absolute path>` | Node 24 with npm: the test prepares an isolated cache and confirms that the bootstrap selects it. It does not test the runtime download. |
 
-## Pré-requisitos por plataforma
+## Prerequisites per platform
 
-- **macOS:** os casos nativos dos testes `mac-*`, os de
-  `state-directory-xattr` e os doze de `concurrent-recovery` só rodam nele.
-  O perfil `native-macos-metadata` exige os doze, sem skips nem TODOs.
-- **Linux:** os três casos de atributo estendido de `concurrent-recovery`
-  exigem Perl com `syscall.ph` e um volume compatível.
-- **Windows:** são ignorados os testes POSIX de recuperação e de captura de
-  backup, os de bits especiais, `makefile-guards` e `xattr-stage-diagnostics`.
-- `makefile-guards` exige GNU Make e shell POSIX; `xattr-stage-diagnostics`,
-  npm e `tar`.
+- **macOS:** the native cases of the `mac-*` tests, those of
+  `state-directory-xattr`, and the twelve of `concurrent-recovery` only run on
+  it. The `native-macos-metadata` profile requires all twelve, with no skips or
+  TODOs.
+- **Linux:** the three extended attribute cases of `concurrent-recovery` require
+  Perl with `syscall.ph` and a compatible volume.
+- **Windows:** the POSIX recovery and backup capture tests, the special bit ones,
+  `makefile-guards`, and `xattr-stage-diagnostics` are skipped.
+- `makefile-guards` requires GNU Make and a POSIX shell;
+  `xattr-stage-diagnostics`, npm and `tar`.
 
-## Ler os resultados
+## Read the results
 
-- **Matriz de projetos.** `coverageAssessment` resume as cinco operações e
-  `coverage` guarda só a última: avalie o caso pelo status agregado e pelo
-  assessment. Uma etapa sem cobertura válida, timeout ou excesso de saída
-  deixam o caso não verificado. `ruleScopes` registra as provas de escopo;
-  origens humanas e escopos ambíguos ficam `not-verified`. Compare lotes só
-  com o mesmo pacote e a mesma revisão do runner: o relatório não reconcilia
-  lacunas nem sobreposições.
-- **Auditoria da matriz.** `audit: consistent` indica coerência mesmo quando
-  `matrixStatus` é `failed` ou `not-verified`; confira os dois.
-- **Projetos reais.** Um bloqueio por configuração preexistente aparece como
-  falha, com os arquivos preservados. No Zod, os links `CLAUDE.md`, `README.md`
-  e `.codex/skills` são preservados. O EF6 pode bloquear a instalação quando
-  uma exceção do `.gitignore` existente expõe caches de testes.
-- **Clientes nativos.** Referência estrutural, descoberta e execução são
-  registradas em separado para cada skill e perfil. O runner não usa modelo:
-  toda execução fica `not-run`.
+- **Project matrix.** `coverageAssessment` summarizes the five operations and
+  `coverage` keeps only the last one: judge the case by the aggregated status and
+  by the assessment. A stage without valid coverage, a timeout, or excess output
+  leaves the case unchecked. `ruleScopes` records the scope proofs; human sources
+  and ambiguous scopes stay `not-verified`. Compare batches only with the same
+  package and the same runner revision: the report does not reconcile gaps or
+  overlaps.
+- **Matrix audit.** `audit: consistent` indicates consistency even when
+  `matrixStatus` is `failed` or `not-verified`; check both.
+- **Real projects.** A block due to preexisting configuration shows up as a
+  failure, with the files preserved. In Zod, the `CLAUDE.md`, `README.md`, and
+  `.codex/skills` links are preserved. EF6 may block the installation when an
+  existing `.gitignore` exception exposes test caches.
+- **Native clients.** Structural reference, discovery, and execution are recorded
+  separately for each skill and profile. The runner does not use a model: every
+  execution stays `not-run`.
 
-## Auditores de evidência
+## Evidence auditors
 
-Conferem os eventos de uma prova já feita, sem chamar o modelo de novo. A
-prova original pode consumir créditos do serviço. As evidências ficam fora do
-Git e não são sanitizadas: eventos de entrada podem conter dados sensíveis.
+They check the events of a proof already done, without calling the model again.
+The original proof may consume service credits. The evidence stays outside Git
+and is not sanitized: input events may contain sensitive data.
 
-| Auditor | Confere |
+| Auditor | Checks |
 | --- | --- |
-| `copilot-evidence.mjs` | Descoberta, invocação, leitura, marcadores e arquivos protegidos de uma skill no Copilot; rejeita ferramentas inesperadas. |
-| `claude-evidence.mjs` | Invocação, apontamento carregado, leitura da origem, marcadores e arquivos protegidos no Claude Code. `unavailable` inclui resultado ausente, duplicado ou fora de ordem. |
-| `claude-agent-evidence.mjs` | Delegação aos perfis do [Claude Code](https://code.claude.com/docs/en/sub-agents). `passed` cobre seleção, leitura, resposta, ordem dos eventos e preservação; `swarmPassed` também exige paralelismo observado; `childPromptTextObserved` diz se o prompt do filho apareceu. |
-| `copilot-fleet-evidence.mjs` | Delegação e leitura por cada subagente no Copilot; recusa a prova se uma leitura fora da fixture não tiver negação explícita. |
+| `copilot-evidence.mjs` | Discovery, invocation, reading, markers, and protected files of a skill in Copilot; rejects unexpected tools. |
+| `claude-evidence.mjs` | Invocation, loaded pointer, source reading, markers, and protected files in Claude Code. `unavailable` includes a missing, duplicated, or out-of-order result. |
+| `claude-agent-evidence.mjs` | Delegation to [Claude Code](https://code.claude.com/docs/en/sub-agents) profiles. `passed` covers selection, reading, response, event order, and preservation; `swarmPassed` also requires observed parallelism; `childPromptTextObserved` says whether the child's prompt appeared. |
+| `copilot-fleet-evidence.mjs` | Delegation and reading by each subagent in Copilot; refuses the proof if a read outside the fixture has no explicit denial. |
 
-## O que os testes não comprovam
+## What the tests do not prove
 
-- **Uso real.** As provas são estruturais: arquivos, índice Git, hashes e
-  descoberta. Não executam skills, agentes, clientes nem as aplicações
-  clonadas, e não comprovam a ativação de uma regra no cliente nem a
-  qualidade de um texto escrito por modelo.
-- **Concorrência.** As verificações não são atômicas: não detectam alteração
-  revertida dentro de um mesmo processo nem troca entre a conferência e a
-  escrita. Não altere a pasta de uma execução em uso.
-- **Metadados.** ACLs, atributos ocultos, diretórios e outros sistemas de
-  arquivos só são cobertos onde há fixture. No Windows, só o bit de escrita
-  reportado pelo Node é comparado. Refs e metadados Git fora dos caminhos
-  listados nas fixtures não entram nos snapshots.
-- **Autenticidade.** Nenhum runner ou auditor autentica o pacote, a execução
-  ou o revisor. Os auditores comparam caminhos por texto e não detectam um
-  link interno que aponte para fora.
-- **Isolamento.** `--package` executa o código informado com as permissões do
-  usuário: use só pacote e binários confiáveis, ou um sandbox externo. HOME,
-  XDG e Git global isolados não bloqueiam rede nem sistema de arquivos, e
-  credenciais e configurações reais não são testadas. No Windows, um timeout
-  encerra só o processo filho.
-- **Outras versões.** A matriz usa só a CLI do pacote testado: atualização a
-  partir de outra versão é com `test:upgrade`. Colisão de catálogos
-  personalizados não é testada.
-- **Pendências conhecidas.** A substituição concorrente do temporário após um
-  link bem-sucedido e o rollback completo ainda não têm prova. A prova TOML
-  não substitui parser independente nem clientes reais. O smoke em Compose
-  não cobre fluxos de agentes, recuperação concorrente, Windows nem pacote
-  publicado; a do `.dockerignore` não cobre montagens bind.
+- **Real use.** The proofs are structural: files, Git index, hashes, and
+  discovery. They do not run skills, agents, clients, or the cloned
+  applications, and do not prove the activation of a rule in the client or the
+  quality of a text written by a model.
+- **Concurrency.** The checks are not atomic: they do not detect a change
+  reverted within the same process or a swap between the check and the write. Do
+  not change the folder of a run in use.
+- **Metadata.** ACLs, hidden attributes, directories, and other file systems are
+  only covered where there is a fixture. On Windows, only the write bit reported
+  by Node is compared. Refs and Git metadata outside the paths listed in the
+  fixtures do not go into the snapshots.
+- **Authenticity.** No runner or auditor authenticates the package, the run, or
+  the reviewer. Auditors compare paths as text and do not detect an internal link
+  that points outside.
+- **Isolation.** `--package` runs the given code with the user's permissions: use
+  only a trusted package and binaries, or an external sandbox. Isolated HOME,
+  XDG, and global Git do not block the network or the file system, and real
+  credentials and configurations are not tested. On Windows, a timeout ends only
+  the child process.
+- **Other versions.** The matrix uses only the CLI of the tested package: update
+  from another version is done with `test:upgrade`. Collision of custom catalogs
+  is not tested.
+- **Known pending items.** Concurrent replacement of the temporary file after a
+  successful link and the complete rollback have no proof yet. The TOML proof
+  does not replace an independent parser or real clients. The Compose smoke test
+  does not cover agent flows, concurrent recovery, Windows, or the published
+  package; the `.dockerignore` one does not cover bind mounts.
+
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
+[reading-es]: README.es.md

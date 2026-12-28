@@ -1,478 +1,497 @@
 ---
-description: Alterações verificáveis por versão do AgentDevKit.
+description: Verifiable changes in each version of AgentDevKit.
 ---
 
 # Changelog
 
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
 ## 0.0.46
 
-- Comandos `mcp list`, `mcp add`, `mcp set` e `mcp remove` e a sincronização de
-  servidores MCP. O pacote 0.0.45 não os tem e responde `E_ARGS`. Ele também
-  não lê um projeto instalado ou atualizado pela 0.0.46 (`E_STATE`).
-- Os testes dos scripts do kit não são mais instalados nos projetos. `update`
-  remove os que uma versão anterior instalou. Uma pasta `tests/` com arquivo
-  seu ou editado fica inteira, porque os testes importam uns aos outros; os
-  editados aparecem em `preserved`. Os exemplos de `test-browser` passaram
-  de `tests/` para `assets/`.
-- O pacote npm não leva mais `docs/`; os links dos READMEs e do
-  `CONTRIBUTING.md` dele apontam para o GitHub.
-- Selecionar o Claude de novo depois de desmarcá-lo volta a funcionar quando
-  as regras preservadas em `.claude/rules/` continuam iguais: o estado mantém
-  o registro delas em `retained`.
-- Em um projeto com `project.json` sem `.pbai4devs/.gitignore`, `sync` e
-  `update` criam o arquivo, e `sync --check` passa a concordar com o script
-  `sync-agents --check`.
-- `init` em uma pasta que só tem `.pbai4devs/project.json` instala o hub.
-  Antes falhava com `E_UPGRADE` ou `E_OPERATION`.
-- A linha do bloco gerenciado nos arquivos de instruções sai no idioma do
-  projeto, e `doctor --lang` muda só o idioma da resposta.
-- Os comandos sugeridos que gravam o idioma (`sync` e `update`) usam o idioma
-  do projeto, não o de `--lang` em `doctor`, `document` ou `mcp`.
-- No OpenCode, revisor, arquiteto e planejador passam a usar só leitura,
-  busca e skills. Validador, auditor de segurança, engenheiro de QA e
-  analista de performance pedem aprovação para as demais ferramentas. Antes,
-  uma ferramenta MCP gravava arquivos sem aprovação nesses agentes. Ler fora
-  do projeto passa a ser negado nos três primeiros e a pedir aprovação nos
-  outros quatro.
-- O assistente do primeiro uso não pergunta mais o objetivo. `--purpose` é
-  opcional e só muda o próximo passo indicado.
-- `sync --check` lista os caminhos que mudariam, como `--dry-run`.
-- `--json` não traz mais os campos que eram sempre vazios: `untrackedPaths`,
-  `localIgnore.edits` e `localIgnore.missing`.
-- O script `sync-agents --check` termina com 0 em uma pasta sem Git e
-  avisa quando a pasta do projeto mudou de caminho.
-- `doctor` e `sync --check` concluem com código 0 e um aviso em uma pasta sem
-  Git. Antes terminavam com código 1 e o item `git-pending`. `doctor --json`
-  informa a situação em `localIgnore.status`.
-- `--version` imprime uma linha. O próximo passo continua em
-  `--version --json`.
-- `sync`, `update`, `lang` e `agents` em uma pasta sem o kit informam que o
-  projeto ainda não foi inicializado e indicam `init`.
-- `tools` com chamada inválida termina com código 2 e `E_ARGS`. O script
-  `prepare-tools`, chamado diretamente, termina com 64 nesse caso. O
-  código da própria ferramenta em `tools run` é mantido.
-- Uma saída fechada cedo, como em `agentdevkit doctor | head -1`, deixa de
-  imprimir o stack trace de `EPIPE`.
-- Um projeto movido ou copiado sem recuperação pendente volta a aceitar os
-  comandos, com um aviso. `recovery --json` informa a pasta anterior em
+- `mcp list`, `mcp add`, `mcp set`, and `mcp remove` commands, plus MCP server
+  sync. The 0.0.45 package does not have them and answers `E_ARGS`. It also
+  cannot read a project installed or updated by 0.0.46 (`E_STATE`).
+- Tests for the kit scripts are no longer installed in projects. `update`
+  removes the ones an earlier version installed. A `tests/` folder with a file
+  of yours or an edited one is kept whole, because the tests import each other;
+  edited ones show up in `preserved`. The `test-browser` examples moved from
+  `tests/` to `assets/`.
+- The npm package no longer ships `docs/`; the links in its READMEs and
+  `CONTRIBUTING.md` point to GitHub.
+- Selecting Claude again after clearing it works once more when the preserved
+  rules in `.claude/rules/` are still the same: the state keeps their record in
+  `retained`.
+- In a project with `project.json` and no `.pbai4devs/.gitignore`, `sync` and
+  `update` create the file, and `sync --check` now agrees with the
+  `sync-agents --check` script.
+- `init` in a folder that only has `.pbai4devs/project.json` installs the hub.
+  Before, it failed with `E_UPGRADE` or `E_OPERATION`.
+- The managed block line in instruction files is written in the project's
+  language, and `doctor --lang` changes only the language of the response.
+- Suggested commands that write the language (`sync` and `update`) use the
+  project's language, not the one from `--lang` in `doctor`, `document`, or
+  `mcp`.
+- In OpenCode, the reviewer, architect, and planner now use only read, search,
+  and skills. The validator, security auditor, QA engineer, and performance
+  analyst ask for approval for other tools. Before, an MCP tool wrote files
+  without approval in these agents. Reading outside the project is now denied
+  for the first three and asks for approval in the other four.
+- The first-use assistant no longer asks for the goal. `--purpose` is optional
+  and only changes the suggested next step.
+- `sync --check` lists the paths that would change, like `--dry-run`.
+- `--json` no longer includes the fields that were always empty:
+  `untrackedPaths`, `localIgnore.edits`, and `localIgnore.missing`.
+- The `sync-agents --check` script ends with 0 in a folder without Git and
+  warns when the project folder changed path.
+- `doctor` and `sync --check` finish with code 0 and a warning in a folder
+  without Git. Before, they ended with code 1 and the `git-pending` item.
+  `doctor --json` reports the situation in `localIgnore.status`.
+- `--version` prints one line. The next step is still in `--version --json`.
+- `sync`, `update`, `lang`, and `agents` in a folder without the kit report that
+  the project has not been initialized yet and point to `init`.
+- `tools` with an invalid call ends with code 2 and `E_ARGS`. The
+  `prepare-tools` script, called directly, ends with 64 in that case. The tool's
+  own code in `tools run` is kept.
+- An output closed early, as in `agentdevkit doctor | head -1`, no longer prints
+  the `EPIPE` stack trace.
+- A moved or copied project with no pending recovery accepts commands again,
+  with a warning. `recovery --json` reports the previous folder in
   `recovery.movedFrom`.
-- O inspetor registra pastas além de seis níveis em `scan.depthLimited` e em
-  avisos `depth-limit`, sem marcar o inventário como truncado. `next` escolhe
-  a etapa e cita a primeira pasta que ficou sem ler.
-- A remoção do bloco gerenciado de um arquivo de instruções remove também as
-  quebras de linha que o kit escreveu em volta dele.
-- `npm run build` e os testes de pacote funcionam com npm 12.
-- `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` ajusta o limite de 60 s da conferência
-  de sincronização do script `check-resources`.
-- Inglês e espanhol ficam no README, no índice e nos guias. O restante da
-  documentação existe só em português. `npm run check` confere as âncoras dos
-  links e a estrutura das traduções.
-- Os guias em inglês e espanhol foram revisados frase a frase contra a fonte
-  em português. Vários títulos mudaram, e com eles as âncoras dessas páginas.
-- O guia da CLI mostra os valores de `--purpose` e usa `[diretório]` como a
-  ajuda da CLI.
-- README e guias usam `@latest` ou `<versão>` no lugar do número da versão.
-- Os guias ficaram mais curtos. A instalação por GitHub Packages está em
-  `docs/maintainers/packages.md`, as garantias e os limites em
-  `docs/maintainers/limits.md` e o uso no checkout em
+- The inspector records folders deeper than six levels in `scan.depthLimited`
+  and in `depth-limit` warnings, without marking the inventory as truncated.
+  `next` picks the stage and names the first folder that was left unread.
+- Removing the managed block from an instruction file also removes the line
+  breaks the kit wrote around it.
+- `npm run build` and the package tests work with npm 12.
+- `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` adjusts the 60 s limit of the sync check
+  in the `check-resources` script.
+- The documentation is in English, with Portuguese (Brazil) and Spanish
+  versions. `npm run check` requires all three outside the kit and checks link
+  anchors and the structure of the translations. File names and anchors of many
+  pages changed.
+- The CLI guide shows the `--purpose` values and uses `[directory]` like the
+  CLI help.
+- The README and guides use `@latest` or `<version>` instead of the version
+  number.
+- The guides got shorter. Installation from GitHub Packages is in
+  `docs/maintainers/packages.md`, the guarantees and limits are in
+  `docs/maintainers/limits.md`, and checkout use is in
   `docs/maintainers/development.md`.
-- `INSTRUCTIONS.md` do kit usa tabelas, e a entrada gerada no `AGENTS.md` tem
-  três linhas.
-- `next-steps` usa o idioma pedido no `AGENTS.md` em vez de ler o arquivo
-  de estado inteiro.
+- The kit's `INSTRUCTIONS.md` uses tables, and the entry generated in
+  `AGENTS.md` has three lines.
+- `next-steps` uses the language requested in `AGENTS.md` instead of reading the
+  whole state file.
 
 ## 0.0.45
 
-- O diagnóstico de regras de ignore fica restrito à worktree selecionada.
-- Worktrees registradas dentro do projeto deixam de gerar bloqueios no
-  diretório pai. No macOS e no Linux, o diagnóstico reconhece exceções de
-  compilação com nomes comprovados em subprojetos. Regras que podem reabrir
-  artefatos locais continuam sendo sinalizadas.
+- The ignore rules diagnosis is restricted to the selected worktree.
+- Worktrees registered inside the project no longer cause blocks in the parent
+  directory. On macOS and Linux, the diagnosis recognizes build exceptions with
+  proven names in subprojects. Rules that could reopen local artifacts are still
+  flagged.
 
 ## 0.0.44
 
-- A atualização confere no próprio checkout os links de comandos para
-  documentação e scripts do projeto que ficam fora do hub.
-- A sincronização direta converte o formato legado dos comandos do Copilot
-  em skills locais. O diagnóstico lista os prompts preservados que podem
-  manter visível o aviso de migração do VS Code.
-- No macOS, a limpeza dos prompts gerados aceita o atributo de
-  proveniência atribuído pelo sistema. Arquivos com outros atributos
-  continuam sujeitos à revisão.
+- The update checks, in its own checkout, the links from commands to project
+  documentation and scripts that are outside the hub.
+- Direct sync converts the legacy Copilot command format into local skills. The
+  diagnosis lists the preserved prompts that may keep the VS Code migration
+  notice visible.
+- On macOS, the cleanup of generated prompts accepts the provenance attribute
+  set by the system. Files with other attributes remain subject to review.
 
 ## 0.0.43
 
-- `init`, `sync` e `update` deixam de criar `.agent-tests/`. O kit guarda
-  novos diários e backups em `.pbai4devs/.local/` e continua lendo diários antigos.
-- `.pbai4devs/project.json` permite recriar a seleção de agentes em um clone
-  limpo. `sync` usa as fontes do repositório. `update` atualiza as fontes do kit
-  com propriedade comprovada e reaplica a seleção do projeto.
-- Comandos do Copilot passam a ser skills acionadas manualmente em
-  `.github/skills/`, dentro do projeto.
+- `init`, `sync`, and `update` no longer create `.agent-tests/`. The kit stores
+  new journals and backups in `.pbai4devs/.local/` and still reads old journals.
+- `.pbai4devs/project.json` lets you recreate the agent selection in a clean
+  clone. `sync` uses the repository sources. `update` updates the kit sources
+  with proven ownership and reapplies the project's selection.
+- Copilot commands are now manually triggered skills in `.github/skills/`,
+  inside the project.
 
 ## 0.0.42
 
-- O `init` e o `update` no macOS aceitam a proveniência que o sistema adiciona
-  a um arquivo novo. A CLI continua verificando ACLs, flags e atributos
-  presentes na origem.
+- `init` and `update` on macOS accept the provenance that the system adds to a
+  new file. The CLI still checks ACLs, flags, and attributes present in the
+  source.
 
 ## 0.0.41
 
-- Os comandos dos READMEs em português, inglês e espanhol usam esta versão
-  nos exemplos do npmjs e do GitHub Release.
-- O verificador de publicação aceita a resposta de metadados do npm 12
-  e confere o tarball com a integridade aprovada no CI.
-- A documentação apresenta o npmjs como caminho principal e explica
-  as opções de instalação pelo GitHub.
+- The commands in the Portuguese, English, and Spanish READMEs use this version
+  in the npmjs and GitHub Release examples.
+- The publication checker accepts the npm 12 metadata response and checks the
+  tarball against the integrity approved in CI.
+- The documentation presents npmjs as the main path and explains the options for
+  installing from GitHub.
 
 ## 0.0.40
 
-- O CI de integração e a publicação passam pela branch `main`.
+- Integration CI and publishing run through the `main` branch.
 
 ## 0.0.39
 
-- O assistente de instalação exibe uma lista marcável de agentes. Use
-  `agents --select` para editar a seleção em um terminal interativo.
-- O começo rápido mostra como simular a instalação, selecionar um cliente
-  e fazer a primeira consulta em projetos novos ou existentes.
-- `next --intent run` indica arquivos de referência para escolher o comando da
-  equipe. O inventário reconhece mais formas de projeto e orienta o preparo
-  por Compose sem executar comandos da aplicação.
-- `init --local` ignora arquivos ainda não rastreados em `.pbai4devs` com
-  uma regra no próprio hub. Atualizações e sincronizações mantêm a escolha.
-- O CI testa a preservação de arquivos e do índice Git em projetos de várias
-  linguagens, documentação, pastas vazias e monorepos.
-- Cancelar o assistente preserva os arquivos e retorna o código 130. O menu
-  continua visível quando a saída de erro está redirecionada.
-- A instalação rejeita um arquivo no caminho de destino e detecta se outro
-  processo substituiu o diretório desde a prévia interna da operação.
-- O diagnóstico aceita exceções comprovadas para diretórios de compilação e
-  ainda sinaliza arquivos privados que possam ficar visíveis no Git.
+- The installation assistant shows a checkable list of agents. Use
+  `agents --select` to edit the selection in an interactive terminal.
+- The quick start shows how to simulate the installation, select a client, and
+  run the first query in new or existing projects.
+- `next --intent run` points to reference files for choosing the team's command.
+  The inventory recognizes more project shapes and guides preparation through
+  Compose without running application commands.
+- `init --local` ignores not yet tracked files in `.pbai4devs` with a rule in
+  the hub itself. Updates and syncs keep the choice.
+- CI tests the preservation of files and of the Git index in projects with
+  several languages, documentation, empty folders, and monorepos.
+- Canceling the assistant preserves the files and returns code 130. The menu
+  stays visible when error output is redirected.
+- Installation rejects a file in the destination path and detects whether
+  another process replaced the directory since the operation's internal preview.
+- The diagnosis accepts proven exceptions for build directories and still flags
+  private files that may become visible in Git.
 
 ## 0.0.38
 
-- A prévia no macOS informa bloqueios de metadados antes de aplicar a
-  instalação, a atualização ou a sincronização.
+- The preview on macOS reports metadata blocks before applying the installation,
+  update, or sync.
 
 ## 0.0.37
 
-- Gera subagentes nativos do ZCode com ferramentas explícitas por função e
-  preserva perfis próprios do projeto quando ocupam o mesmo caminho.
-- Distingue os recursos de projeto e pessoais do Copilot, ajusta seu modelo
-  de ignore e exclui pastas de agentes da detecção da aplicação.
-- Centraliza a orientação para migrar do Gemini CLI e corrige os exemplos de
-  pastas geradas. Preserva as entradas que o Antigravity continua usando.
+- Generates native ZCode subagents with explicit tools per role and preserves
+  the project's own profiles when they occupy the same path.
+- Distinguishes Copilot's project and personal resources, adjusts its ignore
+  template, and excludes agent folders from application detection.
+- Centralizes the guidance for migrating from Gemini CLI and fixes the examples
+  of generated folders. Preserves the entries that Antigravity still uses.
 
 ## 0.0.36
 
-- Retira o Gemini CLI da seleção e da geração de recursos. Na atualização,
-  remove referências comprovadamente gerenciadas e preserva arquivos próprios
-  do projeto. O Antigravity continua usando `GEMINI.md`.
-- Pergunta quais clientes vão usar o kit e salva a escolha por projeto.
-  Sem seleção explícita ou salva, prepara a estrutura compartilhada.
-  `agents add` e `agents remove` ajustam a seleção existente.
-- Apresenta uma matriz de funcionalidades e reúne licenças e créditos no
-  guia de plugins. OpenSpec e dotcontext MCP são integrações opcionais.
-- Organiza instalação, sincronização e CLI em módulos com responsabilidades
-  específicas. Conserva os pontos de entrada e o formato do estado local.
-- Enxuga as skills de entrega, validação, sincronização e ferramentas.
-  Comandos e manuais concentram procedimentos e decisões por caso.
-- Revisa a documentação de primeiro uso e a referência de manutenção para
-  conectar instalação, configuração, validação e atualização.
+- Removes Gemini CLI from the selection and from resource generation. On update,
+  it removes references proven to be managed and preserves the project's own
+  files. Antigravity still uses `GEMINI.md`.
+- Asks which clients will use the kit and saves the choice per project. Without
+  an explicit or saved selection, it prepares the shared structure. `agents add`
+  and `agents remove` adjust the existing selection.
+- Presents a feature matrix and gathers licenses and credits in the plugins
+  guide. OpenSpec and dotcontext MCP are optional integrations.
+- Organizes installation, sync, and CLI into modules with specific
+  responsibilities. Keeps the entry points and the local state format.
+- Trims the delivery, validation, sync, and tools skills. Commands and manuals
+  concentrate procedures and case-by-case decisions.
+- Reviews the first-use documentation and the maintenance reference to connect
+  installation, configuration, validation, and update.
 
 ## 0.0.35
 
-- O primeiro uso identifica se a equipe quer configurar agentes, planejar,
-  executar ou documentar um sistema existente.
-- `document` reúne evidências locais e gera um rascunho Markdown ou JSON.
-- O fluxo de documentação por módulo liga fontes, testes e lacunas aos
-  documentos que o projeto já mantém.
+- First use identifies whether the team wants to configure agents, plan, run, or
+  document an existing system.
+- `document` gathers local evidence and generates a Markdown or JSON draft.
+- The module-by-module documentation flow links sources, tests, and gaps to the
+  documents the project already maintains.
 
 ## 0.0.34
 
-- Guia a verificação no terminal da instalação até a próxima etapa do projeto.
-- Indica um plano somente leitura quando a sincronização precisa de revisão.
-- Oferece `next --integrations` antes e depois da instalação para localizar
-  onde consultar BMad, OpenSpec, GitHub Spec Kit, TLC e Dotcontext.
-- Explica no GitHub e no npm quando usar o kit e quando aproveitar referências
-  de outro método, com exemplos para projetos novos e existentes.
+- Guides the check in the terminal from installation to the project's next
+  stage.
+- Suggests a read-only plan when the sync needs review.
+- Offers `next --integrations` before and after installation to find where to
+  look up BMad, OpenSpec, GitHub Spec Kit, TLC, and Dotcontext.
+- Explains on GitHub and npm when to use the kit and when to draw on references
+  from another method, with examples for new and existing projects.
 
 ## 0.0.33
 
-- Migra referências antigas do Claude cuja origem e conteúdo são comprovados.
-- Retira adaptadores aposentados da seleção padrão e limpa seus apontamentos
-  gerados. Antigravity usa `.agents` e Kimi usa `.kimi-code`.
-- Migra o bloco conhecido do AgentDevKit 0.0.21 em `.git/info/exclude` quando há
-  uma única worktree. Preserva a ordem das regras ativas e registra uma cópia
-  local do arquivo original.
-- Preserva lançadores locais e reaproveita os que já correspondem ao gerador.
+- Migrates old Claude references whose source and content are proven.
+- Removes retired adapters from the default selection and cleans up their
+  generated pointers. Antigravity uses `.agents` and Kimi uses `.kimi-code`.
+- Migrates the known AgentDevKit 0.0.21 block in `.git/info/exclude` when there
+  is a single worktree. Preserves the order of the active rules and records a
+  local backup of the original file.
+- Preserves local launchers and reuses the ones that already match the
+  generator.
 
 ## 0.0.32
 
-- Conecta planejamento, implementação, validação e revisão por critérios de
-  aceite, com instruções mais curtas e pontos de entrada por intenção.
-- Reaproveita planos aprovados, respeita a stack do projeto existente e
-  informa como preparar o destino local das evidências da revisão.
-- Permite verificar o kit instalado via npm sem depender de um executável
-  global e exige os testes nativos do sincronizador no Linux.
-- Repete uma vez a verificação de proteção de arquivo no Windows quando ela
-  excede o tempo limite. Recusas explícitas continuam interrompendo a operação.
-- Valida instalação e atualização com o pacote candidato local e audita os
-  recibos de recuperação e a proveniência da matriz de projetos.
+- Connects planning, implementation, validation, and review through acceptance
+  criteria, with shorter instructions and entry points by intent.
+- Reuses approved plans, respects the stack of the existing project, and tells
+  you how to prepare the local destination for review evidence.
+- Allows checking the kit installed through npm without depending on a global
+  executable, and requires the synchronizer's native tests on Linux.
+- Repeats the file protection check on Windows once when it exceeds the time
+  limit. Explicit refusals still stop the operation.
+- Validates installation and update with the local candidate package and audits
+  the recovery receipts and the provenance of the project matrix.
 
 ## 0.0.31
 
-- No Windows, seleciona uma versão do Node com a correção de remoção em
-  caminhos Unicode. O mínimo na série LTS 24 é 24.13.1.
-- Registra operações de instalação e sync em um diário local. Após uma falha,
-  preserva o estado parcial, indica a cópia anterior e exige revisão para
-  retomar as alterações.
-- Prepara substituições no estágio privado da operação e verifica se o volume
-  permite publicar os arquivos. As verificações de metadados incluem os
-  atributos estendidos no Linux e as permissões de arquivos no Windows.
-- A revisão de segurança prioriza as correções pela exposição e pelo impacto,
-  cita a evidência de cada achado e registra verificações pendentes.
-- Confere os blobs staged do arquivo e dos atributos Git antes de aceitar uma
-  referência gerenciada que difere apenas por CRLF; não executa filtros locais.
-- Corrige a identificação de projetos sem Git quando as mensagens locais do
-  Git estão traduzidas; erros e interrupções continuam bloqueando a operação.
-- Preserva comandos Gemini existentes com bloco sem propriedade comprovada e
-  permite instalar os demais recursos sem adotar esse arquivo.
-- Evita repetir a referência quando um prompt Gemini existente corresponde
-  integralmente ao gerado, preservando o arquivo sem reivindicar propriedade.
-- Mantém `{{args}}` coerente entre a CLI e o sync direto em comandos Gemini
-  compartilhados, sem duplicar o marcador presente no texto humano.
+- On Windows, selects a Node version with the fix for removal in Unicode paths.
+  The minimum in the LTS 24 line is 24.13.1.
+- Records installation and sync operations in a local journal. After a failure,
+  it preserves the partial state, points to the previous backup, and requires
+  review before resuming the changes.
+- Prepares replacements in the operation's private stage and checks whether the
+  volume allows publishing the files. Metadata checks include extended
+  attributes on Linux and file permissions on Windows.
+- The security review prioritizes fixes by exposure and impact, cites the
+  evidence for each finding, and records pending checks.
+- Checks the staged blobs of the file and of the Git attributes before accepting
+  a managed reference that differs only by CRLF; it does not run local filters.
+- Fixes the identification of projects without Git when local Git messages are
+  translated; errors and interruptions still block the operation.
+- Preserves existing Gemini commands with a block of unproven ownership and
+  allows installing the other resources without adopting that file.
+- Avoids repeating the reference when an existing Gemini prompt fully matches
+  the generated one, preserving the file without claiming ownership.
+- Keeps `{{args}}` consistent between the CLI and direct sync in shared Gemini
+  commands, without duplicating the marker present in human text.
 
 ## 0.0.30 — 2026-11-14
 
-- Melhora a detecção de Node e npm com preloads que escrevem na saída, sem
-  alterar `NODE_OPTIONS`; respostas ambíguas bloqueiam o download.
-- Acrescenta uma matriz reproduzível de projetos novos e existentes, com
-  snapshots por etapa e resultados mantidos em diretórios temporários.
+- Improves Node and npm detection with preloads that write to the output,
+  without changing `NODE_OPTIONS`; ambiguous responses block the download.
+- Adds a reproducible matrix of new and existing projects, with snapshots per
+  stage and results kept in temporary directories.
 
 ## 0.0.29 — 2026-11-14
 
-- Oferece `--raw` para separar a saída do script dos metadados do kit, com
-  os limites de instrumentação do ambiente documentados.
-- Esclarece a preservação do índice em consultas sem escrita de `git-commit`.
+- Offers `--raw` to separate the script output from the kit metadata, with the
+  environment instrumentation limits documented.
+- Clarifies the preservation of the index in the read-only queries of
+  `git-commit`.
 
 ## 0.0.28 — 2026-11-14
 
-- Encadeia preparo do runtime, diagnóstico e execução por `--executar`, com
-  plano somente de leitura e opção de não instalar o runtime.
-- Rejeita alvos inválidos antes de preparar o ambiente e reconhece o primeiro
-  Node compatível no PATH; documenta os limites de saída e isolamento.
+- Chains runtime preparation, diagnosis, and execution through `--executar`,
+  with a read-only plan and an option not to install the runtime.
+- Rejects invalid targets before preparing the environment and recognizes the
+  first compatible Node on the PATH; documents the output and isolation limits.
 
 ## 0.0.27 — 2026-11-14
 
-- Esclarece que desativar locks opcionais não garante a preservação dos bytes
-  do índice Git e orienta a interromper consultas sem método seguro comprovado.
-- Delimita a garantia do teste de consultas à fixture realmente exercitada.
+- Clarifies that disabling optional locks does not guarantee that the bytes of
+  the Git index are preserved, and advises stopping queries that have no proven
+  safe method.
+- Limits the guarantee of the query test to the fixture actually exercised.
 
 ## 0.0.26 — 2026-11-14
 
-- Preserva os bytes do índice nas consultas do gate para os casos suportados e
-  recusa configurações que não consegue verificar com segurança.
-- Exige cobertura e comparação dos arquivos preparados em `check-commit`;
-  bloqueia flags, nomes, modos e transformações não comprovados.
-- Aguarda a decisão antes de editar documentos com contradições não resolvidas.
+- Preserves the index bytes in the gate queries for the supported cases and
+  refuses configurations it cannot check safely.
+- Requires coverage and comparison of the staged files in `check-commit`; blocks
+  unproven flags, names, modes, and transformations.
+- Waits for the decision before editing documents with unresolved
+  contradictions.
 
 ## 0.0.25 — 2026-11-14
 
-- Verifica a cobertura e o conteúdo revisado antes de um merge fast-forward;
-  bloqueia situações que o gate não consegue comprovar.
-- Esclarece a validação na origem e a interrupção do merge quando o gate falha.
-- Amplia as provas de preservação em projetos existentes e explica os limites
-  do campo `preserved`. Os projetos de exemplo gerados continuam locais.
+- Checks the coverage and the reviewed content before a fast-forward merge;
+  blocks situations the gate cannot prove.
+- Clarifies validation at the source and stopping the merge when the gate fails.
+- Expands the preservation proofs in existing projects and explains the limits
+  of the `preserved` field. The generated example projects remain local.
 
 ## 0.0.24 — 2026-11-14
 
-- Preserva catálogos, configuração e blocos existentes sem comprovação de
-  propriedade, inclusive ao usar `--force` ou sincronização direta.
-- Mantém o estado coerente quando a sincronização atualiza saídas gerenciadas.
-- Acrescenta testes de colisão, arquivos idênticos e preservação do índice Git.
+- Preserves existing catalogs, configuration, and blocks without proof of
+  ownership, including when using `--force` or direct sync.
+- Keeps the state consistent when the sync updates managed outputs.
+- Adds tests for collisions, identical files, and Git index preservation.
 
 ## 0.0.23 — 2026-11-13
 
-- Corrige a resolução de destinos inexistentes diretamente sob a raiz.
-- Aceita aliases temporários confiáveis do macOS e recusa destinos que
-  atravessam links humanos, inclusive os indicados por variáveis de ambiente.
-- Orienta roadmap e spec antes da configuração técnica e acrescenta uma
-  verificação do estado antes da implementação.
-- Aplica a verificação também aos especialistas e orienta consultas Git que
-  preservam os bytes do índice.
+- Fixes the resolution of nonexistent destinations directly under the root.
+- Accepts trusted temporary aliases on macOS and refuses destinations that cross
+  human links, including those given by environment variables.
+- Puts roadmap and spec before technical setup and adds a state check before
+  implementation.
+- Applies the check to the specialists too and advises Git queries that preserve
+  the index bytes.
 
 ## 0.0.22 — 2026-11-13
 
-- Descoberta de skills do Codex sem duplicação, com alternativa segura quando a
-  rota principal está obstruída.
-- Sincronização e atualização reconciliam o estado sem substituir recursos ou
-  metadados humanos.
-- Scripts reconhecem caminhos por aliases e exemplos de maturidade usam saídas isoladas.
-- Testes ampliados para combinações de clientes, projetos existentes e
-  preservação do Git.
+- Codex skill discovery without duplication, with a safe alternative when the
+  main route is obstructed.
+- Sync and update reconcile the state without replacing human resources or
+  metadata.
+- Scripts recognize paths through aliases, and maturity examples use isolated
+  outputs.
+- Expanded tests for client combinations, existing projects, and Git
+  preservation.
 
 ## 0.0.21 — 2026-11-13
 
-- Criação automática da tag da versão após aprovação da matriz de CI.
-- Publicação acionada pela automação com proteção contra colisões de tags.
+- Automatic creation of the version tag after the CI matrix passes.
+- Publishing triggered by the automation with protection against tag collisions.
 
 ## 0.0.20 — 2026-11-13
 
-- Atualização da ferramenta agent-browser compatível com sua distribuição atual.
-- Orientações para consultar e recuperar versões pelas tags publicadas.
+- Update of the agent-browser tool compatible with its current distribution.
+- Guidance for looking up and recovering versions through the published tags.
 
 ## 0.0.19 — 2026-11-13
 
-- Pastas dos clientes são ignoradas localmente por padrão, com exceções do projeto.
-- O índice Git e os arquivos já rastreados permanecem intactos.
+- Client folders are ignored locally by default, with project exceptions.
+- The Git index and already tracked files stay intact.
 
 ## 0.0.18 — 2026-11-13
 
-- Sincronização preserva recursos próprios, colisões e alterações humanas.
-- Limpeza de recursos obsoletos exige comprovação de propriedade.
-- Comandos e efeitos sobre arquivos, índice e backups documentados.
+- Sync preserves own resources, collisions, and human changes.
+- Cleanup of obsolete resources requires proof of ownership.
+- Commands and effects on files, index, and backups documented.
 
 ## 0.0.17 — 2026-11-13
 
-- A pasta compartilhada de estado passa a se chamar `.pbai4devs/state`.
-- Instalações existentes migram os dados sem alterar o índice ou o ignore.
+- The shared state folder is now called `.pbai4devs/state`.
+- Existing installations migrate the data without changing the index or ignore.
 
 ## 0.0.16 — 2026-11-13
 
-- Testes portáteis distribuídos entre jobs para Windows e macOS.
-- Diagnósticos de subprocessos e espera do CI melhorados para releases.
-- Instruções para recuperar o artefato da tentativa correta do CI.
+- Portable tests distributed across jobs for Windows and macOS.
+- Improved subprocess diagnostics and CI waiting for releases.
+- Instructions for recovering the artifact from the correct CI attempt.
 
 ## 0.0.15 — 2026-11-13
 
-- Especialistas e skills para arquitetura, backend, frontend, QA e performance.
-- Revisão de código e validação adversarial orientadas por evidências.
-- Delegação de tarefas independentes com responsabilidades e limites claros.
-- Preservação de arquivos e configurações existentes coberta por integração.
-- Permissões de somente leitura do revisor compatíveis com OpenCode V2.
-- Testes portáveis com concorrência limitada e diagnóstico de falhas da CLI.
+- Specialists and skills for architecture, backend, frontend, QA, and
+  performance.
+- Evidence-driven code review and adversarial validation.
+- Delegation of independent tasks with clear responsibilities and limits.
+- Preservation of existing files and configurations covered by integration.
+- Reviewer read-only permissions compatible with OpenCode V2.
+- Portable tests with limited concurrency and CLI failure diagnosis.
 
 ## 0.0.14 — 2026-11-12
 
-- O `.gitignore` da raiz pertence ao projeto e não é alterado pelo kit.
-- Exclusões locais ficam no Git e conflitos são informados antes da instalação.
-- Projetos sem Git recebem orientação para ativar a proteção após `git init`.
-- Negação ambígua, blocos antigos e artefatos rastreados recebem diagnóstico.
+- The root `.gitignore` belongs to the project and is not changed by the kit.
+- Local exclusions live in Git, and conflicts are reported before installation.
+- Projects without Git get guidance to enable the protection after `git init`.
+- Ambiguous negation, old blocks, and tracked artifacts get a diagnosis.
 
 ## 0.0.13 — 2026-11-12
 
-- Proteção de caches de agentes mesmo com negações genéricas no `.gitignore`.
-- Matriz de compatibilidade ampliada para os sete projetos públicos solicitados.
-- Dois exemplos reproduzíveis com produto, design e três specs testadas.
+- Protection of agent caches even with generic negations in `.gitignore`.
+- Compatibility matrix expanded to the seven requested public projects.
+- Two reproducible examples with product, design, and three tested specs.
 
 ## 0.0.12 — 2026-11-12
 
-- Entradas e recursos existentes recebem referências em blocos próprios do kit.
-- Texto, metadados e alterações humanas são preservados nas atualizações.
-- Comandos Gemini recebem complementos dentro do prompt TOML.
-- Arquivos mistos não são desindexados nem ignorados como se fossem do kit.
-- Título principal do README: Pathbit AI - AgentDevKit.
+- Existing entries and resources receive references in the kit's own blocks.
+- Human text, metadata, and changes are preserved on updates.
+- Gemini commands receive additions inside the TOML prompt.
+- Mixed files are not removed from the index or ignored as if they were the
+  kit's.
+- Main README title: Pathbit AI - AgentDevKit.
 
 ## 0.0.11 — 2026-11-12
 
-- Skills de segurança incluídas nas instalações, com revisão e correção guiadas.
-- Agentes, comandos e regras conectados em fluxos de entrega e auditoria.
-- Gitleaks, OSV-Scanner e Opengrep locais, com versões e hashes revisados.
-- Auditoria offline e preparo explícito de bases, sem conta de análise externa.
-- Relatórios redigidos, testes reais dos scanners e preservação de recursos próprios.
-- Curadoria de ferramentas e skills com licenças, fontes e limites documentados.
+- Security skills included in installations, with guided review and fixing.
+- Agents, commands, and rules connected in delivery and audit flows.
+- Local Gitleaks, OSV-Scanner, and Opengrep, with reviewed versions and hashes.
+- Offline audit and explicit database preparation, with no external analysis
+  account.
+- Redacted reports, real scanner tests, and preservation of own resources.
+- Curation of tools and skills with documented licenses, sources, and limits.
 
 ## 0.0.10 — 2026-11-12
 
-- Mesmo pacote publicado no npm e GitHub Packages, com versão e bytes iguais.
-- Instalação via npx nos dois registries, com credenciais isoladas por destino.
-- Guias de pré-requisitos para Windows, macOS e Linux, incluindo Node/npm.
-- README, wiki e notas de release com os dois caminhos de instalação.
-- Diagnóstico de mapeamentos antigos de registry sem apagar configurações.
+- Same package published to npm and GitHub Packages, with equal version and
+  bytes.
+- Installation through npx in both registries, with credentials isolated per
+  destination.
+- Prerequisite guides for Windows, macOS, and Linux, including Node/npm.
+- README, wiki, and release notes with both installation paths.
+- Diagnosis of old registry mappings without deleting configurations.
 
 ## 0.0.9 — 2026-11-12
 
-- Links e configurações humanos preservados na instalação dos agentes.
-- Colisões com recursos nativos próprios não são sobrescritas pelo kit.
-- Sincronização mantém recursos humanos, inclusive com `--force`.
-- Caminhos preservados são informados sem registrar propriedade indevida.
-- Matriz OSS verifica agentes preexistentes e sincronização independente.
-- Inventário e fluxo documental exigem leitura e complementos sem substituição.
-- Exercícios documentais cobrem projetos reais e um projeto vazio.
+- Human links and configurations preserved when installing agents.
+- Collisions with your own native resources are not overwritten by the kit.
+- Sync keeps human resources, including with `--force`.
+- Preserved paths are reported without recording undue ownership.
+- OSS matrix checks preexisting agents and independent sync.
+- Inventory and documentation flow require reading and adding without replacing.
+- Documentation exercises cover real projects and an empty project.
 
 ## 0.0.8 — 2026-11-11
 
-- Preservação de arquivos humanos que parecem apontamentos gerados.
-- Conflitos de ignore recusados antes das gravações e rollback revisado.
-- Permissões mantidas em atualização, backup e restauração de arquivos.
-- Caminhos simbólicos de ferramentas bloqueados antes de escrita externa.
-- Argumentos de ferramentas preservados após `--`; ajuda sem projeto válido.
-- Verificação de artefatos com nomes próprios, arquivos e regras aninhadas.
+- Preservation of human files that look like generated pointers.
+- Ignore conflicts refused before writes, and rollback reviewed.
+- Permissions kept when updating, backing up, and restoring files.
+- Symbolic tool paths blocked before any external write.
+- Tool arguments preserved after `--`; help without a valid project.
+- Check of artifacts with their own names, nested files, and nested rules.
 
 ## 0.0.7 — 2026-11-11
 
-- Artefatos de testes e pastas temporárias protegidos em projetos existentes.
-- Regras locais respeitam o escopo do projeto e as exceções do usuário.
-- Teste opt-in em clones reais, com commits fixos e comparação de arquivos.
-- Relato explícito de bloqueios por links simbólicos preexistentes.
+- Test artifacts and temporary folders protected in existing projects.
+- Local rules respect the project scope and the user's exceptions.
+- Opt-in test on real clones, with pinned commits and file comparison.
+- Explicit report of blocks caused by preexisting symbolic links.
 
 ## 0.0.6 — 2026-11-11
 
-- Metadados npm com autoria PathBit, palavras-chave e licença MIT.
-- README público sem frontmatter, com links absolutos para o GitHub.
-- Licença canônica instalada no hub, preservando a licença do consumidor.
-- Verificação de versão estável, consumo anônimo e atualização do router.
+- npm metadata with PathBit authorship, keywords, and MIT license.
+- Public README without frontmatter, with absolute links to GitHub.
+- Canonical license installed in the hub, preserving the consumer's license.
+- Check of the stable version, anonymous consumption, and router update.
 
 ## 0.0.5 — 2026-11-11
 
-- Documentação organizada em guias, produto e manutenção, com índices próprios.
-- Instalação e próximos passos usam o pacote nomeado no npm público, sem login.
-- Notas e guias apontam para o registro e sua página de versões.
-- Publicação verifica instalação, diagnóstico e sincronização sem autenticação.
-- Publicação prioriza o secret `NPMJS_TOKEN`; sem token, usa OIDC.
+- Documentation organized into guides, product, and maintenance, with their own
+  indexes.
+- Installation and next steps use the named package on public npm, without
+  login.
+- Notes and guides point to the registry and its versions page.
+- Publishing checks installation, diagnosis, and sync without authentication.
+- Publishing prioritizes the `NPMJS_TOKEN` secret; without a token, it uses
+  OIDC.
 
 ## 0.0.4 — 2026-11-11
 
-- Código em `src/`, testes em `tests/` e publicação em `scripts/release/`.
-- Exemplos completos em `examples/generated/`, com guia versionado e comandos.
-- Preparação dos exemplos sem depender de pastas geradas na raiz.
-- Relatórios de exemplos atualizados, sem reutilizar resultados antigos.
-- Guia rápido de desenvolvimento e automações npm para verificar e empacotar.
-- Compatibilidade de instalação, atualização e publicação mantida.
+- Code in `src/`, tests in `tests/`, and publishing in `scripts/release/`.
+- Complete examples in `examples/generated/`, with a versioned guide and
+  commands.
+- Example preparation without depending on folders generated in the root.
+- Example reports updated, without reusing old results.
+- Quick development guide and npm automations for checking and packaging.
+- Installation, update, and publishing compatibility kept.
 
-## Distribuição no GitHub Packages
+## Distribution on GitHub Packages
 
-- Pacote único `@pathbit/agentdevkit` instalável pelo registro com npx.
-- Publicação do artefato verificado e retomada para tags existentes.
-- Documentação de autenticação e acesso aos pacotes.
+- Single `@pathbit/agentdevkit` package installable from the registry with npx.
+- Publishing of the checked artifact and resumption for existing tags.
+- Documentation of authentication and package access.
 
 ## 0.0.3 — 2026-11-11
 
-- Fontes do produto, testes e automações concentrados em `.pbai4devs`.
-- Saídas de agentes e preferências locais fora do versionamento.
-- Layouts de clientes declarativos e entradas geradas com preservação humana.
-- Bootstrap JavaScript e uso de npx mantido, sem scripts shell próprios.
-- CI dividido por responsabilidade e release reutilizando artifact aprovado.
+- Product sources, tests, and automations concentrated in `.pbai4devs`.
+- Agent outputs and local preferences outside version control.
+- Declarative client layouts and generated entries with human preservation.
+- JavaScript bootstrap and npx usage kept, with no shell scripts of our own.
+- CI split by responsibility and release reusing the approved artifact.
 
 ## 0.0.2 — 2026-11-11
 
-- Seleção persistente de agentes na instalação e no comando `agents`.
-- Instalação e sincronização limitadas aos clientes escolhidos e dependências.
-- Remoção de apontamentos desmarcados com preservação de arquivos próprios.
-- Pacotes verificados como artifacts do CI e geração manual pelo Actions.
-- Releases reutilizam o pacote testado, com verificação de checksum.
-- Formulários de bugs e melhorias e modelo de pull request.
-- Wiki organizada por tarefa: instalação, CLI, fluxo, recursos e recuperação.
-- Guias de ferramentas, testes, arquitetura, contribuição e releases.
+- Persistent agent selection during installation and in the `agents` command.
+- Installation and sync limited to the chosen clients and dependencies.
+- Removal of cleared pointers while preserving your own files.
+- Packages checked as CI artifacts and manual generation through Actions.
+- Releases reuse the tested package, with checksum verification.
+- Bug and improvement forms and a pull request template.
+- Wiki organized by task: installation, CLI, flow, resources, and recovery.
+- Guides for tools, tests, architecture, contributing, and releases.
 
 ## 0.0.1 — 2026-11-11
 
-- Extração das fontes compartilhadas para o repositório AgentDevKit.
-- Origem `.pbai4devs` com skills, regras, comandos, modelos e testes.
-- Documentação inicial em português, com entradas em inglês e espanhol.
-- CLI para instalar, atualizar, diagnosticar e indicar próximos passos.
-- Testes de distribuição para preservar projetos e excluir artefatos locais.
+- Extraction of the shared sources into the AgentDevKit repository.
+- `.pbai4devs` source with skills, rules, commands, templates, and tests.
+- Initial documentation in Portuguese, with entries in English and Spanish.
+- CLI to install, update, diagnose, and suggest next steps.
+- Distribution tests to preserve projects and exclude local artifacts.
 
-Os resultados de validação ficam em relatórios ignorados e no CI, separados
-deste registro das funcionalidades entregues.
+Validation results are kept in ignored reports and in CI, separate from this
+record of delivered features.
+
+[reading-en]: CHANGELOG.md
+[reading-pt]: docs/pt-BR/CHANGELOG.md
+[reading-es]: docs/es/CHANGELOG.md

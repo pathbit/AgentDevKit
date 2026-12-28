@@ -1,164 +1,169 @@
 ---
-description: Preservação dos prompts TOML humanos em comandos Gemini.
-status: rascunho
+description: Preservation of human TOML prompts in Gemini commands.
+status: draft
 ---
 
-# Preservação de prompts TOML
+# TOML prompt preservation
 
-> Rascunho histórico. Desde `0.0.36`, o kit deixa de criar ou renovar
-> apontamentos em `.gemini/`. As provas abaixo registram o comportamento de
-> versões e protótipos anteriores. Na [migração][migration], o kit preserva
-> conteúdo próprio e pode retirar somente a contribuição comprovada do kit.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-A edição de um comando Gemini deve acrescentar, atualizar ou retirar o bloco
-AgentDevKit sem reserializar conteúdo humano do `prompt`. Este documento propõe
-um contrato; ainda não aprova uma implementação nem comprova compatibilidade.
+> Historical draft. Since `0.0.36`, the kit no longer creates or renews pointers
+> in `.gemini/`. The proofs below record the behavior of earlier versions and
+> prototypes. In the [migration][migration], the kit preserves its own content
+> and may remove only the kit's proven contribution.
 
-## Contrato
+Editing a Gemini command must add, update, or remove the AgentDevKit block
+without reserializing human content of the `prompt`. This document proposes a
+contract; it does not yet approve an implementation or prove compatibility.
 
-- Preserve os bytes humanos fora dos trechos cuja propriedade e alteração sejam
-  comprovadas, inclusive comentários, chaves, BOM, espaços e finais LF/CRLF.
-  Preserve também o valor semântico do conteúdo humano dentro de `prompt`.
-- Aceite as quatro formas TOML: básica simples, literal simples, básica
-  multilinha e literal multilinha. Modifique apenas spans brutos cuja relação
-  com o valor decodificado seja demonstrável; valide novamente o TOML produzido.
-  Preserve escapes e continuações existentes, sem normalizá-los.
-- String literal simples não representa um bloco multilinha com os mesmos
-  delimitadores. Admita sua promoção a literal multilinha apenas quando os
-  bytes do conteúdo humano forem preservados e houver proveniência verificável
-  para a reversão. Caso contrário, preserve o arquivo e informe o impedimento.
-  Recuse também qualquer texto gerenciado que não seja representável com a
-  sintaxe escolhida sem reescrever conteúdo humano.
-- Identifique como propriedade do kit somente o bloco reconhecido e as
-  alterações auxiliares comprovadas, como separadores e delimitadores inseridos.
-  A proveniência deve ser versionada, limitada, vinculada ao bloco e não conter
-  cópia do texto humano. A candidata usa um comentário TOML fora do `prompt`;
-  um hash demonstra consistência, não autenticação. A compatibilidade com
-  versões antigas e com o cliente real continua exigindo provas.
-  Veja o [formato de comandos do Gemini][gemini-command].
-- Quando `prompt` não existia, só retire a atribuição inteira se for comprovado
-  que foi criada pelo kit e continua exclusivamente gerenciada. Caso contrário,
-  preserve a atribuição e informe a ambiguidade.
-- Preserve edições humanas feitas antes ou depois da instalação. Se uma edição
-  tocar bloco, delimitadores, separadores ou fronteiras de modo que sua posse
-  não possa ser comprovada, interrompa a alteração desse arquivo e informe o
-  conflito; não escolha uma interpretação destrutiva.
-- Mantenha o sync instalado executável com Node, sem depender do `node_modules`
-  do projeto consumidor ou do cache temporário do pacote. Qualquer parser de
-  produção deve acompanhar o kit com versão e licença verificadas; o parser
-  independente de testes não comprova essa distribuição.
-- A CLI atual extrai o `prompt` dos apontamentos gerados supondo uma string
-  JSON em uma linha. Preserve essa forma de geração ou substitua a extração
-  por leitura semântica comprovada antes de alterar o formato gerado.
-- CLI e sync devem produzir o mesmo bloco para o mesmo comando, sem alternar
-  sua referência ou os argumentos. Antes do ajuste local, a CLI incluía
-  `{{args}}` no bloco combinado e o sync o removia; com `{{args}}` no prompt
-  humano, a CLI acrescentava outra ocorrência. Em uma prova sem modelo, o
-  carregador do Gemini
-  substituiu ambas e duplicou o argumento no texto preparado para o modelo.
-  Preserve os placeholders humanos e evite duplicação antes de definir a
-  correção. Considere também placeholders em arquivos incluídos por `@{...}`:
-  contar apenas o texto do TOML não comprova o resultado após expansão.
-  Em uma prova com o carregador Gemini 0.67.0, uma referência que contém
-  `{{args}}` duplicou o argumento quando o TOML também continha o marcador.
-  Quando apenas o arquivo incluído tinha o marcador, ele permaneceu literal e
-  a invocação foi acrescentada ao fim. A prova usou filtragem de arquivo
-  permissiva e não executou modelo ou sessão completa.
-- Mantenha intactos os bytes do índice Git e as alterações humanas staged e
-  unstaged. Para TOML staged, permita mudança apenas se os spans humanos forem
-  comprovadamente preservados; caso contrário, recuse sem descartar conteúdo.
-- Para instalações legadas sem proveniência, preserve a representação atual.
-  Não invente a sintaxe anterior à reserialização; mantenha separadores de
-  origem desconhecida ou recuse quando não for possível isolar o bloco.
-- Considere versões antigas da CLI e do sync: elas podem ignorar proveniência,
-  removê-la ou reserializar o prompt. Defina e teste política de coexistência e
-  downgrade antes da entrega; não prometa que uma trava nova impeça um binário
-  antigo que não a reconhece. Uma prova isolada confirmou que o helper público
-  `0.0.21` elimina os metadados do protótipo e normaliza a representação; a
-  implementação experimental então recusa removê-lo sem nova evidência. Essa
-  prova não executa o fluxo completo da CLI ou do sync.
+## Contract
 
-Como cobertura mínima, adição, atualização e remoção devem funcionar para
-prompts simples em cada uma das quatro formas de string, além de `prompt`
-ausente, com LF, CRLF e BOM. A recusa de casos ambíguos ou não representáveis
-não substitui essa cobertura; o arquivo preservado é o estado imediatamente
-anterior à operação recusada. O [mapa de integração](INTEGRATION.md) detalha
-os pontos de estado e as provas ainda pendentes.
+- Preserve the human bytes outside the excerpts whose ownership and change are
+  proven, including comments, keys, BOM, spaces, and LF/CRLF endings.
+  Also preserve the semantic value of the human content inside `prompt`.
+- Accept the four TOML forms: single-line basic, single-line literal, multiline
+  basic, and multiline literal. Modify only raw spans whose relation to the
+  decoded value is demonstrable; validate the produced TOML again.
+  Preserve existing escapes and continuations, without normalizing them.
+- A single-line literal string cannot represent a multiline block with the same
+  delimiters. Allow its promotion to a multiline literal only when the bytes of
+  the human content are preserved and there is checkable provenance for the
+  reversal. Otherwise, preserve the file and report the impediment.
+  Also refuse any managed text that cannot be represented with the chosen syntax
+  without rewriting human content.
+- Identify as owned by the kit only the recognized block and the proven auxiliary
+  changes, such as inserted separators and delimiters.
+  The provenance must be versioned, limited, bound to the block, and contain no
+  copy of the human text. The candidate uses a TOML comment outside the `prompt`;
+  a hash demonstrates consistency, not authentication. Compatibility with old
+  versions and with the real client still requires proofs.
+  See the [Gemini command format][gemini-command].
+- When `prompt` did not exist, remove the whole assignment only if it is proven
+  that the kit created it and it is still exclusively managed. Otherwise,
+  preserve the assignment and report the ambiguity.
+- Preserve human edits made before or after installation. If an edit touches the
+  block, delimiters, separators, or boundaries so that ownership cannot be
+  proven, stop the change of that file and report the conflict; do not choose a
+  destructive interpretation.
+- Keep the installed sync runnable with Node, without depending on the consumer
+  project's `node_modules` or the temporary package cache. Any production parser
+  must go with the kit with checked version and license; the independent test
+  parser does not prove this distribution.
+- The current CLI extracts the `prompt` of generated pointers assuming a
+  one-line JSON string. Preserve this generation form or replace the extraction
+  with proven semantic reading before changing the generated format.
+- CLI and sync must produce the same block for the same command, without
+  alternating its reference or arguments. Before the local adjustment, the CLI
+  included `{{args}}` in the combined block and sync removed it; with `{{args}}`
+  in the human prompt, the CLI added another occurrence. In a proof without a
+  model, the Gemini loader replaced both and duplicated the argument in the text
+  prepared for the model. Preserve human placeholders and avoid duplication
+  before defining the fix. Also consider placeholders in files included through
+  `@{...}`: counting only the TOML text does not prove the result after
+  expansion.
+  In a proof with the Gemini 0.67.0 loader, a reference containing `{{args}}`
+  duplicated the argument when the TOML also contained the marker. When only the
+  included file had the marker, it stayed literal and the invocation was appended
+  at the end. The proof used permissive file filtering and did not run a model or
+  a full session.
+- Keep the bytes of the Git index and the staged and unstaged human changes
+  intact. For staged TOML, allow a change only if the human spans are provably
+  preserved; otherwise, refuse without discarding content.
+- For legacy installations without provenance, preserve the current
+  representation. Do not invent the syntax from before reserialization; keep
+  separators of unknown origin or refuse when the block cannot be isolated.
+- Consider old versions of the CLI and of sync: they may ignore provenance,
+  remove it, or reserialize the prompt. Define and test a coexistence and
+  downgrade policy before delivery; do not promise that a new lock stops an old
+  binary that does not recognize it. An isolated proof confirmed that the public
+  `0.0.21` helper eliminates the prototype metadata and normalizes the
+  representation; the experimental implementation then refuses to remove it
+  without new evidence. This proof does not run the full flow of the CLI or sync.
 
-## Critérios de aceite
+As minimum coverage, add, update, and remove must work for simple prompts in each
+of the four string forms, besides a missing `prompt`, with LF, CRLF, and BOM.
+Refusing ambiguous or non-representable cases does not replace this coverage; the
+preserved file is the state immediately before the refused operation. The
+[integration map](INTEGRATION.md) details the state points and the pending
+proofs.
 
-1. **AC-001:** Nas quatro formas suportadas, adicionar e retirar um bloco sem
-   edição humana intermediária restaura o arquivo original byte a byte,
-   incluindo delimitadores, BOM, CRLF/LF, espaços e comentários. Onde não for
-   possível, a operação é recusada e o arquivo original permanece intacto.
-2. **AC-002:** Adicionar e atualizar mantêm o valor humano do prompt; um segundo
-   update é idempotente. A remoção retira apenas bytes de propriedade comprovada
-   e preserva edições humanas não ambíguas. Edits ambíguos são recusados.
-3. **AC-003:** Fixtures cobrem `prompt` ausente e presente, texto vazio,
-   escapes Unicode, barras, continuações multilinha, aspas no conteúdo e
-   fechamentos com três a cinco aspas; também cobrem marcadores duplicados,
-   inválidos ou modificados e UTF-8 inválido. Cada caso tem resultado e limite
-   explícitos.
-4. **AC-004:** CLI e sync direto aplicam o mesmo contrato. Testes com índice
-   staged e alterações unstaged conferem bytes humanos e índice antes e depois,
-   inclusive em remoção e troca de agentes. Teste também `init` → `sync` →
-   `update` e a ordem inversa, com e sem `{{args}}` humano e blocos legados.
-   Conflito TOML identificado no planejamento bloqueia toda a aplicação antes
-   de escrita pública, inclusive estado e derivados. Falhas posteriores seguem os
-   limites de recuperação vigentes.
-5. **AC-005:** Legado sem proveniência preserva a representação corrente ou é
-   recusado; downgrade e coexistência são testados sem atribuir garantias a
-   versões que ignoram a nova política. Caminhos e estado não são migrados
-   silenciosamente.
-6. **AC-006:** A validade e o valor semântico do TOML produzido são verificados
-   também com parser TOML independente disponível no ambiente de teste; se
-   indisponível, essa verificação permanece não verificada. Testes de código
-   são versionados;
-   resultados e fixtures ficam em área ignorada ou temporária. Teste o pacote
-   real e o sync instalado em projeto sem `node_modules` ou `package.json`.
+## Acceptance criteria
 
-## Fases propostas
+1. **AC-001:** In the four supported forms, adding and removing a block without
+   an intermediate human edit restores the original file byte for byte, including
+   delimiters, BOM, CRLF/LF, spaces, and comments. Where that is not possible,
+   the operation is refused and the original file stays intact.
+2. **AC-002:** Add and update keep the human value of the prompt; a second update
+   is idempotent. Removal takes out only bytes with proven ownership and
+   preserves unambiguous human edits. Ambiguous edits are refused.
+3. **AC-003:** Fixtures cover missing and present `prompt`, empty text, Unicode
+   escapes, backslashes, multiline continuations, quotes in the content, and
+   closings with three to five quotes; they also cover duplicated, invalid, or
+   modified markers and invalid UTF-8. Each case has an explicit result and
+   limit.
+4. **AC-004:** CLI and direct sync apply the same contract. Tests with a staged
+   index and unstaged changes check human bytes and index before and after,
+   including on removal and agent switch. Also test `init` → `sync` → `update`
+   and the reverse order, with and without human `{{args}}` and legacy blocks.
+   A TOML conflict identified during planning blocks the whole application before
+   any public write, including state and derivatives. Later failures follow the
+   current recovery limits.
+5. **AC-005:** Legacy without provenance preserves the current representation or
+   is refused; downgrade and coexistence are tested without attributing
+   guarantees to versions that ignore the new policy. Paths and state are not
+   migrated silently.
+6. **AC-006:** The validity and semantic value of the produced TOML are also
+   checked with an independent TOML parser available in the test environment; if
+   unavailable, this check stays unchecked. Test code is versioned; results and
+   fixtures are kept in an ignored or temporary area. Test the real package and
+   the installed sync in a project without `node_modules` or `package.json`.
 
-1. Definir spans brutos e proveniência, representação para as quatro formas,
-   transição de estado e política conservadora de legado e versões mistas.
-2. Implementar edição e remoção com recusa segura, integrando CLI e sync e
-   preservando o contrato de staged. Manter formatos legados legíveis.
-3. Executar a matriz de testes em plataformas disponíveis, a validação
-   independente e uma revisão do diff; registrar separadamente falhas e casos
-   não verificados antes de qualquer publicação.
+## Proposed phases
 
-A prova versionada `node tests/toml-preservation-proof.mjs` registrou 40
-diferenças na implementação anterior. Após a integração local, os mesmos 40
-casos passaram em macOS com restauração dos bytes; essa prova sintética não
-usa parser independente nem cliente real. Um pacote experimental anterior
-separado, com parser autocontido e
-licença BSD-3-Clause passou init, update e sync em projeto sem `node_modules`,
-em macOS e Linux; em outra fixture, o sync preservou o TOML staged e retornou
-conflito nos dois sistemas. Um ajuste isolado que alinha o bloco do sync ao da
-CLI eliminou esse conflito em uma fixture macOS sem modificar o índice. Ele não
-resolve a duplicação de `{{args}}` nem comprova atualizações reais de arquivos
-staged. Não é uma release nem comprova os demais casos.
-Essas observações não encerram os critérios de aceite.
+1. Define raw spans and provenance, representation for the four forms, state
+   transition, and a conservative policy for legacy and mixed versions.
+2. Implement editing and removal with safe refusal, integrating CLI and sync and
+   preserving the staged contract. Keep legacy formats readable.
+3. Run the test matrix on the available platforms, the independent validation,
+   and a diff review; record separately failures and unchecked cases before any
+   publication.
 
-Em quatro projetos sintéticos, a CLI publicada `0.0.21` acrescentou e retirou
-o bloco ao alterar a seleção de clientes, mas deixou três quebras de linha
-extras no valor de cada prompt. O carregador Gemini aceitou as etapas e um
-parser independente confirmou a diferença; não houve inferência. O índice,
-o `.gitignore`, o README e as notas humanas foram preservados, enquanto o
-TOML mudou e o `info/exclude` recebeu um acréscimo. A prova não cobre todos
-os tipos TOML.
-O mesmo ciclo foi repetido em Linux ARM64, sem rede, com quatro fixtures e
-parser independente: as três quebras extras e o acréscimo ao `info/exclude`
-voltaram a ocorrer. Essa repetição não executou o carregador Gemini ou modelo.
+The versioned proof `node tests/toml-preservation-proof.mjs` recorded 40
+differences in the previous implementation. After the local integration, the same
+40 cases passed on macOS with the bytes restored; this synthetic proof does not
+use an independent parser or a real client. A separate earlier experimental
+package, with a self-contained parser and BSD-3-Clause license, passed init,
+update, and sync in a project without `node_modules`, on macOS and Linux; in
+another fixture, sync preserved the staged TOML and returned a conflict on both
+systems. An isolated adjustment that aligns the sync block with the CLI one
+eliminated this conflict in a macOS fixture without modifying the index. It does
+not solve the `{{args}}` duplication or prove real updates of staged files. It is
+not a release and does not prove the other cases.
+These observations do not close the acceptance criteria.
 
-## Limites
+In four synthetic projects, the published `0.0.21` CLI added and removed the
+block when changing the client selection, but left three extra line breaks in the
+value of each prompt. The Gemini loader accepted the steps and an independent
+parser confirmed the difference; there was no inference. The index, the
+`.gitignore`, the README, and the human notes were preserved, while the TOML
+changed and `info/exclude` received an addition. The proof does not cover all
+TOML types.
+The same cycle was repeated on Linux ARM64, with no network, with four fixtures
+and an independent parser: the three extra breaks and the addition to
+`info/exclude` happened again. This repetition did not run the Gemini loader or a
+model.
 
-A comparação e a edição não tornam uma sequência de operações atômica nem
-impedem troca concorrente de arquivo ou ancestral. A sintaxe anterior já
-reescrita por versões antigas não pode ser reconstruída sem evidência. A
-segurança de rollback, permissões, ACLs e recuperação após interrupção pertence
-à spec de recuperação conservadora e não é
-comprovada por este contrato de TOML.
+## Limits
+
+Comparison and editing do not make a sequence of operations atomic or prevent a
+concurrent swap of a file or ancestor. Previous syntax already rewritten by old
+versions cannot be rebuilt without evidence. The safety of rollback, permissions,
+ACLs, and recovery after interruption belongs to the conservative recovery spec
+and is not proven by this TOML contract.
 
 [gemini-command]: https://geminicli.com/docs/cli/custom-commands/
-[migration]: ../../guides/installation.md#atualizar-e-escolher-agentes
+[migration]: ../../guides/installation.md#update-and-choose-agents
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/toml-preservation/SPEC.md
+[reading-es]: ../../es/specs/toml-preservation/SPEC.md

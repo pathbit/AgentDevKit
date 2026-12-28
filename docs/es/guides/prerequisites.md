@@ -5,7 +5,7 @@ language: es
 
 # Preparar los requisitos previos
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 La CLI exige **Node.js 24 o superior con npm**. En Windows, el mínimo es 24.13.1
 en la serie 24 y 25.4.0 en la serie 25. Con Node.js 18 a 23, la CLI usa un
@@ -123,6 +123,6 @@ runtime, verifica el checksum y no modifica el PATH de forma permanente.
 [nvm]: https://github.com/nvm-sh/nvm#installing-and-updating
 [bootstrap]: ../../../.pbai4devs/scripts/prepare-tools/BOOTSTRAP.md
 
-[reading-pt]: ../../guides/prerequisites.md
-[reading-en]: ../../en/guides/prerequisites.md
+[reading-en]: ../../guides/prerequisites.md
+[reading-pt]: ../../pt-BR/guides/prerequisites.md
 [reading-es]: prerequisites.md

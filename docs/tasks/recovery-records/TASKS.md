@@ -1,22 +1,29 @@
 ---
-description: Tarefas do componente de validação de registros de recuperação.
-status: em andamento
+description: Tasks of the recovery record validation component.
+status: in progress
 ---
 
-# Registro de recuperação
+# Recovery records
+
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Spec: [recovery-records](../../specs/recovery-records/SPEC.md).
-Release: pendente.
+Release: pending.
 
-- [x] Definir formato e limites dos registros imutáveis.
-- [x] Implementar e testar o validador puro em macOS e Linux, inclusive um
-  histórico sintético de mil operações e entradas corrompidas.
-- [x] Verificar criação exclusiva concorrente no sistema de arquivos local.
-- [-] Revisar o diff e validar o componente em Windows.
-- [-] Classificar comandos para a futura barreira: o componente isolado cobre
-  opções da CLI, mas não bloqueia mutações nem classifica o sync direto.
-- [ ] Integrar publicação, leitura segura, backup e bloqueio à CLI e ao sync.
-- [ ] Corrigir e provar os onze cenários estritos de recuperação e limpeza.
+- [x] Define format and limits of the immutable records.
+- [x] Implement and test the pure validator on macOS and Linux, including a
+  synthetic history of a thousand operations and corrupted entries.
+- [x] Check concurrent exclusive creation on the local file system.
+- [-] Review the diff and validate the component on Windows.
+- [-] Classify commands for the future barrier: the isolated component covers CLI
+  options, but does not block mutations or classify direct sync.
+- [ ] Integrate publishing, safe reading, backup, and blocking into the CLI and
+  sync.
+- [ ] Fix and prove the eleven strict recovery and cleanup scenarios.
 
-Evidências locais: `.agent-tests/recovery-records/prova-5bq7Fj/`.
-Os testes locais não comprovam comportamento em sistemas de arquivos de rede.
+Local evidence: `.agent-tests/recovery-records/prova-5bq7Fj/`.
+The local tests do not prove behavior on network file systems.
+
+[reading-en]: TASKS.md
+[reading-pt]: ../../pt-BR/tasks/recovery-records/TASKS.md
+[reading-es]: ../../es/tasks/recovery-records/TASKS.md

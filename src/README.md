@@ -1,33 +1,38 @@
 ---
-description: Código da CLI e do instalador do AgentDevKit.
+description: CLI and installer code of AgentDevKit.
 ---
 
-# Código do pacote
+# Package code
 
-CLI, instalação, idioma e próximos passos usam os recursos compartilhados.
-Este diretório não faz parte dos recursos instalados nos projetos.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-| Módulo | Responsabilidade |
+CLI, installation, language, and next steps use the shared resources.
+This directory is not part of the resources installed in projects.
+
+| Module | Responsibility |
 | --- | --- |
-| `cli.mjs` | Entrada estável para a CLI. |
-| `cli/` | Argumentos, execução, saída, avisos e relatório de recuperação. |
-| `install.mjs` | API de instalação, sync e diagnóstico usada pela CLI. |
-| `installation/` | Plano, estágio, arquivos gerenciados e transação. |
-| `config.mjs` | Caminhos, versão e metadados do pacote. |
-| `adapters/` | Acesso aos layouts compartilhados dos agentes. |
-| `i18n.mjs` e `next.mjs` | Idiomas e orientação da próxima ação. |
-| `plugins.mjs` | Catálogo opcional e encaminhamento aos gerenciadores locais. |
+| `cli.mjs` | Stable entry point for the CLI. |
+| `cli/` | Arguments, execution, output, warnings, and recovery report. |
+| `install.mjs` | Installation, sync, and diagnosis API used by the CLI. |
+| `installation/` | Plan, stage, managed files, and transaction. |
+| `config.mjs` | Paths, version, and package metadata. |
+| `adapters/` | Access to the shared agent layouts. |
+| `i18n.mjs` and `next.mjs` | Languages and guidance for the next action. |
+| `plugins.mjs` | Optional catalog and forwarding to the local managers. |
 
-Em `installation/`, `plan.mjs` coordena o plano. `prepare-stage.mjs`
-prepara a cópia privada e `stage-cleanup.mjs` trata sua limpeza e seus
-diagnósticos. `plan-state.mjs` concilia a proposta com o estado registrado
-e `native-outputs.mjs` concilia referências com os destinos do projeto.
-`apply.mjs` revalida o plano antes de escrever e usa `publish-file.mjs`
-para publicar arquivos. `state.mjs`, `legacy-state.mjs`, `ownership.mjs`
-e `git-index.mjs` concentram leitura, migração, propriedade e verificações
-do índice. Os controles compartilhados de Git, metadados e recuperação
-moram em `.pbai4devs/scripts/lib/`.
+In `installation/`, `plan.mjs` coordinates the plan. `prepare-stage.mjs`
+prepares the private copy and `stage-cleanup.mjs` handles its cleanup and its
+diagnostics. `plan-state.mjs` reconciles the proposal with the recorded state and
+`native-outputs.mjs` reconciles references with the project destinations.
+`apply.mjs` revalidates the plan before writing and uses `publish-file.mjs` to
+publish files. `state.mjs`, `legacy-state.mjs`, `ownership.mjs`, and
+`git-index.mjs` concentrate reading, migration, ownership, and index checks. The
+shared Git, metadata, and recovery controls live in `.pbai4devs/scripts/lib/`.
 
-O que o instalador garante diante de hardlinks, ACLs e falhas de limpeza do
-estágio está em
-[garantias e limites](https://github.com/pathbit/AgentDevKit/blob/main/docs/maintainers/limits.md).
+What the installer guarantees regarding hardlinks, ACLs, and stage cleanup
+failures is in
+[guarantees and limits](https://github.com/pathbit/AgentDevKit/blob/main/docs/maintainers/limits.md).
+
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
+[reading-es]: README.es.md

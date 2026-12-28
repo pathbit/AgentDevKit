@@ -133,7 +133,7 @@ test("installs development resources for the selected clients and preserves an e
   assert.equal(firstStep, verify.argv.join(' '));
   const verified = spawnSync(process.execPath, verify.argv.slice(1), { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(verified.status, 0, verified.error?.message || verified.stderr);
-  assert.match(verified.stdout, /^recursos=passed$/m);
+  assert.match(verified.stdout, /^resources=passed$/m);
   assert.equal(existsSync(join(root, 'node_modules')), false);
   assert.equal(existsSync(join(root, 'docs')), false);
   for (const name of ['diagnose-environment', 'inspect-project']) {

@@ -1,13 +1,19 @@
 ---
-description: Tarefas da proteção da pasta de backups do instalador.
-status: em andamento
+description: Tasks of the protection of the installer backup folder.
+status: in progress
 ---
 
-# Backup privado
+# Private backup
+
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Spec: [private-backup](../../specs/private-backup/SPEC.md).
 
-- [x] Reproduzir a exposição de permissões em fixture e corrigir a criação.
-- [x] Testar falhas, preservação de conteúdo e modos no macOS e Linux.
-- [ ] Validar Windows, revisar a entrega e executar o gate de revisão.
-- [ ] Integrar com recuperação conservadora e provas estritas antes da release.
+- [x] Reproduce the permission exposure in a fixture and fix the creation.
+- [x] Test failures, preservation of content and modes on macOS and Linux.
+- [ ] Validate Windows, review the delivery, and run the review gate.
+- [ ] Integrate with conservative recovery and strict proofs before the release.
+
+[reading-en]: TASKS.md
+[reading-pt]: ../../pt-BR/tasks/private-backup/TASKS.md
+[reading-es]: ../../es/tasks/private-backup/TASKS.md

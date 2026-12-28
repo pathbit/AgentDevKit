@@ -1,58 +1,58 @@
 # PathBit AI - AgentDevKit
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
-· [Pacote no npmjs][npm-package] · [Versões no GitHub][github-releases]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+· [Package on npmjs][npm-package] · [GitHub releases][github-releases]
 
 [![npm][npm-badge]][npm-package] [![MIT][license-badge]](LICENSE)
 
-O AgentDevKit instala em `.pbai4devs` um conjunto único de instruções,
-skills e comandos para agentes de código e gera os apontamentos para os
-clientes que você usa:
-[Codex, Claude, Cursor, Copilot, OpenCode e outros][clients].
+AgentDevKit installs a single set of instructions, skills and commands for
+coding agents in `.pbai4devs` and generates the pointers for the clients you
+use:
+[Codex, Claude, Cursor, Copilot, OpenCode and others][clients].
 
-## Começo rápido
+## Quick start
 
-Requer [Node.js 24+ com npm][prerequisites]. Na pasta do projeto:
-
-```console
-npx --yes @pathbit/agentdevkit@latest init --lang pt
-```
-
-Marque os agentes com **Espaço** e confirme com **Enter**. O kit cria
-`.pbai4devs/` e `AGENTS.md` na raiz e as pastas dos clientes escolhidos.
-Sem menu (automação ou terminal simples), informe os IDs:
+Requires [Node.js 24+ with npm][prerequisites]. In the project folder:
 
 ```console
-npx @pathbit/agentdevkit init --lang pt --agents codex,claude --dry-run
-npx @pathbit/agentdevkit init --lang pt --agents codex,claude
+npx --yes @pathbit/agentdevkit@latest init --lang en
 ```
 
-Abra o projeto no seu agente de código e peça:
+Mark the agents with **Space** and confirm with **Enter**. The kit creates
+`.pbai4devs/` and `AGENTS.md` at the root, plus the folders of the chosen
+clients. Without the menu (automation or a plain terminal), pass the IDs:
 
-> Leia o AGENTS.md e o README. Mostre os comandos do projeto e proponha um
-> primeiro passo. Por enquanto, só leia os arquivos.
+```console
+npx @pathbit/agentdevkit init --lang en --agents codex,claude --dry-run
+npx @pathbit/agentdevkit init --lang en --agents codex,claude
+```
 
-[Outras formas de instalar][install]: pnpm, Yarn, versão fixa e GitHub.
+Open the project in your coding agent and ask:
 
-## Depois de instalar
+> Read AGENTS.md and the README. Show the project commands and propose a
+> first step. For now, only read the files.
 
-| Quero… | Rode no terminal |
+[Other ways to install][install]: pnpm, Yarn, a pinned version and GitHub.
+
+## After installing
+
+| I want to… | Run in the terminal |
 | --- | --- |
-| Conferir a instalação | `npx @pathbit/agentdevkit doctor` |
-| Trocar os agentes | `npx @pathbit/agentdevkit agents --select` |
-| Saber o próximo passo | `npx @pathbit/agentdevkit next` |
-| Rodar uma aplicação existente | `npx @pathbit/agentdevkit next --intent run` |
-| Documentar o sistema | `npx @pathbit/agentdevkit document` |
-| Simular a atualização do kit | `npx @pathbit/agentdevkit@latest update --dry-run` |
+| Check the installation | `npx @pathbit/agentdevkit doctor` |
+| Change the agents | `npx @pathbit/agentdevkit agents --select` |
+| Find out the next step | `npx @pathbit/agentdevkit next` |
+| Run an existing application | `npx @pathbit/agentdevkit next --intent run` |
+| Document the system | `npx @pathbit/agentdevkit document` |
+| Simulate the kit update | `npx @pathbit/agentdevkit@latest update --dry-run` |
 
-## Documentação
+## Documentation
 
-- [Instalação e atualização][install] · [Pré-requisitos][prerequisites]
-- [Fluxo de trabalho][workflow] · [Referência da CLI][cli]
-- [Solução de problemas][help] · [Clientes compatíveis][clients]
-- [Todos os guias](docs/README.md) · [Changelog](CHANGELOG.md)
+- [Installation and update][install] · [Prerequisites][prerequisites]
+- [Workflow][workflow] · [CLI reference][cli]
+- [Troubleshooting][help] · [Supported clients][clients]
+- [All guides](docs/README.md) · [Changelog](CHANGELOG.md)
 
-## Desenvolver este repositório
+## Develop this repository
 
 ```console
 npm ci --ignore-scripts
@@ -60,27 +60,26 @@ npm run check
 npm test
 ```
 
-Veja [Contribuir](CONTRIBUTING.md) e o
-[guia de desenvolvimento](docs/maintainers/development.md).
+See [Contributing](CONTRIBUTING.md) and the
+[development guide](docs/maintainers/development.md).
 
 ---
 
-## Contribuição e proteção de branches
+## Contributing and Branch Protection
 
-Envie o pull request do seu fork para `main`. Consulte o
-[guia de contribuição](CONTRIBUTING.md) para rodar as
-verificações antes de enviar.
+Send the pull request from your fork to `main`. See the
+[contributing guide](CONTRIBUTING.md) to run the checks before sending it.
 
-Encontrou um problema ou tem uma ideia? [Abra uma issue][issues] pelos
-[formulários de contribuição](docs/maintainers/community.md).
+Found a problem or have an idea? [Open an issue][issues] using the
+[contribution forms](docs/maintainers/community.md).
 
 ---
 
-## 📄 Licença
+## 📄 License
 
-Distribuído sob a [licença MIT](LICENSE).
-A instalação inclui a licença do kit em `.pbai4devs/LICENSE` e preserva
-a licença e os arquivos próprios do seu projeto.
+Distributed under the [MIT license](LICENSE).
+Installation includes the kit's license in `.pbai4devs/LICENSE` and preserves
+your project's own license and files.
 
 [cli]: docs/guides/cli.md
 [help]: docs/guides/troubleshooting.md
@@ -94,8 +93,8 @@ a licença e os arquivos próprios do seu projeto.
 [npm-badge]: https://img.shields.io/npm/v/%40pathbit%2Fagentdevkit
 [license-badge]: https://img.shields.io/badge/license-MIT-blue
 
-[reading-pt]: README.md
-[reading-en]: README.en.md
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
 [reading-es]: README.es.md
 
 ---

@@ -1,26 +1,33 @@
 ---
-description: Descoberta de skills e preservação em projetos existentes.
+description: Skill discovery and preservation in existing projects.
 ---
 
-# Descoberta e preservação
+# Discovery and preservation
 
-As integrações devem disponibilizar os recursos sem duplicar skills geradas
-para o Codex e sem substituir configurações ou alterações próprias do projeto.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+The integrations must make the resources available without duplicating generated
+skills for Codex and without replacing the project's own configurations or
+changes.
 
-- AC-001: O Codex descobre cada skill na rota principal; rotas alternativas
-  são usadas por recurso quando necessário e conflitos são informados.
-- AC-002: `init`, `update` e `sync` preservam conteúdo humano, índice Git e
-  `.gitignore` da raiz; limpeza exige propriedade comprovada.
-- AC-003: A sincronização independente e a atualização reconciliam o estado,
-  preservando campos adicionais e sinalizando inconsistências.
-- AC-004: Scripts identificam sua execução principal por caminhos reais ou
-  aliases, sem executar novamente quando importados.
-- AC-005: Os exemplos de maturidade funcionam também a partir do pacote
-  distribuído, preservando arquivos da origem e exemplos anteriores.
-- AC-006: Testes cobrem combinações de clientes e projetos existentes; resultados,
-  clones e projetos gerados ficam ignorados ou fora do repositório.
+## Acceptance criteria
 
-Descoberta e validação estrutural não demonstram execução completa de todas as
-skills e perfis em cada cliente. Registre os limites das provas realizadas.
+- AC-001: Codex discovers each skill on the main route; alternative routes are
+  used per resource when necessary, and conflicts are reported.
+- AC-002: `init`, `update`, and `sync` preserve human content, Git index, and the
+  root `.gitignore`; cleanup requires proven ownership.
+- AC-003: Independent sync and update reconcile the state, preserving additional
+  fields and flagging inconsistencies.
+- AC-004: Scripts identify their main execution by real paths or aliases, without
+  running again when imported.
+- AC-005: The maturity examples also work from the distributed package,
+  preserving source files and earlier examples.
+- AC-006: Tests cover client combinations and existing projects; results, clones,
+  and generated projects are ignored or outside the repository.
+
+Discovery and structural validation do not demonstrate full execution of all
+skills and profiles in each client. Record the limits of the proofs performed.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/discovery-preservation/SPEC.md
+[reading-es]: ../../es/specs/discovery-preservation/SPEC.md

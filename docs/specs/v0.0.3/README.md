@@ -1,10 +1,16 @@
 ---
-description: Fontes versionadas e geração local do AgentDevKit.
+description: Versioned sources and local generation of AgentDevKit.
 ---
 
 # v0.0.3
 
-A [spec](SPEC.md) define a separação entre fontes e derivados, o runtime Node
-e o fluxo de verificação e publicação.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[Todas as specs](../README.md) · [Wiki](../../README.md)
+The [spec](SPEC.md) defines the separation between sources and derivatives, the
+Node runtime, and the check and publishing flow.
+
+[All specs](../README.md) · [Wiki](../../README.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/v0.0.3/README.md
+[reading-es]: ../../es/specs/v0.0.3/README.md

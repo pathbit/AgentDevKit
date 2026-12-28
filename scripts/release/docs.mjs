@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Repository-only documentation checks: anchors of local links and the
-// structure of the English and Spanish guides against their Portuguese source.
+// structure of the Portuguese and Spanish documents against their English source.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectMarkdown, localLinks } from '../../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
+import { collectMarkdown, localLinks, translationSource } from '../../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -48,15 +48,10 @@ export function checkAnchors(root, files) {
       if (!/\.mdc?$/i.test(destination) || !existsSync(destination) || !statSync(destination).isFile()) continue;
       if (!cache.has(destination)) cache.set(destination, anchorsOf(readFileSync(destination, 'utf8')));
       checked += 1;
-      if (!cache.get(destination).has(anchor.toLowerCase())) problems.push(`Âncora ausente: ${label} -> ${target}#${anchor}`);
+      if (!cache.get(destination).has(anchor.toLowerCase())) problems.push(`Missing anchor: ${label} -> ${target}#${anchor}`);
     }
   }
   return { checked, problems };
-}
-
-export function translationSource(path) {
-  const readme = /^README\.(?:en|es)\.md$/.test(path), mirror = /^docs\/(?:en|es)\/(.+)$/.exec(path);
-  return readme ? 'README.md' : mirror ? `docs/${mirror[1]}` : null;
 }
 
 export function checkTranslations(root, files) {
@@ -66,14 +61,14 @@ export function checkTranslations(root, files) {
   for (const file of files) {
     const label = relative(root, file).split(sep).join('/'), source = translationSource(label);
     if (!source) continue;
-    if (!existsSync(join(root, source))) { problems.push(`Tradução sem fonte: ${label} -> ${source}`); continue; }
+    if (!existsSync(join(root, source))) { problems.push(`Translation without source: ${label} -> ${source}`); continue; }
     const expected = labels(readFileSync(join(root, source), 'utf8')), actual = labels(readFileSync(file, 'utf8'));
     compared += 1;
     const index = expected.findIndex((item, position) => item !== actual[position]);
     const position = index >= 0 ? index : expected.length < actual.length ? expected.length : -1;
     if (position >= 0) {
-      problems.push(`Estrutura diferente da fonte: ${label} x ${source}; bloco ${position + 1}: `
-        + `esperado ${expected[position] ?? 'fim'}, encontrado ${actual[position] ?? 'fim'} (títulos e blocos de código devem vir na mesma ordem).`);
+      problems.push(`Structure differs from the source: ${label} vs ${source}; block ${position + 1}: `
+        + `expected ${expected[position] ?? 'end'}, found ${actual[position] ?? 'end'} (headings and code blocks must be in the same order).`);
     }
   }
   return { compared, problems };
@@ -86,7 +81,7 @@ export function checkDocumentation(root = repositoryRoot) {
   const anchors = checkAnchors(root, files), translations = checkTranslations(root, files);
   const problems = [...anchors.problems, ...translations.problems];
   if (problems.length) throw new Error(problems.join('\n'));
-  return `ancoras=${anchors.checked}; traducoes=${translations.compared}; documentacao=passed`;
+  return `anchors=${anchors.checked}; translations=${translations.compared}; documentation=passed`;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,16 +1,22 @@
 ---
-description: Desenvolvimento, contribuição e publicação do AgentDevKit.
+description: Development, contribution, and publishing of AgentDevKit.
 ---
 
-# Manutenção
+# Maintenance
 
-- [Desenvolvimento](development.md)
-- [Manutenção e releases](maintenance.md)
-- [Pacote no npm e GitHub Packages](packages.md)
-- [Participação na comunidade](community.md)
-- [Garantias e limites conhecidos](limits.md)
-- [Notas de implementação do kit](kit-internals.md)
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[Voltar à documentação](../README.md)
+- [Development](development.md)
+- [Maintenance and releases](maintenance.md)
+- [Package on npm and GitHub Packages](packages.md)
+- [Community participation](community.md)
+- [Guarantees and known limits](limits.md)
+- [Kit implementation notes](kit-internals.md)
 
-[Idiomas da documentação](languages.md)
+[Back to the documentation](../README.md)
+
+[Documentation languages](languages.md)
+
+[reading-en]: README.md
+[reading-pt]: ../pt-BR/maintainers/README.md
+[reading-es]: ../es/maintainers/README.md

@@ -1,7 +1,13 @@
 ---
-description: Tarefas do incremento de backup privado.
+description: Tasks of the private backup increment.
 ---
 
-# Backup privado
+# Private backup
 
-Consulte as [tarefas](TASKS.md) e a [spec](../../specs/private-backup/SPEC.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+See the [tasks](TASKS.md) and the [spec](../../specs/private-backup/SPEC.md).
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/tasks/private-backup/README.md
+[reading-es]: ../../es/tasks/private-backup/README.md

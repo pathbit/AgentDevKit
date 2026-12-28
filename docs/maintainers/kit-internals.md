@@ -1,112 +1,116 @@
 ---
-description: Notas de implementação dos scripts e das ferramentas do kit, para quem mantém o AgentDevKit.
+description: Implementation notes on the kit's scripts and tools, for AgentDevKit maintainers.
 ---
 
-# Notas de implementação do kit
+# Kit implementation notes
 
-Texto de manutenção que saiu dos guias instalados nos projetos. O uso de cada
-script continua no README da sua pasta, em `.pbai4devs/scripts/`.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Utilitários de `scripts/lib`
+Maintenance text taken out of the guides installed in projects. How to use each
+script stays in the README of its folder, in `.pbai4devs/scripts/`.
 
-`runtime.mjs` centraliza o requisito Node.js 24+, a raiz do repositório e a
-identificação do arquivo executado. Não instala runtimes nem configura a
-máquina.
-Também procura executáveis opcionais no PATH sem iniciar um shell.
+## Utilities in `scripts/lib`
 
-`managed-content.mjs` delimita os blocos Markdown que o kit pode gerenciar.
-`managed-toml.mjs` lê blocos de instalações antigas do Gemini CLI para validar
-e retirar referências cuja propriedade foi registrada.
-`managed-toml-parser.mjs` usa `smol-toml.cjs` para validar o documento antes
-de localizar o prompt e reconhecer seu bloco gerenciado. O bundle é
+`runtime.mjs` centralizes the Node.js 24+ requirement, the repository root, and
+the identification of the executed file. It does not install runtimes or
+configure the machine.
+It also looks for optional executables on the PATH without starting a shell.
+
+`managed-content.mjs` delimits the Markdown blocks the kit can manage.
+`managed-toml.mjs` reads blocks from old Gemini CLI installations to validate and
+remove references whose ownership was recorded.
+`managed-toml-parser.mjs` uses `smol-toml.cjs` to validate the document before
+locating the prompt and recognizing its managed block. The bundle is
 [smol-toml 1.9.1](https://github.com/squirrelchat/smol-toml),
-distribuído com `smol-toml.LICENSE` (BSD-3-Clause), sem dependência do
-projeto-alvo. A retirada de um bloco pode reserializar o valor do prompt TOML.
+distributed with `smol-toml.LICENSE` (BSD-3-Clause), with no dependency on the
+target project. Removing a block may reserialize the value of the TOML prompt.
 
-`gitignore.mjs` detecta regras conflitantes e coordena a migração local.
-`legacy-exclude.mjs` reconhece o bloco exato da versão 0.0.21 com uma única
-worktree. `legacy-exclude-write.mjs` grava uma cópia privada do original antes
-de publicar as regras preservadas. Conflitos ficam pendentes para revisão.
+`gitignore.mjs` detects conflicting rules and coordinates the local migration.
+`legacy-exclude.mjs` recognizes the exact block of version 0.0.21 with a single
+worktree. `legacy-exclude-write.mjs` writes a private backup of the original
+before publishing the preserved rules. Conflicts stay pending for review.
 
-`collectErrorDiagnostics`, em `error-reporting.mjs`, coleta dados próprios sem
-executar getters ou traps de proxies; dados inseguros ou além do limite são
-sinalizados como truncados. Outros acessos a erros não estão cobertos.
+`collectErrorDiagnostics`, in `error-reporting.mjs`, collects own data without
+running getters or proxy traps; unsafe data or data beyond the limit is flagged
+as truncated. Other accesses to errors are not covered.
 
-`recovery-effects.mjs` classifica as opções analisadas para que a CLI aplique
-a barreira de recuperação antes de despachar. `plugins list` e `plugins info`
-são consultas. `tools` e as ações `plugins install` e `plugins check` são
-opacas. O planejamento pode usar estágio privado.
+`recovery-effects.mjs` classifies the parsed options so that the CLI applies the
+recovery barrier before dispatching. `plugins list` and `plugins info` are
+queries. `tools` and the `plugins install` and `plugins check` actions are
+opaque. Planning may use a private stage.
 
-`project-recovery.mjs` inspeciona, inicia, conclui e resolve operações no diário
-compartilhado pela CLI e pelo sync direto. Os módulos `recovery-store.mjs`,
-`recovery-records.mjs` e `recovery-backup.mjs` cuidam do armazenamento,
-dos registros e da verificação dos backups.
+`project-recovery.mjs` inspects, starts, finishes, and resolves operations in
+the journal shared by the CLI and by direct sync. The `recovery-store.mjs`,
+`recovery-records.mjs`, and `recovery-backup.mjs` modules handle storage, the
+records, and the check of backups.
 
-`adapters.mjs` lê a política de clientes e gera `espelhos.conf`.
-`adapter-manifest.mjs` fornece o cabeçalho canônico que o inspetor também
-usa para reconhecer a seleção sem clientes.
+`adapters.mjs` reads the client policy and generates `mirrors.conf`.
+`adapter-manifest.mjs` provides the canonical header that the inspector also uses
+to recognize the selection with no clients.
 
-`claude-legacy-exact.mjs` reconhece apenas um formato legado exato de referência
-Claude. O reconhecimento não atribui propriedade nem comprova ativação da regra.
+`claude-legacy-exact.mjs` recognizes only one exact legacy format of Claude
+reference. Recognition does not assign ownership or prove that the rule is
+active.
 
-`catalog.mjs` identifica erros de sintaxe de JSON externo pelo caminho, sem
-incluir trechos do conteúdo. Outros diagnósticos não são abrangidos.
-Em erros de sintaxe, os leitores JSON locais de `prepare-tools` e
-`manage-external-skills` informam o tipo do arquivo sem copiar seu conteúdo
-ou caminho. Erros de leitura mantêm seu código e mensagem; outros parsers não
-estão abrangidos.
+`catalog.mjs` identifies syntax errors in external JSON by path, without
+including excerpts of the content. Other diagnostics are not covered.
+On syntax errors, the local JSON readers of `prepare-tools` and
+`manage-external-skills` report the file type without copying its content or
+path. Read errors keep their code and message; other parsers are not covered.
 
-`xattr-probe.mjs` consulta atributos e ACLs específicos no macOS e detecta
-atributos listáveis no Linux. Resultados inconclusivos não provam ausência.
-`native-metadata.mjs` trata o preparo, a verificação e a publicação de
-substituições com metadados, inclusive DACL e fluxos alternativos em NTFS.
+`xattr-probe.mjs` queries specific attributes and ACLs on macOS and detects
+listable attributes on Linux. Inconclusive results do not prove absence.
+`native-metadata.mjs` handles the preparation, check, and publishing of
+replacements with metadata, including DACL and alternate streams on NTFS.
 
-`file-owner.mjs` identifica arquivos POSIX cujo proprietário mudaria ou cuja
-leitura pelo proprietário não pode ser presumida. Grupos, ACLs e mudanças
-concorrentes exigem verificações adicionais.
+`file-owner.mjs` identifies POSIX files whose owner would change or whose
+readability by the owner cannot be assumed. Groups, ACLs, and concurrent changes
+require additional checks.
 
-`state-path.mjs` identifica o estado atual ou legado sem dividir dados; duas
-pastas simultâneas ou links simbólicos exigem resolver o conflito antes do uso.
+`state-path.mjs` identifies the current or legacy state without splitting data;
+two simultaneous folders or symbolic links require resolving the conflict before
+use.
 
-## Módulos do sincronizador
+## Synchronizer modules
 
-- [SCRIPT.mjs][SCRIPT.mjs] fornece a CLI, as exportações públicas e a entrada
-  para o estágio privado. [private-stage.mjs][private-stage.mjs] confere a
-  identidade do estágio antes de permitir operações nesse modo.
-  [synchronize.mjs][synchronize.mjs] monta o plano, verifica as pré-condições
-  e produz o relatório de `--check`.
-- [manifest.mjs][manifest.mjs] resolve a seleção de clientes e os destinos.
-  [references.mjs][references.mjs] trata os formatos das referências.
-  [projections.mjs][projections.mjs] deriva os catálogos e entradas raiz,
-  incluindo a retirada de arquivos de propriedade comprovada.
-- [workspace.mjs][workspace.mjs] confere limites e identidade dos caminhos.
-  [operations.mjs][operations.mjs] ordena as escritas e remoções, captura
-  os bytes esperados e usa [git-safety.mjs][git-safety.mjs] nas consultas Git.
-  [derived-state.mjs][derived-state.mjs] preserva os registros de propriedade.
-- [metadata.mjs][metadata.mjs] concentra as verificações de metadados.
-  [apply.mjs][apply.mjs] aplica o plano e registra a recuperação.
-  [backup.mjs][backup.mjs] verifica as cópias adicionais pedidas por `--force`.
+- [SCRIPT.mjs][SCRIPT.mjs] provides the CLI, the public exports, and the entry
+  point for the private stage. [private-stage.mjs][private-stage.mjs] checks the
+  identity of the stage before allowing operations in that mode.
+  [synchronize.mjs][synchronize.mjs] builds the plan, checks the preconditions,
+  and produces the `--check` report.
+- [manifest.mjs][manifest.mjs] resolves the client selection and the
+  destinations. [references.mjs][references.mjs] handles the reference formats.
+  [projections.mjs][projections.mjs] derives the catalogs and root entries,
+  including the removal of files with proven ownership.
+- [workspace.mjs][workspace.mjs] checks the limits and identity of paths.
+  [operations.mjs][operations.mjs] orders the writes and removals, captures the
+  expected bytes, and uses [git-safety.mjs][git-safety.mjs] for Git queries.
+  [derived-state.mjs][derived-state.mjs] preserves the ownership records.
+- [metadata.mjs][metadata.mjs] concentrates the metadata checks.
+  [apply.mjs][apply.mjs] applies the plan and records the recovery.
+  [backup.mjs][backup.mjs] checks the additional backups requested by `--force`.
 
-## Ferramentas candidatas
+## Candidate tools
 
-Outras candidatas ficam condicionadas à necessidade, com adoção após definir
-produto e arquitetura; esta configuração não adiciona dependências à aplicação.
+Other candidates depend on need, with adoption after product and architecture
+are defined; this setup does not add dependencies to the application.
 
-| Candidata | Quando considerar |
+| Candidate | When to consider |
 | --- | --- |
-| [emulate][emulate] | Emular serviços usados pelas integrações e pelo CI. |
-| [agent-eval][eval] | Comparar agentes com credenciais e infraestrutura. |
-| [issue-graph][issues] | Consultar issues via `gh` ou Linear autenticado. |
-| [konsistent][consistency] | Aplicar padrões estruturais num projeto TS. |
-| [phase][performance] | Analisar performance de um frontend existente. |
-| [dev3000][debug] | Depurar servidor/browser com runtime e proxy preparados. |
-| [bash-tool][sdk], [AI SDK][ai] | Implementar agentes na stack aprovada. |
+| [emulate][emulate] | Emulate services used by integrations and CI. |
+| [agent-eval][eval] | Compare agents with credentials and infrastructure. |
+| [issue-graph][issues] | Query issues through `gh` or authenticated Linear. |
+| [konsistent][consistency] | Apply structural standards in a TS project. |
+| [phase][performance] | Analyze the performance of an existing frontend. |
+| [dev3000][debug] | Debug server/browser with prepared runtime and proxy. |
+| [bash-tool][sdk], [AI SDK][ai] | Implement agents on the approved stack. |
 
-`next-browser` está arquivado. `before-and-after` é uma skill no código atual;
-o antigo CLI npm não representa esse formato. As coleções `agent-skills` são
-fontes de skills, não CLIs adicionais. Importe recursos pelo fluxo do projeto.
+`next-browser` is archived. `before-and-after` is a skill in the current code;
+the old npm CLI does not represent that format. The `agent-skills` collections
+are skill sources, not additional CLIs. Import resources through the project
+flow.
 
-[Voltar à manutenção](README.md)
+[Back to maintenance](README.md)
 
 [SCRIPT.mjs]: ../../.pbai4devs/scripts/sync-agents/SCRIPT.mjs
 [private-stage.mjs]: ../../.pbai4devs/scripts/sync-agents/private-stage.mjs
@@ -129,3 +133,7 @@ fontes de skills, não CLIs adicionais. Importe recursos pelo fluxo do projeto.
 [debug]: https://github.com/vercel-labs/dev3000
 [sdk]: https://github.com/vercel-labs/bash-tool
 [ai]: https://github.com/vercel/ai
+
+[reading-en]: kit-internals.md
+[reading-pt]: ../pt-BR/maintainers/kit-internals.md
+[reading-es]: ../es/maintainers/kit-internals.md

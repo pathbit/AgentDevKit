@@ -1,24 +1,30 @@
 ---
-description: Descoberta e documentação do comportamento de um sistema existente.
-status: rascunho
+description: Discovery and documentation of the behavior of an existing system.
+status: draft
 ---
 
-# Documentar um sistema legado
+# Document a legacy system
 
-A equipe precisa recuperar conhecimento do código e dos testes e registrar
-o resultado nos documentos que já usa. O objetivo inicial decide se vale
-mapear comportamento, preparar o ambiente ou planejar uma evolução.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+The team needs to recover knowledge from the code and the tests and record the
+result in the documents it already uses. The initial goal decides whether to map
+behavior, prepare the environment, or plan an evolution.
 
-- **AC-001** A opção `--purpose document` encaminha o propósito de
-  documentação. `next --intent document` indica o levantamento e, quando
-  instalado, a skill responsável. Execução não interativa continua possível.
-- **AC-002** A CLI gera um rascunho em Markdown e dados em JSON antes ou após
-  instalar o kit. Registra evidências e lacunas dentro de limites de busca.
-  Preserva o código, os documentos e o estado Git. Respeita a recuperação.
-- **AC-003** A skill, o comando e o perfil `documenter` reutilizam documentos
-  e modelos nativos. Um fluxo legado é documentado com referências cruzadas
-  entre comportamento, código e testes. Inferências ficam identificadas.
-- **AC-004** O pacote passa pela revisão de recursos, testes da CLI, ensaios
-  em projetos existentes e novos e verificação de distribuição.
+## Acceptance criteria
+
+- **AC-001** The `--purpose document` option forwards the documentation purpose.
+  `next --intent document` points to the survey and, when installed, the
+  responsible skill. Non-interactive execution is still possible.
+- **AC-002** The CLI generates a Markdown draft and JSON data before or after
+  installing the kit. It records evidence and gaps within search limits. It
+  preserves the code, the documents, and the Git state. It respects recovery.
+- **AC-003** The skill, the command, and the `documenter` profile reuse native
+  documents and templates. A legacy flow is documented with cross-references
+  among behavior, code, and tests. Inferences are identified.
+- **AC-004** The package goes through resource review, CLI tests, trials in
+  existing and new projects, and distribution check.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/legacy-documentation/SPEC.md
+[reading-es]: ../../es/specs/legacy-documentation/SPEC.md

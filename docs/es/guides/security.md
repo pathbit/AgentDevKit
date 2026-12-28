@@ -5,7 +5,7 @@ language: es
 
 # Seguridad local
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 El kit instala skills, reglas, comandos y perfiles para revisar la seguridad.
 Los escáneres exigen una preparación explícita; ninguna auditoría ni aplicación
@@ -40,6 +40,6 @@ producto.
 [authorization]: ../../../.pbai4devs/skills/security/review-authorization/SKILL.md
 [threats]: ../../../.pbai4devs/skills/security/model-threats/SKILL.md
 
-[reading-pt]: ../../guides/security.md
-[reading-en]: ../../en/guides/security.md
+[reading-en]: ../../guides/security.md
+[reading-pt]: ../../pt-BR/guides/security.md
 [reading-es]: security.md

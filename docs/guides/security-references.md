@@ -1,86 +1,88 @@
 ---
-description: Ferramentas e skills de segurança locais e open source.
-language: pt-BR
+description: "Local, open source security tools and skills."
+language: en
 ---
 
-# Referências de segurança
+# Security references
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-As verificações do kit executam no computador do projeto. Não exigem conta,
-assinatura ou envio de código a um serviço. Downloads de ferramentas e bases
-públicas são etapas explícitas; a análise usa os arquivos locais.
+The kit's checks run on the project's computer. They do not require an account,
+a subscription or sending code to a service. Downloads of tools and public
+databases are explicit steps; the analysis uses the local files.
 
-## Ferramentas selecionadas
+## Selected tools
 
-| Ferramenta | Origem e licença | Função |
+| Tool | Source and license | Function |
 | --- | --- | --- |
-| [Gitleaks][gitleaks] | Comunidade, MIT | Segredos em arquivos e Git. |
-| [OSV-Scanner][osv] | Google, Apache-2.0 | Dependências, com base OSV local. |
-| [Opengrep][opengrep] | Consórcio, LGPL-2.1 | Código, com regras locais. |
+| [Gitleaks][gitleaks] | Community, MIT | Secrets in files and in Git. |
+| [OSV-Scanner][osv] | Google, Apache-2.0 | Dependencies, with a local OSV database. |
+| [Opengrep][opengrep] | Consortium, LGPL-2.1 | Code, with local rules. |
 
-O catálogo fixa versões e hashes revisados. `install` verifica o download;
-`check` confere o binário local; `update` aplica o pin revisado no catálogo.
-Nenhuma das três ferramentas exige Python. O upstream do Gitleaks está focado
-em manutenção e correções; isso deve ser considerado nas próximas revisões.
+The catalog pins reviewed versions and hashes. `install` verifies the download;
+`check` checks the local binary; `update` applies the pin reviewed in the
+catalog. None of the three tools requires Python. The Gitleaks
+upstream is focused on maintenance and fixes; this must be taken into account
+in the next reviews.
 
-OSV deve usar `--offline`, não somente `--offline-vulnerabilities`.
-A base precisa ser preparada antes: ausência de dados não é resultado limpo.
-Opengrep usa configuração local e checagem de versão desativada; não use
-`--config auto`. O comando de auditoria normaliza os resultados e remove
-segredos e trechos de código dos relatórios.
+OSV must use `--offline`, not just `--offline-vulnerabilities`.
+The database has to be prepared beforehand: missing data is not a clean result.
+Opengrep uses local configuration and has the version check disabled; do not
+use `--config auto`. The audit command normalizes the results and removes
+secrets and code snippets from the reports.
 
-## Complementos por necessidade
+## Additions as needed
 
-| Ferramenta | Licença | Quando considerar |
+| Tool | License | When to consider it |
 | --- | --- | --- |
-| [Trivy][trivy] | Apache-2.0 | Imagens, IaC e SBOM. |
-| [ZAP][zap] | Apache-2.0 | Aplicação em execução; exige Java. |
-| [DevSkim][devskim] | MIT | Projetos .NET; exige runtime local. |
+| [Trivy][trivy] | Apache-2.0 | Images, IaC and SBOM. |
+| [ZAP][zap] | Apache-2.0 | Running application; requires Java. |
+| [DevSkim][devskim] | MIT | .NET projects; requires a local runtime. |
 
-Esses complementos não são instalados pelo grupo `security`. Uma adoção exige
-testar seu modo local, dependências, versão e licença. No ZAP, instalação não
-inicia proxy, daemon ou ataque; configure identidades de teste e alvo local.
-No Trivy, `--offline-scan` sozinho não bloqueia toda atualização de base.
+These additions are not installed by the `security` group. Adopting one
+requires testing its local mode, dependencies, version and license. With ZAP,
+installation does not start a proxy, a daemon or an attack; configure test
+identities and a local target. With Trivy, `--offline-scan` alone does not
+block every database update.
 
-Serviços de análise que exigem conta ficam fora desse fluxo. CodeQL CLI não
-atende ao requisito de código aberto; Bandit e rotinas Python ficam fora do
-runtime adotado. Uma opção gratuita não é automaticamente open source.
+Analysis services that require an account stay out of this workflow. The CodeQL
+CLI does not meet the open source requirement; Bandit and Python routines are
+outside the adopted runtime. A free option is not automatically open source.
 
-## Skills de mercado
+## Skills from the market
 
-| Fonte | Recurso | Tratamento |
+| Source | Resource | Handling |
 | --- | --- | --- |
-| [OpenAI][openai] | Práticas e ameaças | Apache-2.0 por pasta. |
-| [GitHub][copilot] | Revisão de segurança | MIT. |
-| [Trail of Bits][tob] | Contexto e diffs | CC-BY-SA-4.0; candidata. |
+| [OpenAI][openai] | Practices and threats | Apache-2.0 per folder. |
+| [GitHub][copilot] | Security review | MIT. |
+| [Trail of Bits][tob] | Context and diffs | CC-BY-SA-4.0; candidate. |
 
-Os [pins e licenças do catálogo][catalog] evitam importar uma origem móvel.
-As quatro skills próprias de segurança já acompanham o kit; referências
-externas são opcionais e lidas por tarefa, sem copiar texto para os clientes.
-Preserve atribuição e share-alike dos recursos da Trail of Bits.
-Uma lista estática de CVEs em uma skill não substitui uma base atualizada.
+The [pins and licenses in the catalog][catalog] avoid importing a moving source.
+The kit's own four security skills already ship with it; external references
+are optional and read per task, without copying text into the clients.
+Preserve the attribution and share-alike terms of the Trail of Bits resources.
+A static list of CVEs in a skill does not replace an up-to-date database.
 
-## O artigo como ponto de partida
+## The article as a starting point
 
-O [artigo compartilhado][article] orientou cinco temas: acesso aos dados,
-autorização no servidor, acesso por ID, segredos e entradas não confiáveis.
-O kit trata essas perguntas com verificações específicas:
+The [shared article][article] guided five topics: data access, authorization
+on the server, access by ID, secrets and untrusted input.
+The kit handles these questions with specific checks:
 
-- PostgreSQL/Supabase usa RLS e políticas; Firebase usa Security Rules.
-  Papéis privilegiados e SDKs de servidor precisam de controles próprios.
-- Ocultar um botão não autoriza uma operação. Teste sem sessão e com dois
-  usuários ou tenants, incluindo acesso ao objeto de outra identidade.
-- Variáveis enviadas ao bundle são públicas; variáveis do servidor não são
-  automaticamente expostas. Um segredo confirmado exige remoção e rotação.
-- Validação de entrada, consultas parametrizadas, codificação de saída,
-  controles de upload e limites de uso resolvem riscos diferentes.
+- PostgreSQL/Supabase uses RLS and policies; Firebase uses Security Rules.
+  Privileged roles and server SDKs need controls of their own.
+- Hiding a button does not authorize an operation. Test without a session and
+  with two users or tenants, including access to another identity's object.
+- Variables sent to the bundle are public; server variables are not
+  automatically exposed. A confirmed secret requires removal and rotation.
+- Input validation, parameterized queries, output encoding, upload controls
+  and usage limits address different risks.
 
-As referências técnicas são [RLS][rls], [Firebase Rules][firebase],
-[autorização][authz], [segredos][secrets] e [uploads][uploads]. O kit não usa as
-estatísticas do artigo como comprovação de segurança do projeto.
+The technical references are [RLS][rls], [Firebase Rules][firebase],
+[authorization][authz], [secrets][secrets] and [uploads][uploads]. The kit does
+not use the article's statistics as proof of the project's security.
 
-[Segurança no fluxo](security.md) · [Recursos](resources.md)
+[Security in the workflow](security.md) · [Resources](resources.md)
 
 [gitleaks]: https://github.com/gitleaks/gitleaks/tree/v8.30.1
 [osv]: https://github.com/google/osv-scanner/tree/v2.7.1
@@ -99,6 +101,6 @@ estatísticas do artigo como comprovação de segurança do projeto.
 [secrets]: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
 [uploads]: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
 
-[reading-pt]: security-references.md
-[reading-en]: ../en/guides/security-references.md
+[reading-en]: security-references.md
+[reading-pt]: ../pt-BR/guides/security-references.md
 [reading-es]: ../es/guides/security-references.md

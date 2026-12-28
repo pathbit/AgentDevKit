@@ -1,8 +1,14 @@
 ---
-description: Entrada executável do pacote AgentDevKit.
+description: Executable entry point of the AgentDevKit package.
 ---
 
-# Executável
+# Executable
 
-`agentdevkit.mjs` prepara Node.js 24+ quando necessário e inicia a CLI.
-Este diretório pertence ao pacote; não é copiado para os projetos-alvo.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+`agentdevkit.mjs` prepares Node.js 24+ when needed and starts the CLI.
+This directory belongs to the package; it is not copied to target projects.
+
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
+[reading-es]: README.es.md

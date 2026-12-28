@@ -5,7 +5,7 @@ language: es
 
 # Referencias de seguridad
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Las verificaciones del kit se ejecutan en la computadora del proyecto. No exigen
 cuenta, suscripción ni envío de código a un servicio. Las descargas de
@@ -106,6 +106,6 @@ proyecto.
 [secrets]: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
 [uploads]: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
 
-[reading-pt]: ../../guides/security-references.md
-[reading-en]: ../../en/guides/security-references.md
+[reading-en]: ../../guides/security-references.md
+[reading-pt]: ../../pt-BR/guides/security-references.md
 [reading-es]: security-references.md

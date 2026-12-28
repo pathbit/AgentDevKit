@@ -1,7 +1,13 @@
 ---
-description: Tarefas da correção de permissões do sync.
+description: Tasks of the sync permissions fix.
 ---
 
-# Permissões de temporários do sync
+# Sync temporary file permissions
 
-Consulte as [tarefas](TASKS.md) e a [spec](../../specs/sync-permissions/SPEC.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+See the [tasks](TASKS.md) and the [spec](../../specs/sync-permissions/SPEC.md).
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/tasks/sync-permissions/README.md
+[reading-es]: ../../es/tasks/sync-permissions/README.md

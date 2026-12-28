@@ -1,53 +1,62 @@
 ---
-description: Estrutura padrão do repositório, exemplos e automações simples.
-status: aprovado
+description: Standard repository structure, examples, and simple automations.
+status: approved
 version: 0.0.4
 ---
 
-# Estrutura padrão e exemplos
+# Standard structure and examples
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Organizar o repositório para que uma pessoa consiga localizar o código,
-experimentar os agentes e verificar uma alteração pelos comandos npm.
-Escopo solicitado pelo usuário: código e testes na raiz, exemplos em pasta
-própria e automações claras. Aprovação geral e execução já autorizadas.
+## Goal
 
-Dependências: [v0.0.3](../v0.0.3/SPEC.md) e
-[GitHub Packages](../github-packages/SPEC.md). O [PRD](../../product/prd.md), o
-[design](../../product/design.md) e a [UX](../../product/ux-ui.md) continuam aplicáveis.
+Organize the repository so that a person can find the code, try the agents, and
+check a change through npm commands.
+Scope requested by the user: code and tests at the root, examples in their own
+folder, and clear automations. General approval and execution already
+authorized.
 
-## Contrato
+Dependencies: [v0.0.3](../v0.0.3/SPEC.md) and
+[GitHub Packages](../github-packages/SPEC.md). The [PRD](../../product/prd.md),
+the [design](../../product/design.md), and the [UX](../../product/ux-ui.md)
+still apply.
 
-- Código em `src/`, launcher em `bin/`, testes em `tests/` e publicação em
-  `scripts/release/`. `.pbai4devs` mantém os recursos portáveis dos agentes.
-- `examples/` contém o guia versionado. O gerador produz oito cenários em
-  `examples/generated/`, com os diretórios dos clientes e relatório atual.
-- A preparação deve funcionar sem pastas de agentes previamente geradas na
-  raiz. Preparar novamente invalida resultados antigos com propriedade válida.
-- Não remover arquivos humanos. Apenas demonstrações geradas identificadas
-  podem sair da raiz, com backup local. Workflows reais ficam em `.github`.
-- Manter npm/npx, instalação, atualização, escolha de clientes e preservação
-  do projeto consumidor. Não copiar o código do kit para a aplicação atendida.
-- Adaptar build, testes, CI e publicação sem duplicar a matriz. Releases e
-  GitHub Packages usam os mesmos bytes aprovados.
-- Manter guias curtos por tarefa, sem novos frameworks, dependências ou
-  serviços que a CLI não usa.
+## Contract
 
-## Critérios de aceite
+- Code in `src/`, launcher in `bin/`, tests in `tests/`, and publishing in
+  `scripts/release/`. `.pbai4devs` keeps the portable agent resources.
+- `examples/` contains the versioned guide. The generator produces eight
+  scenarios in `examples/generated/`, with the client directories and a current
+  report.
+- Preparation must work without agent folders previously generated at the root.
+  Preparing again invalidates old results with valid ownership.
+- Do not remove human files. Only identified generated demos may leave the root,
+  with a local backup. Real workflows stay in `.github`.
+- Keep npm/npx, installation, update, client choice, and preservation of the
+  consumer project. Do not copy the kit code into the served application.
+- Adapt build, tests, CI, and publishing without duplicating the matrix. Releases
+  and GitHub Packages use the same approved bytes.
+- Keep short guides per task, without new frameworks, dependencies, or services
+  the CLI does not use.
 
-| ID | Resultado | Prova |
+## Acceptance criteria
+
+| ID | Result | Proof |
 | --- | --- | --- |
-| AC-001 | Código e testes nas pastas da raiz. | Inventário e imports. |
-| AC-002 | Comandos npm e pacote continuam funcionais. | CLI e TGZ real. |
-| AC-003 | Exemplos completos gerados de uma origem limpa. | Oito cenários. |
-| AC-004 | Relatórios atuais e conteúdo humano preservado. | Testes negativos. |
-| AC-005 | Upgrade mantém projetos e versões anteriores. | Migração real. |
-| AC-006 | Saídas não entram no Git ou pacote. | Git e inventário. |
-| AC-007 | Publicação preserva a distribuição. | Testes e Actions. |
-| AC-008 | Guias e referências acompanham a nova estrutura. | Lint e revisão. |
+| AC-001 | Code and tests in the root folders. | Inventory and imports. |
+| AC-002 | npm commands and package stay functional. | CLI and real TGZ. |
+| AC-003 | Complete examples generated from a clean source. | Eight scenarios. |
+| AC-004 | Current reports and human content preserved. | Negative tests. |
+| AC-005 | Upgrade keeps projects and previous versions. | Real migration. |
+| AC-006 | Outputs do not go into Git or the package. | Git and inventory. |
+| AC-007 | Publishing preserves the distribution. | Tests and Actions. |
+| AC-008 | Guides and references follow the new structure. | Lint and review. |
 
-Evidências em `.agent-tests/standard-layout/`, fora do versionamento. Testes
-web/desktop não se aplicam: esta entrega altera a CLI, arquivos e automações.
+Evidence in `.agent-tests/standard-layout/`, outside version control. Web/desktop
+tests do not apply: this delivery changes the CLI, files, and automations.
 
-[Desenvolvimento](../../maintainers/development.md) · [Specs](../README.md)
+[Development](../../maintainers/development.md) · [Specs](../README.md)
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.4/SPEC.md
+[reading-es]: ../../es/specs/v0.0.4/SPEC.md

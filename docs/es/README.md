@@ -5,7 +5,7 @@ language: es
 
 # Documentación de AgentDevKit
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 AgentDevKit guarda instrucciones para agentes de código en `.pbai4devs` y genera
 referencias para los clientes elegidos.
@@ -25,7 +25,7 @@ referencias para los clientes elegidos.
 | Personalizar agentes | [Recursos][resources] → [compatibilidad][clients] |
 | Entender cada pieza con un ejemplo | [Tipos de recurso](guides/resources.md#elegir-el-tipo-correcto) |
 | Elegir especialistas y repartir el trabajo | [Perfiles y colaboración](guides/resources.md#especialistas-y-colaboraci%C3%B3n) |
-| Registrar servidores MCP | [MCP en el kit](../../.pbai4devs/mcp/README.md) (en portugués) |
+| Registrar servidores MCP | [MCP en el kit](../../.pbai4devs/mcp/README.md) (en inglés) |
 | Elegir y verificar herramientas para una tarea | [Plugins y créditos](guides/plugins.md) · [Herramientas y pruebas][tests] |
 | Revisar la seguridad | [Escáneres locales y controles](guides/security.md) |
 | Consultar comandos y respuestas JSON | [Referencia de la CLI](guides/cli.md) |
@@ -53,26 +53,25 @@ demuestra que el cliente haya cargado o ejecutado la skill.
 
 ## Producto y mantenimiento
 
-- [PRD](../product/prd.md): problema, público, requisitos y límites.
-- [Experiencia de la CLI](../product/ux-ui.md): interacción, idiomas y salidas.
-- [Diseño técnico](../product/design.md): componentes, estado y preservación de
+- [PRD](product/prd.md): problema, público, requisitos y límites.
+- [Experiencia de la CLI](product/ux-ui.md): interacción, idiomas y salidas.
+- [Diseño técnico](product/design.md): componentes, estado y preservación de
   archivos.
-- [Roadmap](../product/roadmap.md) y [specs](../specs/README.md): alcance de las
+- [Roadmap](product/roadmap.md) y [specs](specs/README.md): alcance de las
   entregas.
-- [Tareas](../tasks/README.md): trabajo y evidencias por incremento.
-- [Changelog](../../CHANGELOG.md): cambios por versión.
+- [Tareas](tasks/README.md): trabajo y evidencias por incremento.
+- [Changelog](CHANGELOG.md): cambios por versión.
 - [Contribuir][contrib] · [Desarrollo][development] · [Ejemplos][examples].
-- [Mantenimiento](../maintainers/README.md) ·
-  [Releases](../maintainers/maintenance.md) ·
-  [Publicación](../maintainers/packages.md) ·
-  [Comunidad](../maintainers/community.md).
+- [Mantenimiento](maintainers/README.md) ·
+  [Releases](maintainers/maintenance.md) ·
+  [Publicación](maintainers/packages.md) ·
+  [Comunidad](maintainers/community.md).
 
 Esta wiki documenta **AgentDevKit** y no se copia al proyecto de destino,
 que usa las [plantillas](../../.pbai4devs/templates/README.md) para sus propios
-documentos. El README, este índice y las guías están en
-[portugués de Brasil][reading-pt], [inglés][reading-en] y [español][reading-es];
-los demás documentos, solo en portugués. El idioma guardado en la CLI orienta
-los mensajes de la herramienta y la comunicación de los agentes.
+documentos. La documentación está en [inglés][reading-en],
+[portugués de Brasil][reading-pt] y [español][reading-es]. El idioma guardado en
+la CLI orienta los mensajes de la herramienta y la comunicación de los agentes.
 
 [Volver al proyecto](../../README.es.md)
 
@@ -81,11 +80,11 @@ los mensajes de la herramienta y la comunicación de los agentes.
 [flow]: guides/workflow.md
 [clients]: ../../.pbai4devs/COMPATIBILITY.md
 [tests]: guides/tools-and-testing.md
-[contrib]: ../../CONTRIBUTING.md
+[contrib]: CONTRIBUTING.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 [resources]: guides/resources.md
-[development]: ../maintainers/development.md
+[development]: maintainers/development.md
 
-[reading-pt]: ../README.md
-[reading-en]: ../en/README.md
+[reading-en]: ../README.md
+[reading-pt]: ../pt-BR/README.md
 [reading-es]: README.md

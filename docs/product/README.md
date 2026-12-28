@@ -1,15 +1,21 @@
 ---
-description: Requisitos, experiência e decisões do produto AgentDevKit.
+description: Requirements, experience, and decisions of the AgentDevKit product.
 ---
 
-# Produto
+# Product
 
-- [Requisitos do produto](prd.md)
-- [Experiência da CLI](ux-ui.md)
-- [Design técnico](design.md)
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+- [Product requirements](prd.md)
+- [CLI experience](ux-ui.md)
+- [Technical design](design.md)
 - [Roadmap](roadmap.md)
-- [Controle das especificações e evidências](spec-audit.md)
+- [Spec and evidence tracking](spec-audit.md)
 
-Para instalar e usar o kit, consulte a [documentação de uso](../README.md).
+To install and use the kit, see the [usage documentation](../README.md).
 
-[Voltar à documentação](../README.md)
+[Back to the documentation](../README.md)
+
+[reading-en]: README.md
+[reading-pt]: ../pt-BR/product/README.md
+[reading-es]: ../es/product/README.md

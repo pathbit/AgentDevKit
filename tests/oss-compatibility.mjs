@@ -753,7 +753,7 @@ function testProject(project, options, output, env, npm) {
       checkStandaloneSync(stderr, syncOutcome);
       // The normal verifier stops at sync when private data is visible. Sync
       // was checked above; separately execute the remaining resource checks.
-      const script = 'import { verifyResources } from "./.pbai4devs/scripts/check-resources/SCRIPT.mjs"; const result = verifyResources({root: process.cwd(), synchronize() {}}); if (!Array.isArray(result.messages) || !result.messages.includes("recursos=passed")) throw Error("Incomplete resource check"); for (const message of result.messages) console.log(message);';
+      const script = 'import { verifyResources } from "./.pbai4devs/scripts/check-resources/SCRIPT.mjs"; const result = verifyResources({root: process.cwd(), synchronize() {}}); if (!Array.isArray(result.messages) || !result.messages.includes("resources=passed")) throw Error("Incomplete resource check"); for (const message of result.messages) console.log(message);';
       run('installed-resource-check-after-sync-diagnostic', process.execPath, ['--input-type=module', '-e', script], directory);
       result.resourceCheck = 'sync-private-block-then-resource-check';
     } else result.resourceCheck = 'normal';

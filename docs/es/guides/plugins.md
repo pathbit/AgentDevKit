@@ -5,7 +5,7 @@ language: es
 
 # Plugins y créditos
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Elige una herramienta o skill externa según la tarea que necesitas ejecutar.
 AgentDevKit instala el catálogo y los gestores. La preparación de cada plugin es
@@ -190,6 +190,6 @@ orígenes.
 [git]: https://github.com/git/git
 [git-license]: https://github.com/git/git/blob/master/COPYING
 
-[reading-pt]: ../../guides/plugins.md
-[reading-en]: ../../en/guides/plugins.md
+[reading-en]: ../../guides/plugins.md
+[reading-pt]: ../../pt-BR/guides/plugins.md
 [reading-es]: plugins.md

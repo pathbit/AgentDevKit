@@ -1,9 +1,15 @@
 ---
-description: Instalação pelo pacote publicado no registro.
+description: Installation from the package published to the registry.
 ---
 
-# Versão 0.0.5
+# Version 0.0.5
 
-A [spec](SPEC.md) unifica os comandos de instalação no npm público.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+The [spec](SPEC.md) unifies the installation commands on public npm.
 
 [Specs](../README.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/v0.0.5/README.md
+[reading-es]: ../../es/specs/v0.0.5/README.md

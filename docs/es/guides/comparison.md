@@ -5,7 +5,7 @@ language: es
 
 # Comparar herramientas para desarrollo con agentes
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Compara las funciones que tu equipo necesita para planificar, implementar,
 verificar y mantener el contexto del proyecto. Cada herramienta tiene su propio
@@ -244,6 +244,6 @@ clientes o rutas. [Instalación de AgentDevKit][instalacao]
 [dotcontext-releases]: https://github.com/vinilana/dotcontext/releases
 [dotcontext-runtime]: https://github.com/vinilana/dotcontext#harness-runtime
 
-[reading-pt]: ../../guides/comparison.md
-[reading-en]: ../../en/guides/comparison.md
+[reading-en]: ../../guides/comparison.md
+[reading-pt]: ../../pt-BR/guides/comparison.md
 [reading-es]: comparison.md

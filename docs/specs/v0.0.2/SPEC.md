@@ -1,67 +1,77 @@
 ---
-description: Instalação seletiva e persistente dos agentes usados pelo projeto.
-status: aprovado
+description: Selective and persistent installation of the agents the project uses.
+status: approved
 version: 0.0.2
 ---
 
-# Selecionar agentes por projeto
+# Select agents per project
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Criar apenas os apontamentos dos agentes escolhidos, mantendo a origem única
-em `.pbai4devs`. A seleção funciona no terminal, em agentes desktop e em
-execuções sem interação. Escopo solicitado e autorizado pelo usuário, conforme
-[PRD](../../product/prd.md), [UX](../../product/ux-ui.md) e [design](../../product/design.md).
+## Goal
 
-## Comportamento
+Create only the pointers of the chosen agents, keeping the single source in
+`.pbai4devs`. The selection works in the terminal, in desktop agents, and in
+non-interactive runs. Scope requested and authorized by the user, as described in
+the [PRD](../../product/prd.md), [UX](../../product/ux-ui.md), and
+[design](../../product/design.md).
 
-- `init --agents codex,claude` instala os clientes selecionados.
-- `agents` consulta; `agents codex,claude` altera; `agents all` ativa todos.
-- No primeiro uso interativo, a CLI pergunta idioma e agentes.
-- Em um aplicativo, o agente pode reunir a escolha pelo chat e passá-la à CLI.
-- A prioridade é opção explícita, escolha salva e, por último, `all`.
-- Sem terminal interativo, com `--yes`, `--json` ou `--dry-run`, não há pergunta.
-- A seleção é persistida em `estado/agentdevkit.json`; `all` mantém seu sentido
-  de todos, inclusive clientes adicionados em versões futuras.
-- Atualizar, sincronizar, trocar idioma e consultar não reativam clientes
-  desmarcados. Estados antigos sem seleção continuam equivalentes a `all`.
-- Dependências de descoberta são incluídas: Codex precisa de `.agents`, por
-  exemplo. As pastas efetivas podem ser compartilhadas entre clientes.
-- Desmarcar remove somente derivados próprios comprovados. Arquivos humanos
-  permanecem; alterações em arquivos gerenciados produzem conflitos e backup.
+## Behavior
 
-O hub, scripts, modelos e ferramentas permanecem completos. Selecionar agentes
-não instala ferramentas, escolhe a stack nem inicia o produto. Não inclui
-detecção por processos, configuração global de editores ou login nos clientes.
+- `init --agents codex,claude` installs the selected clients.
+- `agents` queries; `agents codex,claude` changes; `agents all` enables all.
+- On first interactive use, the CLI asks for language and agents.
+- In an application, the agent may gather the choice through chat and pass it to
+  the CLI.
+- Priority is explicit option, saved choice, and lastly `all`.
+- Without an interactive terminal, with `--yes`, `--json`, or `--dry-run`, there
+  is no question.
+- The selection is persisted in `estado/agentdevkit.json`; `all` keeps its
+  meaning of all, including clients added in future versions.
+- Updating, syncing, changing language, and querying do not reactivate cleared
+  clients. Old states without a selection remain equivalent to `all`.
+- Discovery dependencies are included: Codex needs `.agents`, for example. The
+  effective folders may be shared between clients.
+- Clearing removes only proven own derivatives. Human files remain; changes to
+  managed files produce conflicts and a backup.
 
-## Plano
+The hub, scripts, templates, and tools stay complete. Selecting agents does not
+install tools, choose the stack, or start the product. It does not include
+process detection, global editor configuration, or login in the clients.
 
-1. Centralizar IDs, aliases, dependências e entradas nativas nos adaptadores.
-2. Filtrar o manifesto e persistir a escolha na instalação.
-3. Implementar consulta, alteração e perguntas sem bloquear automações.
-4. Remover derivados desmarcados com as proteções existentes de propriedade.
-5. Atualizar os guias e as skills de configuração; sincronizar os recursos.
-6. Verificar seleção, migração, preservação, pacote real e distribuição.
+## Plan
 
-## Critérios de aceite
+1. Centralize IDs, aliases, dependencies, and native entries in the adapters.
+2. Filter the manifest and persist the choice at installation.
+3. Implement query, change, and questions without blocking automations.
+4. Remove cleared derivatives with the existing ownership protections.
+5. Update the configuration guides and skills; sync the resources.
+6. Check selection, migration, preservation, real package, and distribution.
 
-| ID | Resultado observável | Prova |
+## Acceptance criteria
+
+| ID | Observable result | Proof |
 | --- | --- | --- |
-| AC-001 | Gera só os clientes escolhidos e suas dependências. | Adaptadores |
-| AC-002 | Escolha explícita e pergunta interativa funcionam. | CLI e terminal |
-| AC-003 | Sem interação, há seleção salva ou fallback all. | CLI/JSON |
-| AC-004 | Atualização e sync preservam a escolha. | CLI e script direto |
-| AC-005 | Alterar seleção preserva conteúdo humano. | Hashes e conflitos |
-| AC-006 | Erros de entrada e simulação não alteram o alvo. | Testes negativos |
-| AC-007 | Estado legado e all mantêm compatibilidade. | Migração e repetição |
-| AC-008 | Pacote real, guias e revisão são verificados. | Pacote, lint e CI |
+| AC-001 | Generates only the chosen clients and their dependencies. | Adapters |
+| AC-002 | Explicit choice and interactive question work. | CLI and terminal |
+| AC-003 | Without interaction, there is a saved selection or fallback all. | CLI/JSON |
+| AC-004 | Update and sync preserve the choice. | CLI and direct script |
+| AC-005 | Changing the selection preserves human content. | Hashes and conflicts |
+| AC-006 | Input errors and simulation do not change the target. | Negative tests |
+| AC-007 | Legacy state and all keep compatibility. | Migration and repetition |
+| AC-008 | Real package, guides, and review are checked. | Package, lint, and CI |
 
-Use Node 24/26, diretórios vazios e existentes e instalações via tarball real.
-Teste as raízes, entradas, índices e `.gitignore`; não considere apenas a
-mensagem de sucesso. Exercite o sincronizador instalado sem depender de `src/`.
+Use Node 24/26, empty and existing directories, and installations from the real
+tarball. Test the roots, entries, indexes, and `.gitignore`; do not consider only
+the success message. Exercise the installed synchronizer without depending on
+`src/`.
 
-Código de testes é versionado. Resultados e relatório por critério ficam em
-`.agent-tests/client-selection/<execucao>/`. A seleção de arquivos não comprova
-carregamento em todo aplicativo; registre separadamente o que foi executado.
+Test code is versioned. Results and report per criterion are kept in
+`.agent-tests/client-selection/<run>/`. File selection does not prove loading in
+every application; record separately what was run.
 
-[Todas as specs](../README.md) · [Wiki](../../README.md)
+[All specs](../README.md) · [Wiki](../../README.md)
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.2/SPEC.md
+[reading-es]: ../../es/specs/v0.0.2/SPEC.md

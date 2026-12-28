@@ -1,23 +1,29 @@
 ---
-description: Orientação e verificação da ordem anterior à implementação.
+description: Guidance and check of the order before implementation.
 ---
 
-# Ordem antes da implementação
+# Order before implementation
 
-O projeto deve partir de decisões de produto e design, passar por roadmap e
-spec e concluir a configuração técnica antes do código da aplicação.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+The project must start from product and design decisions, go through roadmap and
+spec, and finish the technical setup before the application code.
 
-- AC-001: `next` orienta roadmap e spec antes da configuração técnica e não
-  presume aprovação ou escolhe uma spec ambígua.
-- AC-002: A verificação prévia informa bloqueio se o estado de preparação ou
-  configuração estiver ausente, inválido ou pendente; ela não modifica Git.
-- AC-003: As skills exigem provas da infraestrutura antes de implementar e
-  registram como pendentes as provas de uma aplicação que ainda não existe.
-- AC-004: Projetos existentes, arquivos humanos, links e índice são
-  preservados; testes e revisão cobrem decisões, lacunas e retomada.
+## Acceptance criteria
 
-O status registrado não comprova a evidência por si só. Instruções e scripts
-não impedem escrita arbitrária por um agente que os ignore; essa proteção
-depende das permissões ou hooks do cliente usado.
+- AC-001: `next` guides roadmap and spec before the technical setup and does not
+  presume approval or choose an ambiguous spec.
+- AC-002: The pre-check reports a block if the preparation or configuration state
+  is missing, invalid, or pending; it does not modify Git.
+- AC-003: The skills require infrastructure proofs before implementing and record
+  as pending the proofs of an application that does not exist yet.
+- AC-004: Existing projects, human files, links, and index are preserved; tests
+  and review cover decisions, gaps, and resumption.
+
+The recorded status does not prove the evidence by itself. Instructions and
+scripts do not stop arbitrary writing by an agent that ignores them; that
+protection depends on the permissions or hooks of the client used.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/preimplementation-order/SPEC.md
+[reading-es]: ../../es/specs/preimplementation-order/SPEC.md

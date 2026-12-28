@@ -1,57 +1,65 @@
 ---
-description: CLI e recursos portáteis da primeira distribuição AgentDevKit.
-status: aprovado
+description: Portable CLI and resources of the first AgentDevKit distribution.
+status: approved
 version: 0.0.1
 ---
 
-# Distribuição v0.0.1
+# v0.0.1 distribution
 
-## Objetivo e escopo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Distribuir o kit independente, instalável em projetos novos e existentes,
-conforme [PRD](../../product/prd.md), [UX](../../product/ux-ui.md) e [design](../../product/design.md).
-Inclui CLI, recursos, adaptadores, idiomas e testes. Publicação depende da
-validação da entrega; não inclui backend nem interface gráfica.
+## Goal and scope
 
-## Critérios de aceite
+Distribute the independent kit, installable in new and existing projects, as
+described in the [PRD](../../product/prd.md), [UX](../../product/ux-ui.md), and
+[design](../../product/design.md).
+It includes CLI, resources, adapters, languages, and tests. Publishing depends on
+the delivery validation; it includes no backend or graphical interface.
 
-| Critério | Resultado observável |
+## Acceptance criteria
+
+| Criterion | Observable result |
 | --- | --- |
-| AC-001 | Tarball contém CLI/recursos sem resultados, downloads ou segredos. |
-| AC-002 | `init` instala em diretório vazio e oferece próximos passos. |
-| AC-003 | Instalação e atualização preservam conteúdo próprio existente. |
-| AC-004 | Repetição é idempotente; simulação não altera o alvo. |
-| AC-005 | PT padrão, EN/ES e idioma persistido funcionam com JSON válido. |
-| AC-006 | Adaptadores, catálogos e sincronização refletem a origem única. |
-| AC-007 | Projeto recebe orientação sem criação indevida de produto. |
-| AC-008 | Testes da infraestrutura e cenários de maturidade passam. |
+| AC-001 | Tarball contains CLI/resources without results, downloads, or secrets. |
+| AC-002 | `init` installs in an empty directory and offers next steps. |
+| AC-003 | Installation and update preserve existing own content. |
+| AC-004 | Repetition is idempotent; simulation does not change the target. |
+| AC-005 | PT by default, EN/ES, and persisted language work with valid JSON. |
+| AC-006 | Adapters, catalogs, and sync reflect the single source. |
+| AC-007 | Project gets guidance without undue product creation. |
+| AC-008 | Infrastructure tests and maturity scenarios pass. |
 
-## Plano de verificação
+## Check plan
 
-Evidências: `.agent-tests/agentdevkit-v0.0.1/<execucao>/` e relatórios do CI.
-A tabela define as provas; resultados reais ficam no relatório ignorado de
-cada execução, sem versionar aprovações ou saídas de testes nesta spec.
+Evidence: `.agent-tests/agentdevkit-v0.0.1/<run>/` and CI reports.
+The table defines the proofs; real results are kept in the ignored report of each
+run, without versioning approvals or test outputs in this spec.
 
-| Critério | Método | Requer | Assertiva | Evidência |
+| Criterion | Method | Requires | Assertion | Evidence |
 | --- | --- | --- | --- | --- |
-| AC-001 | pack | Node/npm | Sem extras | pack.json |
-| AC-002 | init | Tarball | Recursos/next | empty.json |
-| AC-003 | init/update | Sentinelas | Hashes iguais | existing.json |
-| AC-004 | repetir/simular | Alvo | Idempotente | repeat.json |
-| AC-005 | PT/EN/ES | Alvos | Idioma/JSON | languages.json |
-| AC-006 | sync/check | Fontes | Índices iguais | sync.log |
-| AC-007 | next/doctor | Fases | Ação aplicável | next.json |
-| AC-008 | testes/matriz | Kit | Casos passaram | matrix.json |
+| AC-001 | pack | Node/npm | No extras | pack.json |
+| AC-002 | init | Tarball | Resources/next | empty.json |
+| AC-003 | init/update | Sentinels | Equal hashes | existing.json |
+| AC-004 | repeat/simulate | Target | Idempotent | repeat.json |
+| AC-005 | PT/EN/ES | Targets | Language/JSON | languages.json |
+| AC-006 | sync/check | Sources | Equal indexes | sync.log |
+| AC-007 | next/doctor | Phases | Applicable action | next.json |
+| AC-008 | tests/matrix | Kit | Cases passed | matrix.json |
 
-Execute `npm test` para distribuição e CLI; `npm run test:infra` para as
-automações; e o script `test-maturity` para os oito cenários. A distribuição
-usa `npm pack` e npx offline sobre o tarball real. Sentinelas são arquivos do
-usuário cujo conteúdo deve permanecer idêntico após instalar e atualizar.
+Run `npm test` for distribution and CLI; `npm run test:infra` for the
+automations; and the `test-maturity` script for the eight scenarios. The
+distribution uses `npm pack` and offline npx on the real tarball. Sentinels are
+user files whose content must remain identical after installing and updating.
 
-## Documentação e autorização
+## Documentation and authorization
 
-README PT/EN/ES, instalação, produto e guias compartilhados acompanham a CLI.
-Escopo autorizado pela solicitação atual de criação do AgentDevKit.
-Critérios mantidos exigem prova aprovada na revisão antes de concluir a release.
+PT/EN/ES README, installation, product, and shared guides go along with the CLI.
+Scope authorized by the current request to create AgentDevKit.
+Retained criteria require a passing proof in the review before finishing the
+release.
 
-[Todas as specs](../README.md) · [Wiki](../../README.md)
+[All specs](../README.md) · [Wiki](../../README.md)
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.1/SPEC.md
+[reading-es]: ../../es/specs/v0.0.1/SPEC.md

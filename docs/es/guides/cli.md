@@ -5,7 +5,7 @@ language: es
 
 # Referencia de la CLI
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Ejecuta el paquete del npm público con `npx`, sin iniciar sesión:
 
@@ -57,7 +57,7 @@ antes de ejecutar `recovery resolve`.
 
 `mcp` guarda las declaraciones en `.pbai4devs/mcp/servers.json`. Ejecuta `sync`
 para aplicarlas a los clientes y `sync --check` para comprobarlas. Consulta
-[MCP en el proyecto](../../../.pbai4devs/mcp/README.md) (en portugués).
+[MCP en el proyecto](../../../.pbai4devs/mcp/README.md) (en inglés).
 
 ## Opciones
 
@@ -82,7 +82,7 @@ para aplicarlas a los clientes y `sync --check` para comprobarlas. Consulta
 
 Los IDs de los clientes y sus dependencias están en la
 [lista de compatibilidad](../../../.pbai4devs/COMPATIBILITY.md) (en
-portugués). La [instalación](installation.md#opciones-y-verificación) explica el
+inglés). La [instalación](installation.md#opciones-y-verificación) explica el
 menú y qué se aplica sin terminal interactiva.
 
 `agents --json` informa:
@@ -202,7 +202,7 @@ elige la etapa.
 `npx @pathbit/agentdevkit document` muestra el inventario local: manifiestos,
 nombres de scripts, infraestructura, muestras de archivos, pruebas, documentos y
 lagunas. `--json` sirve para la automatización y `--markdown` emite un
-relevamiento con `status: rascunho`, con los comportamientos pendientes hasta
+relevamiento con `status: draft`, con los comportamientos pendientes hasta
 que se lean las fuentes. `next --intent document` indica `document` y, con el
 kit instalado, la skill `document-legacy`. Consulta la
 [guía de documentación](documentation.md#documentar-un-sistema-en-uso).
@@ -211,6 +211,6 @@ kit instalado, la skill `document-legacy`. Consulta la
 
 [update]: installation.md#actualizar-y-elegir-agentes
 
-[reading-pt]: ../../guides/cli.md
-[reading-en]: ../../en/guides/cli.md
+[reading-en]: ../../guides/cli.md
+[reading-pt]: ../../pt-BR/guides/cli.md
 [reading-es]: cli.md

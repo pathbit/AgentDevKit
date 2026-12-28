@@ -1,91 +1,98 @@
 ---
-description: Validação conservadora de registros imutáveis de recuperação.
-status: aprovado
+description: Conservative validation of immutable recovery records.
+status: approved
 ---
 
-# Registro de recuperação
+# Recovery records
 
-Primeiro componente da [recuperação conservadora](../conservative-recovery/SPEC.md).
-Este incremento é uma função pura: não lê ou escreve arquivos, não altera
-instalação ou sync e ainda não protege projetos. A autorização geral do usuário
-cobre o incremento; o contrato histórico de rollback permanece inalterado.
-O [PRD](../../product/prd.md), a [UX](../../product/ux-ui.md), o
-[design](../../product/design.md) e o [roadmap](../../product/roadmap.md)
-continuam válidos.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Contrato
+First component of [conservative recovery](../conservative-recovery/SPEC.md).
+This increment is a pure function: it does not read or write files, does not
+change installation or sync, and does not protect projects yet. The user's
+general authorization covers the increment; the historical rollback contract
+remains unchanged.
+The [PRD](../../product/prd.md), the [UX](../../product/ux-ui.md), the
+[design](../../product/design.md), and the [roadmap](../../product/roadmap.md)
+remain valid.
 
-Receber registros como pares de nome e bytes, já obtidos por um chamador. Aceitar
-somente nomes canônicos `<geração de 12 dígitos>.<tipo>.json`, começando na
-geração 1, e os tipos `claim`, `begin`, `done` e `resolved`. Cada registro é
-JSON canônico UTF-8, sem espaços e terminado por uma quebra de linha. As chaves
-aparecem na ordem `version`, `generation`, `id`, `kind`, seguidas das chaves
-abaixo; não são aceitos campos extras. A versão é `1` e o ID é UUID v4 minúsculo.
+## Contract
 
-| Tipo | Chaves adicionais, na ordem |
+Receive records as pairs of name and bytes, already obtained by a caller. Accept
+only canonical names `<12-digit generation>.<type>.json`, starting at generation
+1, and the types `claim`, `begin`, `done`, and `resolved`. Each record is
+canonical UTF-8 JSON, without spaces and ended by a line break. The keys appear
+in the order `version`, `generation`, `id`, `kind`, followed by the keys below;
+extra fields are not accepted. The version is `1` and the ID is a lowercase UUID
+v4.
+
+| Type | Additional keys, in order |
 | --- | --- |
-| `claim` | `previous`: `null` ou hash do terminal anterior. |
-| `begin` | `claim` e `manifest`: hashes hexadecimais minúsculos. |
-| `done` | `begin`: SHA-256 dos bytes de `begin`. |
-| `resolved` | `claim`: hash; `begin`: hash ou `null`. |
+| `claim` | `previous`: `null` or hash of the previous terminal. |
+| `begin` | `claim` and `manifest`: lowercase hexadecimal hashes. |
+| `done` | `begin`: SHA-256 of the bytes of `begin`. |
+| `resolved` | `claim`: hash; `begin`: hash or `null`. |
 
-`claim.previous` é `null` na primeira geração. `begin` aponta aos hashes do
-`claim` e do manifesto; `done` ao hash dos bytes de `begin`;
-`resolved` aos hashes de `claim` e de `begin`, ou `null` quando este não existe.
-Cada geração deve ter ID próprio e `claim`; `done` exige `begin`; `done` e
-`resolved` são mutuamente exclusivos. Gerações anteriores devem estar
-concluídas ou resolvidas.
-Sem terminal, a última geração está pendente. Sem registros, está pronta.
-Qualquer erro, nome desconhecido, duplicata, truncamento, JSON não canônico,
-hash inconsistente, sequência incompleta ou limite excedido retorna `invalid`.
-Não imprimir dados dos registros. Limitar tamanho por registro e total de
-entradas (4.000), 4.096 bytes por registro e 1 MiB no total; aceitar somente
-bytes e nomes explícitos, sem memória compartilhada. `ready` retorna
-`generation` e `head` (hash do terminal ou `null` para lista vazia); quando há
-registros, também retorna `terminal` e `resolvedCount`. `pending` retorna
-`generation`, `id` e `phase`; `invalid` retorna `reason` com código fixo.
-A saída não reproduz bytes ou campos arbitrários do conteúdo recebido.
+`claim.previous` is `null` in the first generation. `begin` points to the hashes
+of the `claim` and of the manifest; `done` to the hash of the bytes of `begin`;
+`resolved` to the hashes of `claim` and `begin`, or `null` when the latter does
+not exist. Each generation must have its own ID and `claim`; `done` requires
+`begin`; `done` and `resolved` are mutually exclusive. Earlier generations must
+be done or resolved.
+Without a terminal, the last generation is pending. Without records, it is ready.
+Any error, unknown name, duplicate, truncation, non-canonical JSON, inconsistent
+hash, incomplete sequence, or exceeded limit returns `invalid`.
+Do not print record data. Limit size per record and total entries (4,000), 4,096
+bytes per record, and 1 MiB in total; accept only explicit bytes and names,
+without shared memory. `ready` returns `generation` and `head` (hash of the
+terminal or `null` for an empty list); when there are records, it also returns
+`terminal` and `resolvedCount`. `pending` returns `generation`, `id`, and
+`phase`; `invalid` returns `reason` with a fixed code.
+The output does not reproduce bytes or arbitrary fields of the received content.
 
-A entrada deve ser um array comum do mesmo contexto JavaScript, sem iterador
-próprio ou lacunas. Cada entrada deve ter propriedades próprias de dados
-`name` e `bytes`, sem getters ou proxies; os bytes devem ser `Uint8Array` ou
-`Buffer`, inclusive subclasses, com `ArrayBuffer` não compartilhado. Entradas
-rejeitadas não executam getters ou iteradores fornecidos pelo chamador.
+The input must be a common array of the same JavaScript context, without its own
+iterator or gaps. Each entry must have own data properties `name` and `bytes`,
+without getters or proxies; the bytes must be `Uint8Array` or `Buffer`,
+including subclasses, with a non-shared `ArrayBuffer`. Rejected entries do not
+run getters or iterators provided by the caller.
 
-`ready` significa apenas que a lista recebida é coerente e não contém operação
-pendente. Uma lista vazia ou com uma cauda omitida não comprova que o diário
-em disco esteja vazio ou completo; o encadeamento não impede adulteração.
-Um chamador futuro deverá comprovar sua
-leitura e tratar qualquer estado diferente de `ready` como bloqueio. O formato
-não distingue o motivo humano de uma resolução e não autoriza ignorar o plano
-ou o conteúdo atual do projeto.
+`ready` means only that the received list is coherent and contains no pending
+operation. An empty list or one with an omitted tail does not prove that the
+journal on disk is empty or complete; the chaining does not prevent tampering.
+A future caller must prove its reading and treat any state other than `ready` as
+a block. The format does not distinguish the human reason for a resolution and
+does not authorize ignoring the plan or the current content of the project.
 
-SHA-256 detecta divergência, não impede adulteração por quem escreve o diário.
-Esta função não valida arquivos, links, permissões, backup ou durabilidade.
-O protocolo futuro precisa de leitura segura, publicação exclusiva, tratamento
-de falhas e integração antes de qualquer garantia. A
-[documentação do Node](https://nodejs.org/api/fs.html#file-system-flags)
-informa que exclusividade pode não funcionar em sistemas de arquivos de rede.
-Antes da integração, definir vínculo ao projeto e retenção segura: um diário
-legítimo pode atingir os limites e, hoje, passaria a ser recusado. Não há
-compactação ou limpeza automática neste componente.
+SHA-256 detects divergence; it does not prevent tampering by whoever writes the
+journal. This function does not validate files, links, permissions, backup, or
+durability. The future protocol needs safe reading, exclusive publication,
+failure handling, and integration before any guarantee. The
+[Node documentation](https://nodejs.org/api/fs.html#file-system-flags)
+states that exclusivity may not work on network file systems.
+Before integration, define the link to the project and safe retention: a
+legitimate journal may reach the limits and, today, would then be refused. There
+is no compaction or automatic cleanup in this component.
 
-## Critérios de aceite
+## Acceptance criteria
 
-- **AC-001:** Testes de vazio, pendente, concluído, resolvido e múltiplas
-  gerações validam os estados e não alteram os bytes fornecidos.
-- **AC-002:** Testes rejeitam duplicatas, buracos, transições inválidas,
-  versões e nomes desconhecidos, dados truncados e hashes divergentes.
-- **AC-003:** Limites, UTF-8 inválido, JSON com campos duplicados ou extras e
-  formatos não canônicos falham de forma conservadora sem imprimir conteúdo.
-- **AC-004:** Os mesmos testes passam em macOS e Linux; Windows é registrado
-  como não verificado até uma execução real. Nenhuma integração é alegada.
-- **AC-005:** Em três rodadas, 16 processos disputam uma criação exclusiva;
-  somente um vence em cada rodada no sistema testado. Isso não prova exclusividade
-  em sistemas de arquivos de rede ou garante a integração futura.
+- **AC-001:** Tests of empty, pending, done, resolved, and multiple generations
+  validate the states and do not change the provided bytes.
+- **AC-002:** Tests reject duplicates, holes, invalid transitions, unknown
+  versions and names, truncated data, and diverging hashes.
+- **AC-003:** Limits, invalid UTF-8, JSON with duplicate or extra fields, and
+  non-canonical formats fail conservatively without printing content.
+- **AC-004:** The same tests pass on macOS and Linux; Windows is recorded as
+  unchecked until a real run. No integration is claimed.
+- **AC-005:** In three rounds, 16 processes compete for an exclusive creation;
+  only one wins in each round on the tested system. This does not prove
+  exclusivity on network file systems or guarantee the future integration.
 
-Execute `node --test tests/recovery-records.test.mjs tests/recovery-exclusive.test.mjs`
-com Node 24+. Salve logs
-em `.agent-tests/recovery-records/`. Testes, spec e código são versionáveis;
-resultados e fixtures ficam fora do Git. A release depende da integração,
-revisão e provas completas, inclusive dos testes estritos de rollback.
+Run `node --test tests/recovery-records.test.mjs tests/recovery-exclusive.test.mjs`
+with Node 24+. Save logs
+in `.agent-tests/recovery-records/`. Tests, spec, and code are versionable;
+results and fixtures stay out of Git. The release depends on integration, review,
+and complete proofs, including the strict rollback tests.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/recovery-records/SPEC.md
+[reading-es]: ../../es/specs/recovery-records/SPEC.md

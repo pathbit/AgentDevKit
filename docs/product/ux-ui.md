@@ -1,51 +1,59 @@
 ---
-description: Jornadas e comunicação da interface de linha de comando.
-status: aprovado
+description: Journeys and communication of the command-line interface.
+status: approved
 ---
 
-# UX da CLI
+# CLI UX
 
-O produto usa uma CLI; não há interface web ou desktop nesta entrega.
-A experiência prioriza comandos curtos, resultados legíveis e continuidade.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-| Jornada | Resposta esperada |
+The product uses a CLI; there is no web or desktop interface in this delivery.
+The experience favors short commands, readable results, and continuity.
+
+| Journey | Expected response |
 | --- | --- |
-| Primeiro uso | Idioma e clientes, com resumo e próxima etapa. |
-| Projeto existente | Mudanças propostas e preservação dos arquivos próprios. |
-| Atualização | O que mudou, conflitos/backups e como verificar o resultado. |
-| Plugins | Catálogo e origem antes de decidir o que preparar. |
-| Diagnóstico | Pendências observadas e próximos comandos ou skills. |
-| Automação | JSON único e código de saída, sem depender do texto traduzido. |
+| First use | Language and clients, with summary and next stage. |
+| Existing project | Proposed changes and preservation of your own files. |
+| Update | What changed, conflicts/backups, and how to check the result. |
+| Plugins | Catalog and source before deciding what to prepare. |
+| Diagnosis | Observed pending items and next commands or skills. |
+| Automation | Single JSON and exit code, without depending on translated text. |
 
-PT é padrão. EN e ES alteram a interface e os próximos passos, mantendo nomes
-de comandos e caminhos. O idioma salvo é reutilizado nas próximas execuções.
-Mensagens distinguem confirmação, aviso e falha sem afirmar testes não feitos.
+New installations default to English; a project installed by an earlier version
+stays in Portuguese. The language changes the interface and the next steps, not
+command names or paths. The saved language is reused in later runs.
+Messages distinguish confirmation, warning, and failure without claiming tests
+that were not run.
 
-O assistente do primeiro uso pergunta idioma e agentes. `--purpose` é opcional
-e só muda o próximo passo indicado.
-Agentes em aplicativos podem reunir as escolhas pelo chat e usar `--json`
-para obter a próxima ação. A simulação lista mudanças e conflitos no plano.
+The first-use assistant asks for language and agents. `--purpose` is optional and
+only changes the suggested next step.
+Agents in applications can gather the choices through chat and use `--json` to
+get the next action. The simulation lists changes and conflicts in the plan.
 
-`doctor` responde sobre a instalação do kit. `next` orienta o trabalho do
-projeto, inclusive a etapa de documentação com `next --intent document`.
-`document` reúne o inventário em Markdown ou JSON. Conflitos pedem comparação
-de arquivos antes de uma substituição. Veja [CLI](../guides/cli.md) e
-[recuperação](../guides/troubleshooting.md) para o comportamento observável.
+`doctor` answers about the kit installation. `next` guides the project work,
+including the documentation stage with `next --intent document`.
+`document` gathers the inventory in Markdown or JSON. Conflicts ask for a file
+comparison before a replacement. See [CLI](../guides/cli.md) and
+[recovery](../guides/troubleshooting.md) for the observable behavior.
 
-O comando `agents` consulta a seleção sem escrever arquivos. Sua alteração
-permite simular o plano antes de remover apontamentos gerados. `agents add`
-e `agents remove` alteram só os IDs indicados. `none` é a opção inicial sem
-escolha explícita ou salva e mantém os recursos compartilhados. Pastas com
-arquivos próprios continuam no projeto. [Seleção de clientes][clients]
+The `agents` command queries the selection without writing files. Changing it
+lets you simulate the plan before removing generated pointers. `agents add` and
+`agents remove` change only the IDs given. `none` is the initial option without
+an explicit or saved choice and keeps the shared resources. Folders with your own
+files stay in the project. [Client selection][clients]
 
-O usuário pode consultar `plugins list` e `plugins info <id>` antes da
-instalação. Depois do `init`, `plugins install <id>` e `plugins check <id>`
-preparam e conferem apenas o item escolhido. [Guia de plugins][plugins]
+The user can look up `plugins list` and `plugins info <id>` before installation.
+After `init`, `plugins install <id>` and `plugins check <id>` prepare and check
+only the chosen item. [Plugins guide][plugins]
 
-Escopo autorizado junto ao [PRD](prd.md). Testes verificam as jornadas reais;
-a aprovação do desenho não substitui as evidências de funcionamento.
+Scope authorized along with the [PRD](prd.md). Tests check the real journeys;
+approval of the design does not replace evidence that it works.
 
-[Wiki](../README.md) · [Fluxo de uso](../guides/workflow.md)
+[Wiki](../README.md) · [Usage flow](../guides/workflow.md)
 
-[clients]: ../guides/installation.md#atualizar-e-escolher-agentes
+[clients]: ../guides/installation.md#update-and-choose-agents
 [plugins]: ../guides/plugins.md
+
+[reading-en]: ux-ui.md
+[reading-pt]: ../pt-BR/product/ux-ui.md
+[reading-es]: ../es/product/ux-ui.md

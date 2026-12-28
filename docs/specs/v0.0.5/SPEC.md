@@ -1,42 +1,50 @@
 ---
-description: Pacote nomeado como forma de instalação e atualização.
-status: aprovado
+description: Named package as the way to install and update.
+status: approved
 version: 0.0.5
 ---
 
-# Instalação pelo registro
+# Installation from the registry
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Instalar o pacote publicado no npm público por nome e versão, sem login.
-O usuário escolheu esse canal para instalar com `npx`, sem baixar a release.
+## Goal
 
-Dependências: [publicação no GitHub Packages](../github-packages/SPEC.md),
-[estrutura padrão](../v0.0.4/SPEC.md), [PRD](../../product/prd.md) e
-[design](../../product/design.md). Mudança solicitada e execução autorizada.
+Install the package published to public npm by name and version, without login.
+The user chose this channel to install with `npx`, without downloading the
+release.
 
-## Contrato
+Dependencies: [publishing to GitHub Packages](../github-packages/SPEC.md),
+[standard structure](../v0.0.4/SPEC.md), [PRD](../../product/prd.md), and
+[design](../../product/design.md). Change requested and execution authorized.
 
-- CLI, notas e guias usam `npx` com nome, versão e registro do pacote.
-- Não exigir login para instalar e ligar a página pública do pacote.
-- Manter o TGZ como artefato técnico aprovado, com checksum e procedência.
-- Depois de publicar, instalar pelo registro em projeto temporário e testar
-  versão, `init`, `doctor` e `sync --check` em cache novo, sem credenciais.
-- Priorizar o secret `NPMJS_TOKEN`, mapeado para `NPM_TOKEN` na publicação;
-  usar OIDC quando ele estiver ausente. Autenticação é só para o mantenedor.
-- Preservar credenciais fora do Git, arquivos humanos e versões anteriores.
+## Contract
 
-## Critérios de aceite
+- CLI, notes, and guides use `npx` with the package name, version, and registry.
+- Do not require login to install and link the public package page.
+- Keep the TGZ as the approved technical artifact, with checksum and provenance.
+- After publishing, install from the registry in a temporary project and test
+  version, `init`, `doctor`, and `sync --check` with a new cache, without
+  credentials.
+- Prioritize the `NPMJS_TOKEN` secret, mapped to `NPM_TOKEN` at publishing; use
+  OIDC when it is missing. Authentication is only for the maintainer.
+- Keep credentials out of Git and preserve human files and previous versions.
 
-| ID | Resultado | Prova |
+## Acceptance criteria
+
+| ID | Result | Proof |
 | --- | --- | --- |
-| AC-001 | CLI sugere pacote nomeado em todos os sistemas. | Testes e saída. |
-| AC-002 | Notas e guias usam o registro e apontam o pacote. | Lint e revisão. |
-| AC-003 | Publicação valida o consumidor e recusa falhas. | Testes negativos. |
-| AC-004 | Pacote instala pelo npm público sem login. | Actions real. |
-| AC-005 | Versões e dados anteriores são preservados. | Distribuição e Git. |
+| AC-001 | CLI suggests the named package on all systems. | Tests and output. |
+| AC-002 | Notes and guides use the registry and point to the package. | Lint and review. |
+| AC-003 | Publishing validates the consumer and refuses failures. | Negative tests. |
+| AC-004 | Package installs from public npm without login. | Real Actions. |
+| AC-005 | Previous versions and data are preserved. | Distribution and Git. |
 
-Evidências em `.agent-tests/registry-installation/`. A CLI e os arquivos são
-o escopo; não há interface web ou desktop para validar nesta mudança.
+Evidence in `.agent-tests/registry-installation/`. The CLI and the files are the
+scope; there is no web or desktop interface to validate in this change.
 
-[Specs](../README.md) · [Pacote npm](../../maintainers/packages.md)
+[Specs](../README.md) · [npm package](../../maintainers/packages.md)
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.5/SPEC.md
+[reading-es]: ../../es/specs/v0.0.5/SPEC.md

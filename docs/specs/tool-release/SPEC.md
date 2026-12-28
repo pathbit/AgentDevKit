@@ -1,19 +1,27 @@
 ---
-description: Atualização segura do agent-browser e recuperação por versão.
+description: Safe update of agent-browser and recovery by version.
 ---
 
-# Atualização de ferramenta e versões
+# Tool and version update
 
-O agent-browser passou a distribuir executáveis em pacotes opcionais por
-plataforma. A atualização deve funcionar sem perder instalações existentes.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+agent-browser started distributing executables in optional per-platform packages.
+The update must work without losing existing installations.
 
-- AC-001: O instalador aceita os layouts anterior e atual do agent-browser,
-  valida executáveis adequados à plataforma e comprova a versão instalada.
-- AC-002: Caminhos inválidos ou incompletos são recusados antes da troca;
-  falhas preservam a instalação anterior e não atravessam links inseguros.
-- AC-003: Cada release e pacote do fluxo aponta para a tag da mesma versão;
-  a documentação explica como consultar uma versão e simular seu uso.
-- AC-004: Testes automatizados cobrem layouts e falhas, e a CI verifica Linux,
-  Windows e macOS na matriz configurada antes da publicação.
+## Acceptance criteria
+
+- AC-001: The installer accepts the previous and current layouts of
+  agent-browser, validates executables suited to the platform, and proves the
+  installed version.
+- AC-002: Invalid or incomplete paths are refused before the swap; failures
+  preserve the previous installation and do not cross unsafe links.
+- AC-003: Each release and package of the flow points to the tag of the same
+  version; the documentation explains how to look up a version and simulate its
+  use.
+- AC-004: Automated tests cover layouts and failures, and CI checks Linux,
+  Windows, and macOS in the configured matrix before publishing.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/tool-release/SPEC.md
+[reading-es]: ../../es/specs/tool-release/SPEC.md

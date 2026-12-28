@@ -1,16 +1,22 @@
 ---
-description: Criação e publicação seguras de tags de versões verificadas.
+description: Safe creation and publishing of tags for checked versions.
 ---
 
-# Tags automáticas de release
+# Automatic release tags
 
-## Critérios de aceite
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-- AC-001: A CI cria `v<versão>` no commit da branch principal somente após
-  toda a matriz passar e inicia a publicação do mesmo commit.
-- AC-002: Alterações sem nova versão não duplicam publicações; tags existentes
-  nunca são movidas e colisões ou regressões de versão impedem a publicação.
-- AC-003: A release e os dois pacotes usam o mesmo artefato e a mesma versão
-  da tag; a publicação exige o CI completo aprovado.
-- AC-004: Testes verificam eventos indevidos, falhas, colisões, retomada e
-  corridas sem criar tags ou publicar pacotes reais.
+## Acceptance criteria
+
+- AC-001: CI creates `v<version>` on the main branch commit only after the whole
+  matrix passes and starts publishing the same commit.
+- AC-002: Changes without a new version do not duplicate publications; existing
+  tags are never moved, and collisions or version regressions prevent publishing.
+- AC-003: The release and the two packages use the same artifact and the same
+  version as the tag; publishing requires the full CI to have passed.
+- AC-004: Tests check undue events, failures, collisions, resumption, and races
+  without creating tags or publishing real packages.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/automatic-release-tags/SPEC.md
+[reading-es]: ../../es/specs/automatic-release-tags/SPEC.md

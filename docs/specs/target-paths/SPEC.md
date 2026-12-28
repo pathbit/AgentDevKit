@@ -1,19 +1,25 @@
 ---
-description: Resolução segura dos destinos de instalação.
+description: Safe resolution of installation destinations.
 ---
 
-# Destinos de instalação
+# Installation destinations
 
-O instalador deve manter o caminho solicitado e preservar projetos existentes,
-inclusive quando trabalha com diretórios temporários no macOS.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+The installer must keep the requested path and preserve existing projects,
+including when it works with temporary directories on macOS.
 
-- AC-001: Destinos inexistentes preservam todos os nomes e sua ordem,
-  inclusive quando o primeiro componente está diretamente sob a raiz.
-- AC-002: Os aliases temporários de sistema esperados no macOS funcionam para
-  instalação e consulta sem modificar o índice ou o `.gitignore` do projeto.
-- AC-003: Destinos que atravessam links humanos são recusados, inclusive os
-  apontados por variáveis de ambiente; caminhos reservados continuam protegidos.
-- AC-004: Testes de regressão, revisão independente e CI cobrem os cenários
-  pertinentes em Linux, Windows e macOS.
+## Acceptance criteria
+
+- AC-001: Nonexistent destinations preserve all names and their order, including
+  when the first component is directly under the root.
+- AC-002: The expected system temporary aliases on macOS work for installation
+  and query without modifying the index or the project's `.gitignore`.
+- AC-003: Destinations that cross human links are refused, including those
+  pointed to by environment variables; reserved paths remain protected.
+- AC-004: Regression tests, independent review, and CI cover the relevant
+  scenarios on Linux, Windows, and macOS.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/target-paths/SPEC.md
+[reading-es]: ../../es/specs/target-paths/SPEC.md

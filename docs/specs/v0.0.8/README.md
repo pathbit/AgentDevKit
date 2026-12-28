@@ -1,10 +1,16 @@
 ---
-description: Validação aprofundada e preservação de dados do AgentDevKit.
+description: Deeper validation and data preservation of AgentDevKit.
 ---
 
-# Versão 0.0.8
+# Version 0.0.8
 
-A [spec](SPEC.md) reúne correções da auditoria do instalador, sincronizador,
-gerenciador de ferramentas, CLI e regras de ignore.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+The [spec](SPEC.md) gathers fixes from the audit of the installer, synchronizer,
+tool manager, CLI, and ignore rules.
 
 [Specs](../README.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/v0.0.8/README.md
+[reading-es]: ../../es/specs/v0.0.8/README.md

@@ -1,16 +1,22 @@
 ---
-description: Tarefas e evidências registradas para as entregas do AgentDevKit.
+description: Tasks and evidence recorded for AgentDevKit deliveries.
 ---
 
-# Tarefas
+# Tasks
 
-- [Evolução da plataforma](platform-evolution/TASKS.md).
-- [Pedidos agrupados e prioridades](platform-evolution/GROUPS.md).
-- [Permissões de temporários do sync](sync-permissions/TASKS.md).
-- [Registro de recuperação](recovery-records/TASKS.md).
-- [Diário em disco](disk-journal/TASKS.md).
-- [Manifesto de recuperação](recovery-manifest/TASKS.md).
-- [Backup privado](private-backup/TASKS.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Para saber o que está publicado e o que depende de validação, consulte o
-[roadmap](../product/roadmap.md) e o [controle de specs](../product/spec-audit.md).
+- [Platform evolution](platform-evolution/TASKS.md).
+- [Grouped requests and priorities](platform-evolution/GROUPS.md).
+- [Sync temporary file permissions](sync-permissions/TASKS.md).
+- [Recovery records](recovery-records/TASKS.md).
+- [Disk journal](disk-journal/TASKS.md).
+- [Recovery manifest](recovery-manifest/TASKS.md).
+- [Private backup](private-backup/TASKS.md).
+
+To find out what is published and what depends on validation, see the
+[roadmap](../product/roadmap.md) and [spec tracking](../product/spec-audit.md).
+
+[reading-en]: README.md
+[reading-pt]: ../pt-BR/tasks/README.md
+[reading-es]: ../es/tasks/README.md

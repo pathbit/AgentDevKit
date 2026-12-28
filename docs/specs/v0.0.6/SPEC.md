@@ -1,77 +1,84 @@
 ---
-description: Apresentação pública, licença e atualização verificada do kit.
-status: aprovado
+description: Public presentation, license, and checked update of the kit.
+status: approved
 version: 0.0.6
 ---
 
-# Apresentação pública e licença
+# Public presentation and license
 
-## Objetivo e autorização
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Publicar uma versão estável do AgentDevKit com identificação clara no npm,
-README legível e licença incluída no hub instalado. Depois da publicação,
-atualizar o `talquee-ai-router` preservando seus arquivos e dados.
+## Goal and authorization
 
-Escopo autorizado pela solicitação do usuário. A aprovação permite executar
-o trabalho; testes, publicação e atualização exigem suas próprias provas.
-Dependências: [PRD](../../product/prd.md), [design](../../product/design.md) e
-[instalação pelo registro](../v0.0.5/SPEC.md).
+Publish a stable version of AgentDevKit with clear identification on npm, a
+readable README, and the license included in the installed hub. After
+publishing, update `talquee-ai-router` preserving its files and data.
 
-## Contrato
+Scope authorized by the user's request. Approval allows doing the work; tests,
+publishing, and update require their own proofs.
+Dependencies: [PRD](../../product/prd.md), [design](../../product/design.md), and
+[installation from the registry](../v0.0.5/SPEC.md).
 
-- Declarar autor PathBit, palavras-chave relevantes e licença MIT no pacote.
-- Derivar o README publicado da fonte sem alterar o arquivo versionado:
-  remover YAML e converter links locais para URLs absolutas do GitHub.
-- Usar o `LICENSE` da raiz do pacote como fonte de `.pbai4devs/LICENSE`.
-  Preservar a licença da raiz do consumidor e proteger conflitos no hub.
-- Manter Node 18+ no launcher e Node 24+ no núcleo; isolar credenciais e cache
-  nas provas de consumo público, sem instalar ferramentas implicitamente.
-- Confirmar `latest`, integridade e download antes das provas anônimas.
-- Simular a atualização do router, conferir propriedade e preservar dados,
-  configurações, ferramentas locais e commits humanos existentes.
+## Contract
 
-Não criar documentos de produto no router, redefinir sua licença nem alterar
-versões publicadas. A entrega não promete ausência total de bugs.
+- Declare PathBit as author, relevant keywords, and MIT license in the package.
+- Derive the published README from the source without changing the versioned
+  file: remove YAML and convert local links into absolute GitHub URLs.
+- Use the `LICENSE` at the package root as the source of `.pbai4devs/LICENSE`.
+  Preserve the consumer's root license and protect conflicts in the hub.
+- Keep Node 18+ in the launcher and Node 24+ in the core; isolate credentials and
+  cache in the public consumption proofs, without installing tools implicitly.
+- Confirm `latest`, integrity, and download before the anonymous proofs.
+- Simulate the router update, check ownership, and preserve existing data,
+  configurations, local tools, and human commits.
 
-## Critérios de aceite
+Do not create product documents in the router, redefine its license, or change
+published versions. The delivery does not promise the total absence of bugs.
 
-| ID | Resultado observável |
+## Acceptance criteria
+
+| ID | Observable result |
 | --- | --- |
-| AC-001 | Pacote identifica PathBit, palavras-chave e licença MIT. |
-| AC-002 | README do TGZ não tem YAML; links locais tornam-se absolutos. |
-| AC-003 | Hub recebe a licença canônica sem alterar a do consumidor. |
-| AC-004 | Runtime e consumo público mantêm os contratos de ambiente. |
-| AC-005 | Versão estável em `latest` instala e opera sem autenticação. |
-| AC-006 | Router atualizado preserva arquivos, dados e commits anteriores. |
+| AC-001 | Package identifies PathBit, keywords, and MIT license. |
+| AC-002 | The TGZ README has no YAML; local links become absolute. |
+| AC-003 | Hub receives the canonical license without changing the consumer's. |
+| AC-004 | Runtime and public consumption keep the environment contracts. |
+| AC-005 | Stable version at `latest` installs and works without authentication. |
+| AC-006 | Updated router preserves previous files, data, and commits. |
 
-## Plano de verificação
+## Check plan
 
-Resultados ficam em `.agent-tests/public-package/`, separados desta spec.
-O código dos testes é versionado. Cada prova registra comando, versão,
-pré-requisitos, assertiva e caminho da evidência no relatório de revisão.
+Results are kept in `.agent-tests/public-package/`, separate from this spec.
+The test code is versioned. Each proof records command, version, prerequisites,
+assertion, and evidence path in the review report.
 
-- **AC-001:** inspecionar o `package.json` do TGZ exato e os metadados do npm;
-  comparar autoria, palavras-chave, MIT e versão com a fonte aprovada.
-- **AC-002:** testar empacotamento e extrair o TGZ; verificar a primeira linha,
-  links de arquivos/imagens e preservação dos bytes do README fonte.
-- **AC-003:** executar testes de instalação e distribuição em projetos novos
-  e existentes; comparar as licenças, testar conflito, backup e diagnóstico.
-- **AC-004:** executar testes do launcher, publicação e distribuição; provar
-  compatibilidade de runtime, cache isolado e ausência de tokens no consumidor.
-- **AC-005:** publicar o artefato aprovado; consultar `latest` e baixar;
-  executar `--version`, `init`, `doctor` e `sync --check` em destino e cache
-  novos.
-- **AC-006:** salvar hashes e estado Git do router, revisar `--dry-run`, aplicar
-  a versão fixada e repetir diagnóstico/sincronização; comparar arquivos
-  próprios, oito recibos de ferramentas e histórico com o estado anterior.
+- **AC-001:** inspect the `package.json` of the exact TGZ and the npm metadata;
+  compare authorship, keywords, MIT, and version with the approved source.
+- **AC-002:** test packaging and extract the TGZ; check the first line, file and
+  image links, and preservation of the source README bytes.
+- **AC-003:** run installation and distribution tests in new and existing
+  projects; compare the licenses, test conflict, backup, and diagnosis.
+- **AC-004:** run launcher, publishing, and distribution tests; prove runtime
+  compatibility, isolated cache, and absence of tokens in the consumer.
+- **AC-005:** publish the approved artifact; query `latest` and download; run
+  `--version`, `init`, `doctor`, and `sync --check` in a new destination and
+  cache.
+- **AC-006:** save hashes and Git state of the router, review `--dry-run`, apply
+  the pinned version, and repeat diagnosis/sync; compare own files, eight tool
+  receipts, and history with the previous state.
 
-A revisão independente confere o relatório e os achados antes da conclusão.
-Esta mudança exige terminal e registro npm; não altera interface web/desktop.
+The independent review checks the report and the findings before completion.
+This change requires terminal and npm registry; it does not change a web/desktop
+interface.
 
-## Documentação afetada
+## Affected documentation
 
-Atualizar README público, guias de instalação/publicação, PRD, design, roadmap,
-índice de specs, changelog e descrição da licença no hub. Revisar somente os
-trechos do README do router afetados pela atualização, preservando seu contexto.
+Update public README, installation/publishing guides, PRD, design, roadmap, spec
+index, changelog, and license description in the hub. Review only the excerpts of
+the router README affected by the update, preserving its context.
 
-[Specs](../README.md) · [Pacote npm](../../maintainers/packages.md)
+[Specs](../README.md) · [npm package](../../maintainers/packages.md)
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.6/SPEC.md
+[reading-es]: ../../es/specs/v0.0.6/SPEC.md

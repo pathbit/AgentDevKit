@@ -1,79 +1,83 @@
 ---
-description: Wiki do AgentDevKit, do primeiro uso à manutenção do kit.
-language: pt-BR
+description: "AgentDevKit wiki, from first use to kit maintenance."
+language: en
 ---
 
-# Documentação do AgentDevKit
+# AgentDevKit documentation
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-O AgentDevKit guarda instruções para agentes de código em `.pbai4devs` e
-gera apontamentos para os clientes escolhidos.
+AgentDevKit keeps instructions for coding agents in `.pbai4devs` and
+generates pointers for the chosen clients.
 
-## Consulte por objetivo
+## Look up by goal
 
-| Objetivo | Caminho |
+| Goal | Path |
 | --- | --- |
-| Fazer o primeiro pedido | [Começo rápido](../README.md#começo-rápido) |
-| Preparar a máquina | [Pré-requisitos](guides/prerequisites.md) |
-| Instalar com Node.js e npm | [Instalação](guides/installation.md#instalar) |
-| Conferir os arquivos gerados antes do Git | [O que fica no projeto][install] |
-| Atualizar o kit ou mudar clientes | [Atualizar e escolher agentes][update] |
-| Planejar produto, rodar uma aplicação ou revisar entregas | [Fluxo de trabalho][flow] |
-| Levantar ou evoluir a documentação existente | [Inventariar e complementar](guides/documentation.md) |
-| Já uso outro fluxo de planejamento ou contexto | [Comparar funcionalidades](guides/comparison.md) |
-| Personalizar agentes | [Recursos][resources] → [compatibilidade][clients] |
-| Entender cada peça com um exemplo | [Tipos de recurso](guides/resources.md#escolher-o-tipo-certo) |
-| Escolher especialistas e distribuir trabalho | [Perfis e colaboração](guides/resources.md#especialistas-e-colaboração) |
-| Registrar servidores MCP | [MCP no kit](../.pbai4devs/mcp/README.md) |
-| Escolher e verificar ferramentas para uma tarefa | [Plugins e créditos](guides/plugins.md) · [Ferramentas e testes][tests] |
-| Revisar segurança | [Scanners locais e controles](guides/security.md) |
-| Consultar comandos e respostas JSON | [Referência da CLI](guides/cli.md) |
-| Corrigir uma dificuldade | [Soluções e recuperação](guides/troubleshooting.md) |
+| Make the first request | [Quick start](../README.md#quick-start) |
+| Prepare the machine | [Prerequisites](guides/prerequisites.md) |
+| Install with Node.js and npm | [Installation](guides/installation.md#install) |
+| Check the generated files before Git | [What stays in the project][install] |
+| Update the kit or change clients | [Update and choose agents][update] |
+| Plan a product, run an application or review deliveries | [Workflow][flow] |
+| Survey or evolve the existing documentation | [Inventory and add to it](guides/documentation.md) |
+| I already use another planning or context workflow | [Compare features](guides/comparison.md) |
+| Customize agents | [Resources][resources] → [compatibility][clients] |
+| Understand each piece with an example | [Resource types](guides/resources.md#choose-the-right-type) |
+| Choose specialists and distribute work | [Profiles and collaboration](guides/resources.md#specialists-and-collaboration) |
+| Register MCP servers | [MCP in the kit](../.pbai4devs/mcp/README.md) |
+| Choose and check tools for a task | [Plugins and credits](guides/plugins.md) · [Tools and tests][tests] |
+| Review security | [Local scanners and controls](guides/security.md) |
+| Look up commands and JSON responses | [CLI reference](guides/cli.md) |
+| Fix a problem | [Solutions and recovery](guides/troubleshooting.md) |
 
-## Entenda os termos
+## Understand the terms
 
-| Termo | Significado |
+| Term | Meaning |
 | --- | --- |
-| Skill | Procedimento que orienta decisões e ações de uma tarefa. |
-| Regra | Orientação aplicável a um contexto de trabalho. |
-| Comando | Entrada de um caso de uso com passos, argumentos e saída. |
-| Perfil de agente | Responsável por uma tarefa completa. |
-| Agente | Modelo em execução no cliente; lê e segue as instruções. |
-| Cliente | Aplicativo de IA que lê os apontamentos, como Claude Code, Codex ou Copilot. |
-| Adaptador | Traduz referências para o formato de cada cliente. |
-| Espelho | Apontamento gerado para um recurso da origem. |
-| Template | Modelo que será preenchido com decisões do projeto. |
-| Spec | Escopo de uma entrega com critérios verificáveis. |
-| Evidência | Registro de uma verificação realmente executada. |
+| Skill | Procedure that guides the decisions and actions of a task. |
+| Rule | Guidance that applies to a work context. |
+| Command | Entry point of a use case, with steps, arguments and output. |
+| Agent profile | The one responsible for a complete task. |
+| Agent | Model running in the client; it reads and follows the instructions. |
+| Client | AI application that reads the pointers, such as Claude Code, Codex or Copilot. |
+| Adapter | Translates references into each client's format. |
+| Mirror | Pointer generated for a resource in the source. |
+| Template | Base document to be filled in with the project's decisions. |
+| Spec | Scope of a delivery, with verifiable criteria. |
+| Evidence | Record of a check that was actually run. |
 
-A CLI instala, sincroniza e diagnostica arquivos; o agente lê e executa as
-instruções conforme as capacidades de seu cliente. Um apontamento correto não
-comprova que o cliente carregou ou executou a skill.
+The CLI installs, synchronizes and diagnoses files; the agent reads and carries
+out the instructions according to the capabilities of its client. A correct
+pointer does not prove that the client loaded or ran the skill.
 
-## Produto e manutenção
+## Product and maintenance
 
-- [PRD](product/prd.md): problema, público, requisitos e limites.
-- [Experiência da CLI](product/ux-ui.md): interação, idiomas e saídas.
-- [Design técnico](product/design.md): componentes, estado e preservação de arquivos.
-- [Roadmap](product/roadmap.md) e [specs](specs/README.md): escopo das entregas.
-- [Tarefas](tasks/README.md): trabalho e evidências por incremento.
-- [Changelog](../CHANGELOG.md): mudanças por versão.
-- [Contribuir][contrib] · [Desenvolvimento][development] · [Exemplos][examples].
-- [Manutenção](maintainers/README.md) · [Releases](maintainers/maintenance.md) ·
-  [Publicação](maintainers/packages.md) · [Comunidade](maintainers/community.md).
+- [PRD](product/prd.md): problem, audience, requirements and limits.
+- [CLI experience](product/ux-ui.md): interaction, languages and output.
+- [Technical design](product/design.md): components, state and file
+  preservation.
+- [Roadmap](product/roadmap.md) and [specs](specs/README.md): scope of the
+  deliveries.
+- [Tasks](tasks/README.md): work and evidence per increment.
+- [Changelog](../CHANGELOG.md): changes per version.
+- [Contributing][contrib] · [Development][development] · [Examples][examples].
+- [Maintenance](maintainers/README.md) ·
+  [Releases](maintainers/maintenance.md) ·
+  [Publishing](maintainers/packages.md) ·
+  [Community](maintainers/community.md).
 
-Esta wiki documenta **o AgentDevKit** e não é copiada para o projeto-alvo,
-que usa os [templates](../.pbai4devs/templates/README.md) para seus próprios
-documentos. O README, este índice e os guias estão em
-[português do Brasil][reading-pt], [inglês][reading-en] e
-[espanhol][reading-es]; os demais documentos, só em português. O idioma salvo na
-CLI orienta as mensagens da ferramenta e a comunicação dos agentes.
+This wiki documents **AgentDevKit** and is not copied to the target project,
+which uses the
+[templates](../.pbai4devs/templates/README.md) for its own documents. The
+documentation is in [English][reading-en],
+[Brazilian Portuguese][reading-pt] and [Spanish][reading-es]. The language
+saved in the CLI guides the tool's messages and how the agents communicate.
 
-[Voltar ao projeto](../README.md)
+[Back to the project](../README.md)
 
-[install]: guides/installation.md#o-que-fica-no-projeto
-[update]: guides/installation.md#atualizar-e-escolher-agentes
+[install]: guides/installation.md#what-stays-in-the-project
+[update]: guides/installation.md#update-and-choose-agents
 [flow]: guides/workflow.md
 [clients]: ../.pbai4devs/COMPATIBILITY.md
 [tests]: guides/tools-and-testing.md
@@ -82,6 +86,6 @@ CLI orienta as mensagens da ferramenta e a comunicação dos agentes.
 [resources]: guides/resources.md
 [development]: maintainers/development.md
 
-[reading-pt]: README.md
-[reading-en]: en/README.md
+[reading-en]: README.md
+[reading-pt]: pt-BR/README.md
 [reading-es]: es/README.md

@@ -1,207 +1,217 @@
 ---
-description: Exemplos locais dos agentes e dos estágios de um projeto.
+description: Local examples of the agents and of the stages of a project.
 ---
 
-# Exemplos
+# Examples
 
-## Instalação em projetos sintéticos
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Estas receitas usam Git, Node.js 24+ e um tarball local criado da cópia atual do
-AgentDevKit. São offline: com Node.js 18 a 23 a CLI tentaria baixar o Node.js 24;
-veja os [pré-requisitos](../docs/guides/prerequisites.md).
+## Installation in synthetic projects
 
-Use diretórios temporários fora de qualquer repositório Git e um shell POSIX;
-não execute as receitas em um projeto real. Elas mostram a instalação e a
-consulta ao próximo passo, sem simular aprovação de produto. Foram verificadas
-no macOS; a execução no Windows com Git Bash ainda não foi validada.
+These recipes use Git, Node.js 24+, and a local tarball created from the current
+copy of AgentDevKit. They are offline: with Node.js 18 to 23 the CLI would try to
+download Node.js 24; see the
+[prerequisites](../docs/guides/prerequisites.md).
 
-Sempre que uma receita pedir uma pasta temporária, rode o comando abaixo e use
-o caminho impresso. Cada execução cria uma pasta nova no diretório temporário
-do sistema:
+Use temporary directories outside any Git repository and a POSIX shell; do not
+run the recipes in a real project. They show installation and the query for the
+next step, without simulating product approval. They were checked on macOS;
+running them on Windows with Git Bash has not been validated yet.
+
+Whenever a recipe asks for a temporary folder, run the command below and use the
+printed path. Each run creates a new folder in the system temporary directory:
 
 ```sh
 node -e "const f=require('node:fs'),o=require('node:os'),p=require('node:path');console.log(f.mkdtempSync(p.join(o.tmpdir(),'adk-')))"
 ```
 
-Na raiz do AgentDevKit, crie uma pasta temporária para o pacote e gere o
-tarball nela:
+At the root of AgentDevKit, create a temporary folder for the package and
+generate the tarball in it:
 
 ```sh
-npm pack --offline --ignore-scripts --pack-destination "<pasta-do-pacote>"
+npm pack --offline --ignore-scripts --pack-destination "<package-folder>"
 ```
 
-Substitua `<pacote-local.tgz>` abaixo pelo caminho absoluto do arquivo gerado.
-O tarball pode conter mudanças locais ainda não publicadas; estas receitas não
-comprovam o comportamento da versão publicada. O modo offline limita o npm,
-mas não impede acesso à rede por outros processos. Para a instalação pública,
-consulte o [guia de instalação](../docs/guides/installation.md).
+Replace `<local-package.tgz>` below with the absolute path of the generated file.
+The tarball may contain local changes not yet published; these recipes do not
+prove the behavior of the published version. Offline mode limits npm, but does
+not stop network access by other processes. For the public installation, see the
+[installation guide](../docs/guides/installation.md).
 
-### Projeto novo
+### New project
 
-Crie outra pasta temporária e confirme que ela está fora de qualquer
-repositório Git antes de inicializá-la:
+Create another temporary folder and confirm that it is outside any Git
+repository before initializing it:
 
 ```sh
-cd "<pasta-do-projeto-novo>"
+cd "<new-project-folder>"
 git init
-npm exec --offline --yes --package "<pacote-local.tgz>" -- \
-  agentdevkit init --agents codex,claude --lang pt --yes
-npm exec --offline --yes --package "<pacote-local.tgz>" -- \
-  agentdevkit next --intent product --lang pt --json
+npm exec --offline --yes --package "<local-package.tgz>" -- \
+  agentdevkit init --agents codex,claude --lang en --yes
+npm exec --offline --yes --package "<local-package.tgz>" -- \
+  agentdevkit next --intent product --lang en --json
 ```
 
-Consulte a skill indicada no campo `next` e responda às perguntas para preparar
-o projeto e definir o produto. A instalação não cria PRD nem aprova decisões.
+Look up the skill given in the `next` field and answer the questions to prepare
+the project and define the product. Installation does not create a PRD or approve
+decisions.
 
-### Projeto existente
+### Existing project
 
-Crie outra pasta temporária, confirme que está fora de qualquer repositório Git,
-entre nela e gere apenas os arquivos fictícios:
+Create another temporary folder, confirm that it is outside any Git repository,
+enter it, and generate only the fictitious files:
 
 ```sh
-cd "<pasta-do-projeto-existente>"
+cd "<existing-project-folder>"
 git init
 node -e "const f=require('node:fs');\
 f.mkdirSync('.claude');\
 f.writeFileSync('AGENTS.md',\
-'# Instruções existentes\n\nRegra sintética preservada.\n');\
+'# Existing instructions\n\nPreserved synthetic rule.\n');\
 f.writeFileSync('.claude/settings.json',\
-JSON.stringify({env:{EXEMPLO:'local'}},null,2)+'\n');\
-f.writeFileSync('.gitignore','cache-do-projeto/\n');\
-f.writeFileSync('exemplo.txt','conteúdo preparado\n')"
-git add -- exemplo.txt
-git diff --cached -- exemplo.txt
-npm exec --offline --yes --package "<pacote-local.tgz>" -- \
-  agentdevkit init --agents codex,claude --lang pt --yes
-npm exec --offline --yes --package "<pacote-local.tgz>" -- \
-  agentdevkit next --intent run --lang pt --json
-git diff --cached -- exemplo.txt
+JSON.stringify({env:{EXAMPLE:'local'}},null,2)+'\n');\
+f.writeFileSync('.gitignore','project-cache/\n');\
+f.writeFileSync('example.txt','staged content\n')"
+git add -- example.txt
+git diff --cached -- example.txt
+npm exec --offline --yes --package "<local-package.tgz>" -- \
+  agentdevkit init --agents codex,claude --lang en --yes
+npm exec --offline --yes --package "<local-package.tgz>" -- \
+  agentdevkit next --intent run --lang en --json
+git diff --cached -- example.txt
 ```
 
-Confira `AGENTS.md`, `.claude/settings.json` e `.gitignore` na pasta
-sintética e compare as duas saídas de `git diff --cached`. A orientação humana
-deve continuar presente, mesmo se o kit acrescentar um bloco ao `AGENTS.md`;
-as outras configurações e o conteúdo preparado devem ser preservados. Use a
-skill indicada em `next` para a etapa pendente e, ao preparar a execução de um
-projeto existente, siga `prepare-dev`.
+Check `AGENTS.md`, `.claude/settings.json`, and `.gitignore` in the synthetic
+folder and compare the two outputs of `git diff --cached`. The human guidance
+must still be present, even if the kit adds a block to `AGENTS.md`; the other
+configurations and the staged content must be preserved. Use the skill given in
+`next` for the pending stage and, when preparing to run an existing project,
+follow `prepare-dev`.
 
-Os comandos geram pastas novas e não removem exemplos anteriores. O código de
-aplicações e os dados desses projetos são fictícios e não fazem parte do Git do
-AgentDevKit.
+The commands generate new folders and do not remove earlier examples. The
+application code and the data of these projects are fictitious and are not part
+of the AgentDevKit Git.
 
-## Dois projetos do zero, com três specs
+## Two projects from scratch, with three specs
 
-Os exemplos criam uma API HTTP de tarefas em memória e uma calculadora de
-terminal. Cada projeto recebe PRD, decisão de UX, design e roadmap; depois,
-cada uma das três specs é escrita, implementada e testada em sequência.
-São produtos didáticos: aprovações e revisão são simuladas e não substituem
-decisões nem revisão humana em um projeto real.
+The examples create an in-memory task HTTP API and a terminal calculator. Each
+project receives a PRD, UX decision, design, and roadmap; then each of the three
+specs is written, implemented, and tested in sequence.
+They are teaching products: approvals and review are simulated and do not replace
+decisions or human review in a real project.
 
-Na raiz deste repositório, com Git, rede e Node.js 24+ com npm:
+At the root of this repository, with Git, network, and Node.js 24+ with npm:
 
 ```sh
 node tests/example-workflows.mjs
 ```
 
-O comando instala a versão pública do `@pathbit/agentdevkit` indicada no
-`package.json` deste repositório, com os clientes Codex, Claude e Copilot, em
-dois projetos Git novos. Cria uma pasta exclusiva no diretório temporário do
-sistema, fora de Git, informa o caminho do relatório e não apaga pastas
-anteriores. Para testar outra versão publicada, passe o número da versão como
-argumento.
+The command installs the public version of `@pathbit/agentdevkit` given in the
+`package.json` of this repository, with the Codex, Claude, and Copilot clients,
+in two new Git projects. It creates an exclusive folder in the system temporary
+directory, outside Git, reports the path of the report, and does not delete
+earlier folders. To test another published version, pass the version number as an
+argument.
 
-Para validar um tarball local sem consultar o registry npm, use
-`node tests/example-workflows.mjs 0.0.30 --tarball /caminho/pacote.tgz`.
-Informe a versão exata do tarball; sem versão, usa a de `package.json`.
-O modo offline do npm não bloqueia rede de outros processos. `--output` aceita
-uma pasta nova com pai existente, fora de Git ou em `tmp/`, `temp/`,
-`.agent-tests/` e `examples/generated/` da origem, desde que ignorada e sem
-arquivos staged. `git add -f` ou mudanças concorrentes nas regras de ignore
-podem versionar os exemplos.
+To validate a local tarball without querying the npm registry, use
+`node tests/example-workflows.mjs 0.0.30 --tarball /path/package.tgz`.
+Give the exact version of the tarball; without a version, it uses the one in
+`package.json`.
+npm offline mode does not block the network for other processes. `--output`
+accepts a new folder with an existing parent, outside Git or in `tmp/`, `temp/`,
+`.agent-tests/`, and `examples/generated/` of the source, as long as it is
+ignored and has no staged files. `git add -f` or concurrent changes to the ignore
+rules may put the examples under version control.
 
-1. Abra `REPORT.json` na pasta informada e escolha `api-tarefas` ou
-   `cli-calculadora`.
-2. Leia `docs/PRD.md`, `docs/UX.md`, `docs/DESIGN.md` e `docs/ROADMAP.md`.
-3. Leia `docs/specs/01/SPEC.md`, `02/SPEC.md` e `03/SPEC.md`; os testes de
-   cada etapa ficam em `tests/` e os resultados em `.agent-tests/`.
-4. Dentro do projeto escolhido, rode `node --test tests/*.test.mjs`. Para a
-   calculadora, experimente `node src/calc.mjs sum 2 3` e
+1. Open `REPORT.json` in the reported folder and choose `api-tasks` or
+   `cli-calculator`.
+2. Read `docs/PRD.md`, `docs/UX.md`, `docs/DESIGN.md`, and `docs/ROADMAP.md`.
+3. Read `docs/specs/01/SPEC.md`, `02/SPEC.md`, and `03/SPEC.md`; the tests of
+   each stage are in `tests/` and the results in `.agent-tests/`.
+4. Inside the chosen project, run `node --test tests/*.test.mjs`. For the
+   calculator, try `node src/calc.mjs sum 2 3` and
    `node src/calc.mjs mean 2 4`.
 
-A API é exercitada em uma porta local temporária pelos testes; ela não persiste
-dados e não é um serviço pronto para produção. O código do gerador é versionado;
-por padrão, projetos, caches e relatórios ficam fora do checkout do AgentDevKit.
+The API is exercised on a temporary local port by the tests; it does not persist
+data and is not a production-ready service. The generator code is versioned; by
+default, projects, caches, and reports stay outside the AgentDevKit checkout.
 
-### Reproduzir manualmente com um agente
+### Reproduce manually with an agent
 
-Crie uma pasta temporária, confirme que ela não pertence a um repositório Git,
-entre nela e execute:
+Create a temporary folder, confirm that it does not belong to a Git repository,
+enter it, and run:
 
 ```sh
 git init
 npm init -y
-npx --yes @pathbit/agentdevkit init --agents codex,claude,copilot --lang pt --yes
+npx --yes @pathbit/agentdevkit init --agents codex,claude,copilot --lang en --yes
 ```
 
-No agente escolhido, execute as etapas e responda às perguntas antes de avançar:
+In the chosen agent, run the stages and answer the questions before moving on:
 
-1. Peça `configure-project`, depois `create-prd`: defina uma API para criar e
-   listar tarefas em memória. Use `create-ux-ui` para justificar a ausência de
-   interface visual e `create-design-doc` para decidir o desenho técnico.
-2. Peça `manage-roadmap` para ordenar três incrementos: saúde da API,
-   criação de tarefas e listagem de tarefas. Revise as decisões propostas.
-3. Para cada incremento, peça `create-spec`, responda às dúvidas e revise os
-   critérios. Peça `implement-spec` e valide os testes antes da próxima spec.
-4. Compare seus arquivos e resultados com `api-tarefas` no exemplo automático.
-   Para repetir com a calculadora, use as specs soma, média e validação de entrada.
+1. Ask for `configure-project`, then `create-prd`: define an API to create and
+   list tasks in memory. Use `create-ux-ui` to justify the absence of a visual
+   interface and `create-design-doc` to decide the technical design.
+2. Ask for `manage-roadmap` to order three increments: API health, task creation,
+   and task listing. Review the proposed decisions.
+3. For each increment, ask for `create-spec`, answer the questions, and review
+   the criteria. Ask for `implement-spec` and validate the tests before the next
+   spec.
+4. Compare your files and results with `api-tasks` in the automatic example.
+   To repeat with the calculator, use the sum, mean, and input validation specs.
 
-As decisões do projeto manual são suas; o gerador automático usa dados sintéticos.
+The decisions of the manual project are yours; the automatic generator uses
+synthetic data.
 
-## Cenários de maturidade
+## Maturity scenarios
 
-Na raiz do AgentDevKit, com Node.js 24+ e Git:
+At the root of AgentDevKit, with Node.js 24+ and Git:
 
 ```sh
 npm run examples
 npm run test:examples
 ```
 
-O primeiro comando prepara oito projetos; o segundo prepara e testa outros
-oito em uma pasta temporária nova fora de Git. Cada comando informa o caminho.
-Para executar apenas um cenário:
+The first command prepares eight projects; the second prepares and tests another
+eight in a new temporary folder outside Git. Each command reports the path.
+To run a single scenario:
 
 ```sh
-npm run test:examples -- --case somente-agentes
+npm run test:examples -- --case agents-only
 ```
 
-A pasta da execução, `<pasta temporária>/agentdevkit-maturity-<id>/`, traz
-`README.md` (índice dos cenários), `REPORT.json` (`prepared`, `passed` ou
-`failed`) e uma pasta por cenário. Cada cenário tem `.pbai4devs/` e os
-apontamentos dos clientes selecionados na origem: `.claude`, `.codex`,
-`.cursor`, `.github` (Copilot) e `.opencode`; com todos os clientes, também
-`.agents`, `.zcode`, `.kimi-code`, `.minimax`, `.mimocode` e `.dsh`. Os
-exemplos podem copiar configurações existentes do projeto, como `.vscode`. Os
-templates e assets do gerador são a fonte versionada.
+The run folder, `<temporary folder>/agentdevkit-maturity-<id>/`, has `README.md`
+(scenario index), `REPORT.json` (`prepared`, `passed`, or `failed`), and one
+folder per scenario. Each scenario has `.pbai4devs/` and the pointers of the
+clients selected in the source: `.claude`, `.codex`, `.cursor`, `.github`
+(Copilot), and `.opencode`; with all clients, also `.agents`, `.zcode`,
+`.kimi-code`, `.minimax`, `.mimocode`, and `.dsh`. The examples may copy
+existing project configurations, such as `.vscode`. The generator templates and
+assets are the versioned source.
 
-| Cenário | Conteúdo |
+| Scenario | Content |
 | --- | --- |
-| somente-agentes | Recursos compartilhados, sem aplicação |
-| descoberta | PRD em rascunho |
-| planejado | Produto e design definidos, sem código |
-| app-inicial | API com estrutura incompleta |
-| app-configurada | API, planejamento e configuração |
-| manutencao | Aplicação com histórico sintético de release |
-| legado | Layout e configurações preexistentes |
-| monorepo | Dois módulos e caminhos com espaços |
+| agents-only | Shared resources, without an application |
+| discovery | Draft PRD |
+| planned | Product and design defined, no code |
+| initial-app | API with incomplete structure |
+| configured-app | API, planning, and configuration |
+| maintenance | Application with synthetic release history |
+| legacy | Preexisting layout and configurations |
+| monorepo | Two modules and paths with spaces |
 
-Cada execução cria uma pasta própria e preserva projetos e relatórios anteriores,
-inclusive arquivos humanos adicionados a eles. Um destino explícito existente
-é recusado antes de qualquer alteração.
+Each run creates its own folder and preserves earlier projects and reports,
+including human files added to them. An existing explicit destination is refused
+before any change.
 
-Os testes exercitam scripts e APIs locais. Aprovações de produto e pareceres
-do gate são dados sintéticos; não comprovam revisão humana, Docker, interface
-visual, implantação ou outros sistemas operacionais.
+The tests exercise local scripts and APIs. Product approvals and gate opinions
+are synthetic data; they do not prove human review, Docker, visual interface,
+deployment, or other operating systems.
 
-Detalhes: [testar maturidade](../.pbai4devs/scripts/test-maturity/README.md).
-Para verificar a instalação em clones públicos fixados (`npm run test:oss`),
-consulte [testes](../tests/README.md).
+Details: [test maturity](../.pbai4devs/scripts/test-maturity/README.md).
+To check installation on pinned public clones (`npm run test:oss`), see
+[tests](../tests/README.md).
+
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
+[reading-es]: README.es.md

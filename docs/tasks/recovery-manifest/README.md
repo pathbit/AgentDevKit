@@ -1,7 +1,13 @@
 ---
-description: Tarefas do manifesto de recuperação.
+description: Tasks of the recovery manifest.
 ---
 
-# Manifesto de recuperação
+# Recovery manifest
 
-Consulte as [tarefas](TASKS.md) e a [spec](../../specs/recovery-manifest/SPEC.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+See the [tasks](TASKS.md) and the [spec](../../specs/recovery-manifest/SPEC.md).
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/tasks/recovery-manifest/README.md
+[reading-es]: ../../es/tasks/recovery-manifest/README.md

@@ -1,23 +1,23 @@
 ---
-description: Resumo e verificação de uma contribuição ao AgentDevKit.
+description: Summary and check of a contribution to AgentDevKit.
 ---
 
 # Pull request
 
-## Problema e mudança
+## Problem and change
 
-Descreva o problema, o comportamento resultante e a issue relacionada,
-se houver.
+Describe the problem, the resulting behavior, and the related issue, if
+there is one.
 
-## Verificação
+## Check
 
-Informe os comandos executados, resultados e limites da verificação.
+List the commands you ran, the results, and the limits of the check.
 
-- [ ] Atualizei a documentação afetada ou expliquei por que não há impacto.
-- [ ] Incluí os testes necessários ou justifiquei sua ausência.
-- [ ] Mantive segredos, relatórios e artefatos locais fora das alterações.
+- [ ] I updated the affected documentation or explained why there is no impact.
+- [ ] I included the necessary tests or justified their absence.
+- [ ] I kept secrets, reports, and local artifacts out of the changes.
 
-Consulte o [guia de contribuição][guia] e a [documentação][docs].
+See the [contributing guide][guide] and the [documentation][docs].
 
-[guia]: https://github.com/pathbit/AgentDevKit/blob/main/CONTRIBUTING.md
+[guide]: https://github.com/pathbit/AgentDevKit/blob/main/CONTRIBUTING.md
 [docs]: https://github.com/pathbit/AgentDevKit/blob/main/docs/README.md

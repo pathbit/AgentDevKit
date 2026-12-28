@@ -1,49 +1,55 @@
 ---
-description: Como relatar problemas e propor melhorias para o AgentDevKit.
+description: How to report problems and propose improvements to AgentDevKit.
 ---
 
-# Participar da evolução
+# Take part in the evolution
 
-Use as [issues do AgentDevKit][issues] para relatar problemas e sugerir melhorias.
-Procure relatos semelhantes antes de abrir um novo. Uma reação ou um exemplo
-reproduzível na issue existente ajuda a reunir o contexto.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Relatar um problema
+Use the [AgentDevKit issues][issues] to report problems and suggest
+improvements. Search for similar reports before opening a new one. A reaction or
+a reproducible example on the existing issue helps gather the context.
 
-Escolha [Relatar um problema][bug]. O formulário pede versão do kit, sistema,
-agente/editor, comando ou ação, passos, resultado esperado e observado.
-Logs são opcionais: inclua só o trecho necessário e remova dados privados.
+## Report a problem
 
-Se não souber uma informação, explique isso. Um exemplo pequeno que reproduz
-o problema costuma ser mais útil que um repositório inteiro.
+Choose [Report a problem][bug]. The form asks for the kit version, system,
+agent/editor, command or action, steps, expected and observed result.
+Logs are optional: include only the necessary excerpt and remove private data.
 
-## Propor uma melhoria
+If you do not know a piece of information, say so. A small example that
+reproduces the problem is usually more useful than a whole repository.
 
-Escolha [Sugerir uma melhoria][feature] e descreva o problema antes da solução.
-Informe quem se beneficia, um exemplo de uso e como reconhecer o resultado.
-O formulário também aceita melhorias na documentação.
+## Propose an improvement
 
-Issues não são executadas automaticamente por agentes. Uma proposta precisa
-de triagem e definição de escopo antes de virar implementação ou release.
-Não há prazo de atendimento prometido.
+Choose [Suggest an improvement][feature] and describe the problem before the
+solution. Say who benefits, give a usage example, and how to recognize the
+result. The form also accepts documentation improvements.
 
-## Acompanhar e contribuir
+Issues are not run automatically by agents. A proposal needs triage and a
+defined scope before it becomes implementation or a release.
+There is no promised response time.
 
-Os labels `bug`, `enhancement` e `documentation` ajudam a classificar o assunto.
-Mantenedores podem pedir informações, reunir duplicatas e vincular a mudança
-a um PR. Consulte o [roadmap](../product/roadmap.md) para o escopo registrado.
+## Follow and contribute
 
-Para contribuir com código ou documentos, siga [Contribuir][contrib]. O modelo
-de PR pede problema, mudança e verificação. Após a revisão, as mudanças passam
-pelo CI; a publicação segue o [fluxo de releases](maintenance.md).
+The `bug`, `enhancement`, and `documentation` labels help classify the subject.
+Maintainers may ask for information, merge duplicates, and link the change to a
+PR. See the [roadmap](../product/roadmap.md) for the recorded scope.
 
-Issues e anexos de um repositório público são públicos. Não envie tokens,
-senhas, dados pessoais ou acesso a serviços. Resultados locais de testes
-continuam fora do Git, conforme o [guia de ferramentas](../guides/tools-and-testing.md).
+To contribute code or documents, follow [Contributing][contrib]. The PR template
+asks for problem, change, and check. After review, changes go through CI;
+publishing follows the [release flow](maintenance.md).
 
-[Wiki](../README.md) · [Solução de problemas](../guides/troubleshooting.md)
+Issues and attachments in a public repository are public. Do not send tokens,
+passwords, personal data, or access to services. Local test results stay out of
+Git, as described in the [tools guide](../guides/tools-and-testing.md).
+
+[Wiki](../README.md) · [Troubleshooting](../guides/troubleshooting.md)
 
 [issues]: https://github.com/pathbit/AgentDevKit/issues
 [bug]: https://github.com/pathbit/AgentDevKit/issues/new?template=bug_report.yml
 [feature]: https://github.com/pathbit/AgentDevKit/issues/new?template=feature_request.yml
 [contrib]: ../../CONTRIBUTING.md
+
+[reading-en]: community.md
+[reading-pt]: ../pt-BR/maintainers/community.md
+[reading-es]: ../es/maintainers/community.md

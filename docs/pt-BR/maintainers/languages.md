@@ -1,0 +1,37 @@
+---
+description: Inglês, português do Brasil e espanhol na documentação do AgentDevKit.
+language: pt-BR
+---
+
+# Idiomas da documentação
+
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+O inglês é a fonte da documentação. Todo documento fora do kit também tem
+uma versão em português do Brasil e uma em espanhol:
+
+| Inglês | Português (Brasil) | Espanhol |
+| --- | --- | --- |
+| `README.md` em qualquer pasta | `README.pt-BR.md` | `README.es.md` |
+| `docs/` | `docs/pt-BR/` | `docs/es/` |
+| `CHANGELOG.md`, `CONTRIBUTING.md` | `docs/pt-BR/` | `docs/es/` |
+| `.github/PULL_REQUEST_TEMPLATE.md` | `.github/PULL_REQUEST_TEMPLATE/pt-BR.md` | `.github/PULL_REQUEST_TEMPLATE/es.md` |
+
+O kit em `.pbai4devs/` existe só em inglês.
+
+Altere as três versões juntas e mantenha as mesmas instruções e exemplos. Nas
+traduções, aponte os links internos para a página do mesmo idioma. Preserve os
+caminhos e identificadores que a CLI, o Git ou os clientes leem.
+
+Use inglês no código, nos comentários e nos nomes internos. As mensagens
+traduzidas ficam nas tabelas de idioma usadas pela CLI. Nomes de comandos,
+opções e chaves persistidas seguem o contrato da versão.
+
+`npm run check` exige as três versões e recusa tradução sem fonte em inglês.
+Também confere a estrutura Markdown e os caminhos e âncoras dos links locais.
+Cada tradução precisa ter os títulos (mesmo nível) e os blocos de código (mesma
+linguagem) da fonte, na mesma ordem.
+
+[reading-en]: ../../maintainers/languages.md
+[reading-pt]: languages.md
+[reading-es]: ../../es/maintainers/languages.md

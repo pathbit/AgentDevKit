@@ -1,481 +1,491 @@
 ---
-description: Recuperação conservadora após falha de instalação e sincronização.
-status: rascunho
+description: Conservative recovery after a failed installation or sync.
+status: draft
 ---
 
-# Recuperação conservadora após falha
+# Conservative recovery after failure
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Eliminar a perda reproduzida durante o rollback do instalador e do
-sincronizador, preservar caminhos que possam ter sido modificados por pessoas e
-oferecer informações para recuperação manual. Essa garantia proposta cobre a
-recuperação após falha; ela não elimina a janela de edição concorrente durante
-a aplicação normal. A implementação está em verificação e o aceite segue
-pendente.
+## Goal
 
-## Requisitos funcionais
+Eliminate the loss reproduced during the rollback of the installer and the
+synchronizer, preserve paths that people may have modified, and offer
+information for manual recovery. This proposed guarantee covers recovery after
+failure; it does not eliminate the concurrent editing window during normal
+application. The implementation is being checked and acceptance is still pending.
 
-- Após falha numa operação mutável, a recuperação automática não remove,
-  renomeia, restaura, escreve nem altera o modo de caminhos públicos que possam
-  ter sido criados, substituídos ou removidos, inclusive estado, migração,
-  diretórios e resultados incertos. O projeto pode permanecer parcial.
-- Antes da primeira mutação de caminhos públicos, preparar backup recuperável e
-  manifesto de todos os itens preexistentes afetados, inclusive removíveis e
-  estado; registrar ações planejadas, ausências e modos disponíveis. Falha na
-  preparação impede a mutação pública. Preservar backups e hierarquia na falha.
-- Registrar o início antes da mutação e a conclusão somente depois de todas as
-  etapas. Pendência, registro inválido ou resultado desconhecido bloqueia
-  `init`, `update`, `lang`, alteração de `agents` e `sync` mutáveis, inclusive
-  o sincronizador direto. Consultas e diagnóstico seguro permanecem acessíveis
-  com estado parcial ou inválido. Se não for possível simular um plano
-  confiável, informar a limitação sem inventar um resultado. A resolução exige
-  revisão e ação explícita do operador, sem substituição automática do conteúdo
-  atual.
-- Erros humanos, JSON e sync direto informam falha original, parcialidade,
-  caminhos afetados ou incertos, backup e próximos passos, com indicação de
-  truncamento e saída de falha, sem imprimir conteúdo de arquivos ou segredos.
-- Orientar o operador a parar escritores, criar cópia ou checkpoint, comparar
-  backup e conteúdo atual, revisar criações, remoções, estado e migração e
-  executar diagnóstico e novo plano. Não recomendar cópia cega do backup nem
-  reset do índice Git.
+## Functional requirements
 
-## Requisitos não funcionais
+- After a failure in a mutating operation, automatic recovery does not remove,
+  rename, restore, write, or change the mode of public paths that may have been
+  created, replaced, or removed, including state, migration, directories, and
+  uncertain results. The project may stay partial.
+- Before the first mutation of public paths, prepare a recoverable backup and a
+  manifest of all affected preexisting items, including removable ones and
+  state; record planned actions, absences, and available modes. A failure in
+  preparation prevents the public mutation. Preserve backups and hierarchy on
+  failure.
+- Record the start before the mutation and completion only after all stages. A
+  pending item, invalid record, or unknown result blocks mutating `init`,
+  `update`, `lang`, `agents` change, and `sync`, including the direct
+  synchronizer. Queries and safe diagnosis stay accessible with a partial or
+  invalid state. If a reliable plan cannot be simulated, report the limitation
+  without inventing a result. Resolution requires review and explicit action by
+  the operator, without automatic replacement of the current content.
+- Human, JSON, and direct sync errors report the original failure, partiality,
+  affected or uncertain paths, backup, and next steps, with an indication of
+  truncation and a failure exit, without printing file content or secrets.
+- Guide the operator to stop writers, create a backup or checkpoint, compare the
+  backup and the current content, review creations, removals, state, and
+  migration, and run diagnosis and a new plan. Do not recommend a blind copy of
+  the backup or a reset of the Git index.
 
-- Preservar bytes e registrar modos disponíveis no backup, sem alterar índice,
-  configuração Git ou ignores existentes. Backups e manifestos podem conter
-  dados sensíveis; documentar localização, visibilidade e ciclo de vida.
-- Em POSIX, criar diretórios privados com `0700` e arquivos privados com
-  `0600`; guardar modos originais como metadados. Em cada plataforma, verificar
-  ACLs efetivas ou declarar a limitação: bits POSIX não comprovam sigilo.
-- Proteger estágio e temporários, tratar falhas de limpeza e resíduos sem
-  exclusão cega de caminhos públicos. O estágio privado usado no planejamento
-  não deve criar pendência confundida com a do projeto consumidor.
-- A atualização de arquivo existente deve preservar metadados e respeitar suas
-  proteções, incluindo ACL que nega escrita e flag imutável quando disponíveis.
-  ACL benigna deve continuar suportada e preservada; se a operação protegida
-  não puder ser feita com segurança, recusar antes de mutações públicas.
-  A causa principal estruturada dessa recusa, inclusive quando encapsulada,
-  deve identificar o alvo em `path` e a proteção por `EACCES`, `EPERM`,
-  `E_PROTECTED_METADATA` ou `E_METADATA_UNSUPPORTED`. Um erro em outro caminho,
-  com apenas o destino de um rename ou ocorrido somente na limpeza não
-  comprova essa recusa antes da mutação.
+## Non-functional requirements
 
-## Escopo e fora de escopo
+- Preserve bytes and record available modes in the backup, without changing
+  index, Git configuration, or existing ignores. Backups and manifests may
+  contain sensitive data; document location, visibility, and life cycle.
+- On POSIX, create private directories with `0700` and private files with `0600`;
+  keep original modes as metadata. On each platform, check effective ACLs or
+  declare the limitation: POSIX bits do not prove secrecy.
+- Protect stage and temporary files, handle cleanup failures and leftovers
+  without blind deletion of public paths. The private stage used in planning must
+  not create a pending item confused with that of the consumer project.
+- Updating an existing file must preserve metadata and respect its protections,
+  including an ACL that denies writing and an immutable flag when available.
+  A benign ACL must remain supported and preserved; if the protected operation
+  cannot be done safely, refuse before public mutations.
+  The structured main cause of this refusal, including when wrapped, must
+  identify the target in `path` and the protection through `EACCES`, `EPERM`,
+  `E_PROTECTED_METADATA`, or `E_METADATA_UNSUPPORTED`. An error on another path,
+  with only the destination of a rename, or occurring only in cleanup does not
+  prove this refusal before the mutation.
 
-Inclui instalador, sincronizador direto, backups, pendências, migração de
-estado, diagnóstico e recuperação orientada. Não garante preservação contra
-edições concorrentes durante a aplicação normal, atomicidade entre arquivos ou
-recuperação automática após interrupção; não altera o índice nem oferece
-`undo`. Um backup capturado durante edição pode não ser coerente. Corridas de
-publicação, remoção, diretórios, aliases e links durante a aplicação exigem
-trabalho separado. Versões antigas do kit podem não respeitar novos registros
-ou bloqueios e não devem ser apresentadas como protegidas por esta mudança.
-Os caminhos públicos abrangem arquivos, diretórios e estado do projeto que
-pessoas ou outras ferramentas possam alterar. Backups e registros privados
-devem ter localização e posse verificadas; sua limpeza não autoriza apagar
-caminhos substituídos ou cuja identidade seja incerta.
+## Scope and out of scope
 
-## Restrições técnicas e decisões pendentes
+Includes installer, direct synchronizer, backups, pending items, state migration,
+diagnosis, and guided recovery. It does not guarantee preservation against
+concurrent edits during normal application, atomicity across files, or automatic
+recovery after interruption; it does not change the index or offer `undo`. A
+backup captured during editing may not be coherent. Publishing, removal,
+directory, alias, and link races during application require separate work. Old
+versions of the kit may not respect new records or blocks and must not be
+presented as protected by this change.
+The public paths cover files, directories, and project state that people or other
+tools may change. Private backups and records must have checked location and
+ownership; their cleanup does not authorize deleting replaced paths or paths
+whose identity is uncertain.
 
-### Metadados por plataforma
+## Technical constraints and pending decisions
 
-A orquestração continua em Node. Antes de alterar um arquivo existente, o
-instalador e o sync precisam de uma forma comprovada de inspecionar e preservar
-suas proteções e os metadados pertinentes, inclusive no backup. A verificação
-deve distinguir sucesso comprovado, recurso indisponível e erro; resultado
-desconhecido não autoriza afirmar que não há metadados. O mesmo contrato deve
-cobrir remoções e arquivos de estado. A estratégia e a distribuição de qualquer
-componente nativo ainda não foram decididas.
+### Metadata per platform
 
-Se for necessário um componente compilado, a distribuição deve continuar
-funcionando com um único pacote npm executável via `npx`, sem compilador ou
-`postinstall` no projeto consumidor. O sync direto também precisa conseguir
-usá-lo após a instalação, fora do cache temporário do `npx`. Validar origem,
-integridade, SO, arquitetura e capacidade de execução; ausência ou
-falha não são confirmação de preservação. A escolha entre executável e
-[Node-API](https://nodejs.org/api/n-api.html), os alvos suportados e a montagem
-do mesmo artefato para os dois registries continuam em avaliação. O pacote
-aceita Node 18 para o bootstrap; a CLI preparada exige Node 24 ou superior.
+The orchestration stays in Node. Before changing an existing file, the installer
+and sync need a proven way to inspect and preserve its protections and the
+relevant metadata, including in the backup. The check must distinguish proven
+success, unavailable feature, and error; an unknown result does not authorize
+claiming that there is no metadata. The same contract must cover removals and
+state files. The strategy and distribution of any native component have not been
+decided yet.
 
-No macOS, [`fcopyfile`](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/copyfile.3.html)
-oferece opções para ACLs e atributos estendidos; copiar metadados não comprova
-que a alteração do original é permitida. No Linux,
-[`listxattr`](https://man7.org/linux/man-pages/man2/listxattr.2.html) e APIs
-relacionadas precisam ser avaliadas por filesystem e namespace; utilitários
-externos não podem ser presumidos. No Windows, a avaliação deve incluir os
-[descritores de segurança](https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights)
-e os demais dados suportados pelo filesystem. A documentação de
+If a compiled component is needed, the distribution must keep working with a
+single npm package runnable through `npx`, without a compiler or `postinstall`
+in the consumer project. Direct sync must also be able to use it after
+installation, outside the temporary `npx` cache. Validate source, integrity, OS,
+architecture, and ability to run; absence or failure is not confirmation of
+preservation. The choice between an executable and
+[Node-API](https://nodejs.org/api/n-api.html), the supported targets, and the
+assembly of the same artifact for both registries are still being evaluated. The
+package accepts Node 18 for the bootstrap; the prepared CLI requires Node 24 or
+later.
+
+On macOS, [`fcopyfile`](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/copyfile.3.html)
+offers options for ACLs and extended attributes; copying metadata does not prove
+that changing the original is allowed. On Linux,
+[`listxattr`](https://man7.org/linux/man-pages/man2/listxattr.2.html) and related
+APIs need to be evaluated per filesystem and namespace; external utilities cannot
+be presumed. On Windows, the evaluation must include
+[security descriptors](https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights)
+and the other data supported by the filesystem. The documentation of
 [`fs.copyFile`](https://nodejs.org/api/fs.html#fscopyfilesrc-dest-mode-callback)
-não estabelece o contrato completo exigido aqui. Nenhuma dessas referências,
-isoladamente, comprova autorização, preservação integral ou segurança diante de
-alterações concorrentes.
-No [manual GNU](https://www.gnu.org/software/coreutils/manual/coreutils.html),
-`cp -a` e `--preserve=all` podem não sinalizar falha ao preservar xattrs. Um
-status de sucesso desses comandos não comprova a cópia dos metadados.
+does not establish the complete contract required here. None of these references
+on its own proves authorization, full preservation, or safety against concurrent
+changes.
+According to the [GNU manual](https://www.gnu.org/software/coreutils/manual/coreutils.html),
+`cp -a` and `--preserve=all` may not report a failure to preserve xattrs. A
+success status from these commands does not prove the metadata was copied.
 
-Uma prova isolada no macOS ARM64 copiou metadados entre dois arquivos
-sintéticos por descritores: uma ACL benigna e um atributo estendido observado
-coincidiram, sem alteração dos bytes. O helper foi compilado apenas na pasta
-temporária da prova e não integra o pacote. Esse resultado não comprova as
-permissões efetivas, todos os metadados, outros filesystems ou plataformas.
-Um segundo protótipo Node-API foi carregado por Node 24 e 26 no mesmo macOS e
-copiou os mesmos tipos de metadados benignos entre arquivos sintéticos. Ele
-também permanece temporário e não prova distribuição, autorização ou segurança
-sob concorrência.
-Em outro ensaio no APFS, a cópia da ACL benigna e do xattr antecedeu a
-substituição de um arquivo sintético com novos bytes; ambos permaneceram no
-resultado observado. Modo, UID e GID apenas coincidiram na fixture. Essa prova
-não estabelece autorização, durabilidade ou preservação de todos os metadados.
-Em Linux ARM64, outro protótipo Node-API copiou um atributo `user` sintético
-em tmpfs com Node 24. Esse ensaio não cobre ACLs, outros namespaces,
-filesystems, arquiteturas ou integração.
-Em `overlayfs` Linux ARM64, uma prova copiou ACL benigna e xattr sintético entre
-arquivos, com comparação independente durante a cópia. Em tmpfs, a ACL retornou
-`ENOTSUP`; em musl, a biblioteca ou seus símbolos ficaram indisponíveis. O
-backup demonstrativo não testou restauração nem comprova autorização ou sigilo.
-Em outro ensaio isolado no `overlayfs` ARM64, um addon temporário copiou uma
-ACL benigna e três atributos sintéticos para backup e para um arquivo atualizado
-em ambientes glibc e musl. Um leitor C independente conferiu os valores e a ACL;
-o próprio addon conferiu os nomes. A fixture em tmpfs não conseguiu criar a ACL,
-portanto não testou o fallback. O addon ignora outros namespaces e a checagem
-para recusá-los ocorreu somente no ensaio; ele não está integrado ao kit.
-Isso não comprova autorização, recuperação real ou preservação integral.
-Uma segunda versão recusou uma lista sintética com nome não suportado antes da
-cópia. A conferência dos valores permaneceu externa e o destino era novo; não
-foram testados outros namespaces reais nem atributos preexistentes no destino.
-Outro protótipo consultou apenas o tamanho da lista de atributos acessíveis em
-48 cenários de um pacote experimental: 12 alterações e 36 recusas esperadas.
-Os testes usaram ARM64 e x64, este sob tradução, em imagens glibc e musl; não
-provam x64 nativo, suporte a ACL benigna, atributos ocultos ou distribuição.
-Em outra prova isolada no macOS ARM64, `fcopyfile` com `COPYFILE_CHECK` e
-metadados retornou zero e alterou o destino sintético: copiou ACL ou xattr
-nos casos correspondentes e modificou a data no caso simples. A
-variante `copyfile` por caminhos indicou os metadados nesses exemplos sem a
-mesma alteração observada. Não usar a variante por descritores como consulta
-somente leitura com base nessa flag; confirmar comportamento por sistema e
-filesystem antes de escolher uma API.
+An isolated proof on macOS ARM64 copied metadata between two synthetic files
+through descriptors: a benign ACL and an observed extended attribute matched,
+with no change to the bytes. The helper was compiled only in the temporary folder
+of the proof and is not part of the package. This result does not prove effective
+permissions, all metadata, other filesystems, or platforms.
+A second Node-API prototype was loaded by Node 24 and 26 on the same macOS and
+copied the same types of benign metadata between synthetic files. It also stays
+temporary and does not prove distribution, authorization, or safety under
+concurrency.
+In another trial on APFS, copying the benign ACL and the xattr preceded the
+replacement of a synthetic file with new bytes; both remained in the observed
+result. Mode, UID, and GID only matched in the fixture. This proof does not
+establish authorization, durability, or preservation of all metadata.
+On Linux ARM64, another Node-API prototype copied a synthetic `user` attribute on
+tmpfs with Node 24. This trial does not cover ACLs, other namespaces,
+filesystems, architectures, or integration.
+On Linux ARM64 `overlayfs`, a proof copied a benign ACL and a synthetic xattr
+between files, with independent comparison during the copy. On tmpfs, the ACL
+returned `ENOTSUP`; on musl, the library or its symbols were unavailable. The
+demonstration backup did not test restore and does not prove authorization or
+secrecy.
+In another isolated trial on ARM64 `overlayfs`, a temporary addon copied a benign
+ACL and three synthetic attributes to a backup and to an updated file in glibc
+and musl environments. An independent C reader checked the values and the ACL;
+the addon itself checked the names. The fixture on tmpfs could not create the
+ACL, so the fallback was not tested. The addon ignores other namespaces, and the
+check to refuse them happened only in the trial; it is not integrated into the
+kit. This does not prove authorization, real recovery, or full preservation.
+A second version refused a synthetic list with an unsupported name before the
+copy. The check of the values remained external and the destination was new;
+other real namespaces and preexisting attributes on the destination were not
+tested.
+Another prototype queried only the size of the list of accessible attributes in
+48 scenarios of an experimental package: 12 changes and 36 expected refusals.
+The tests used ARM64 and x64, the latter under translation, on glibc and musl
+images; they do not prove native x64, benign ACL support, hidden attributes, or
+distribution.
+In another isolated proof on macOS ARM64, `fcopyfile` with `COPYFILE_CHECK` and
+metadata returned zero and changed the synthetic destination: it copied ACL or
+xattr in the corresponding cases and modified the date in the simple case. The
+`copyfile` variant by paths reported the metadata in these examples without the
+same observed change. Do not use the descriptor variant as a read-only query
+based on that flag; confirm behavior per system and filesystem before choosing an
+API.
 
-`stat`, hash ou identidade seguidos de `rm` ou `rename` não são substituição
-ou remoção condicional atômica de um nome; hardlinks e descritores não fecham
-essa janela. O projeto deve registrar início e recibo de término em nomes
-exclusivos e distintos, sem sobrescrever ou apagar por nome após checagem, e
-tratar publicação ambígua e recibos incompletos como pendência.
+`stat`, hash, or identity followed by `rm` or `rename` are not atomic
+conditional replacement or removal of a name; hardlinks and descriptors do not
+close that window. The project must record start and completion receipt under
+exclusive and distinct names, without overwriting or deleting by name after a
+check, and treat ambiguous publication and incomplete receipts as pending.
 
-Antes da implementação, revisar e decidir o protocolo de coordenação
-cooperativa, detecção e resolução de trava abandonada, publicação e validação
-dos registros e resolução explícita. A coordenação não bloqueia editores.
-Definir a localização privada, o comportamento para raiz de projeto ainda
-inexistente, e estágio no mesmo sistema de arquivos, inclusive `EXDEV` e
-limitações de Windows. Não presumir que verificar e depois remover uma trava
-por nome seja seguro.
+Before implementation, review and decide the protocol for cooperative
+coordination, detection and resolution of an abandoned lock, publication and
+validation of records, and explicit resolution. The coordination does not block
+editors. Define the private location, the behavior for a project root that does
+not exist yet, and staging on the same file system, including `EXDEV` and Windows
+limitations. Do not presume that checking and then removing a lock by name is
+safe.
 
-Classificar todos os comandos e entradas diretas por seus efeitos, inclusive
-`tools`, que encaminha argumentos a outro processo. Uma pendência deve impedir
-as mutações abrangidas pelo protocolo; consultas seguras precisam funcionar
-mesmo com estado parcial. Definir como tratar `dry-run` quando não for possível
-construir plano confiável e como impedir que um comando novo ignore a classificação.
-O módulo isolado `recovery-effects.mjs` classifica opções da CLI como consulta,
-planejamento, mutação, opaco ou não suportado; `tools` é sempre opaco. Ele não
-consulta o diário nem bloqueia ações. Antes da integração, falta assegurar que
-a classificação corresponda às opções executadas, cobrir o sync direto e
-definir o tratamento de consultas com estado parcial. Uma classificação de
-planejamento não comprova ausência de efeitos em arquivos temporários.
-Testar interrupção de processo separadamente de perda de energia e não atribuir
-durabilidade a uma plataforma apenas por existir `fsync` no Node.
+Classify all commands and direct entries by their effects, including `tools`,
+which forwards arguments to another process. A pending item must prevent the
+mutations covered by the protocol; safe queries need to work even with a partial
+state. Define how to handle `dry-run` when a reliable plan cannot be built and how
+to prevent a new command from ignoring the classification.
+The isolated module `recovery-effects.mjs` classifies CLI options as query,
+planning, mutation, opaque, or unsupported; `tools` is always opaque. It does not
+consult the journal or block actions. Before integration, it remains to be
+ensured that the classification matches the executed options, to cover direct
+sync, and to define the handling of queries with partial state. A planning
+classification does not prove the absence of effects on temporary files.
+Test process interruption separately from power loss and do not attribute
+durability to a platform just because `fsync` exists in Node.
 
-Examinar o modo no instante da criação dos temporários: na implementação
-anterior do sync, a escrita ocorria antes de `chmod` e uma máscara permissiva
-podia expor temporariamente o conteúdo. Rever também mensagens que propagam
-`error.message` para impedir que conteúdo sensível apareça em diagnósticos.
-Comprovar ambos com fixtures
-sintéticas; a análise estática, por si só, não prova exposição em toda máquina.
-Uma fixture com `umask 000` observou modo `666` na implementação anterior para
-um destino `600` em macOS e Linux; não há prova de acesso a dados reais. A
-correção e o teste em `tests/sync-temporary-privacy.test.mjs` tratam esse caso
-para arquivos existentes em POSIX; criação de novos arquivos, Windows e ACLs
-exigem análise própria. Isso não conclui o requisito mais amplo de AC-007.
+Examine the mode at the moment temporary files are created: in the previous sync
+implementation, writing happened before `chmod` and a permissive mask could
+temporarily expose the content. Also review messages that propagate
+`error.message` to prevent sensitive content from appearing in diagnostics.
+Prove both with synthetic fixtures; static analysis alone does not prove exposure
+on every machine.
+A fixture with `umask 000` observed mode `666` in the previous implementation for
+a `600` destination on macOS and Linux; there is no proof of access to real data.
+The fix and the test in `tests/sync-temporary-privacy.test.mjs` handle this case
+for existing files on POSIX; creation of new files, Windows, and ACLs require
+their own analysis. This does not complete the broader requirement of AC-007.
 
-Não seguir links simbólicos para fora do destino. Definir como representar
-links, hardlinks, tipos especiais e ancestrais inseguros no backup; recusar
-antes da mutação, com diagnóstico, o que não puder ser tratado com segurança.
-Uma troca concorrente durante a captura permanece fora da garantia.
+Do not follow symbolic links out of the destination. Define how to represent
+links, hardlinks, special types, and unsafe ancestors in the backup; refuse,
+before the mutation and with a diagnosis, what cannot be handled safely. A
+concurrent swap during capture remains outside the guarantee.
 
-Uma investigação em `tests/recovery-plan-coverage.test.mjs` comparou um
-candidato de captura com chamadas Node observadas em fixtures de init, migração
-e remoção obsoleta. Apenas `plan.changes` não cobre diretórios; o candidato é
-uma aproximação de teste, não uma implementação de produção. Uma raiz ausente
-e o plano completo anterior à escrita do sync direto ainda exigem solução.
-As provas cobrem somente o caminho de sucesso, clientes Claude e Codex e
-chamadas síncronas instrumentadas no macOS e Linux. Não verificam ações e
-tipos contra cada entrada, chamadas internas do sistema ou subprocessos. As
-chamadas de criação da própria raiz são identificadas, mas ficam fora do
-candidato: seu estado anterior precisa ser representado separadamente.
-O instalador deriva antes da aplicação os caminhos candidatos à poda e usa
-essas cadeias na execução, verificando cada diretório quando o alcança. Essa
-lista é condicional e não captura o estado anterior, criações, migração,
-temporários ou demais efeitos; ela não autoriza remoção nem constitui backup.
-Ele compara os candidatos antes das escritas, antes da poda e antes das raízes
-retiradas. Essas verificações não tornam o plano inteiro imutável nem eliminam
-alterações entre verificação e operação; uma falha tardia ainda usa o rollback
-existente. Planos normais usam arrays; planos externos aceitam arrays ou Set
-para raízes retiradas. Outros iteráveis são recusados antes do backup porque
-podem não permitir comparações repetidas.
-O sync compartilha uma sequência interna de ações lógicas entre a verificação
-de caminhos e a execução. Cada escrita contém uma cadeia lexical de pais
-candidatos, consultada novamente no momento da criação; ela não captura estado
-ou identidade dos diretórios. Temporários, backups e efeitos de rollback ficam
-fora dessa sequência, que não é um plano completo de recuperação.
-Uma inspeção interna em modo de consulta apresenta essa sequência sem conteúdo
-de arquivos. Fixtures com callbacks inertes compararam ações de criação,
-atualização e remoção com chamadas observadas; callbacks, subprocessos,
-temporários e falhas ficam fora dessa cobertura. A inspeção inclui caminhos e
-hashes dos arquivos observados ou `null` para ausências. Esses valores servem
-ao diagnóstico e podem ficar desatualizados; outros tipos são sinalizados como
-não suportados. A inspeção não autoriza a operação nem substitui backup.
-O protótipo `tests/fixtures/recovery-capture.mjs` captura os caminhos e seus
-ancestrais em uma raiz real existente, compara hashes esperados e recusa links,
-hardlinks compartilhados e arquivos alterados durante a leitura. Os testes o
-comparam ao candidato de init, migração, remoção e ao plano lógico do sync.
-As provas de captura de instalação passaram no macOS e em container Linux
-ARM64; Windows ainda não foi verificado. Ele não
-determina os efeitos completos, não captura ACLs ou atributos estendidos e não
-torna a consulta atômica; ele não é distribuído nem usado pela instalação ou
-pelo sync.
-Numa troca de diretório por link antes da abertura, a fixture recusou a
-identidade diferente antes de ler os bytes. A abertura pelo caminho ainda pode
-atingir o destino externo. Uma troca anterior ao `lstat` do arquivo também pode
-permitir leitura externa antes da detecção; a prova estrita cobre essa lacuna.
-Esses resultados não autorizam integrar o componente.
-Uma inspeção experimental separada descreve a raiz ausente, os componentes que
-faltam e a identidade do ancestral existente, sem criar diretórios. Fixtures
-no macOS e Linux detectaram uma criação concorrente observada; a inspeção não
-reserva nomes, não é atômica e ainda não está vinculada ao manifesto de backup.
-Outra prova isolada usou `openat` por descritor no macOS e em Linux ARM64:
-recusou links estáticos e no arquivo final e leu o diretório originalmente
-aberto após uma troca do ancestral. A prova não demonstra contenção após
-renomeações, proteção de metadados, distribuição ou compatibilidade Windows;
-nenhum binário experimental integra o pacote.
+An investigation in `tests/recovery-plan-coverage.test.mjs` compared a capture
+candidate with Node calls observed in init, migration, and obsolete removal
+fixtures. `plan.changes` alone does not cover directories; the candidate is a
+test approximation, not a production implementation. A missing root and the
+complete plan before the writes of direct sync still require a solution.
+The proofs cover only the success path, Claude and Codex clients, and
+instrumented synchronous calls on macOS and Linux. They do not check actions and
+types against each entry, internal system calls, or subprocesses. The calls that
+create the root itself are identified but stay outside the candidate: its previous
+state needs to be represented separately.
+The installer derives the pruning candidate paths before application and uses
+these chains in execution, checking each directory when it reaches it. This list
+is conditional and does not capture the previous state, creations, migration,
+temporary files, or other effects; it does not authorize removal or constitute a
+backup.
+It compares the candidates before the writes, before pruning, and before the
+removed roots. These checks do not make the whole plan immutable or eliminate
+changes between check and operation; a late failure still uses the existing
+rollback. Normal plans use arrays; external plans accept arrays or Set for
+removed roots. Other iterables are refused before the backup because they may not
+allow repeated comparisons.
+The sync shares an internal sequence of logical actions between the path check
+and execution. Each write contains a lexical chain of candidate parents,
+consulted again at the moment of creation; it does not capture state or identity
+of the directories. Temporary files, backups, and rollback effects stay outside
+this sequence, which is not a complete recovery plan.
+An internal inspection in query mode presents this sequence without file content.
+Fixtures with inert callbacks compared create, update, and remove actions with
+observed calls; callbacks, subprocesses, temporary files, and failures stay
+outside this coverage. The inspection includes paths and hashes of the observed
+files or `null` for absences. These values serve diagnosis and may become
+outdated; other types are flagged as unsupported. The inspection does not
+authorize the operation or replace a backup.
+The prototype `tests/fixtures/recovery-capture.mjs` captures the paths and their
+ancestors in an existing real root, compares expected hashes, and refuses links,
+shared hardlinks, and files changed during reading. The tests compare it with the
+candidate for init, migration, removal, and the logical sync plan.
+The installation capture proofs passed on macOS and in a Linux ARM64 container;
+Windows has not been checked yet. It does not determine the complete effects,
+does not capture ACLs or extended attributes, and does not make the query atomic;
+it is not distributed or used by installation or sync.
+In a swap of a directory for a link before opening, the fixture refused the
+different identity before reading the bytes. Opening by path can still reach the
+external destination. A swap before the `lstat` of the file may also allow an
+external read before detection; the strict proof covers this gap. These results
+do not authorize integrating the component.
+A separate experimental inspection describes the missing root, the missing
+components, and the identity of the existing ancestor, without creating
+directories. Fixtures on macOS and Linux detected an observed concurrent
+creation; the inspection does not reserve names, is not atomic, and is not yet
+tied to the backup manifest.
+Another isolated proof used `openat` by descriptor on macOS and Linux ARM64: it
+refused static links and links at the final file and read the originally opened
+directory after an ancestor swap. The proof does not demonstrate containment
+after renames, metadata protection, distribution, or Windows compatibility; no
+experimental binary is part of the package.
 
-Uma variante isolada interrompe a restauração após publicação e passou dez
-cenários de preservação no macOS. A suíte estrita completa ainda teve três
-falhas: duas na limpeza de temporários e uma fixture que exigia restauração.
-Sem diário, uma segunda instalação continuou sobre o projeto parcial. Com
-um diário experimental e manifesto sintético, a segunda instalação foi
-bloqueada, mas o sync direto ainda executou. A variante não prepara backup
-verificado, não integra as duas entradas e não autoriza uma release.
-Uma segunda prova isolada vinculou um backup real de 781 entradas ao início
-do diário e verificou os bytes anteriores de `AGENTS.md`; a tentativa seguinte
-foi bloqueada. Reservar depois do backup antigo havia criado um backup extra
-na tentativa bloqueada; ao antecipar a reserva, isso não ocorreu na fixture.
-O teste cobre um init em macOS, não prova a captura completa, os diretórios
-seguros, sync, interrupções ou Windows. A variante segue fora do produto.
-Na mesma fixture, duas atualizações sem ações inicialmente produziram novos
-registros; uma seleção experimental deixou a geração intacta e ainda recusou
-uma atualização sem ações quando já havia pendência. A seleção não cobre
-todos os efeitos possíveis e exige revisão antes da integração.
+An isolated variant interrupts restore after publication and passed ten
+preservation scenarios on macOS. The complete strict suite still had three
+failures: two in temporary file cleanup and one fixture that required restore.
+Without a journal, a second installation continued on top of the partial project.
+With an experimental journal and a synthetic manifest, the second installation
+was blocked, but direct sync still ran. The variant does not prepare a checked
+backup, does not integrate both entries, and does not authorize a release.
+A second isolated proof tied a real backup of 781 entries to the journal start
+and checked the previous bytes of `AGENTS.md`; the next attempt was blocked.
+Reserving after the old backup had created an extra backup in the blocked
+attempt; by moving the reservation earlier, this did not happen in the fixture.
+The test covers one init on macOS and does not prove the complete capture, safe
+directories, sync, interruptions, or Windows. The variant stays out of the
+product.
+In the same fixture, two updates without actions initially produced new records;
+an experimental selection left the generation intact and still refused an update
+without actions when there was already a pending item. The selection does not
+cover all possible effects and requires review before integration.
 
-Especificar a ordem e persistência de backup/manifesto, início, mutações e
-recibo, usando `fsync` quando disponível e registrando suporte e falhas de
-arquivos e diretórios. Diferenciar interrupção de processo e perda de energia;
-não prometer durabilidade não comprovada. Estes detalhes, assim como a forma de
-resolução e a conciliação do contrato histórico, ainda precisam ser definidos e
-verificados.
+Specify the order and persistence of backup/manifest, start, mutations, and
+receipt, using `fsync` when available and recording support and failures of files
+and directories. Distinguish process interruption from power loss; do not promise
+unproven durability. These details, as well as the form of resolution and the
+reconciliation of the historical contract, still need to be defined and checked.
 
-## Critérios de aceite
+## Acceptance criteria
 
-- **AC-001:** Após falha em create, update ou remove, inclusive publicação
-  ambígua, não há mutação automática dos caminhos públicos no instalador ou
+- **AC-001:** After a failure in create, update, or remove, including ambiguous
+  publication, there is no automatic mutation of public paths in the installer or
   sync.
-- **AC-002:** Substitutos humanos de bytes iguais ou diferentes sobrevivem nos
-  limites da antiga recuperação; bytes, modo e identidade são preservados
-  quando verificáveis, e caminhos afetados ou incertos são informados.
-- **AC-003:** Backup e manifesto abrangem preexistentes, removíveis, estado,
-  modos e ausências antes da primeira mutação pública; falha de preparação a
-  impede.
-- **AC-004:** Após o início registrado, falha, interrupção ou recibo inválido
-  deixa pendência detectável e bloqueia mutações nas duas entradas até resolução
-  explícita; consultas e diagnóstico permanecem disponíveis.
-- **AC-005:** Saídas humana, JSON e sync direto informam causa, parcialidade,
-  caminhos, backup e recuperação, sem conteúdo ou segredos, com truncamento e
-  saída de falha.
-- **AC-006:** A recuperação não altera estado ou migração parciais, diretórios,
-  índice e configuração Git, nem usa estado parcial como prova de conclusão.
-- **AC-007:** Backups e temporários atendem à privacidade verificável da
-  plataforma; falhas de limpeza são informadas sem destruir substitutos
-  públicos.
-- **AC-008:** Documentação descreve revisão manual, projeto parcial, privacidade
-  e limites reais de concorrência e durabilidade.
-- **AC-009:** Regressões relevantes e provas nas plataformas suportadas passam;
-  testes históricos são adaptados sem retirar proteção ao conteúdo humano.
+- **AC-002:** Human substitutes with equal or different bytes survive at the
+  limits of the old recovery; bytes, mode, and identity are preserved when
+  checkable, and affected or uncertain paths are reported.
+- **AC-003:** Backup and manifest cover preexisting items, removable ones, state,
+  modes, and absences before the first public mutation; a preparation failure
+  prevents it.
+- **AC-004:** After the recorded start, a failure, interruption, or invalid
+  receipt leaves a detectable pending item and blocks mutations in both entries
+  until explicit resolution; queries and diagnosis stay available.
+- **AC-005:** Human, JSON, and direct sync outputs report cause, partiality,
+  paths, backup, and recovery, without content or secrets, with truncation and a
+  failure exit.
+- **AC-006:** Recovery does not change partial state or migration, directories,
+  index, and Git configuration, nor use partial state as proof of completion.
+- **AC-007:** Backups and temporary files meet the checkable privacy of the
+  platform; cleanup failures are reported without destroying public substitutes.
+- **AC-008:** Documentation describes manual review, partial project, privacy,
+  and real limits of concurrency and durability.
+- **AC-009:** Relevant regressions and proofs on the supported platforms pass;
+  historical tests are adapted without removing protection of human content.
 
-## Plano de verificação
+## Check plan
 
-Métodos adicionais abaixo são propostas a confirmar antes da aprovação. Usar
-fixtures sintéticas e código de teste versionado; guardar logs sem segredos em
-`.agent-tests/conservative-recovery/<execucao>/`, sem versioná-los. Cada
-aceite exige prova aprovada; todos estão pendentes.
+The additional methods below are proposals to confirm before approval. Use
+synthetic fixtures and versioned test code; keep logs without secrets in
+`.agent-tests/conservative-recovery/<run>/`, without versioning them. Each
+acceptance criterion requires a passing proof; all are pending.
 
-- **AC-001 — pending:** Testes rastreiam chamadas mutadoras após falha em
-  atualização no instalador e no sync. Em macOS e Linux, o caso do sync
-  registrou chamadas de remoção, escrita e mudança de modo do apontamento;
-  falha com o código atual.
-  Ampliar para create, remove e publicação ambígua nas duas entradas; o
-  rastreamento cobre somente APIs instrumentadas e não prova ausência de outras
-  mutações. Evidência proposta: `operacoes.log`.
-- **AC-002 — pending:** Com Node 24+, executar o comando abaixo. Seis
-  casos adicionais trocam conteúdo após publicação e antes da recuperação,
-  sem depender de uma remoção, e conferem bytes, modo e identidade. Ampliar a
-  prova para outros tipos de mudança e pontos de falha. Evidência proposta:
-  `concorrencia.log`.
+- **AC-001 — pending:** Tests trace mutating calls after a failure in an update in
+  the installer and in sync. On macOS and Linux, the sync case recorded removal,
+  write, and mode change calls on the pointer; it fails with the current code.
+  Expand to create, remove, and ambiguous publication in both entries; the
+  tracing covers only instrumented APIs and does not prove the absence of other
+  mutations. Proposed evidence: `operacoes.log`.
+- **AC-002 — pending:** With Node 24+, run the command below. Six additional
+  cases swap content after publication and before recovery, without depending on
+  a removal, and check bytes, mode, and identity. Expand the proof to other types
+  of change and failure points. Proposed evidence: `concorrencia.log`.
 
   ```sh
   ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs
   ```
 
-- **AC-003 — pending:** Testes propostos de backup/manifesto, com falhas em
-  cada etapa. Usar fixtures com arquivos, diretórios, estado, ausências, links e
-  tipos especiais; exigir backup seguro ou recusa antes de write público.
-  Evidência: `backup.log`.
-- **AC-004 — pending:** Testes propostos de subprocesso interrompido e dois
-  processos cooperativos, usando CLI e sync direto. Início, migração, recibo
-  parcial ou ambíguo e trava abandonada mantêm bloqueio; consulta e resolução
-  explícita funcionam. Incluir comandos encaminhados a subprocessos e garantir
-  que comandos novos não escapem da classificação. Evidência: `pendencia.log`.
-- **AC-005 — pending:** Testes propostos da CLI em PT/EN/ES, humana e `--json`,
-  e sync direto. Verificar erro original e orientação, sem bytes ou segredos
-  sintéticos, e limites e códigos corretos. Evidência: `diagnostico.log`.
-  Um incremento local informa caminhos de backup conhecidos como incertos e
-  orienta revisar cópias possivelmente incompletas. Fixtures exercitam erro
-  imutável, causa agrupada, saída JSON e sync direto, inclusive falha no estágio
-  privado. Isso não comprova todos os idiomas, saídas, falhas ou ausência geral
-  de conteúdo sensível; o critério permanece pendente.
-- **AC-006 — pending:** Testes de migração e falha com repositório Git e índice
-  staged. Comparar bytes, modos, diretórios, índice e configuração observados
-  após falha; nenhuma restauração automática. Evidência: `estado-git.log`.
-- **AC-007 — pending:** Testes de modo, ACL ou limitação declarada em cada
-  plataforma, com falhas de limpeza. Verificar permissões desde a criação,
-  inclusive com `umask` permissivo, resíduos informados, dados e substitutos
-  preservados e limites de ACL e durabilidade registrados.
-  Evidência: `privacidade.log`.
-- **AC-008 — pending:** Revisão de guias e mensagens PT/EN/ES contra os cenários
-  executados. A recuperação manual e os limites correspondem ao comportamento
-  comprovado. Evidência: `documentacao.log`.
-- **AC-009 — pending:** Testes relevantes, suíte do projeto e CI em Linux,
-  macOS e Windows, com revisão independente. Regressões e casos de plataforma
-  passam, sem ocultar falhas ou eliminar proteção humana. Evidência:
+- **AC-003 — pending:** Proposed backup/manifest tests, with failures at each
+  stage. Use fixtures with files, directories, state, absences, links, and
+  special types; require a safe backup or refusal before a public write.
+  Evidence: `backup.log`.
+- **AC-004 — pending:** Proposed tests of an interrupted subprocess and two
+  cooperative processes, using CLI and direct sync. Start, migration, partial or
+  ambiguous receipt, and abandoned lock keep the block; query and explicit
+  resolution work. Include commands forwarded to subprocesses and ensure that new
+  commands do not escape the classification. Evidence: `pendencia.log`.
+- **AC-005 — pending:** Proposed tests of the CLI in PT/EN/ES, human and
+  `--json`, and direct sync. Check the original error and guidance, without
+  synthetic bytes or secrets, and correct limits and codes. Evidence:
+  `diagnostico.log`.
+  A local increment reports known backup paths as uncertain and advises reviewing
+  possibly incomplete copies. Fixtures exercise an immutable error, grouped
+  cause, JSON output, and direct sync, including a failure in the private stage.
+  This does not prove all languages, outputs, failures, or the general absence of
+  sensitive content; the criterion remains pending.
+- **AC-006 — pending:** Migration and failure tests with a Git repository and a
+  staged index. Compare bytes, modes, directories, index, and configuration
+  observed after the failure; no automatic restore. Evidence: `estado-git.log`.
+- **AC-007 — pending:** Tests of mode, ACL, or declared limitation on each
+  platform, with cleanup failures. Check permissions from creation, including with
+  a permissive `umask`, reported leftovers, preserved data and substitutes, and
+  recorded limits of ACL and durability. Evidence: `privacidade.log`.
+- **AC-008 — pending:** Review of guides and PT/EN/ES messages against the
+  executed scenarios. Manual recovery and the limits match the proven behavior.
+  Evidence: `documentacao.log`.
+- **AC-009 — pending:** Relevant tests, project suite, and CI on Linux, macOS,
+  and Windows, with independent review. Regressions and platform cases pass,
+  without hiding failures or eliminating human protection. Evidence:
   `regressoes.log`.
 
-### Reprodução antes da integração
+### Reproduction before integration
 
-Na rodada anterior, onze testes estritos portáteis falharam: oito reproduzem
-substituições de criação e atualização no instalador e no sync durante o
-rollback, dois testam
-a limpeza do temporário após publicação bem-sucedida e um rastreia chamadas
-do instalador após a falha. Um teste posterior também observou chamadas do
-sync após falha, em macOS e Linux. As perdas foram reproduzidas nesses sistemas.
-A prova estrita inclui ainda uma criação fora do projeto por troca concorrente
-de ancestral da pasta de backup. Ela também falha em macOS e Linux e exige
-tratamento separado da recuperação. No helper isolado de backup, outra fixture
-trocou o diretório de blobs por um link e observou criação fora da raiz antes
-do erro. O helper pressupõe ancestrais confiáveis e estáveis e não está ligado
-ao instalador nem ao sync; essa pressuposição precisa ser tratada na integração.
-Quatro testes de metadados nativos falham
-em macOS: ACL e atributo estendido no instalador e no sincronizador. Eles são
-ignorados em Linux. Provas separadas também detectaram perda de xattr ao
-atualizar `AGENTS.md` pelo instalador e o catálogo pelo sync em container
-Linux, Node 24 e tmpfs. O backup do `AGENTS.md` também perdeu o atributo;
-as provas não comprovam ACLs ou outros sistemas de arquivos.
-Outra prova estrita reescreve o backup após sua conferência por hash e também
-falha em macOS e Linux; a verificação não é atômica com um escritor concorrente.
-A reprodução em macOS mostrou que uma ACL negando escrita pode ser contornada
-por `rename`: o instalador e o sync alteraram o arquivo e perderam a ACL, embora
-uma abertura para escrita tenha falhado. A flag `uchg` bloqueou a substituição
-do alvo nas fixtures, mas não garante que não haja outras alterações parciais.
-Uma tentativa experimental de copiar por descritores preservou alguns
-metadados, mas permitiu contornar a ACL e não protegeu a publicação contra
-troca de ancestral; não é uma correção integrada ou validada.
-Seis regressões adicionais, em `init`, `update` com legado sintético e `sync`,
-exigem recusa relacionada ao alvo protegido por ACL ou `uchg` e comparam o
-estado observado ao final. No diagnóstico inicial, falhavam em modo estrito
-e eram TODO no modo padrão. As fixtures atuais executam em macOS. O snapshot
-exclui `.agent-tests` e não detecta mudanças transitórias revertidas.
-Uma cópia experimental abriu, sem gravar, arquivos existentes previstos para
-atualização antes das mutações. As seis fixtures de ACL e `uchg` passaram no
-macOS, mas três testes históricos deixaram de alcançar o rollback de arquivos
-`0444`, tanto em macOS quanto em Linux não privilegiado. O experimento não
-verifica remoções, não preserva ACLs ou atributos e não fecha corridas; não foi
-integrado. A política para arquivos somente leitura e a cobertura dos testes de
-rollback precisam ser reconciliadas sem eliminar as provas existentes.
-Em outra fixture macOS, uma ACL que negava apenas append permitiu a sondagem e a
-atualização experimental, mas deixou de existir no arquivo resultante. Isso não
-comprova o comportamento de outras ACLs ou filesystems. Duas regressões no
-produto atual também reproduziram essa perda no instalador e no sync; o gate
-nativo exige preservação ou recusa segura antes de aceitar uma release.
-Os logs do diagnóstico inicial registram a reprodução. O gate atual
-executa as fixtures aplicáveis e exige as provas nativas antes da release.
-Uma revisão estática independente de trechos e das duas specs recomendou
-acrescentar controle negativo ao oráculo, testar backup e registros incompletos
-e reconciliar explicitamente o contrato histórico. Essas recomendações exigem
-implementação e prova; a revisão não executou o código nem aprovou a entrega.
+In the previous round, eleven strict portable tests failed: eight reproduce
+creation and update substitutions in the installer and sync during rollback, two
+test the cleanup of the temporary file after a successful publication, and one
+traces installer calls after the failure. A later test also observed sync calls
+after failure, on macOS and Linux. The losses were reproduced on these systems.
+The strict proof also includes a creation outside the project through a
+concurrent swap of an ancestor of the backup folder. It also fails on macOS and
+Linux and requires treatment separate from recovery. In the isolated backup
+helper, another fixture swapped the blobs directory for a link and observed
+creation outside the root before the error. The helper assumes trusted and stable
+ancestors and is not connected to the installer or sync; this assumption needs to
+be handled at integration.
+Four native metadata tests fail on macOS: ACL and extended attribute in the
+installer and in the synchronizer. They are skipped on Linux. Separate proofs
+also detected xattr loss when updating `AGENTS.md` through the installer and the
+catalog through sync in a Linux container, Node 24, and tmpfs. The backup of
+`AGENTS.md` also lost the attribute; the proofs do not prove ACLs or other file
+systems.
+Another strict proof rewrites the backup after its hash check and also fails on
+macOS and Linux; the check is not atomic with a concurrent writer.
+The reproduction on macOS showed that an ACL denying write can be bypassed by
+`rename`: the installer and sync changed the file and lost the ACL, although an
+open for writing failed. The `uchg` flag blocked the replacement of the target in
+the fixtures, but does not guarantee that there are no other partial changes.
+An experimental attempt to copy through descriptors preserved some metadata, but
+allowed bypassing the ACL and did not protect publication against an ancestor
+swap; it is not an integrated or validated fix.
+Six additional regressions, in `init`, `update` with synthetic legacy, and
+`sync`, require a refusal related to the target protected by ACL or `uchg` and
+compare the observed state at the end. In the initial diagnosis, they failed in
+strict mode and were TODO in the default mode. The current fixtures run on macOS.
+The snapshot excludes `.agent-tests` and does not detect reverted transient
+changes.
+An experimental copy opened, without writing, existing files expected to be
+updated before the mutations. The six ACL and `uchg` fixtures passed on macOS,
+but three historical tests no longer reached the rollback of `0444` files, both
+on macOS and on unprivileged Linux. The experiment does not check removals, does
+not preserve ACLs or attributes, and does not close races; it was not
+integrated. The policy for read-only files and the coverage of rollback tests
+need to be reconciled without eliminating the existing proofs.
+In another macOS fixture, an ACL that denied only append allowed the probe and
+the experimental update, but no longer existed on the resulting file. This does
+not prove the behavior of other ACLs or filesystems. Two regressions in the
+current product also reproduced this loss in the installer and sync; the native
+gate requires preservation or safe refusal before accepting a release.
+The logs of the initial diagnosis record the reproduction. The current gate runs
+the applicable fixtures and requires the native proofs before the release.
+An independent static review of excerpts and of the two specs recommended adding
+a negative control to the oracle, testing incomplete backup and records, and
+explicitly reconciling the historical contract. These recommendations require
+implementation and proof; the review did not run the code or approve the
+delivery.
 
-## Impacto na documentação
+## Documentation impact
 
-Revisar [instalação](../../guides/installation.md),
-[solução de problemas](../../guides/troubleshooting.md),
+Review [installation](../../guides/installation.md),
+[troubleshooting](../../guides/troubleshooting.md),
 [CLI](../../guides/cli.md),
-[sync direto](../../../.pbai4devs/scripts/sync-agents/README.md),
-mensagens traduzidas e outros documentos afetados pelo contrato final. Registrar
-as decisões por arquivo na revisão da entrega; atualizar índices e roadmap
-conforme o fluxo do projeto.
+[direct sync](../../../.pbai4devs/scripts/sync-agents/README.md),
+translated messages, and other documents affected by the final contract. Record
+the decisions per file in the delivery review; update indexes and roadmap
+according to the project flow.
 
-## Dependências de outras specs
+## Dependencies on other specs
 
-- [v0.0.8](../v0.0.8/SPEC.md): contrato histórico aprovado exige restauração
-  automática e AC-002 sem gravações parciais, incompatíveis com esta proposta.
-- [Pasta de estado](../state-directory/SPEC.md),
-  [sincronização segura](../safe-synchronization/SPEC.md) e
-  [descoberta e preservação](../discovery-preservation/SPEC.md): preservação,
-  migração e reconciliação também precisam ser verificadas nesta mudança.
+- [v0.0.8](../v0.0.8/SPEC.md): the approved historical contract requires
+  automatic restore and AC-002 without partial writes, incompatible with this
+  proposal.
+- [State folder](../state-directory/SPEC.md),
+  [safe sync](../safe-synchronization/SPEC.md), and
+  [discovery and preservation](../discovery-preservation/SPEC.md): preservation,
+  migration, and reconciliation also need to be checked in this change.
 
-### Reconciliação proposta
+### Proposed reconciliation
 
-Na versão futura que implementar e comprovar esta spec, seu contrato de falha
-substituirá apenas a restauração automática e a ausência de gravações próprias
-parciais exigidas pela v0.0.8. A spec histórica permanece registro do contrato
-daquela versão; esta proposta ainda não muda o comportamento entregue.
+In the future version that implements and proves this spec, its failure contract
+will replace only the automatic restore and the absence of own partial writes
+required by v0.0.8. The historical spec remains the record of that version's
+contract; this proposal does not yet change the delivered behavior.
 
-As demais garantias continuam: preservar conteúdo humano, índice e configuração
-Git, `.gitignore` e proteção de colisões, inclusive com `--force`; preservar
-modos e metadados para operações efetivamente suportadas. Testes históricos
-que exigem rollback precisam de novos resultados esperados e provas de
-preservação e diagnóstico, sem retirar a cobertura de conteúdo humano.
+The other guarantees continue: preserve human content, index and Git
+configuration, `.gitignore`, and collision protection, including with `--force`;
+preserve modes and metadata for operations actually supported. Historical tests
+that require rollback need new expected results and proofs of preservation and
+diagnosis, without removing the coverage of human content.
 
-Após falha, conteúdo humano observado continua protegido, mas arquivos próprios
-de estado e migração podem estar parciais. Não os interpretar como conclusão.
-Em operações bem-sucedidas, a poda segue limitada a saídas de propriedade
-comprovada e a reconciliação de estado continua obrigatória. Após falha, não
-executar poda nem restauração automática de caminhos públicos; a reconciliação
-permanece pendente de revisão e resolução explícita.
+After a failure, observed human content remains protected, but own state and
+migration files may be partial. Do not interpret them as completion.
+In successful operations, pruning remains limited to outputs with proven
+ownership and state reconciliation remains mandatory. After a failure, do not run
+pruning or automatic restore of public paths; reconciliation stays pending review
+and explicit resolution.
 
-Antes de uma transição, orientar a interrupção de outros escritores, inclusive
-versões antigas e processos suspensos, e a revisão do estado. A implementação
-deve bloquear a mutação quando não puder comprovar as condições que exige para
-uma transição segura; não deve alegar detecção universal de escritores antigos
-nem que um registro, isoladamente, impeça a retomada de um processo suspenso.
-O protocolo e a forma de resolução ainda precisam ser definidos e testados.
+Before a transition, advise stopping other writers, including old versions and
+suspended processes, and reviewing the state. The implementation must block the
+mutation when it cannot prove the conditions it requires for a safe transition;
+it must not claim universal detection of old writers or that a record on its own
+prevents a suspended process from resuming.
+The protocol and the form of resolution still need to be defined and tested.
 
-## Referências e aprovação
+## References and approval
 
-[PRD](../../product/prd.md), [UX/UI](../../product/ux-ui.md) e
-[design](../../product/design.md) constam como aprovados;
-[roadmap](../../product/roadmap.md) registra a recuperação como pendente e
-separa a concorrência durante a aplicação. O estado local em
-`.pbai4devs/state/configuration/STATE.md` registra preparação e configuração
-técnica local concluídas, com falhas de produto ainda abertas. Após corrigir
-o caminho das specs, a inspeção documental local terminou sem avisos e com
-`scan.complete: true`; o inventário não substitui a leitura nem a aprovação.
+[PRD](../../product/prd.md), [UX/UI](../../product/ux-ui.md), and
+[design](../../product/design.md) are listed as approved;
+[roadmap](../../product/roadmap.md) records recovery as pending and separates
+concurrency during application. The local state in
+`.pbai4devs/state/configuration/STATE.md` records preparation and local technical
+setup as done, with product failures still open. After fixing the spec path, the
+local documentation inspection ended without warnings and with
+`scan.complete: true`; the inventory does not replace reading or approval.
 
-Esta spec está em rascunho: revisão técnica e decisões permanecem pendentes.
-A autorização geral já concedida pelo usuário não substitui a prova
-das decisões nem altera o contrato histórico por si só.
+This spec is a draft: technical review and decisions remain pending.
+The general authorization already granted by the user does not replace proof of
+the decisions or change the historical contract on its own.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/conservative-recovery/SPEC.md
+[reading-es]: ../../es/specs/conservative-recovery/SPEC.md

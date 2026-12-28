@@ -1,10 +1,17 @@
 ---
-description: Organização do repositório e exemplos de desenvolvimento.
+description: Repository organization and development examples.
 ---
 
-# Estrutura e exemplos
+# Structure and examples
 
-A [spec](SPEC.md) define a organização do produto em `src/`, `tests/`,
-`scripts/` e `examples/`, preservando os recursos compartilhados e o pacote.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[Todas as specs](../README.md)
+The [spec](SPEC.md) defines the organization of the product into `src/`,
+`tests/`, `scripts/`, and `examples/`, preserving the shared resources and the
+package.
+
+[All specs](../README.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/v0.0.4/README.md
+[reading-es]: ../../es/specs/v0.0.4/README.md

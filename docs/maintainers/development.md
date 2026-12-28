@@ -1,11 +1,14 @@
 ---
-description: Guia rápido para desenvolver e validar o AgentDevKit.
+description: Quick guide to developing and validating AgentDevKit.
 ---
 
-# Desenvolver o AgentDevKit
+# Developing AgentDevKit
 
-Comece com Git, Node.js 24+ e npm. `npm ci` remove `node_modules` antes de
-instalar; preserve qualquer conteúdo local dessa pasta. Na raiz do checkout:
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+Start with Git, Node.js 24+, and npm. `npm ci` removes `node_modules` before
+installing; preserve any local content of that folder. At the root of the
+checkout:
 
 ```console
 npm ci --ignore-scripts
@@ -13,20 +16,20 @@ npm run check
 npm test
 ```
 
-A branch `main` recebe as mudanças e é a origem das releases. A publicação
-automática depende do CI aprovado na `main` e da versão do pacote.
+The `main` branch receives the changes and is the source of releases. Automatic
+publishing depends on CI passing on `main` and on the package version.
 
-`npm run check` confere estrutura e links. Para incluir o lint Markdown,
-prepare `markdownlint-cli2` pelo
-[script de ferramentas](../../.pbai4devs/scripts/prepare-tools/README.md).
-O perfil `npm run verify` prepara a ferramenta antes da checagem.
+`npm run check` checks structure and links. To include Markdown lint, prepare
+`markdownlint-cli2` with the
+[tools script](../../.pbai4devs/scripts/prepare-tools/README.md).
+The `npm run verify` profile prepares the tool before the check.
 
-## Ambiente Compose
+## Compose environment
 
-A aplicação é uma CLI: cada execução termina e não abre porta nem mantém
-serviço, banco ou volume. Para executá-la em Linux isolado, instale Docker com
-Compose e GNU Make (os alvos exigem um shell POSIX) e disponibilize a imagem
-uma vez:
+The application is a CLI: each run ends and neither opens a port nor keeps a
+service, database, or volume. To run it in an isolated Linux, install Docker
+with Compose and GNU Make (the targets require a POSIX shell) and make the image
+available once:
 
 ```console
 docker pull node:24-bookworm
@@ -34,89 +37,88 @@ make doctor
 make up
 ```
 
-`make up` imprime a versão usando a imagem local, sem rede no container e com
-o checkout montado somente para leitura; não testa o pacote publicado.
-`make down` e `make logs` explicam o ciclo sem remover recursos Docker. Sem
-Make, consulte a ajuda da CLI com:
+`make up` prints the version using the local image, with no network in the
+container and with the checkout mounted read-only; it does not test the
+published package. `make down` and `make logs` explain the cycle without removing
+Docker resources. Without Make, see the CLI help with:
 
 ```console
 cd infra/compose
 docker compose -p adk-cli -f compose.local.yml run --rm --pull never cli
 ```
 
-| Alvo | O que faz |
+| Target | What it does |
 | --- | --- |
-| `make setup` | Verifica os pré-requisitos e usa `npm ci --ignore-scripts`; recusa executar se `node_modules` já existir. |
-| `make lint`, `make test` | Encaminham aos comandos npm acima. |
-| `make build` | Grava em `.agent-tests/release/<versão>/`; recusa uma pasta da mesma versão já existente. |
+| `make setup` | Checks the prerequisites and uses `npm ci --ignore-scripts`; refuses to run if `node_modules` already exists. |
+| `make lint`, `make test` | Forward to the npm commands above. |
+| `make build` | Writes to `.agent-tests/release/<version>/`; refuses an existing folder for the same version. |
 
-Antes de outro build, revise e preserve o artefato anterior em outro local e
-evite builds simultâneos: a verificação do Makefile não é atômica. `npm run
-build` e `npm run verify` não usam essa proteção do Make: reutilizam uma saída
-equivalente ou recusam uma divergência, preservando a pasta anterior. Após
-verificar o pacote, `verify` cria uma cópia marcada em diretório exclusivo em
-`.agent-tests/release/` ou em `RUNNER_TEMP`, quando definido; revise cópias e
-resíduos antes de removê-los.
+Before another build, review and preserve the previous artifact elsewhere and
+avoid simultaneous builds: the Makefile check is not atomic. `npm run
+build` and `npm run verify` do not use this Make protection: they reuse an
+equivalent output or refuse a divergence, preserving the previous folder. After
+checking the package, `verify` creates a marked copy in an exclusive directory in
+`.agent-tests/release/` or in `RUNNER_TEMP`, when set; review copies and
+leftovers before removing them.
 
-No Windows, use Docker Desktop configurado para containers Linux; essa
-configuração ainda precisa ser verificada nesse sistema. O `.dockerignore`
-limita futuros contextos de build e não filtra o conteúdo de uma montagem bind
-do Compose; padrões amplos como `tmp`, `temp` e diretórios `playwright*` também
-excluem código com esses nomes no contexto.
+On Windows, use Docker Desktop configured for Linux containers; this setup still
+needs to be checked on that system. The `.dockerignore` limits future build
+contexts and does not filter the content of a Compose bind mount; broad patterns
+such as `tmp`, `temp`, and `playwright*` directories also exclude code with those
+names from the context.
 
-## Onde trabalhar
+## Where to work
 
-| Pasta | Conteúdo |
+| Folder | Content |
 | --- | --- |
-| [`src/`](../../src/README.md) | Código da CLI e do instalador. |
-| [`bin/`](../../bin/README.md) | Executável do pacote. |
-| [`tests/`][tests] | Testes do produto. |
-| [`scripts/`][scripts] | Verificação, build e publicação. |
-| [`examples/`][examples] | Exemplos para estudar o resultado. |
-| [`.pbai4devs/`](../../.pbai4devs/README.md) | Recursos compartilhados dos agentes. |
-| [`docs/`](../README.md) | Guias, decisões e especificações. |
+| [`src/`](../../src/README.md) | CLI and installer code. |
+| [`bin/`](../../bin/README.md) | Package executable. |
+| [`tests/`][tests] | Product tests. |
+| [`scripts/`][scripts] | Check, build, and publishing. |
+| [`examples/`][examples] | Examples to study the result. |
+| [`.pbai4devs/`](../../.pbai4devs/README.md) | Shared agent resources. |
+| [`docs/`](../README.md) | Guides, decisions, and specs. |
 
-O executável em `bin/` verifica o runtime antes de carregar a entrada em
-`src/cli.mjs`. A CLI aplica a barreira de recuperação antes de despachar
-as operações. `src/install.mjs` expõe o planejamento e a aplicação usados
-pela CLI e pelos testes. Veja a [arquitetura dos módulos][architecture].
+The executable in `bin/` checks the runtime before loading the entry point in
+`src/cli.mjs`. The CLI applies the recovery barrier before dispatching the
+operations. `src/install.mjs` exposes the planning and application used by the
+CLI and the tests. See the [module architecture][architecture].
 
-Ao mudar um comando, confira argumentos, ajuda, saída JSON e idiomas.
-Ao mudar um utilitário de propriedade, publicação ou recuperação em
-`.pbai4devs/scripts/lib/`, confira o fluxo da CLI e o
-[sincronizador instalado][sync].
+When you change a command, check arguments, help, JSON output, and languages.
+When you change an ownership, publishing, or recovery utility in
+`.pbai4devs/scripts/lib/`, check the CLI flow and the
+[installed synchronizer][sync].
 
-## Escolha a próxima ação
+## Choose the next action
 
-| Objetivo | Comando |
+| Goal | Command |
 | --- | --- |
-| Conhecer os comandos da CLI local | `npm run cli -- --help` |
-| Executar um comando com o código local | `npm run cli -- <comando>` ou `node bin/agentdevkit.mjs <comando>` |
-| Rodar o código local em outro projeto | `node bin/agentdevkit.mjs next --intent run --target "../Meu projeto"` |
-| Testar o menu de agentes no checkout | `npm run cli -- init` ou `npm run cli -- agents --select` |
-| Gerar exemplos a partir das fontes publicáveis | `npm run examples` |
-| Executar os oito cenários de exemplo | `npm run test:examples` |
-| Conferir recursos e documentação | `npm run check` |
-| Testar o produto | `npm test` |
-| Provar as CLIs do catálogo Vercel já instaladas | `node .pbai4devs/scripts/prepare-tools/tests/SMOKE_VERCEL.mjs` |
-| Provar o desktop (sessão gráfica e Chrome) | `node .pbai4devs/scripts/prepare-tools/tests/SMOKE_DESKTOP.mjs` |
-| Verificar tudo e o pacote real | `npm run verify` |
-| Gerar somente o tarball, preservando uma release existente | `make build` |
+| Learn the local CLI commands | `npm run cli -- --help` |
+| Run a command with the local code | `npm run cli -- <command>` or `node bin/agentdevkit.mjs <command>` |
+| Run the local code on another project | `node bin/agentdevkit.mjs next --intent run --target "../My project"` |
+| Test the agent menu in the checkout | `npm run cli -- init` or `npm run cli -- agents --select` |
+| Generate examples from the publishable sources | `npm run examples` |
+| Run the eight example scenarios | `npm run test:examples` |
+| Check resources and documentation | `npm run check` |
+| Test the product | `npm test` |
+| Prove the already installed Vercel catalog CLIs | `node .pbai4devs/scripts/prepare-tools/tests/SMOKE_VERCEL.mjs` |
+| Prove the desktop (graphical session and Chrome) | `node .pbai4devs/scripts/prepare-tools/tests/SMOKE_DESKTOP.mjs` |
+| Check everything and the real package | `npm run verify` |
+| Generate only the tarball, preserving an existing release | `make build` |
 
-`generate` é um alias para gerar os exemplos. `agents:sync` sincroniza uma
-configuração local de agentes do próprio checkout, quando adotada de forma
-explícita. Os comandos npm de exemplos usam as fontes publicáveis do hub.
-Para avaliar a seleção de um projeto, execute o [script de maturidade][maturity]
-instalado nele.
+`generate` is an alias for generating the examples. `agents:sync` syncs a local
+agent configuration of the checkout itself, when explicitly adopted. The npm
+example commands use the publishable sources of the hub.
+To assess a project's selection, run the [maturity script][maturity] installed
+in it.
 
-Edite fontes e templates, não os arquivos gerados. Testes e fixtures entram
-no Git; relatórios e caches ficam locais. Os exemplos gerados vão para uma pasta
-temporária fora de Git. Antes de
-enviar uma alteração, siga [contribuição](../../CONTRIBUTING.md) e a
-[revisão de entrega][review]. A [publicação](maintenance.md) reaproveita o
-artefato aprovado pelo CI.
+Edit sources and templates, not the generated files. Tests and fixtures go into
+Git; reports and caches stay local. Generated examples go to a temporary folder
+outside Git. Before submitting a change, follow
+[contributing](../../CONTRIBUTING.md) and the [delivery review][review].
+[Publishing](maintenance.md) reuses the artifact approved by CI.
 
-[Wiki](../README.md) · [Exemplos][examples]
+[Wiki](../README.md) · [Examples][examples]
 
 [review]: ../../.pbai4devs/commands/review-delivery/COMMAND.md
 [architecture]: ../../src/README.md
@@ -125,3 +127,7 @@ artefato aprovado pelo CI.
 [tests]: https://github.com/pathbit/AgentDevKit/tree/main/tests
 [scripts]: https://github.com/pathbit/AgentDevKit/tree/main/scripts
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
+
+[reading-en]: development.md
+[reading-pt]: ../pt-BR/maintainers/development.md
+[reading-es]: ../es/maintainers/development.md

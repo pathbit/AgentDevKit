@@ -1,97 +1,97 @@
 ---
-description: Diagnóstico, conflitos, backups e recuperação do AgentDevKit.
-language: pt-BR
+description: "AgentDevKit diagnosis, conflicts, backups and recovery."
+language: en
 ---
 
-# Solução de problemas
+# Troubleshooting
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Comece pelo comando, pelo erro e pela pasta do projeto. Os exemplos de
-diagnóstico abaixo usam o npm público. Nas demais seções, substitua
-`agentdevkit` por `npx @pathbit/agentdevkit`. Para testar com o checkout local,
-veja o [guia de desenvolvimento](../maintainers/development.md).
+Start with the command, the error and the project folder. The diagnostic
+examples below use public npm. In the other sections, replace
+`agentdevkit` with `npx @pathbit/agentdevkit`. To test with the local checkout,
+see the [development guide](../maintainers/development.md).
 
-## Diagnóstico rápido
+## Quick diagnosis
 
 ```console
 npx @pathbit/agentdevkit --version
-npx @pathbit/agentdevkit doctor --target "./meu projeto" --json
-npx @pathbit/agentdevkit sync --check --target "./meu projeto" --json
+npx @pathbit/agentdevkit doctor --target "./my project" --json
+npx @pathbit/agentdevkit sync --check --target "./my project" --json
 ```
 
-`doctor` verifica a instalação do kit. Para as ferramentas, use
-`agentdevkit plugins check <id>` ou `agentdevkit tools check <nome>`;
-para o aplicativo, use os testes do próprio projeto.
-Antes de compartilhar uma saída, remova dados privados e caminhos pessoais.
+`doctor` checks the kit installation. For the tools, use
+`agentdevkit plugins check <id>` or `agentdevkit tools check <name>`;
+for the application, use the project's own tests.
+Before sharing any output, remove private data and personal paths.
 
-Se `doctor` indicar `client-selection-retired`, siga a
-[migração de clientes][retired-clients] para escolher um destino e revisar o
-plano de atualização.
+If `doctor` reports `client-selection-retired`, follow
+[client migration][retired-clients] to choose a destination and review the
+update plan.
 
-No OpenCode 2, uma consulta isolada de `skill.list` logo após iniciar pode vir
-vazia mesmo com os arquivos presentes; isso não comprova ausência. Repita no
-servidor já inicializado e compare com `.opencode/skills/`. O modo
-`--standalone` usa um servidor privado para a execução; veja a
-[documentação do cliente][opencode-cli].
+In OpenCode 2, an isolated `skill.list` query right after startup can come back
+empty even with the files present; that does not prove they are missing. Repeat
+it on the already initialized server and compare with `.opencode/skills/`. The
+`--standalone` mode uses a private server for the run; see the
+[client documentation][opencode-cli].
 
-Se faltarem recursos, confira a seleção com `agentdevkit agents`.
-Para incluir um cliente, simule `agentdevkit agents add cursor --dry-run`
-com o ID desejado. Após revisar, execute o mesmo comando sem `--dry-run`.
-A seleção `none` mantém os recursos compartilhados e `AGENTS.md`.
-Reabra a sessão do cliente se ele exigir recarregar as skills. Pastas de
-clientes podem permanecer por conter arquivos próprios ou recursos usados
-por outro cliente. [Seleção de clientes][clients]
+If resources are missing, check the selection with `agentdevkit agents`.
+To add a client, simulate `agentdevkit agents add cursor --dry-run`
+with the ID you want. After reviewing, run the same command without `--dry-run`.
+The `none` selection keeps the shared resources and `AGENTS.md`.
+Reopen the client session if the client requires reloading the skills. Client
+folders may remain because they contain your own files or resources used
+by another client. [Client selection][clients]
 
-| Sintoma ou código | Próxima ação |
+| Symptom or code | Next action |
 | --- | --- |
-| `node` ou `npx` não encontrado | Siga os [pré-requisitos][runtime]. |
-| `E401` ou `E403` no registry | No npm, confira o destino; no GitHub, confira [token e login][github-install]. |
-| `E404` ao baixar o pacote | Confira registry, versão e permissão. |
-| `E_ARGS` | Confira comando e aspas com `agentdevkit --help`. |
-| `E_MISSING` | Confirme `--target`; inicialize o projeto correto. |
-| `E_CLIENTS_RETIRED` | Simule `update --agents <id> --dry-run`. |
-| `E_UPGRADE` | Simule `update --dry-run` e confira os scripts locais. |
-| `E_TARGET`, `E_SYMLINK` | Use a pasta real, fora dos diretórios reservados. |
-| `E_CONFLICT` ou lista `conflicts` | Revise o plano e os arquivos afetados. |
-| `E_STATE`, `E_BLOCK`, `E_TEMPLATE` | Restaure o arquivo; não invente hashes. |
-| `E_MANAGED_BLOCK` | Revise marcadores ou formato; preserve suas instruções. |
-| `E_CHANGED` | Um arquivo mudou durante a operação; gere outro plano. |
-| `E_RECOVERY_PENDING` | Consulte com `agentdevkit recovery --json`. |
-| `E_RECOVERY_STORE` | Preserve o diário e confira o local e as permissões. Se a pasta do projeto mudou com uma operação pendente, devolva-a ao caminho anterior e execute `recovery`. |
-| `E_RECOVERY_STATE` | Confira a geração e o ID da pendência atual. |
-| `plan-inspection-failed` | Revise a falha do planejamento. |
-| `xattr-present`, `xattr-unverified` (macOS, em `--dry-run --json`) | Confira a rota indicada e liste os atributos com `xattr "<caminho>"`. |
-| `E_MIGRATION_REVIEW` | Preserve o estado legado e revise a reativação. |
-| `E_PLUGIN` | Confira o ID e a origem com `plugins info <id>`. |
-| `E_TTY` | Abra um terminal interativo ou informe os IDs em `agents <ids>`. |
-| `E_CANCELLED` (saída 130) | Seleção cancelada; nada foi alterado. |
-| `E_PROJECT_CONFIG` | Mude clientes e idioma em `.pbai4devs/project.json` e execute `sync`. |
-| `E_SOURCE_LOCK` | Revise origens e hashes em `.pbai4devs/source-lock.json`. |
-| `E_PATH` | Confira o caminho indicado no erro: é inválido ou está obstruído. |
-| `E_GIT` | O índice Git não pôde ser verificado e nada foi alterado; confira o repositório. |
-| `E_GIT_ENV` | Remova `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` e `GIT_INDEX_FILE` da sessão. |
-| `E_NESTED_GIT` | Um caminho ou o backup atravessa outro repositório Git; confira submódulos. |
-| `E_STAGED` | Há alterações preparadas diferentes dos arquivos locais; revise o índice. |
-| `E_BACKUP` | A pasta de backup não foi confirmada como privada: confira permissões, ACL (macOS) e se o Git ignora a pasta local do kit. |
-| `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | Veja `error.path` e `metadataReason`; no macOS, liste com `xattr "<caminho>"`. |
-| `E_RECOVERY_UNCERTAIN` | Consulte `agentdevkit recovery --json` antes de repetir. |
-| `E_RECOVERY_BUSY` | Outra operação gravou no diário; aguarde e consulte `recovery --json`. |
-| `E_RECOVERY_LIMIT` | O diário está cheio; preserve histórico e backups e [abra uma issue][issues]. |
-| `E_MCP_CONFIG` | Revise o JSON e os campos do manifesto MCP ou do arquivo de `--from`. |
-| `E_MCP_EXISTS` | O ID já existe; use `mcp set <id>` para substituir. |
-| `E_MCP_MISSING` | Confira o ID com `mcp list`. |
-| `E_MCP_STATE` | Revise `.pbai4devs/mcp/managed.local.json`; o registro local está inválido. |
-| `E_CONFIG_PARSE`, `E_LEGACY_PATH` | Corrija a configuração legada indicada antes de `update`. |
-| `E_OPERATION` | Falha sem código próprio; consulte `recovery --json` e `doctor`. |
+| `node` or `npx` not found | Follow the [prerequisites][runtime]. |
+| `E401` or `E403` from the registry | On npm, check the destination; on GitHub, check [token and login][github-install]. |
+| `E404` when downloading the package | Check the registry, version and permission. |
+| `E_ARGS` | Check the command and the quotes with `agentdevkit --help`. |
+| `E_MISSING` | Confirm `--target`; initialize the correct project. |
+| `E_CLIENTS_RETIRED` | Simulate `update --agents <id> --dry-run`. |
+| `E_UPGRADE` | Simulate `update --dry-run` and check the local scripts. |
+| `E_TARGET`, `E_SYMLINK` | Use the real folder, outside the reserved directories. |
+| `E_CONFLICT` or a `conflicts` list | Review the plan and the affected files. |
+| `E_STATE`, `E_BLOCK`, `E_TEMPLATE` | Restore the file; do not invent hashes. |
+| `E_MANAGED_BLOCK` | Review the markers or the format; preserve your instructions. |
+| `E_CHANGED` | A file changed during the operation; generate another plan. |
+| `E_RECOVERY_PENDING` | Check with `agentdevkit recovery --json`. |
+| `E_RECOVERY_STORE` | Preserve the journal and check its location and permissions. If the project folder moved with a pending operation, move it back to the previous path and run `recovery`. |
+| `E_RECOVERY_STATE` | Check the generation and the ID of the current pending operation. |
+| `plan-inspection-failed` | Review the planning failure. |
+| `xattr-present`, `xattr-unverified` (macOS, in `--dry-run --json`) | Check the reported path and list the attributes with `xattr "<path>"`. |
+| `E_MIGRATION_REVIEW` | Preserve the legacy state and review the reactivation. |
+| `E_PLUGIN` | Check the ID and the source with `plugins info <id>`. |
+| `E_TTY` | Open an interactive terminal or pass the IDs in `agents <ids>`. |
+| `E_CANCELLED` (exit 130) | Selection cancelled; nothing was changed. |
+| `E_PROJECT_CONFIG` | Change clients and language in `.pbai4devs/project.json` and run `sync`. |
+| `E_SOURCE_LOCK` | Review the sources and hashes in `.pbai4devs/source-lock.json`. |
+| `E_PATH` | Check the path given in the error: it is invalid or obstructed. |
+| `E_GIT` | The Git index could not be checked and nothing was changed; check the repository. |
+| `E_GIT_ENV` | Remove `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE` from the session. |
+| `E_NESTED_GIT` | A path or the backup crosses another Git repository; check the submodules. |
+| `E_STAGED` | Staged changes differ from the local files; review the index. |
+| `E_BACKUP` | The backup folder was not confirmed as private: check the permissions, the ACL (macOS) and whether Git ignores the kit's local folder. |
+| `E_PROTECTED_METADATA`, `E_METADATA_UNSUPPORTED` | See `error.path` and `metadataReason`; on macOS, list them with `xattr "<path>"`. |
+| `E_RECOVERY_UNCERTAIN` | Check `agentdevkit recovery --json` before trying again. |
+| `E_RECOVERY_BUSY` | Another operation wrote to the journal; wait and check `recovery --json`. |
+| `E_RECOVERY_LIMIT` | The journal is full; preserve the history and the backups and [open an issue][issues]. |
+| `E_MCP_CONFIG` | Review the JSON and the fields of the MCP manifest or of the `--from` file. |
+| `E_MCP_EXISTS` | The ID already exists; use `mcp set <id>` to replace it. |
+| `E_MCP_MISSING` | Check the ID with `mcp list`. |
+| `E_MCP_STATE` | Review `.pbai4devs/mcp/managed.local.json`; the local record is invalid. |
+| `E_CONFIG_PARSE`, `E_LEGACY_PATH` | Fix the legacy configuration indicated before `update`. |
+| `E_OPERATION` | Failure with no code of its own; check `recovery --json` and `doctor`. |
 
-## Aviso de migração do Copilot no VS Code
+## Copilot migration notice in VS Code
 
-As versões antigas do AgentDevKit geravam comandos como arquivos
-`.prompt.md` em `.github/prompts/`. O modo Copilot do VS Code oferece
-migrar esses arquivos para skills. Atualize o kit na raiz do projeto para
-recriar os comandos em `.github/skills/<nome>/SKILL.md`, no próprio
-workspace.
+Older versions of AgentDevKit generated commands as
+`.prompt.md` files in `.github/prompts/`. Copilot mode in VS Code offers to
+migrate those files to skills. Update the kit at the project root to
+recreate the commands in `.github/skills/<name>/SKILL.md`, in the workspace
+itself.
 
 ```console
 npx @pathbit/agentdevkit@latest update --dry-run
@@ -99,284 +99,292 @@ npx @pathbit/agentdevkit@latest update
 npx @pathbit/agentdevkit@latest sync --check
 ```
 
-A atualização remove os prompts legados com propriedade verificada e preserva os
-próprios ou editados. Se o diagnóstico listar `legacy-copilot-prompt-preserved`,
-revise os caminhos indicados antes de mover esses arquivos. Reabra a sessão do
-Copilot e teste `/diagnose` ou outro comando instalado. Para manter os
-espelhos fora do Git, use as [regras de exclusão do Copilot][copilot-ignore] no
-`.gitignore` do projeto. Guarde o backup de qualquer tentativa anterior do VS
-Code.
-[Guia de migração do VS Code](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
+The update removes the legacy prompts whose ownership is verified and preserves
+the ones that are yours or were edited. If the diagnosis lists
+`legacy-copilot-prompt-preserved`, review the reported paths before moving those
+files. Reopen the Copilot session and test `/diagnose` or another installed
+command. To keep the mirrors out of Git, use the
+[Copilot exclusion rules][copilot-ignore] in the project's `.gitignore`. Keep
+the backup of any earlier attempt by VS Code.
+[VS Code migration guide](https://code.visualstudio.com/docs/agent-customization/migrate-customizations#convert-prompt-files-to-skills)
 
-## Retomar após uma interrupção
+## Resume after an interruption
 
-Consulte o diário do projeto e confira a geração, o ID, a fase e o caminho
-esperado do backup. Um `claim` pode existir antes de o backup estar completo.
+Look at the project's journal and check the generation, the ID, the phase and
+the expected backup path. A `claim` can exist before the backup is complete.
 
 ```console
-agentdevkit recovery --target "./meu projeto" --json
+agentdevkit recovery --target "./my project" --json
 ```
 
-Enquanto o diário estiver pendente ou inválido, o kit bloqueia instalação,
-atualização, sincronização, alteração de configuração e execução de ferramentas.
-`doctor` informa a limitação do diagnóstico. `next`, `agents` e `lang`
-podem consultar as informações legíveis. Um `--dry-run` ou `sync --check`
-inconclusivo retorna código de saída 1 e `planStatus: "inconclusive"`.
+While the journal is pending or invalid, the kit blocks installation, update,
+synchronization, configuration changes and running tools.
+`doctor` reports that the diagnosis is limited. `next`, `agents` and `lang`
+can still show the readable information. An inconclusive `--dry-run` or
+`sync --check` returns exit code 1 and `planStatus: "inconclusive"`.
 
-1. Pare os processos que escrevem no projeto. Conserve uma cópia ou checkpoint
-   dos arquivos atuais, inclusive estado e arquivos já preparados no Git.
-2. Compare o manifesto e as cópias disponíveis com as criações, remoções,
-   arquivos e migrações observados no projeto. Decida quais alterações
-   conservar e confira as permissões relevantes.
-3. Consulte o diário outra vez. Se a operação estiver pendente e a revisão
-   estiver concluída, substitua os marcadores abaixo pela geração e pelo ID
-   informados naquela consulta e registre a decisão.
+1. Stop the processes that write to the project. Keep a copy or a checkpoint
+   of the current files, including the state and files already staged in Git.
+2. Compare the manifest and the available copies with the creations, removals,
+   files and migrations observed in the project. Decide which changes to
+   keep and check the relevant permissions.
+3. Look at the journal again. If the operation is pending and the review is
+   complete, replace the placeholders below with the generation and the ID
+   reported by that lookup and record the decision.
 
    ```text
-   agentdevkit recovery resolve <geração> <id> --target "./meu projeto" --json
+   agentdevkit recovery resolve <generation> <id> --target "./my project" --json
    ```
 
-4. Execute `doctor` e confira um novo plano com `--dry-run` antes de aplicar
-   mudanças. A resolução registra a decisão no diário e preserva arquivos
-   públicos e backups. Um diário inválido exige revisão de suas evidências e
-   bloqueia essa resolução.
+4. Run `doctor` and check a new plan with `--dry-run` before applying
+   changes. The resolution records the decision in the journal and preserves
+   public files and backups. An invalid journal requires a review of its
+   evidence and blocks this resolution.
 
-O campo `recovery.backup` indica a pasta do snapshot da operação pendente:
-`manifest.json` relaciona caminhos e ações planejadas às cópias numeradas em
-`blobs/`. A pasta pode ainda não existir; confira o material disponível antes de
-comparar. O layout do diário, seus limites e o que cada plataforma confirma
-estão em [garantias e limites](../maintainers/limits.md).
+The `recovery.backup` field gives the snapshot folder of the pending operation:
+`manifest.json` maps paths and planned actions to the numbered copies in
+`blobs/`. The folder may not exist yet; check the available material before
+comparing. The journal layout, its limits and what each platform confirms
+are in [guarantees and limits](../maintainers/limits.md).
 
-## Conflitos e backups
+## Conflicts and backups
 
-Simule antes de substituir uma alteração própria:
-
-```console
-agentdevkit update --target "./meu projeto" --dry-run --json
-```
-
-Compare cada `conflicts` com o que deseja manter. Edite a origem em
-`.pbai4devs/`, não os apontamentos gerados, quando estiver personalizando um
-recurso. Use `sync` para atualizar suas derivações. `update` reaplica os
-recursos do pacote invocado e pode conflitar com essa personalização.
-
-O campo `preserved` detalha o motivo observado. `claude-metadata-unverified`
-pede revisão da referência e de seus metadados; não comprova propriedade nem que
-a regra esteja ativa. Ele pode aparecer ao reativar Claude: as regras
-preservadas na desmarcação são reconhecidas se continuarem iguais, mas as
-editadas, ou deixadas por uma versão anterior à 0.0.46, são relatadas. Confira
-com `agents add claude --dry-run --json` e compare com as fontes no hub; uma
-referência movida para fora de `.claude/rules/` é criada de novo.
-`existing-reference-satisfied` indica uma referência idêntica que continua sem
-adoção pelo kit. Para regras legadas em `.claude/rules/`, compare o conteúdo e o
-escopo de ativação com a origem indicada e veja se o arquivo tem conteúdo
-preparado no índice antes de decidir.
-[Escopo de regras Claude](resources.md#sincronizar-e-conferir)
+Simulate before replacing a change of your own:
 
 ```console
-git ls-files --stage -- ".claude/rules/caminho/RULE.md"
-git --no-optional-locks diff --cached -- ".claude/rules/caminho/RULE.md"
-git --no-optional-locks diff -- ".claude/rules/caminho/RULE.md"
+agentdevkit update --target "./my project" --dry-run --json
 ```
 
-Substitua o caminho pelo conflito informado; as consultas não alteram o índice.
-Não remova nem edite a referência com base apenas no hash: decida com os
-responsáveis pelo projeto e repita `update --dry-run --json`.
+Compare each entry in `conflicts` with what you want to keep. When you are
+customizing a resource, edit the source in `.pbai4devs/`, not the generated
+pointers. Use `sync` to update the files derived from it. `update` reapplies
+the resources of the package that was invoked and may conflict with that
+customization.
 
-`--force` não substitui arquivos próprios nem blocos alterados. Resolva o
-conflito preservando o conteúdo que deseja manter e confira novamente o plano.
-O instalador também pode criar uma cópia dos arquivos preexistentes com seus
-caminhos originais. Quando presente na resposta de sucesso, o campo `backup`
-informa a localização dessa cópia relativa ao projeto. Por exemplo,
+The `preserved` field gives the observed reason. `claude-metadata-unverified`
+asks you to review the reference and its metadata; it does not prove ownership
+or that the rule is active. It can appear when you re-enable Claude: rules
+preserved on deselection are recognised if unchanged, but edited ones, or ones
+left by a version older than 0.0.46, are reported. Check with
+`agents add claude --dry-run --json` and compare with the sources in the hub; a
+reference moved out of `.claude/rules/` is created again.
+`existing-reference-satisfied` indicates an identical reference that the kit
+still has not adopted. For legacy rules in `.claude/rules/`, compare the content
+and the activation scope with the reported source and see whether the file has
+staged content in the index before deciding.
+[Claude rule scope](resources.md#synchronize-and-check)
+
+```console
+git ls-files --stage -- ".claude/rules/path/RULE.md"
+git --no-optional-locks diff --cached -- ".claude/rules/path/RULE.md"
+git --no-optional-locks diff -- ".claude/rules/path/RULE.md"
+```
+
+Replace the path with the reported conflict; the queries do not change the
+index. Do not remove or edit the reference based on the hash alone: decide with
+the people responsible for the project and repeat `update --dry-run --json`.
+
+`--force` does not replace your own files or changed blocks. Resolve the
+conflict while preserving the content you want to keep and check the plan again.
+The installer may also create a copy of the pre-existing files with their
+original paths. When present in the success response, the `backup` field
+gives the location of that copy relative to the project. For example,
 
 ```text
-.pbai4devs/.local/agentdevkit/backups/<identificador>/
+.pbai4devs/.local/agentdevkit/backups/<identifier>/
 ```
 
-O layout interno repete os caminhos originais. Para recuperar:
+The internal layout repeats the original paths. To recover:
 
-1. Pare as edições e faça uma cópia do projeto ou um checkpoint no Git.
-2. Compare os arquivos do backup com os atuais no editor.
-3. Restaure somente os arquivos desejados, preservando edições posteriores;
-   confira também as permissões e ACLs aplicáveis.
-4. Execute `doctor` e revise o novo plano antes de aplicar qualquer correção.
+1. Stop editing and make a copy of the project or a checkpoint in Git.
+2. Compare the backup files with the current ones in the editor.
+3. Restore only the files you want, preserving later edits;
+   also check the applicable permissions and ACLs.
+4. Run `doctor` and review the new plan before applying any fix.
 
-Não existe comando `undo`. Copiar o backup inteiro não remove arquivos que a
-operação criou; um rollback completo exige conferir o plano e o diff do Git.
-Após uma falha, compare antes de restaurar: os caminhos informados podem trazer
-uma cópia parcial. Os backups são locais, podem conter dados privados e podem
-aparecer no Git; confira os ignores antes de usar `git add`. Eles não substituem
-o controle de versão.
+There is no `undo` command. Copying the whole backup does not remove files that
+the operation created; a full rollback requires checking the plan and the Git
+diff. After a failure, compare before restoring: the reported paths may hold a
+partial copy. Backups are local, may contain private data and may show up in
+Git; check the ignore rules before using `git add`. They do not replace version
+control.
 
-Não deixe outro processo escrever na pasta de backup durante `init`, `update` ou
-`sync`: há uma
-[falha conhecida, ainda sem correção completa](../maintainers/limits.md#falha-pendente-escritor-concorrente-na-pasta-de-backup).
+Do not let another process write to the backup folder during `init`, `update` or
+`sync`: there is a
+[known failure, not yet completely fixed](../maintainers/limits.md#pending-failure-concurrent-writer-in-the-backup-folder).
 
-O que cada sistema preserva de ACLs e atributos estendidos, e quando uma
-alteração é bloqueada, está em
-[garantias e limites](../maintainers/limits.md#acls-e-atributos-estendidos).
+What each system preserves of ACLs and extended attributes, and when a
+change is blocked, is in
+[guarantees and limits](../maintainers/limits.md#acls-and-extended-attributes).
 
-Se planejamento, aplicação ou uma ferramenta falhar após uma possível
-alteração, interrompa outras operações e preserve arquivos e backups até
-revisar o estado. Consulte `recovery` para saber se uma operação reservou o
-diário. A pendência persiste entre chamadas da CLI. Falhas de planejamento
-ou de ferramentas também podem exigir revisão quando não houve reserva.
+If planning, applying or a tool fails after a possible change, stop other
+operations and preserve files and backups until you have reviewed the state.
+Run `recovery` to find out whether an operation claimed the journal. The
+pending operation persists between CLI calls. Planning or tool failures may
+also require a review when there was no claim.
 
-Uma falha pode deixar um temporário no estágio da operação ou uma pasta no
-diretório temporário do sistema, com cópias de arquivos do projeto. Confira o
-caminho informado e seu conteúdo antes de removê-lo. Evite editar os mesmos
-caminhos durante a instalação ou a sincronização e revise o resultado antes de
-retomar o trabalho.
+A failure can leave a temporary file in the operation's staging area or a
+folder in the system's temporary directory, with copies of project files. Check
+the reported path and its contents before removing it. Avoid editing the same
+paths during installation or synchronization and review the result before
+resuming work.
 
-## Estado ou apontamentos inconsistentes
+## Inconsistent state or pointers
 
-Se a instalação ainda usa `.pbai4devs/estado`, execute `agentdevkit update`
-para migrar os dados e atualizar os scripts juntos. Se `estado` e `state`
-coexistirem, compare e preserve as duas pastas antes de resolver o conflito;
-o kit não escolhe nem sobrescreve uma delas automaticamente.
-Se a configuração apontar para caminhos dentro da pasta antiga, atualize
-esses caminhos para `.pbai4devs/state` antes de tentar novamente. O kit não
-reescreve as decisões do projeto.
+If the installation still uses `.pbai4devs/estado`, run `agentdevkit update`
+to migrate the data and update the scripts together. If `estado` and `state`
+coexist, compare and preserve both folders before resolving the conflict;
+the kit neither chooses nor overwrites one of them automatically.
+If the configuration points to paths inside the old folder, change those
+paths to `.pbai4devs/state` before trying again. The kit does not
+rewrite the project's decisions.
 
-`missing`, `modified` e `outdated` em `issues` indicam arquivo ausente,
-conteúdo alterado ou derivação pendente. Use `sync --check` para inspecionar;
-se as alterações da origem forem intencionais, execute `sync` e confira de novo.
+`missing`, `modified` and `outdated` in `issues` indicate a missing file,
+changed content or a derived file that is pending. Use `sync --check` to
+inspect; if the changes to the source are intentional, run `sync` and check
+again.
 
-`removed-file-unverified` em `doctor` ou `sync --check` indica um registro de
-remoção em `derived.json` sem entrada no estado instalado; pode ser histórico
-legítimo. Preserve o estado e o arquivo indicado e revise a origem antes de
-atualizar; não ajuste hashes para ocultar o aviso. `E_MIGRATION_REVIEW`
-interrompe o planejamento quando um registro de remoção corresponde ao estado
-instalado, o alvo está ausente e seria recriado na migração: preserve o estado e
-o alvo, se existir, e revise ambos; não apague o registro para contornar o erro.
+`removed-file-unverified` in `doctor` or `sync --check` indicates a removal
+record in `derived.json` with no entry in the installed state; it may be
+legitimate history. Preserve the state and the reported file and review the
+source before updating; do not adjust hashes to hide the warning.
+`E_MIGRATION_REVIEW` stops planning when a removal record matches the installed
+state, the target is missing and would be recreated by the migration: preserve
+the state and the target, if it exists, and review both; do not delete the
+record to get around the error.
 
-Se `.pbai4devs/state/agentdevkit.json` estiver inválido, recupere um backup
-local coerente com os arquivos correspondentes. O estado pessoal não é
-versionado. Não invente hashes nem apague o estado para ocultar conflitos;
-peça ao agente para comparar as fontes e planejar o reparo com `init`/`sync`.
+If `.pbai4devs/state/agentdevkit.json` is invalid, recover a local backup
+consistent with the corresponding files. Personal state is not
+versioned. Do not invent hashes or delete the state to hide conflicts;
+ask the agent to compare the sources and plan the repair with `init`/`sync`.
 
-Entradas humanas recebem um bloco delimitado do kit. Edite fora dos marcadores
-`BEGIN AGENTDEVKIT` e `END AGENTDEVKIT` e não altere hashes do estado; um bloco
-modificado precisa de revisão, mesmo com `--force`. Links humanos preexistentes
-são mantidos sem atravessá-los, e `preserved` no JSON lista as rotas mantidas
-sob controle do projeto. Não transforme o hub ou caminhos já gerenciados em
-links. No script `sync-agents`, `--force` repara conflitos gerenciados
-com backup; a CLI bloqueia conflitos de propriedade mesmo com `--force`. Para
-manter a instalação e sua seleção de clientes, prefira a CLI.
+Human-written entry files receive a delimited block from the kit. Edit outside
+the `BEGIN AGENTDEVKIT` and `END AGENTDEVKIT` markers and do not change hashes
+in the state; a modified block needs review, even with `--force`. Pre-existing
+human-created links are kept without being followed, and `preserved` in the
+JSON lists the paths kept under the project's control. Do not turn the hub or
+paths that are already managed into links. In the `sync-agents` script,
+`--force` repairs managed conflicts with a backup; the CLI blocks ownership
+conflicts even with `--force`. To keep the installation and its client
+selection, prefer the CLI.
 
-## Download, plataforma ou ferramenta falhando
+## Download, platform or tool failing
 
-Confira o destino padrão e um possível mapeamento do escopo:
+Check the default destination and any mapping for the scope:
 
 ```console
 npm config get registry
 npm config get @pathbit:registry
 ```
 
-Um valor de `@pathbit:registry` prevalece sobre `npx --registry=...`.
-Se esse mapeamento foi criado apenas para uma instalação antiga, remova
-**somente essa chave** do arquivo que a definiu. No arquivo do usuário:
+A value in `@pathbit:registry` takes precedence over `npx --registry=...`.
+If that mapping was created only for an old installation, remove
+**only that key** from the file that set it. In the user's file:
 
 ```console
 npm config delete @pathbit:registry --location=user
 ```
 
-Se a chave está no `.npmrc` do projeto ou em variáveis de ambiente, revise nesse
-local; o comando acima não muda essas configurações. Preserve mapeamentos
-exigidos por outras dependências e nunca apague o `.npmrc` inteiro. Sem
-mapeamento do escopo, escolha o registry por execução, por exemplo
+If the key is in the project's `.npmrc` or in environment variables, review it
+there; the command above does not change those settings. Preserve the mappings
+required by other dependencies and never delete the whole `.npmrc`. With no
+mapping for the scope, choose the registry per run, for example
 `npx --registry=https://registry.npmjs.org @pathbit/agentdevkit init`.
 
-O npm público não exige login para baixar o kit. No GitHub Packages, use
-um token clássico com `read:packages` e o [login específico][github-install].
-Publicar versões exige permissões adicionais; login no GitHub CLI (`gh`)
-não configura automaticamente a autenticação do npm.
+Public npm does not require a login to download the kit. On GitHub Packages,
+use a classic token with `read:packages` and the
+[specific login][github-install].
+Publishing versions requires additional
+permissions; logging in to the GitHub CLI (`gh`) does not configure npm
+authentication automatically.
 
-Confira o acesso ao GitHub, ao registro npm e a `nodejs.org`, conforme a etapa.
-Mantenha a verificação de certificados e hashes, resolva proxy, rede ou
-dependências do SO e repita; não troque por um binário de outra arquitetura. A
-regra do Node.js está nos [pré-requisitos](prerequisites.md). `tools setup`
-reutiliza instalações saudáveis; “não aplicável” em uma seleção geral não
-significa “instalado”, e o preparo não baixa browsers, não concede permissões
-desktop nem inicia aplicativos. Veja [ferramentas][tools].
+Check access to GitHub, to the npm registry and to `nodejs.org`, depending on
+the step. Keep certificate and hash verification on, fix the proxy, the network
+or the OS dependencies and try again; do not switch to a binary for another
+architecture. The Node.js rule is in the [prerequisites](prerequisites.md).
+`tools setup` reuses healthy installations; "not applicable" in a general
+selection does not mean "installed", and the setup does not download browsers,
+grant desktop permissions or start applications. See [tools][tools].
 
-Um lock indica instalação em andamento ou interrompida. Aguarde a operação
-ativa. Se o processo terminou, tente `agentdevkit tools unlock <nome>`; só um lock
-local com PID comprovadamente morto é removido. Não apague locks ativos ou
-indeterminados para forçar duas instalações ao mesmo tempo.
+A lock indicates an installation that is in progress or was interrupted. Wait
+for the active operation. If the process has ended, try
+`agentdevkit tools unlock <name>`; only a local lock whose PID is proven dead
+is removed. Do not delete active or indeterminate locks to force two
+installations at the same time.
 
-## Processo externo em execução
+## External process running
 
-O AgentDevKit não agenda sessões, abre a calculadora nem inicia loops por
-conta própria. Uma execução explícita de ferramenta pode abrir o aplicativo
-solicitado. Se algo continua executando, identifique a sessão, tarefa do
-editor, extensão ou processo que o iniciou e pare-o pela interface responsável.
-Apagar apenas os logs não interrompe um processo que continua gravando.
+AgentDevKit does not schedule sessions, open the calculator or start loops on
+its own. An explicit tool run can open the requested application.
+If something keeps running, identify the session, editor task, extension or
+process that started it and stop it through the interface responsible for it.
+Deleting only the logs does not stop a process that keeps writing.
 
-## Arquivos do kit aparecendo no Git
+## Kit files showing up in Git
 
-Pastas de clientes e saídas como `.opencode/opencode-loop`, `.playwright*`,
-caches e relatórios não devem ser versionados. Verifique com `git status` e
-`git check-ignore -v <caminho>`. Se um arquivo já estava rastreado, acrescentar
-um ignore não o retira automaticamente do Git; revise a remoção do índice sem
-apagar dados.
+Client folders and outputs such as `.opencode/opencode-loop`, `.playwright*`,
+caches and reports must not be versioned. Check with `git status` and
+`git check-ignore -v <path>`. If a file was already tracked, adding an ignore
+rule does not remove it from Git automatically; review its removal from the
+index without deleting data.
 
-O `.gitignore` do hub não controla pastas irmãs: confira a visibilidade com
-`git check-ignore -v` e ajuste as regras do projeto. `shared-ignore-legacy`
-indica uma marcação antiga em `info/exclude`; se `update --dry-run --json`
-planejar a migração, execute `update`, e o resultado informa onde ficou a cópia
-original. Se o bloco for compartilhado ou incerto, confira as regras em cada
-worktree antes de ajustar. `artifact-coverage-unverified` e
-`artifact-unprotected` são avisos: indicam cobertura não comprovada ou artefatos
-visíveis e não bloqueiam o check sozinhos. O diagnóstico de exceções segue a
-worktree consultada; uma worktree registrada dentro de outra é conferida ao
-executar o comando nela.
+The hub's `.gitignore` does not control sibling folders: check visibility with
+`git check-ignore -v` and adjust the project's rules. `shared-ignore-legacy`
+indicates an old marker in `info/exclude`; if `update --dry-run --json`
+plans the migration, run `update`, and the result says where the original copy
+was kept. If the block is shared or uncertain, check the rules in each
+worktree before adjusting. `artifact-coverage-unverified` and
+`artifact-unprotected` are warnings: they indicate unproven coverage or visible
+artifacts and do not block the check on their own. The diagnosis of exceptions
+follows the worktree being queried; a worktree registered inside another one is
+checked when you run the command in it.
 
-Para investigar sem alterar as regras, consulte os caminhos e, em cada
-worktree, um arquivo escolhido para verificar:
+To investigate without changing the rules, look up the paths and, in each
+worktree, a file you chose to check:
 
 ```bash
-git -C "<projeto>" rev-parse --git-path info/exclude
-git -C "<projeto>" worktree list --porcelain
-git -C "<worktree>" check-ignore -v --no-index -- "<caminho>"
+git -C "<project>" rev-parse --git-path info/exclude
+git -C "<project>" worktree list --porcelain
+git -C "<worktree>" check-ignore -v --no-index -- "<path>"
 ```
 
-Uma regra iniciada por `!` é uma exceção. Sem correspondência, `check-ignore`
-retorna 1; erros operacionais devem ser investigados separadamente. A opção
-`--no-index` consulta regras mesmo para arquivos rastreados e não informa se
-o arquivo está no índice. Revise o conteúdo e os efeitos antes de decidir
-qualquer alteração manual.
+A rule that starts with `!` is an exception. With no match, `check-ignore`
+returns 1; operational errors must be investigated separately. The
+`--no-index` option looks up rules even for tracked files and does not say
+whether the file is in the index. Review the content and the effects before
+deciding on any manual change.
 
-Com `E_GIT_ENV`, há uma variável de ambiente que redireciona o repositório ou o
-índice Git. Revise `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` e
-`GIT_INDEX_FILE` na sessão e execute novamente sem os redirecionamentos. Se o
-sync não conseguir consultar um Git ancestral, confira a raiz que o Git descobre
-com `git -C "<projeto>" rev-parse --show-toplevel`: uma montagem em outro
-sistema de arquivos pode interromper essa descoberta. Confirme qual repositório
-e índice pertencem ao projeto antes de alterar o ambiente Git.
+With `E_GIT_ENV`, there is an environment variable that redirects the Git
+repository or index. Review `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and
+`GIT_INDEX_FILE` in the session and run again without the redirections. If
+sync cannot query an ancestor Git repository, check the root that Git discovers
+with `git -C "<project>" rev-parse --show-toplevel`: a mount on another
+file system can interrupt that discovery. Confirm which repository
+and index belong to the project before changing the Git environment.
 
-`E_NESTED_GIT` indica que um caminho a alterar ou a área de backup atravessa
-outro repositório Git; um submódulo ainda não inicializado também pode bloquear
-a operação pelo índice externo. Confira o projeto, o submódulo e seus índices
-antes de escolher outro destino; um submódulo independente fora dos caminhos
-afetados não precisa ser removido. No Windows, `E_STAGED` pode aparecer para
-arquivos aparentemente independentes: revise o índice antes de tentar novamente.
-Os limites dessas verificações estão em
-[garantias e limites](../maintainers/limits.md#fronteiras-git).
+`E_NESTED_GIT` indicates that a path to be changed or the backup area crosses
+another Git repository; a submodule that is not initialized yet can also block
+the operation through the external index. Check the project, the submodule and
+their indexes before choosing another destination; an independent submodule
+outside the affected paths does not need to be removed. On Windows, `E_STAGED`
+can appear for files that look independent: review the index before trying
+again. The limits of these checks are in
+[guarantees and limits](../maintainers/limits.md#git-boundaries).
 
-Para pedir ajuda, inclua SO/arquitetura, versões de Node/npm/AgentDevKit,
-comando executado, código de saída e trecho relevante do JSON, sem segredos.
-Use as [issues do projeto][issues] ou volte ao [índice](../README.md).
+To ask for help, include the OS/architecture, the Node/npm/AgentDevKit versions,
+the command you ran, the exit code and the relevant part of the JSON, without
+secrets. Use the [project's issues][issues] or go back to the
+[index](../README.md).
 
-[clients]: installation.md#atualizar-e-escolher-agentes
+[clients]: installation.md#update-and-choose-agents
 [retired-clients]: ../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
-[runtime]: installation.md#pré-requisitos
+[runtime]: installation.md#prerequisites
 [tools]: ../../.pbai4devs/scripts/prepare-tools/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
-[github-install]: ../maintainers/packages.md#instalar-pelo-github-packages
+[github-install]: ../maintainers/packages.md#install-from-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
 
-[reading-pt]: troubleshooting.md
-[reading-en]: ../en/guides/troubleshooting.md
+[reading-en]: troubleshooting.md
+[reading-pt]: ../pt-BR/guides/troubleshooting.md
 [reading-es]: ../es/guides/troubleshooting.md
 [copilot-ignore]: ../../.pbai4devs/COMPATIBILITY.md#copilot-and-git

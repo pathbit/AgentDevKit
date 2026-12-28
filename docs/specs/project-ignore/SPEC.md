@@ -1,31 +1,40 @@
 ---
-description: Preservar o ignore do projeto ao instalar o AgentDevKit.
+description: Preserve the project ignore when installing AgentDevKit.
 ---
 
-# Ignore do projeto
+# Project ignore
 
-> Esta spec registra o contrato histórico da release. A decisão posterior é não
-> editar `.git/info/exclude` nem criar ou alterar ignores na raiz ou nos clientes.
-> Os ignores existentes no hub também são preservados. A atualização dos
-> critérios e sua validação estão pendentes no [roadmap](../../product/roadmap.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-O arquivo `.gitignore` da raiz pertence ao projeto. Instalação, atualização e
-sincronização preservam seus bytes, permissões e estado no índice Git, inclusive
-quando um estado antigo do kit registra esse arquivo.
+> This spec records the historical contract of the release. The later decision is
+> not to edit `.git/info/exclude` or create or change ignores at the root or in
+> the clients. Existing ignores in the hub are also preserved. The update of the
+> criteria and their validation are pending in the
+> [roadmap](../../product/roadmap.md).
 
-## Critérios de aceite
+The root `.gitignore` file belongs to the project. Installation, update, and sync
+preserve its bytes, permissions, and state in the Git index, including when an
+old kit state records that file.
 
-- AC-001: O kit não cria, altera, remove ou desindexa o `.gitignore` da raiz.
-- AC-002: Derivados e artefatos locais são protegidos via `.git/info/exclude`.
-- AC-003: Conflitos com regras humanas são informados antes das alterações; exceções
-  ambíguas não são consideradas seguras apenas por ausência do arquivo.
-- AC-004: Sem Git, a instalação informa a pendência e orienta a executar a
-  sincronização depois de `git init` e antes de `git add`.
-- AC-005: Arquivos humanos e configurações existentes são preservados.
-- AC-006: Instalação e atualização são verificadas em projetos pelo pacote.
+## Acceptance criteria
 
-## Verificação
+- AC-001: The kit does not create, change, remove, or unstage the root
+  `.gitignore`.
+- AC-002: Derivatives and local artifacts are protected through
+  `.git/info/exclude`.
+- AC-003: Conflicts with human rules are reported before changes; ambiguous
+  exceptions are not considered safe just because the file is absent.
+- AC-004: Without Git, installation reports the pending item and advises running
+  sync after `git init` and before `git add`.
+- AC-005: Human files and existing configurations are preserved.
+- AC-006: Installation and update are checked in projects through the package.
 
-Os testes de exclusão local cobrem negações, migração, arquivos rastreados,
-permissões e worktrees. Os testes de instalação e compatibilidade conferem a
-preservação do projeto e o comportamento com e sem Git.
+## Check
+
+The local exclusion tests cover negations, migration, tracked files, permissions,
+and worktrees. The installation and compatibility tests check project
+preservation and the behavior with and without Git.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/project-ignore/SPEC.md
+[reading-es]: ../../es/specs/project-ignore/SPEC.md

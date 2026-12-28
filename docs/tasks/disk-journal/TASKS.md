@@ -1,13 +1,20 @@
 ---
-description: Tarefas do componente isolado de diário de recuperação.
-status: em andamento
+description: Tasks of the isolated recovery journal component.
+status: in progress
 ---
 
-# Diário em disco
+# Disk journal
 
-Spec: [diário em disco](../../specs/disk-journal/SPEC.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-- [x] Implementar inspeção e publicação exclusiva de registros.
-- [x] Provar concorrência, interrupções e falhas em macOS e Linux.
-- [ ] Revisar e validar Windows antes de integrar ou publicar.
-- [ ] Integrar backups, diagnóstico, resolução e bloqueio ao instalador e sync.
+Spec: [disk journal](../../specs/disk-journal/SPEC.md).
+
+- [x] Implement inspection and exclusive publishing of records.
+- [x] Prove concurrency, interruptions, and failures on macOS and Linux.
+- [ ] Review and validate Windows before integrating or publishing.
+- [ ] Integrate backups, diagnosis, resolution, and blocking into the installer
+  and sync.
+
+[reading-en]: TASKS.md
+[reading-pt]: ../../pt-BR/tasks/disk-journal/TASKS.md
+[reading-es]: ../../es/tasks/disk-journal/TASKS.md

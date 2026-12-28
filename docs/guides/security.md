@@ -1,31 +1,31 @@
 ---
-description: Segurança com scanners locais, triagem e provas de controles.
-language: pt-BR
+description: "Security with local scanners, triage and proof of controls."
+language: en
 ---
 
-# Segurança local
+# Local security
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-O kit instala skills, regras, comandos e perfis para revisar segurança.
-Os scanners exigem preparo explícito; nenhuma auditoria ou aplicação começa
-em segundo plano apenas porque os arquivos de instrução foram instalados.
+The kit installs skills, rules, commands and profiles for reviewing security.
+The scanners require explicit preparation; no audit or application starts
+in the background just because the instruction files were installed.
 
-O [guia operacional][guide] acompanha o hub no projeto-alvo. Ele explica
-preparo das ferramentas, bases offline, relatório e triagem, além dos testes
-manuais de autorização, isolamento de dados, entradas e abuso.
+The [operational guide][guide] comes with the hub in the target project. It
+explains tool preparation, offline databases, the report and triage, as well as
+the manual tests of authorization, data isolation, inputs and abuse.
 
-- [Preparar segurança][prepare]: instalar e verificar os scanners locais.
-- [Auditar segurança][audit]: analisar o alvo autorizado e interpretar sinais.
-- [Revisar autorização][authorization]: testar identidade e acesso por recurso.
-- [Modelar ameaças][threats]: antecipar riscos das fronteiras de confiança.
-- [Curadoria](security-references.md): fontes, licenças e ferramentas avaliadas.
+- [Prepare security][prepare]: install and verify the local scanners.
+- [Audit security][audit]: analyze the authorized target and interpret signals.
+- [Review authorization][authorization]: test identity and access per resource.
+- [Model threats][threats]: anticipate the risks at the trust boundaries.
+- [Curation](security-references.md): sources, licenses and tools evaluated.
 
-Use o [mapa do ecossistema](resources.md) para entender como perfis, skills,
-comandos, regras e scripts se conectam. Resultados ficam em `.agent-tests/`;
-scanners sozinhos não aprovam a segurança de um produto.
+Use the [ecosystem map](resources.md) to understand how profiles, skills,
+commands, rules and scripts connect. Results go in `.agent-tests/`;
+scanners alone do not approve a product's security.
 
-[Wiki](../README.md) · [Ferramentas e testes](tools-and-testing.md)
+[Wiki](../README.md) · [Tools and tests](tools-and-testing.md)
 
 [guide]: ../../.pbai4devs/skills/security/REFERENCE.md
 [prepare]: ../../.pbai4devs/commands/prepare-security/COMMAND.md
@@ -33,6 +33,6 @@ scanners sozinhos não aprovam a segurança de um produto.
 [authorization]: ../../.pbai4devs/skills/security/review-authorization/SKILL.md
 [threats]: ../../.pbai4devs/skills/security/model-threats/SKILL.md
 
-[reading-pt]: security.md
-[reading-en]: ../en/guides/security.md
+[reading-en]: security.md
+[reading-pt]: ../pt-BR/guides/security.md
 [reading-es]: ../es/guides/security.md

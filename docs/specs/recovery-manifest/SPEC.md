@@ -1,128 +1,137 @@
 ---
-description: Backup privado e manifesto verificável para a recuperação conservadora.
-status: aprovado
+description: Private backup and checkable manifest for conservative recovery.
+status: approved
 ---
 
-# Backup e manifesto de recuperação
+# Recovery backup and manifest
 
-Este componente isolado prepara cópias do snapshot fornecido pelo chamador e
-entrega o hash do manifesto para o [diário](../disk-journal/SPEC.md). A
-autorização geral do usuário cobre o incremento. Não altera CLI, sync ou
-projetos consumidores; não corrige o rollback. O [PRD](../../product/prd.md),
-a [experiência](../../product/ux-ui.md), o [design](../../product/design.md)
-e o [roadmap](../../product/roadmap.md) permanecem válidos.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Contrato do incremento original aprovado
+This isolated component prepares backups of the snapshot provided by the caller
+and delivers the manifest hash to the [journal](../disk-journal/SPEC.md). The
+user's general authorization covers the increment. It does not change the CLI,
+sync, or consumer projects; it does not fix the rollback. The
+[PRD](../../product/prd.md), the [experience](../../product/ux-ui.md), the
+[design](../../product/design.md), and the [roadmap](../../product/roadmap.md)
+remain valid.
 
-O status de aprovação acima se refere a este contrato e aos critérios de aceite
-originais. A implementação adicional descrita adiante está em revisão.
+## Contract of the original approved increment
 
-O chamador fornece uma pasta privada, confiável, existente e vazia e uma lista
-de entradas com caminho relativo, ação (`create`, `update`, `remove`, `retain`),
-tipo anterior (`file`, `directory`, `absent`), modo e bytes de cada arquivo.
-O componente valida tudo antes da primeira escrita: caminhos portáveis com
-checagem conservadora de caixa e componentes `.git` e `.agent-tests`, entradas únicas,
-tipos e ações coerentes, modos POSIX, bytes sem `SharedArrayBuffer` e limites de
-4.096 entradas, 32 MiB por arquivo, 128 MiB no total e 4 MiB no manifesto.
-Recusar formato ou conteúdo desconhecido, sem imprimir nomes ou bytes.
-Também recusar caracteres e nomes reservados, espaços ou pontos finais e
-componentes longos. A comparação de caixa e normalização não substitui uma
-prova de aliases em cada sistema de arquivos e pode recusar nomes distintos.
-Ela rejeita os aliases Unicode reproduzidos para `ß`, sigma e `ſ`, mas não
-implementa todo o [case folding Unicode][case-folding] nem a comparação nativa
-de cada volume. A integração deve recusar o que não puder validar com segurança.
+The approval status above refers to this contract and to the original acceptance
+criteria. The additional implementation described later is under review.
 
-Gerar cópias exclusivas em `blobs/`, com nomes numéricos independentes dos
-caminhos do projeto. Em POSIX, a pasta nasce com `0700`, sujeito ao `umask`;
-cada cópia nasce com até `0600` e recebe modo `0600` antes do `fsync`. O modo
-original fica no manifesto. Sincronizar cada cópia,
-a pasta e o manifesto antes de retornar. O manifesto canônico UTF-8 contém os
-caminhos, ações, tipos, modos, tamanhos, hashes SHA-256 e nomes das cópias. Seu
-hash completo, inclusive a quebra de linha final, identifica o conteúdo a ser
-informado ao diário. Não sobrescrever nem remover resíduos após falhas.
-Se a sincronização falhar depois da gravação do manifesto, ele pode permanecer
-visível e até verificável apesar do erro; isso não transforma a preparação em
-sucesso nem comprova durabilidade.
+The caller provides a private, trusted, existing, and empty folder and a list of
+entries with relative path, action (`create`, `update`, `remove`, `retain`),
+previous type (`file`, `directory`, `absent`), mode, and bytes of each file. The
+component validates everything before the first write: portable paths with a
+conservative check of case and of the `.git` and `.agent-tests` components,
+unique entries, coherent types and actions, POSIX modes, bytes without
+`SharedArrayBuffer`, and limits of 4,096 entries, 32 MiB per file, 128 MiB in
+total, and 4 MiB in the manifest.
+Refuse an unknown format or content, without printing names or bytes.
+Also refuse reserved characters and names, trailing spaces or dots, and long
+components. The case and normalization comparison does not replace a proof of
+aliases on each file system and may refuse distinct names.
+It rejects the reproduced Unicode aliases for `ß`, sigma, and `ſ`, but does not
+implement all of [Unicode case folding][case-folding] or the native comparison of
+each volume. The integration must refuse what it cannot validate safely.
 
-Uma verificação separada recebe o hash esperado e rejeita dados truncados,
-alterados, não canônicos, entradas extras, links, permissões amplas ou tipos
-inesperados. Ela exige `0700` em `blobs/`, `0600` nos arquivos e confere
-tamanho e hash das cópias, sem restaurar arquivos.
-Quando o Node informa o usuário efetivo, a pasta e as cópias devem pertencer a
-esse usuário. Proprietário original, grupo, ACLs, atributos extras, datas e
-bits especiais do projeto não são registrados neste componente.
-O modo fornecido deve estar entre `0000` e `0777`; se o original tiver bits
-especiais, o planejador deve identificá-los e não descartá-los silenciosamente.
-Resultados e erros não expõem conteúdo ou nomes. A leitura pode atualizar
-metadados de acesso. No Windows, preparação e verificação são recusadas até
-validação real; ACLs, ancestral seguro e resistência a quedas de energia não
-são comprovados pelos bits POSIX ou pelo `fsync`.
+Generate exclusive copies in `blobs/`, with numeric names independent of the
+project paths. On POSIX, the folder is born with `0700`, subject to `umask`; each
+copy is born with up to `0600` and receives mode `0600` before `fsync`. The
+original mode stays in the manifest. Sync each copy, the folder, and the manifest
+before returning. The canonical UTF-8 manifest contains the paths, actions,
+types, modes, sizes, SHA-256 hashes, and copy names. Its full hash, including the
+final line break, identifies the content to be given to the journal. Do not
+overwrite or remove leftovers after failures.
+If sync fails after the manifest is written, it may remain visible and even
+checkable despite the error; this does not turn the preparation into success or
+prove durability.
 
-O componente não lê o projeto nem prova que o snapshot é completo, atual ou
-que arquivos com hardlinks, links simbólicos ou tipos especiais foram tratados
-com segurança pelo planejador. O manifesto registra ações, mas não contém o
-conteúdo ou hash planejado para depois da operação. Ele não fornece autenticação,
-restauração, retenção ou exclusão de dados. A verificação não pode detectar
-uma substituição conjunta do manifesto e do hash por quem os controla. As
-rechecagens detectam algumas alterações durante a leitura, mas não tornam o
-backup uma visão atômica de um diretório sujeito a escritores concorrentes. Antes
-da integração, esses limites, a identificação do projeto, a captura completa
-e a coordenação com processos antigos precisam ser resolvidos.
-O formato atual recusa um arquivo anterior com descendentes, inclusive uma
-troca planejada de arquivo por diretório. Um `umask` que retire acesso do dono
-pode impedir a escrita e deixar um resíduo privado, que não é removido.
+A separate check receives the expected hash and rejects truncated, altered, or
+non-canonical data, extra entries, links, broad permissions, or unexpected types.
+It requires `0700` on `blobs/`, `0600` on the files, and checks size and hash of
+the copies, without restoring files.
+When Node reports the effective user, the folder and the copies must belong to
+that user. Original owner, group, ACLs, extra attributes, dates, and special bits
+of the project are not recorded in this component.
+The provided mode must be between `0000` and `0777`; if the original has special
+bits, the planner must identify them and not discard them silently.
+Results and errors do not expose content or names. Reading may update access
+metadata. On Windows, preparation and check are refused until real validation;
+ACLs, a safe ancestor, and resistance to power outages are not proven by POSIX
+bits or by `fsync`.
 
-## Implementação em revisão
+The component does not read the project or prove that the snapshot is complete,
+current, or that files with hardlinks, symbolic links, or special types were
+handled safely by the planner. The manifest records actions, but does not contain
+the content or hash planned for after the operation. It does not provide
+authentication, restore, retention, or data deletion. The check cannot detect a
+joint replacement of the manifest and the hash by whoever controls them. The
+rechecks detect some changes during reading, but do not make the backup an atomic
+view of a directory subject to concurrent writers. Before integration, these
+limits, project identification, complete capture, and coordination with old
+processes need to be resolved.
+The current format refuses a previous file with descendants, including a planned
+swap of a file for a directory. A `umask` that removes owner access may prevent
+writing and leave a private leftover, which is not removed.
 
-No macOS, a preparação exige ausência de entradas de ACL na raiz, em
-`blobs/` e nos arquivos privados antes de gravar seus bytes. A verificação
-repete a inspeção no manifesto e nas cópias. Uma fixture `0700` com uma
-concessão herdada foi recusada antes de receber dados. Uma segunda fixture
-confirmou a recusa de um blob ao qual se acrescentou uma ACL.
+## Implementation under review
 
-No Windows, o chamador fornece uma pasta privada vazia. Pode criá-la com
-`createPrivateRecoveryDirectory`, que atribui uma DACL protegida na criação
-exclusiva. A preparação confere a DACL da raiz e da pasta `blobs/` antes de
-gravar os dados do snapshot. A verificação confere também a DACL do manifesto
-e de cada blob. Ambas aplicam a política de proprietário, concessões e
-herança descrita no diário. Permissões mais amplas ou uma falha ao consultar
-a DACL impedem o uso do backup. O modo original fornecido continua como
-metadado do manifesto. As permissões verificadas descrevem o armazenamento
-do backup. A captura de ACLs originais do projeto continua fora deste formato.
-[Política do diário](../disk-journal/SPEC.md#implementação-em-revisão) ·
-[Implementação do backup](../../../.pbai4devs/scripts/lib/recovery-backup.mjs)
+On macOS, preparation requires no ACL entries on the root, on `blobs/`, and on
+the private files before writing their bytes. The check repeats the inspection on
+the manifest and on the copies. A `0700` fixture with an inherited grant was
+refused before receiving data. A second fixture confirmed the refusal of a blob
+to which an ACL had been added.
 
-No Windows, o componente sincroniza os bytes dos blobs e do manifesto por
-descritor. O caminho POSIX também executa `fsync` dos diretórios. A
-persistência dos nomes no Windows após perda de energia permanece sem
-garantia. A verificação local no macOS cobriu criação exclusiva e conferência
-dos hashes. Falta executar em Windows o teste que concede leitura a Todos
-(`Everyone`) e exige recusa do backup antes de gravar, além do ciclo de
-preparação e verificação em pasta privada. [Testes do backup](https://github.com/pathbit/AgentDevKit/blob/main/tests/recovery-backup.test.mjs)
+On Windows, the caller provides an empty private folder. It may create it with
+`createPrivateRecoveryDirectory`, which assigns a protected DACL at exclusive
+creation. Preparation checks the DACL of the root and of the `blobs/` folder
+before writing the snapshot data. The check also verifies the DACL of the
+manifest and of each blob. Both apply the owner, grant, and inheritance policy
+described in the journal. Broader permissions or a failure to query the DACL
+prevent use of the backup. The original mode provided remains as manifest
+metadata. The checked permissions describe the backup storage. Capturing the
+project's original ACLs remains outside this format.
+[Journal policy](../disk-journal/SPEC.md#implementation-under-review) ·
+[Backup implementation](../../../.pbai4devs/scripts/lib/recovery-backup.mjs)
 
-O chamador pode verificar o backup e fornecer o hash do manifesto a `begin`.
-A resolução manual exige a geração e o ID da pendência e preserva o manifesto,
-os blobs e os arquivos públicos. A integração dessas operações à CLI e ao
-sync e a decisão sobre o rollback pertencem ao escopo da recuperação
-conservadora. [Resolução no diário][resolucao] ·
-[Spec de integração](../conservative-recovery/SPEC.md)
+On Windows, the component syncs the bytes of the blobs and the manifest through a
+descriptor. The POSIX path also runs `fsync` on the directories. Persistence of
+names on Windows after power loss remains without guarantee. The local check on
+macOS covered exclusive creation and hash checking. The test that grants read
+access to `Everyone` and requires refusal of the backup before writing, plus the
+preparation and check cycle in a private folder, still has to be run on Windows.
+[Backup tests](https://github.com/pathbit/AgentDevKit/blob/main/tests/recovery-backup.test.mjs)
 
-[resolucao]: ../disk-journal/SPEC.md#implementação-em-revisão
+The caller can check the backup and give the manifest hash to `begin`.
+Manual resolution requires the generation and ID of the pending item and
+preserves the manifest, the blobs, and the public files. Integrating these
+operations into the CLI and sync and the decision on rollback belong to the scope
+of conservative recovery. [Resolution in the journal][resolucao] ·
+[Integration spec](../conservative-recovery/SPEC.md)
 
-## Critérios de aceite
+[resolucao]: ../disk-journal/SPEC.md#implementation-under-review
 
-- **AC-001:** Preparar e verificar snapshot sintético com arquivos vazios e
-  binários, diretórios e ausências preserva bytes e modos no manifesto, sem
-  modificar os arquivos públicos da fixture.
-- **AC-002:** Entradas inválidas, colisões, paths perigosos, formatos não
-  suportados e limites são recusados antes de escrever. Falhas posteriores
-  preservam resíduos, não sobrescrevem outros arquivos e não produzem sucesso.
-- **AC-003:** Modificação, truncamento, remoção, link ou arquivo extra no
-  backup e manifesto incorreto são detectados, sem divulgar conteúdo.
-- **AC-004:** Um teste associa o hash verificado ao `begin` do diário; ele não
-  afirma que a CLI usa esse mecanismo nem que o snapshot é completo.
-- **AC-005:** Provas passam em macOS e Linux; Windows real fica não verificado.
-  Código de teste é versionado e evidências ficam em
+## Acceptance criteria
+
+- **AC-001:** Preparing and checking a synthetic snapshot with empty and binary
+  files, directories, and absences preserves bytes and modes in the manifest,
+  without modifying the public files of the fixture.
+- **AC-002:** Invalid entries, collisions, dangerous paths, unsupported formats,
+  and limits are refused before writing. Later failures preserve leftovers, do
+  not overwrite other files, and do not produce success.
+- **AC-003:** Modification, truncation, removal, link, or extra file in the
+  backup and an incorrect manifest are detected, without disclosing content.
+- **AC-004:** A test associates the checked hash with the journal `begin`; it
+  does not claim that the CLI uses this mechanism or that the snapshot is
+  complete.
+- **AC-005:** Proofs pass on macOS and Linux; real Windows stays unchecked.
+  Test code is versioned and evidence is kept in
   `.agent-tests/recovery-manifest/`.
 
 [case-folding]: https://www.unicode.org/faq/casemap_charprop.html
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/recovery-manifest/SPEC.md
+[reading-es]: ../../es/specs/recovery-manifest/SPEC.md

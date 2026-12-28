@@ -1,7 +1,13 @@
 ---
-description: Spec de permissões dos temporários de sincronização.
+description: Spec of the permissions of sync temporary files.
 ---
 
-# Permissões de temporários do sync
+# Sync temporary file permissions
 
-Consulte a [spec](SPEC.md) e as [tarefas](../../tasks/sync-permissions/TASKS.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+See the [spec](SPEC.md) and the [tasks](../../tasks/sync-permissions/TASKS.md).
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/sync-permissions/README.md
+[reading-es]: ../../es/specs/sync-permissions/README.md

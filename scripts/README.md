@@ -1,13 +1,19 @@
 ---
-description: Automações de desenvolvimento e publicação do AgentDevKit.
+description: Development and publishing automations of AgentDevKit.
 ---
 
-# Automações do repositório
+# Repository automations
 
-Use os comandos npm da raiz. [release](release/README.md) contém verificação,
-empacotamento e publicação do produto. `npm run verify` executa o perfil
-completo; `npm run build` gera o tarball local, sem publicar.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-As automações entregues aos projetos-alvo continuam em
-[`.pbai4devs/scripts`](../.pbai4devs/scripts/README.md), junto dos seus recursos.
-Não duplique essas ferramentas neste diretório.
+Use the npm commands from the root. [release](release/README.md) contains the
+check, packaging, and publishing of the product. `npm run verify` runs the full
+profile; `npm run build` generates the local tarball, without publishing.
+
+The automations delivered to target projects remain in
+[`.pbai4devs/scripts`](../.pbai4devs/scripts/README.md), next to their
+resources. Do not duplicate those tools in this directory.
+
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
+[reading-es]: README.es.md

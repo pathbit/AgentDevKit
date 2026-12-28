@@ -1,135 +1,143 @@
 ---
-description: Preservação do escopo de regras geradas para Claude Code.
-status: rascunho
+description: Preservation of the scope of rules generated for Claude Code.
+status: draft
 ---
 
-# Escopo de regras no Claude Code
+# Rule scope in Claude Code
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Evitar que regras condicionais do hub sejam carregadas globalmente no Claude e
-manter regras humanas, índice Git e configurações existentes intactos.
+## Goal
 
-## Requisitos funcionais
+Prevent conditional rules of the hub from being loaded globally in Claude and
+keep human rules, the Git index, and existing configurations intact.
 
-- `always_on` pode ser gerada para `.claude/rules` como regra global.
-- `glob` exige escopo Claude `paths` explícito e sintaticamente suportado para
-  gerar regra por caminhos. Sem esse metadado, mantenha leitura explícita.
-  Mesmo com ele, não presuma equivalência do glob entre clientes.
-- `manual` e `model_decision` não têm equivalente automático comprovado no
-  Claude. Mantenha acesso explícito sem criá-las como regras globais.
-- A mesma decisão vale para gerações automáticas e entradas nativas explícitas.
-  Metadados inválidos ou ambíguos não devem resultar em uma regra global.
-- Preserve regras humanas e frontmatter incompatível ou ambíguo, inclusive com
-  `--force`. Identidade de conteúdo não comprova propriedade.
-- Ao migrar uma referência antiga, preserve caminhos sem propriedade ou
-  integridade comprovadas e bloqueie remoção de conteúdo rastreado ou staged.
-  Hash de bytes, isoladamente, não comprova propriedade nem preservação de
-  metadados: substitutos idênticos e alterações de modo ou atributos podem ser
-  humanos. Sem prova suficiente, preserve e solicite revisão.
-  Uma referência antiga humana, modificada ou sem propriedade que ainda possa
-  carregar globalmente deve gerar conflito: `--check` e JSON não devem indicar
-  sucesso, nem a operação aplicar alterações parciais inseguras.
-  A desmarcação de Claude pode preservar essas regras e concluir a seleção,
-  desde que avise que elas ainda podem estar ativas e mantenha os diagnósticos
-  de verificação não aprovados até que a situação seja resolvida.
-- `init`, `update`, seleção de agentes, `sync` e `--check` devem aplicar o mesmo
-  contrato, sem alterar configuração Git, índice ou ignores do projeto. Isso
-  inclui a execução direta do script de sincronização: um `--check` não deve
-  declarar sucesso se regras Claude preservadas ainda puderem estar ativas.
-  Uma fronteira que impeça inspecionar `.claude/rules` também deve ser
-  sinalizada quando o catálogo contiver apenas regras globais.
-  A inspeção deve considerar subpastas que o Claude carrega mesmo quando seus
-  nomes normalmente indicam cache; não descarte registros de regras legadas
-  sem resolver sua preservação e seu possível carregamento.
+## Functional requirements
 
-## Requisitos não funcionais
+- `always_on` can be generated into `.claude/rules` as a global rule.
+- `glob` requires an explicit and syntactically supported Claude `paths` scope to
+  generate a path rule. Without that metadata, keep explicit reading.
+  Even with it, do not presume the glob is equivalent across clients.
+- `manual` and `model_decision` have no proven automatic equivalent in Claude.
+  Keep explicit access without creating them as global rules.
+- The same decision applies to automatic generations and explicit native entries.
+  Invalid or ambiguous metadata must not result in a global rule.
+- Preserve human rules and incompatible or ambiguous frontmatter, including with
+  `--force`. Content identity does not prove ownership.
+- When migrating an old reference, preserve paths without proven ownership or
+  integrity and block removal of tracked or staged content. A byte hash on its
+  own proves neither ownership nor metadata preservation: identical substitutes
+  and changes of mode or attributes may be human. Without enough proof, preserve
+  and ask for review.
+  An old reference that is human, modified, or without ownership and may still
+  load globally must produce a conflict: `--check` and JSON must not report
+  success, nor must the operation apply unsafe partial changes.
+  Clearing Claude may preserve these rules and complete the selection, as long as
+  it warns that they may still be active and keeps the check diagnostics not
+  passing until the situation is resolved.
+- `init`, `update`, agent selection, `sync`, and `--check` must apply the same
+  contract, without changing Git configuration, index, or project ignores. This
+  includes direct execution of the sync script: a `--check` must not declare
+  success if preserved Claude rules may still be active. A boundary that prevents
+  inspecting `.claude/rules` must also be flagged when the catalog contains only
+  global rules.
+  The inspection must consider subfolders that Claude loads even when their names
+  normally indicate a cache; do not discard records of legacy rules without
+  resolving their preservation and possible loading.
 
-Mantenha apontamentos pequenos e sem links simbólicos. `--check` é somente
-leitura. Erros devem identificar o caminho e a ação necessária, sem expor
-conteúdo privado. Os testes e fixtures são versionados; suas saídas não são.
+## Non-functional requirements
 
-## Escopo e limites
+Keep pointers small and without symbolic links. `--check` is read-only. Errors
+must identify the path and the action needed, without exposing private content.
+The tests and fixtures are versioned; their outputs are not.
 
-A mudança cobre destino, frontmatter, manifesto, estado, catálogo e migração de
-regras Claude. A política Copilot deve ser preservada e testada. Não presume
-equivalência de globs entre Claude e Antigravity nem que um link Markdown seja
-carregado automaticamente. Não promete atomicidade sob edição concorrente:
-essa limitação é tratada na [recuperação conservadora](../conservative-recovery/SPEC.md).
+## Scope and limits
 
-## Restrições técnicas
+The change covers destination, frontmatter, manifest, state, catalog, and
+migration of Claude rules. The Copilot policy must be preserved and tested. It
+does not presume that globs are equivalent between Claude and Antigravity or that
+a Markdown link is loaded automatically. It does not promise atomicity under
+concurrent editing: that limitation is handled in
+[conservative recovery](../conservative-recovery/SPEC.md).
 
-O Claude interpreta `paths` e pode carregar uma regra sem escopo quando o YAML
-é inválido. Use serialização validada e falhe antes de alterar o destino em
-casos não suportados. O planejador em
-`.pbai4devs/scripts/lib/claude-rule-scope.mjs` aceita um subconjunto de YAML e
-está integrado ao sync local. A implementação e sua migração ainda dependem
-das verificações pendentes abaixo, incluindo concorrência e Windows.
+## Technical constraints
 
-## Critérios de aceite e verificação
+Claude interprets `paths` and may load a rule without scope when the YAML is
+invalid. Use validated serialization and fail before changing the destination in
+unsupported cases. The planner in
+`.pbai4devs/scripts/lib/claude-rule-scope.mjs` accepts a subset of YAML and is
+integrated into the local sync. The implementation and its migration still depend
+on the pending checks below, including concurrency and Windows.
 
-As evidências propostas ficam em `.agent-tests/claude-rule-scope/`; todos os
-critérios estão pendentes e exigem execução e revisão independentes.
+## Acceptance criteria and check
 
-- **AC-001 — pending:** Com Node 24+, execute os testes do planejador e de
-  integração. Em regras e YAML sintéticos, gatilhos e metadados inválidos não
-  ampliam escopo, inclusive em linhas `nativo` do manifesto. Referências
-  manuais, por decisão ou sem `paths` não entram em `.claude/rules`.
-  Evidência: `planejamento.log`.
-- **AC-002 — pending:** Com Git e fixtures com conteúdo humano e staged,
-  execute `init`, `update`, `agents` e `sync` e compare dados humanos, índice,
-  configuração, `.git/info/exclude` e ignores byte a byte. Inclua conteúdo
-  humano idêntico ou mesclado, alteração e exclusão staged, links e aliases.
-  Evidência: `preservacao.log`.
-- **AC-003 — pending:** Em fixtures com referências próprias, humanas, editadas
-  e staged, os testes de migração removem apenas referências próprias, intactas
-  e não rastreadas, com propriedade e metadados comprovados; demais casos são
-  preservados e sinalizados, inclusive após desmarcar Claude. Inclua substituto
-  de bytes idênticos e alterações de modo e atributos. Confira destinos, estado,
-  catálogo e manifesto. Evidência: `migracao.log`.
-- **AC-004 — pending:** Com Claude disponível e fixture isolada, registre
-  `InstructionsLoaded` para referência gerada pelo instalador: ela carrega no
-  arquivo correspondente, sem carregar no início ou fora do escopo. Verifique
-  a leitura da origem separadamente. Evidência: `claude.json`.
-- **AC-005 — pending:** Com seleções Claude, Copilot e Antigravity, os testes de
-  adaptadores e fixtures mistas não ampliam escopo nem declaram equivalência não
-  comprovada. Evidência: `clientes.log`.
-- **AC-006 — pending:** Em macOS, Linux e Windows, execute testes de falhas e
-  concorrência aplicáveis e registre limitações de plataforma. Assertiva: nenhuma
-  pendência é contada como aprovada. Evidência: `plataformas.log`.
+The proposed evidence is kept in `.agent-tests/claude-rule-scope/`; all criteria
+are pending and require independent execution and review.
 
-Os testes `tests/claude-rule-scope.test.mjs` e
-`tests/claude-rule-scope-integration.test.mjs` cobrem o planejador e o sync
-direto; `tests/claude-rule-cli.test.mjs` cobre entradas da CLI. Com Claude Code
-2.1.322, uma regra `glob` gerada pelo sync integrado foi carregada apenas para
-o arquivo correspondente; a leitura explícita da origem foi verificada em
-sessão separada. Isso não comprova leitura automática da origem, a geração pelo
-instalador, os demais critérios ou equivalência com Antigravity.
-Em outra fixture, `InstructionsLoaded` registrou no início tanto uma referência
-legada `always_on` quanto uma `model_decision`, ambas sem `paths`. Os eventos
-de leitura das fontes apareceram apenas quando solicitados em sessão separada;
-ausência de `Read` não descarta acesso interno. A prova usou sandbox no macOS,
-com uma sessão por condição, e não demonstra obediência ou determinismo.
+- **AC-001 — pending:** With Node 24+, run the planner and integration tests. On
+  synthetic rules and YAML, invalid triggers and metadata do not widen scope,
+  including in `nativo` lines of the manifest. Manual references, by decision, or
+  without `paths` do not go into `.claude/rules`. Evidence: `planejamento.log`.
+- **AC-002 — pending:** With Git and fixtures with human and staged content, run
+  `init`, `update`, `agents`, and `sync` and compare human data, index,
+  configuration, `.git/info/exclude`, and ignores byte by byte. Include
+  identical or merged human content, staged change and deletion, links, and
+  aliases. Evidence: `preservacao.log`.
+- **AC-003 — pending:** On fixtures with own, human, edited, and staged
+  references, the migration tests remove only own references that are intact and
+  untracked, with proven ownership and metadata; other cases are preserved and
+  flagged, including after clearing Claude. Include a substitute with identical
+  bytes and changes of mode and attributes. Check destinations, state, catalog,
+  and manifest. Evidence: `migracao.log`.
+- **AC-004 — pending:** With Claude available and an isolated fixture, record
+  `InstructionsLoaded` for a reference generated by the installer: it loads on
+  the matching file, without loading at startup or out of scope. Check the
+  reading of the source separately. Evidence: `claude.json`.
+- **AC-005 — pending:** With Claude, Copilot, and Antigravity selections, the
+  adapter tests and mixed fixtures do not widen scope or declare unproven
+  equivalence. Evidence: `clientes.log`.
+- **AC-006 — pending:** On macOS, Linux, and Windows, run the applicable failure
+  and concurrency tests and record platform limitations. Assertion: no pending
+  item is counted as passed. Evidence: `plataformas.log`.
 
-## Impacto na documentação
+The `tests/claude-rule-scope.test.mjs` and
+`tests/claude-rule-scope-integration.test.mjs` tests cover the planner and direct
+sync; `tests/claude-rule-cli.test.mjs` covers CLI entries. With Claude Code
+2.1.322, a `glob` rule generated by the integrated sync was loaded only for the
+matching file; explicit reading of the source was checked in a separate session.
+This does not prove automatic reading of the source, generation by the installer,
+the other criteria, or equivalence with Antigravity.
+In another fixture, `InstructionsLoaded` recorded at startup both a legacy
+`always_on` reference and a `model_decision` one, both without `paths`. The
+source read events appeared only when requested in a separate session; the
+absence of `Read` does not rule out internal access. The proof used a sandbox on
+macOS, with one session per condition, and does not demonstrate obedience or
+determinism.
 
-Atualizar compatibilidade, guias de recursos e CLI, índices e orientações de
-migração conforme o comportamento final. Explicar referências de leitura
-explícita e pendências de arquivos antigos sem propriedade comprovada.
+## Documentation impact
 
-## Dependências de outras specs
+Update compatibility, resource and CLI guides, indexes, and migration guidance
+according to the final behavior. Explain explicit read references and pending
+items for old files without proven ownership.
 
-Conferir [sincronização segura](../safe-synchronization/SPEC.md),
-[descoberta e preservação](../discovery-preservation/SPEC.md) e
-[recuperação conservadora](../conservative-recovery/SPEC.md).
+## Dependencies on other specs
 
-## Referências e aprovação
+Check [safe sync](../safe-synchronization/SPEC.md),
+[discovery and preservation](../discovery-preservation/SPEC.md), and
+[conservative recovery](../conservative-recovery/SPEC.md).
+
+## References and approval
 
 [PRD](../../product/prd.md), [UX/UI](../../product/ux-ui.md),
-[design](../../product/design.md), [roadmap](../../product/roadmap.md) e
-o estado local em `.pbai4devs/state/configuration/STATE.md`.
+[design](../../product/design.md), [roadmap](../../product/roadmap.md), and
+the local state in `.pbai4devs/state/configuration/STATE.md`.
 
-Fontes primárias: [regras do Claude](https://code.claude.com/docs/en/memory) e
-[regras do Antigravity](https://antigravity.google/docs/rules/).
-O usuário autorizou as melhorias; a revisão técnica, o destino exato do fallback
-e os detalhes de migração ainda precisam ser concluídos antes da entrega.
+Primary sources: [Claude rules](https://code.claude.com/docs/en/memory) and
+[Antigravity rules](https://antigravity.google/docs/rules/).
+The user authorized the improvements; the technical review, the exact destination
+of the fallback, and the migration details still need to be finished before
+delivery.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/claude-rule-scope/SPEC.md
+[reading-es]: ../../es/specs/claude-rule-scope/SPEC.md

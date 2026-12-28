@@ -21,7 +21,7 @@ test("models require real commands and explicit local configuration", () => {
   const setup = makefile.slice(makefile.indexOf('\nsetup:'), makefile.indexOf('\nup:'));
   assert.ok(setup.indexOf('$(SETUP_COMMAND)') < setup.indexOf('$(DOCTOR_COMMANDS)'));
   for (const command of ['SETUP_COMMAND', 'BUILD_COMMAND', 'TEST_COMMAND', 'LINT_COMMAND']) {
-    assert.ok(makefile.includes(`$(if $(strip $(${command})),,$(error Defina ${command}`));
+    assert.ok(makefile.includes(`$(if $(strip $(${command})),,$(error Set ${command}`));
   }
   assert.match(makefile, /docker version\r?\ndocker compose version\r?\n\$\(COMPOSE\) config --quiet/);
   const compose = readFileSync(join(templates, 'compose.local.yml.template'), 'utf8');
@@ -30,10 +30,10 @@ test("models require real commands and explicit local configuration", () => {
   assert.ok(compose.includes('healthcheck:'));
 });
 
-test('Makefile prepara o ambiente antes de validar e propaga falhas', t => {
-  if (process.platform === 'win32') { t.skip('Fixture de Make opcional para POSIX; contrato validado em Node em todos os sistemas.'); return; }
+test('the Makefile prepares the environment before checking it and propagates failures', t => {
+  if (process.platform === 'win32') { t.skip('The Make fixture is POSIX only; the contract is checked in Node on every system.'); return; }
   const available = spawnSync('make', ['--version'], { encoding: 'utf8' });
-  if (available.error || available.status !== 0) { t.skip('make ausente; contrato do modelo validado em Node.'); return; }
+  if (available.error || available.status !== 0) { t.skip('make is missing; the template contract is checked in Node.'); return; }
   const root = fixture(t);
   const log = join(root, 'order.log');
   const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
@@ -65,7 +65,7 @@ test('Makefile prepara o ambiente antes de validar e propaga falhas', t => {
 
 test("Compose accepts explicit values and rejects incomplete configuration", t => {
   const available = spawnSync('docker', ['compose', 'version'], { encoding: 'utf8' });
-  if (available.error || available.status !== 0) { t.skip('Docker Compose CLI ausente; nenhum daemon é necessário.'); return; }
+  if (available.error || available.status !== 0) { t.skip('The Docker Compose CLI is missing; no daemon is needed.'); return; }
   const root = fixture(t);
   const empty = join(root, 'empty.env');
   writeFileSync(empty, '');

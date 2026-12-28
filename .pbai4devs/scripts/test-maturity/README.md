@@ -17,7 +17,7 @@ node .pbai4devs/scripts/test-maturity/SCRIPT.mjs run --case legacy
 creates a new exclusive folder in the system temporary directory and prints its
 path to the console. By default there are eight scenarios: agents, discovery,
 planning, initial application, configured application, maintenance, legacy, and
-a monorepo with Portuguese paths. Use `--case` to run only one.
+a monorepo whose paths have spaces and accents. Use `--case` to run only one.
 
 The npm commands of the checkout pass `--source-only`. This mode uses
 `npm pack --dry-run` offline, with scripts disabled, to list the publishable

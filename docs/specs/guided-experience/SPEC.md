@@ -1,24 +1,30 @@
 ---
-description: Orientação no terminal e reaproveitamento de artefatos de planejamento.
-status: rascunho
+description: Terminal guidance and reuse of planning artifacts.
+status: draft
 ---
 
-# Experiência guiada no terminal
+# Guided experience in the terminal
 
-Ao adotar o kit, a equipe precisa saber o que verificar e qual recurso usar a
-seguir. Em um projeto existente, ela também precisa aproveitar os documentos
-que já orientam o trabalho.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+When adopting the kit, the team needs to know what to check and which resource to
+use next. In an existing project, it also needs to make use of the documents that
+already guide the work.
 
-- **AC-001** A CLI encadeia instalação, diagnóstico, verificação da
-  sincronização e orientação. Divergências permitem revisar o plano antes de
-  aplicar. A intenção de execução de uma aplicação mantém o foco no ambiente.
-- **AC-002** A consulta opcional de integrações funciona antes e depois da
-  instalação. Mostra caminhos reconhecidos e orienta seu uso sem ler o
-  conteúdo dos artefatos, seguir links simbólicos ou executá-los.
-- **AC-003** O README distribuído pelo npm e o guia no GitHub descrevem quando
-  adotar o kit, como começar e quando consultar BMad, OpenSpec, GitHub Spec Kit,
-  Tech Leads Club ou Dotcontext.
-- **AC-004** O pacote passa pelas matrizes de compatibilidade e atualização.
-  A validação em uma cópia do Talquee compara arquivos próprios e índice Git.
+## Acceptance criteria
+
+- **AC-001** The CLI chains installation, diagnosis, sync check, and guidance.
+  Divergences allow reviewing the plan before applying. The intent to run an
+  application keeps the focus on the environment.
+- **AC-002** The optional integrations query works before and after
+  installation. It shows recognized paths and guides their use without reading
+  the content of the artifacts, following symbolic links, or running them.
+- **AC-003** The README distributed by npm and the guide on GitHub describe when
+  to adopt the kit, how to start, and when to consult BMad, OpenSpec, GitHub
+  Spec Kit, Tech Leads Club, or Dotcontext.
+- **AC-004** The package goes through the compatibility and update matrices.
+  Validation on a copy of Talquee compares its own files and the Git index.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/guided-experience/SPEC.md
+[reading-es]: ../../es/specs/guided-experience/SPEC.md

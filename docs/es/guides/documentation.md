@@ -5,7 +5,7 @@ language: es
 
 # Documentación sin perder el contexto
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Usa `document` para empezar el relevamiento de un sistema y
 `update-documentation` para revisar los documentos afectados por una entrega.
@@ -100,8 +100,8 @@ inventadas. Usa `verify-work` y `review-delivery`; guarda las pruebas en
 [skill]: ../../../.pbai4devs/skills/project/update-documentation/SKILL.md
 [legado]: ../../../.pbai4devs/skills/project/document-legacy/SKILL.md
 [levantamento]: ../../../.pbai4devs/templates/legacy-survey/TEMPLATE.md
-[tests]: https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md
+[tests]: https://github.com/pathbit/AgentDevKit/blob/main/tests/README.es.md
 
-[reading-pt]: ../../guides/documentation.md
-[reading-en]: ../../en/guides/documentation.md
+[reading-en]: ../../guides/documentation.md
+[reading-pt]: ../../pt-BR/guides/documentation.md
 [reading-es]: documentation.md

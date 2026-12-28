@@ -5,7 +5,7 @@ language: es
 
 # Instalación
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 El paquete trae el generador y las fuentes compartidas. La instalación prepara
 `.pbai4devs` y crea solo las referencias de los agentes elegidos.
@@ -82,8 +82,7 @@ orígenes. Con npm 11 o anterior, omite las dos opciones.
 
 El mismo paquete también está en GitHub Packages, que exige un token para
 descargar; consulta
-[cómo instalar desde allí](../../maintainers/packages.md#instalar-pelo-github-packages)
-(en portugués).
+[cómo instalar desde allí](../maintainers/packages.md#instalar-desde-github-packages).
 
 ### Opciones y verificación
 
@@ -167,8 +166,7 @@ artefactos de prueba dependen de las reglas del proyecto.
 
 Las actualizaciones conservan las ACL y los atributos extendidos que admite la
 copia nativa de la plataforma; los casos en que se bloquea el cambio están en
-[garantías y límites](../../maintainers/limits.md#acls-e-atributos-estendidos)
-(en portugués).
+[garantías y límites](../maintainers/limits.md#acl-y-atributos-extendidos).
 
 El generador completo permanece en el paquete npm. No copia `bin/`, `src/`,
 `scripts/release/` ni las pruebas del producto al proyecto de destino.
@@ -293,18 +291,17 @@ ruta no prueba que se haya verificado o conservado. Si una actualización falla,
 sigue el
 [procedimiento de recuperación](troubleshooting.md#retomar-después-de-una-interrupción)
 antes de retomar. Los casos límite están en
-[garantías y límites](../../maintainers/limits.md#arquivos-humanos-blocos-e-links)
-(en portugués).
+[garantías y límites](../maintainers/limits.md#archivos-humanos-bloques-y-enlaces).
 
 El [flujo de trabajo](workflow.md) orienta la siguiente etapa del proyecto. Si
 hay un error, consulta la [solución de problemas](troubleshooting.md).
 
-[Wiki](../README.md) · [Spec de seguridad][spec] (en portugués)
+[Wiki](../README.md) · [Spec de seguridad][spec]
 
 [clients]: ../../../.pbai4devs/COMPATIBILITY.md
 [diagnostics]: cli.md#diagn%C3%B3stico-y-sincronizaci%C3%B3n
 [migracao]: ../../../.pbai4devs/COMPATIBILITY.md#migrate-legacy-folders
-[spec]: ../../specs/security-ecosystem/SPEC.md
+[spec]: ../specs/security-ecosystem/SPEC.md
 
 [pnpm-install]: https://pnpm.io/installation
 [yarn-install]: https://yarnpkg.com/getting-started/install
@@ -312,6 +309,6 @@ hay un error, consulta la [solución de problemas](troubleshooting.md).
 [yarn-age]: https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate
 [bun-install]: https://bun.sh/docs/installation
 
-[reading-pt]: ../../guides/installation.md
-[reading-en]: ../../en/guides/installation.md
+[reading-en]: ../../guides/installation.md
+[reading-pt]: ../../pt-BR/guides/installation.md
 [reading-es]: installation.md

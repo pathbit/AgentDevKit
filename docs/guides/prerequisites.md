@@ -1,26 +1,27 @@
 ---
-description: Instalar Node.js e npm no Windows, macOS ou Linux antes de usar o kit.
-language: pt-BR
+description: "Install Node.js and npm on Windows, macOS or Linux before using the kit."
+language: en
 ---
 
-# Preparar os pré-requisitos
+# Prepare the prerequisites
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-A CLI exige **Node.js 24 ou superior com npm**. No Windows, o mínimo é 24.13.1
-na série 24 e 25.4.0 na série 25. Com Node.js 18 a 23, a CLI usa um Node.js 24
-do cache do kit ou baixa o oficial de `nodejs.org` (exige rede e `tar`). Ela
-para e pede a instalação do Node.js 24 quando esse preparo falha, como em
-Alpine/musl, com Node.js 17 ou anterior e, no Windows, quando a versão em uso é
-23, 24.0 a 24.13.0 ou 25.0 a 25.3 e o cache está vazio.
+The CLI requires **Node.js 24 or later with npm**. On Windows, the minimum is
+24.13.1 in the 24 series and 25.4.0 in the 25 series. With Node.js 18 to 23, the
+CLI uses a Node.js 24 from the kit's cache or downloads the official one from
+`nodejs.org` (requires network access and `tar`). It stops and asks you to
+install Node.js 24 when that preparation fails, as on Alpine/musl, with Node.js
+17 or earlier and, on Windows, when the version in use is 23, 24.0 to 24.13.0 or
+25.0 to 25.3 and the cache is empty.
 
-O npm inclui o comando `npx`, que executa o AgentDevKit sem instalação global.
-Use o runtime e o gerenciador de pacotes que seu projeto já usa para compilar e
-testar a aplicação. Git é opcional para instalar o kit.
+npm includes the `npx` command, which runs AgentDevKit without a global
+installation. Use the runtime and the package manager your project already uses
+to build and test the application. Git is optional for installing the kit.
 
-## Confira antes de instalar
+## Check before installing
 
-No terminal do computador ou do agente, execute:
+In the computer's terminal or the agent's terminal, run:
 
 ```console
 node --version
@@ -28,91 +29,93 @@ npm --version
 npx --version
 ```
 
-Com Node 24+ e os três comandos funcionando, siga o
-[começo rápido](../../README.md#começo-rápido) ou consulte os
-[métodos de instalação](installation.md#instalar).
-Use o mesmo ambiente em que abrirá o projeto: Windows e WSL, por exemplo,
-têm instalações separadas.
+With Node.js 24+ and the three commands working, follow the
+[quick start](../../README.md#quick-start) or see the
+[installation methods](installation.md#install).
+Use the same environment in which you will open the project: Windows and WSL,
+for example, have separate installations.
 
 ## Windows
 
-Use **Node.js 24.13.1 ou posterior na série 24 LTS**, ou Node.js LTS 26 ou
-posterior. Essas séries incluem a correção de remoção em caminhos Windows
-com acentos. Confira a versão antes de executar o kit.
-[Notas do Node.js 24.13.1][node-unicode].
+Use **Node.js 24.13.1 or later in the 24 LTS series**, or Node.js LTS 26 or
+later. These series include the fix for removal on Windows paths with
+accented characters. Check the version before running the kit.
+[Node.js 24.13.1 release notes][node-unicode].
 
-No PowerShell, com [WinGet][winget] disponível:
+In PowerShell, with [WinGet][winget] available:
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS --exact --source winget
 ```
 
-Sem WinGet, abra o [download oficial do Node.js][node], selecione uma versão
-LTS compatível e use o instalador Windows `.msi` da sua arquitetura.
-Mantenha npm e a inclusão no PATH habilitados. Feche e reabra o terminal;
-no VS Code, reabra também o terminal integrado. Repita os três comandos acima.
+Without WinGet, open the [official Node.js download page][node], select a
+compatible LTS version and use the Windows `.msi` installer for your
+architecture. Keep npm and the option to add to PATH enabled. Close and reopen
+the terminal; in VS Code, also reopen the integrated terminal. Repeat the three
+commands above.
 
 ## macOS
 
-No [download oficial][node], selecione Node LTS 24 ou superior e o instalador
-macOS `.pkg`. Conclua a instalação, reabra o terminal e confira as versões.
-O instalador inclui npm e npx.
+On the [official download page][node], select Node.js LTS 24 or later and
+the macOS `.pkg` installer. Complete the installation, reopen the terminal
+and check the versions. The installer includes npm and npx.
 
-Se já usa Homebrew, pode manter esse fluxo:
+If you already use Homebrew, you can keep that workflow:
 
 ```sh
 brew install node@24
 export PATH="$(brew --prefix node@24)/bin:$PATH"
 ```
 
-A segunda linha vale só para o terminal atual; para os demais, siga as
-instruções de PATH exibidas pelo Homebrew, sem substituir seu perfil inteiro
-([fórmula oficial][brew]).
+The second line applies only to the current terminal; for the others, follow the
+PATH instructions printed by Homebrew, without replacing your whole profile
+([official formula][brew]).
 
 ## Linux
 
-Em Bash ou Zsh, use o [nvm][nvm] para instalar Node 24 no seu usuário.
-Em Debian/Ubuntu, prepare as dependências se faltarem:
+In Bash or Zsh, use [nvm][nvm] to install Node.js 24 for your user account.
+On Debian/Ubuntu, prepare the dependencies if they are missing:
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl ca-certificates tar xz-utils
 ```
 
-Em outra distribuição, instale os equivalentes pelo seu gerenciador de pacotes.
-Execute o instalador oficial do nvm e depois instale o Node:
+On another distribution, install the equivalents with your package manager.
+Run the official nvm installer and then install Node.js:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
 ```
 
-Reabra o terminal para carregar o nvm; então execute:
+Reopen the terminal to load nvm; then run:
 
 ```sh
 nvm install 24
 nvm use 24
 ```
 
-O nvm configura o perfil do seu usuário e inclui npm/npx com o Node.
-Em Alpine ou outra distribuição com musl, confirme o suporte da versão e
-arquitetura no [download oficial][node]; não use um binário glibc nesse ambiente.
+nvm configures your user profile and includes npm/npx with Node.js.
+On Alpine or another distribution with musl, confirm that the version and the
+architecture are supported on the [official download page][node]; do not use a
+glibc binary in that environment.
 
-## Preparar com ajuda do agente
+## Prepare with agent help
 
-Você também pode pedir no aplicativo ou terminal do seu agente:
+You can also ask in your agent's app or terminal:
 
-> Confira Node, npm e npx neste ambiente. Se faltarem, instale Node 24+ pelo
-> mecanismo adequado ao meu sistema, preserve a configuração existente e
-> continue até validar os três comandos. Depois me ajude a escolher os agentes
-> que usarei neste projeto.
+> Check Node.js, npm and npx in this environment. If any are missing, install
+> Node.js 24+ using the mechanism appropriate for my system, preserve the
+> existing configuration and continue until the three commands are validated.
+> Then help me choose the agents I will use in this project.
 
-O agente precisa de acesso ao terminal, à rede e de permissão para instalar no
-sistema.
+The agent needs access to the terminal and to the network and permission to
+install on the system.
 
-O [bootstrap do kit][bootstrap] usa `tar` nativo quando precisa baixar um
-runtime, verifica o checksum e não altera o PATH permanentemente.
+The [kit bootstrap][bootstrap] uses native `tar` when it needs to download a
+runtime, verifies the checksum and does not change PATH permanently.
 
-[Wiki](../README.md) · [Instalar o kit](installation.md)
+[Wiki](../README.md) · [Install the kit](installation.md)
 
 [node]: https://nodejs.org/en/download
 [node-unicode]: https://nodejs.org/en/blog/release/v24.13.1
@@ -121,6 +124,6 @@ runtime, verifica o checksum e não altera o PATH permanentemente.
 [nvm]: https://github.com/nvm-sh/nvm#installing-and-updating
 [bootstrap]: ../../.pbai4devs/scripts/prepare-tools/BOOTSTRAP.md
 
-[reading-pt]: prerequisites.md
-[reading-en]: ../en/guides/prerequisites.md
+[reading-en]: prerequisites.md
+[reading-pt]: ../pt-BR/guides/prerequisites.md
 [reading-es]: ../es/guides/prerequisites.md

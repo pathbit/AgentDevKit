@@ -1,68 +1,73 @@
 ---
-description: Coexistência com agentes e evolução da documentação existente.
-status: aprovado
+description: Coexistence with agents and evolution of existing documentation.
+status: approved
 version: 0.0.9
 ---
 
-# Preservar agentes e documentação existentes
+# Preserve existing agents and documentation
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Instalar e atualizar o AgentDevKit no Zod e em projetos com agentes próprios,
-preservando configurações, arquivos, permissões, links e estado do Git.
-Orientar também a evolução documental a partir do inventário e da leitura
-dos materiais existentes, sem reiniciar o projeto. O pedido atual substitui
-o bloqueio conservador documentado na
-[versão anterior](../v0.0.8/SPEC.md).
+## Goal
 
-## Contrato
+Install and update AgentDevKit in Zod and in projects with their own agents,
+preserving configurations, files, permissions, links, and Git state.
+Also guide documentation evolution from the inventory and reading of the existing
+materials, without restarting the project. The current request replaces the
+conservative block documented in the [previous version](../v0.0.8/SPEC.md).
 
-- Tratar links simbólicos humanos nas entradas e nos clientes como caminhos
-  preservados: não abrir, atravessar, converter, sobrescrever ou adotar.
-- Preservar agentes e skills humanos, inclusive nomes iguais aos do kit e
-  durante execução com `--force`. Informar os caminhos preservados.
-- Gerar os apontamentos disponíveis sem atribuir ao kit arquivos preservados.
-  No Zod, manter `.codex/skills` e usar também `.agents/skills` para o Codex.
-- Manter a validação estrita em fontes, estado, ferramentas, Git e caminhos
-  antes pertencentes ao kit. Um link não pode esconder alteração gerenciada.
-- Manter os mesmos contratos na CLI e no sincronizador instalado.
-- Antes de editar documentos, inventariar e ler os existentes. Reaproveitar
-  caminhos, seções e decisões; templates orientam somente lacunas.
-- Organizar por índices e links, sem apagar, mover ou substituir documentos.
-  Em projetos novos, não inventar produto ou aprovação sem respostas.
+## Contract
 
-## Critérios de aceite
+- Treat human symbolic links in entries and clients as preserved paths: do not
+  open, cross, convert, overwrite, or adopt them.
+- Preserve human agents and skills, including names equal to the kit's and
+  during execution with `--force`. Report the preserved paths.
+- Generate the available pointers without assigning preserved files to the kit.
+  In Zod, keep `.codex/skills` and also use `.agents/skills` for Codex.
+- Keep strict validation in sources, state, tools, Git, and paths previously
+  belonging to the kit. A link cannot hide a managed change.
+- Keep the same contracts in the CLI and in the installed synchronizer.
+- Before editing documents, inventory and read the existing ones. Reuse paths,
+  sections, and decisions; templates guide only gaps.
+- Organize through indexes and links, without deleting, moving, or replacing
+  documents. In new projects, do not invent product or approval without answers.
 
-| ID | Resultado observável |
+## Acceptance criteria
+
+| ID | Observable result |
 | --- | --- |
-| AC-001 | Links humanos internos, externos e quebrados permanecem intactos. |
-| AC-002 | Skills, agentes e configurações preexistentes são preservados. |
-| AC-003 | Caminhos gerenciados recusam links sem escrita externa. |
-| AC-004 | Init, update, doctor e sync são coerentes e idempotentes. |
-| AC-005 | Zod, Express e Chi passam na matriz do pacote, preservando Git. |
-| AC-006 | Regressões, documentação, CI e pacote público são verificados. |
-| AC-007 | Inventário detecta documentação real sem alterar arquivos. |
-| AC-008 | Skills exigem leitura e plano aditivo antes dos templates. |
-| AC-009 | Exercícios documentais preservam conteúdo e arquivos fora do plano. |
-| AC-010 | Projeto vazio recebe o kit sem documentos de produto inventados. |
+| AC-001 | Internal, external, and broken human links remain intact. |
+| AC-002 | Preexisting skills, agents, and configurations are preserved. |
+| AC-003 | Managed paths refuse links without external writes. |
+| AC-004 | Init, update, doctor, and sync are consistent and idempotent. |
+| AC-005 | Zod, Express, and Chi pass the package matrix, preserving Git. |
+| AC-006 | Regressions, documentation, CI, and public package are checked. |
+| AC-007 | Inventory detects real documentation without changing files. |
+| AC-008 | Skills require reading and an additive plan before the templates. |
+| AC-009 | Documentation exercises preserve content and files outside the plan. |
+| AC-010 | Empty project receives the kit without invented product documents. |
 
-## Validação
+## Validation
 
-Executar testes de regressão para links e colisões, inclusive `--force`,
-substituição de caminhos após o plano e mudança de seleção dos clientes.
-Rodar pipeline completo, maturidade e matriz OSS com o TGZ candidato;
-repetir a matriz com o pacote publicado. Comparar bytes, tipos, modos,
-destinos de links, staging e configuração Git nos clones.
-Execute também o inventário instalado e o fluxo de documentação em clones
-reais: plano por arquivo, complemento baseado em fatos, índice novo e revisão.
-Separe essa prova da simples instalação e de fixtures do harness; não atribua
-ao pacote geração automática de conteúdo ou aprovações de produto.
+Run regression tests for links and collisions, including `--force`, path
+replacement after the plan, and change of client selection.
+Run the full pipeline, maturity, and OSS matrix with the candidate TGZ; repeat
+the matrix with the published package. Compare bytes, types, modes, link
+destinations, staging, and Git configuration in the clones.
+Also run the installed inventory and the documentation flow in real clones: plan
+per file, fact-based addition, new index, and review. Keep this proof separate
+from simple installation and from harness fixtures; do not attribute automatic
+content generation or product approvals to the package.
 
-Clones e evidências ficam ignorados em `tmp/` e `.agent-tests/`.
-O escopo é o kit e seu fluxo documental; não afirmar execução das aplicações
-clonadas.
+Clones and evidence are ignored in `tmp/` and `.agent-tests/`.
+The scope is the kit and its documentation flow; do not claim that the cloned
+applications were run.
 
-## Documentação afetada
+## Affected documentation
 
-Atualizar instalação, CLI, recuperação, recursos, sincronização, testes,
-changelog e índices. Preservar as specs antigas como histórico.
+Update installation, CLI, recovery, resources, sync, tests, changelog, and
+indexes. Preserve the old specs as history.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.9/SPEC.md
+[reading-es]: ../../es/specs/v0.0.9/SPEC.md

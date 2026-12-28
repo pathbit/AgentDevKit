@@ -5,7 +5,7 @@ language: es
 
 # Recursos compartidos
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Edita el origen en `.pbai4devs`. Las carpetas de los clientes contienen
 referencias y metadatos de descubrimiento; editar una copia generada crea
@@ -22,7 +22,7 @@ Las rutas siguientes son relativas a `.pbai4devs/`.
 | Tipo | Responsabilidad | Fuente | Ejemplo |
 | --- | --- | --- | --- |
 | Skill | Procedimiento y decisiones. | `skills/<grupo>/<nombre>/SKILL.md` | [create-spec][ex-spec] reúne dudas y criterios. |
-| Regla | Convención aplicada a un contexto. | `rules/<nombre>/RULE.md` | [qualidade][ex-quality] orienta los cuidados de la entrega. |
+| Regla | Convención aplicada a un contexto. | `rules/<nombre>/RULE.md` | [quality][ex-quality] orienta los cuidados de la entrega. |
 | Comando | Entrada de un caso de uso. | `commands/<nombre>/COMMAND.md` | [validate-delivery][ex-validar] reúne las pruebas. |
 | Agente | Responsable de una tarea. | `agents/<nombre>/AGENT.md` | [reviewer][reviewer] examina el cambio en modo de solo lectura. |
 | Plantilla | Base para rellenar. | `templates/<nombre>/TEMPLATE.md` | [spec][ex-spec-template] de un incremento. |
@@ -51,7 +51,7 @@ por sí solos.
 
 ## Especialistas y colaboración
 
-Los [perfiles disponibles](../../../.pbai4devs/agents/README.md) (en portugués)
+Los [perfiles disponibles](../../../.pbai4devs/agents/README.md) (en inglés)
 cubren arquitectura, backend, frontend, QA, validación, seguridad, rendimiento y
 revisión; la tabla de allí indica qué entrega cada uno.
 
@@ -171,6 +171,6 @@ pruebas reales, consulta [herramientas y pruebas](tools-and-testing.md).
 [ex-sync]: ../../../.pbai4devs/scripts/sync-agents/README.md
 [start]: ../../../.pbai4devs/INSTRUCTIONS.md
 
-[reading-pt]: ../../guides/resources.md
-[reading-en]: ../../en/guides/resources.md
+[reading-en]: ../../guides/resources.md
+[reading-pt]: ../../pt-BR/guides/resources.md
 [reading-es]: resources.md

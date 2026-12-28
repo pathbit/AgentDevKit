@@ -1,77 +1,87 @@
 ---
-description: Pedidos agrupados e prioridades para evolução do AgentDevKit.
-status: em andamento
+description: Grouped requests and priorities for the evolution of AgentDevKit.
+status: in progress
 ---
 
-# Grupos de tarefas e melhorias
+# Task and improvement groups
 
-Esta lista consolida os pedidos da conversa por resultado esperado. O andamento
-de cada pedido está em [TASKS.md](TASKS.md), e as provas registradas, no
-histórico Git desse arquivo; o
-[roadmap](../../product/roadmap.md) acompanha a evolução do produto. Uma tarefa
-só fica concluída depois da validação correspondente.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## 1. Proteção dos projetos e sincronização — prioridade
+This list consolidates the requests from the conversation by expected result. The
+progress of each request is in [TASKS.md](TASKS.md), and the recorded proofs are
+in the Git history of that file; the [roadmap](../../product/roadmap.md) follows
+the product's evolution. A task is only done after the corresponding validation.
 
-- [ ] Preservar arquivos e configurações humanas, alterações staged e unstaged,
-  índice, ignores e configuração Git em instalações, atualizações e sync.
-- [ ] Resolver colisões e migrações de recursos antigos sem presumir propriedade,
-  apagando apenas conteúdo cuja remoção seja comprovadamente segura.
-- [ ] Investigar a atualização de referência gerada com `core.autocrlf=true`:
-  o teste atual encontra divergência no registro de conteúdo e bloqueia o sync.
-  Preservar a proteção contra edições humanas e o índice ao corrigir e validar.
-- [ ] Corrigir recuperação concorrente e preservar ACLs e atributos estendidos;
-  repetir os testes estritos nos sistemas aplicáveis.
-- [ ] Documentar os efeitos, conflitos e limites de `init`, `update`, `sync`
-  e demais comandos, inclusive projetos que já possuem agentes e skills.
-- [ ] Validar a versão publicada e a candidata no router, sem alterar seu
-  `.gitignore`, seu índice ou configurações; só atualizar após provas suficientes.
+## 1. Project protection and sync — priority
 
-## 2. Fluxo de desenvolvimento e especialistas
+- [ ] Preserve human files and configurations, staged and unstaged changes,
+  index, ignores, and Git configuration in installations, updates, and sync.
+- [ ] Resolve collisions and migrations of old resources without presuming
+  ownership, deleting only content whose removal is provably safe.
+- [ ] Investigate the update of a generated reference with `core.autocrlf=true`:
+  the current test finds a divergence in the content record and blocks sync.
+  Preserve the protection against human edits and the index when fixing and
+  validating.
+- [ ] Fix concurrent recovery and preserve ACLs and extended attributes; repeat
+  the strict tests on the applicable systems.
+- [ ] Document the effects, conflicts, and limits of `init`, `update`, `sync`,
+  and other commands, including projects that already have agents and skills.
+- [ ] Validate the published version and the candidate on the router, without
+  changing its `.gitignore`, its index, or configurations; only update after
+  enough proof.
 
-- [ ] Guiar preparação, produto, UX/design, arquitetura, roadmap, specs e
-  implementação na ordem acordada, coletando dúvidas antes de propor o plano.
-- [ ] Comprovar pré-requisitos, aprovações e critérios de aceite; investigar
-  proteção efetiva contra escrita antecipada, além de instruções textuais.
-- [ ] Evoluir orientações de arquitetura, backend, frontend, QA, segurança,
-  revisão, performance e validação adversarial, com subagentes quando possível.
-- [ ] Aplicar as práticas pertinentes do material de performance e avaliar ECC
-  e Superpowers, respeitando licenças e sem copiar conteúdo desnecessário.
+## 2. Development flow and specialists
 
-## 3. Clientes, recursos e ferramentas
+- [ ] Guide preparation, product, UX/design, architecture, roadmap, specs, and
+  implementation in the agreed order, gathering questions before proposing the
+  plan.
+- [ ] Prove prerequisites, approvals, and acceptance criteria; investigate
+  effective protection against early writing, beyond textual instructions.
+- [ ] Evolve guidance for architecture, backend, frontend, QA, security, review,
+  performance, and adversarial validation, with subagents when possible.
+- [ ] Apply the relevant practices from the performance material and assess ECC
+  and Superpowers, respecting licenses and without copying unnecessary content.
 
-- [ ] Manter `.pbai4devs` como origem compartilhada e sincronizar somente os
-  clientes selecionados, preservando seus arquivos nativos e recursos próprios.
-- [ ] Validar individualmente skills e agentes, inclusive integrações nativas;
-  acompanhar cobertura no [inventário](RESOURCE-VALIDATION.md).
-- [ ] Investigar o loop do OpenCode e documentar a remoção manual quando a
-  origem for identificada; não criar agendamentos sem solicitação.
-- [ ] Verificar bootstrap de Node e instalação, atualização e validação das
-  ferramentas em Windows, macOS e Linux com uma entrada simples.
-- [ ] Versionar código e fixtures de testes; manter resultados, capturas,
-  `.playwright*` e projetos temporários fora do Git.
+## 3. Clients, resources, and tools
 
-## 4. Pacote, CI e publicação
+- [ ] Keep `.pbai4devs` as the shared source and sync only the selected clients,
+  preserving their native files and own resources.
+- [ ] Validate skills and agents individually, including native integrations;
+  track coverage in the [inventory](RESOURCE-VALIDATION.md).
+- [ ] Investigate the OpenCode loop and document the manual removal when the
+  source is identified; do not create schedules without a request.
+- [ ] Check Node bootstrap and installation, update, and validation of the tools
+  on Windows, macOS, and Linux with a simple entry point.
+- [ ] Version test code and fixtures; keep results, captures, `.playwright*`, and
+  temporary projects out of Git.
 
-- [ ] Validar metadados, licença, conteúdo e instalação por npm, Yarn, pnpm e
-  Bun; documentar pré-requisitos e as opções npm público e GitHub Packages.
-- [ ] Executar os gates completos e os testes multiplataforma; corrigir falhas
-  antes de publicar. Releases e pacotes devem corresponder à mesma tag.
-- [ ] Distinguir testes aprovados, ignorados e não executados nos relatórios;
-  não tratar uma execução parcial como prova completa.
-- [ ] Conferir publicação e instalações reais nos registries após a release.
+## 4. Package, CI, and publishing
 
-## 5. Documentação, exemplos e entrega
+- [ ] Validate metadata, license, content, and installation through npm, Yarn,
+  pnpm, and Bun; document prerequisites and the public npm and GitHub Packages
+  options.
+- [ ] Run the full gates and the cross-platform tests; fix failures before
+  publishing. Releases and packages must correspond to the same tag.
+- [ ] Distinguish passed, skipped, and not run tests in the reports; do not treat
+  a partial run as complete proof.
+- [ ] Check publishing and real installations from the registries after the
+  release.
 
-- [ ] Organizar README, guias, wiki, roadmap e issues com texto simples e
-  profundo; validar frontmatter, lint e destinos e pertinência dos links.
-- [ ] Manter exemplos sintéticos de projetos novos e existentes; avaliar material
-  visual sem capturar informações ou janelas privadas.
-- [ ] Revisar autoria humana e dados sensíveis em código, documentação e
-  metadados; manter regras explícitas de autoria nas skills Git.
-- [ ] Revisar o conjunto final, executar as provas necessárias e então fazer
-  commit e push autorizados, acompanhando CI e publicação.
+## 5. Documentation, examples, and delivery
 
-Os itens acima são agrupamentos de trabalho, não uma afirmação de que todos os
-pedidos anteriores permanecem abertos ou de que já foram implementados. Consulte
-as evidências para distinguir resultados parciais de pendências.
+- [ ] Organize README, guides, wiki, roadmap, and issues with simple and in-depth
+  text; validate frontmatter, lint, and link destinations and relevance.
+- [ ] Keep synthetic examples of new and existing projects; assess visual
+  material without capturing private information or windows.
+- [ ] Review human authorship and sensitive data in code, documentation, and
+  metadata; keep explicit authorship rules in the Git skills.
+- [ ] Review the final set, run the necessary proofs, and then make the
+  authorized commit and push, following CI and publishing.
+
+The items above are groupings of work, not a claim that all previous requests
+remain open or that they have already been implemented. See the evidence to
+distinguish partial results from pending items.
+
+[reading-en]: GROUPS.md
+[reading-pt]: ../../pt-BR/tasks/platform-evolution/GROUPS.md
+[reading-es]: ../../es/tasks/platform-evolution/GROUPS.md

@@ -1,6 +1,6 @@
 # PathBit AI - AgentDevKit
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 · [Paquete en npmjs][npm-package] · [Versiones en GitHub][github-releases]
 
 [![npm][npm-badge]][npm-package] [![MIT][license-badge]](LICENSE)
@@ -50,7 +50,7 @@ Abre el proyecto en tu agente de código y pide:
 - [Instalación y actualización][install] · [Requisitos previos][prerequisites]
 - [Flujo de trabajo][workflow] · [Referencia de la CLI][cli]
 - [Solución de problemas][help] · [Clientes compatibles][clients]
-- [Todas las guías](docs/es/README.md) · [Changelog](CHANGELOG.md)
+- [Todas las guías](docs/es/README.md) · [Changelog](docs/es/CHANGELOG.md)
 
 ## Desarrollar este repositorio
 
@@ -60,19 +60,19 @@ npm run check
 npm test
 ```
 
-Consulta [Contribuir](CONTRIBUTING.md) y la
-[guía de desarrollo](docs/maintainers/development.md), ambas en portugués.
+Consulta [Contribuir](docs/es/CONTRIBUTING.md) y la
+[guía de desarrollo](docs/es/maintainers/development.md).
 
 ---
 
 ## Contribución y protección de ramas
 
 Envía el pull request de tu fork a `main`. Consulta la
-[guía de contribución](CONTRIBUTING.md) para ejecutar las verificaciones antes
+[guía de contribución](docs/es/CONTRIBUTING.md) para ejecutar las verificaciones antes
 de enviarlo.
 
 ¿Encontraste un problema o tienes una idea? [Abre una issue][issues] con los
-[formularios de contribución](docs/maintainers/community.md) (en portugués).
+[formularios de contribución](docs/es/maintainers/community.md).
 
 ---
 
@@ -94,8 +94,8 @@ la licencia y los archivos propios de tu proyecto.
 [npm-badge]: https://img.shields.io/npm/v/%40pathbit%2Fagentdevkit
 [license-badge]: https://img.shields.io/badge/license-MIT-blue
 
-[reading-pt]: README.md
-[reading-en]: README.en.md
+[reading-en]: README.md
+[reading-pt]: README.pt-BR.md
 [reading-es]: README.es.md
 
 ---

@@ -1,151 +1,157 @@
 ---
-description: Verificação, pacotes e releases do AgentDevKit.
+description: Checks, packages, and releases of AgentDevKit.
 ---
 
-# Manutenção e releases
+# Maintenance and releases
 
-Para atualizar o kit em um projeto, use [instalação](../guides/installation.md).
-Este guia explica como manter e publicar o gerador.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Manter fontes e guias
+To update the kit in a project, use [installation](../guides/installation.md).
+This guide explains how to maintain and publish the generator.
 
-Edite `src/` para o código, `tests/` para os testes e `.pbai4devs/` para os
-recursos compartilhados. Documente objetivo, pré-requisito, exemplo e resultado
-esperado. Use links para os detalhes e evite repetir a mesma regra.
+## Maintain sources and guides
 
-Ao mudar layouts, revise templates, compatibilidade e testes. Ao mudar comandos,
-revise ajuda, idiomas e exemplos. Markdown começa com frontmatter e H1.
-Resultados e capturas de verificação permanecem ignorados.
+Edit `src/` for the code, `tests/` for the tests, and `.pbai4devs/` for the
+shared resources. Document goal, prerequisite, example, and expected result. Use
+links for details and avoid repeating the same rule.
 
-## Verificar sem desperdiçar CI
+When you change layouts, review templates, compatibility, and tests. When you
+change commands, review help, languages, and examples. Markdown starts with
+frontmatter and H1.
+Check results and captures stay ignored.
 
-O CI verifica Linux e distribui a portabilidade em grupos independentes:
+## Check without wasting CI
 
-| Perfil | Responsabilidade |
+CI checks Linux and spreads portability across independent groups:
+
+| Profile | Responsibility |
 | --- | --- |
-| Linux / Node 24 | Fontes, produto, infraestrutura, lint e pacote real. |
-| Windows / Node 24 | CLI, projetos, recursos e layout em jobs separados. |
-| macOS / Node 24 | Os mesmos grupos de portabilidade em jobs separados. |
-| Linux / Node 26 | Smoke de compatibilidade. |
-| Três sistemas / Node 18.20.8 | Launcher seleciona o Node 24.13.1 do CI. |
-| macOS / Node 24 | Gate nativo de metadados, além dos grupos portáteis. |
+| Linux / Node 24 | Sources, product, infrastructure, lint, and the real package. |
+| Windows / Node 24 | CLI, projects, resources, and layout in separate jobs. |
+| macOS / Node 24 | The same portability groups in separate jobs. |
+| Linux / Node 26 | Compatibility smoke test. |
+| Three systems / Node 18.20.8 | Launcher selects the CI's Node 24.13.1. |
+| macOS / Node 24 | Native metadata gate, besides the portable groups. |
 
-O perfil macOS usa o runner padrão `macos-15-intel`. O label `macos-latest`
-usa ARM64 e pode ter filas diferentes; confira os [runners disponíveis][runners]
-antes de mudar a arquitetura. Provas locais devem informar a arquitetura usada.
+The macOS profile uses the standard `macos-15-intel` runner. The `macos-latest`
+label uses ARM64 and may have different queues; check the
+[available runners][runners] before changing the architecture. Local proofs
+should state the architecture used.
 
-A distribuição real é testada uma vez no perfil completo. Todos os grupos de
-Windows e macOS precisam passar para aprovar o CI. Cada grupo tem seu próprio
-log e limite, o que facilita identificar o teste que falhou. Execuções antigas
-da mesma referência podem
-ser canceladas quando substituídas, sem cancelar uma publicação em andamento.
-Novas suítes devem integrar um grupo portátil ou registrar uma justificativa
-explícita para executar somente no perfil completo.
+The real distribution is tested once in the full profile. All Windows and macOS
+groups must pass for CI to pass. Each group has its own log and limit, which
+makes it easier to identify the test that failed. Old runs of the same ref may
+be canceled when superseded, without canceling a publication in progress.
+New suites must join a portable group or record an explicit justification for
+running only in the full profile.
 
-O workflow [Security tools smoke][security-ci] instala os três scanners com
-pins revisados em Linux, macOS e Windows. Depois analisa fixtures locais sem
-rede, com casos inseguros e corrigidos. Essa prova valida o funcionamento das
-ferramentas; não certifica a segurança de uma aplicação. Relatórios normalizados
-são guardados como artifacts, sem binários ou fontes das fixtures.
+The [Security tools smoke][security-ci] workflow installs the three scanners with
+reviewed pins on Linux, macOS, and Windows. Then it analyzes local fixtures with
+no network, with unsafe and fixed cases. This proof validates that the tools
+work; it does not certify the security of an application. Normalized reports are
+kept as artifacts, without binaries or fixture sources.
 
-`npm run verify` executa o perfil completo. `ci:portable` e `ci:smoke`
-executam os demais perfis localmente. `npm run test:examples` verifica os
-cenários em uma pasta temporária fora de Git quando a mudança afeta a geração.
-A [contribuição](../../CONTRIBUTING.md) explica os checks durante o
-desenvolvimento.
+`npm run verify` runs the full profile. `ci:portable` and `ci:smoke` run the
+other profiles locally. `npm run test:examples` checks the scenarios in a
+temporary folder outside Git when the change affects generation.
+[Contributing](../../CONTRIBUTING.md) explains the checks during development.
 
-## Quando um teste pode ser pulado
+## When a test can be skipped
 
-O runner dos perfis de CI exige resultado observável. Falha, cancelamento,
-TODO, skip sem motivo e grupo sem provas aprovadas interrompem o perfil. Uma
-exceção deve informar o requisito que impede a execução naquele ambiente.
+The CI profile runner requires an observable result. Failure, cancellation,
+TODO, skip without a reason, and a group with no passing proofs stop the profile.
+An exception must state the requirement that prevents execution in that
+environment.
 
-- macOS comprova ACL, xattr, flags e aliases de sistema. As fixtures de caixa
-  e aliases dependem do comportamento real do volume.
-- Windows em NTFS comprova DACL, fluxos alternativos e aliases 8.3. A fixture
-  deve criar um alias que resolva o arquivo.
-- Linux comprova xattr, ACL POSIX e `O_NOATIME` com volume compatível, `attr`,
-  `acl` e Python 3 quando exigido. O perfil completo exige os três testes de
-  xattr do sincronizador pelo nome. Uma fixture simula a falta de `getfattr`.
-- `native-linux-ownership` roda cinco casos isolados com troca real de UID.
-  O restante do perfil completo do CI roda como usuário comum.
-- Linux e macOS comprovam bits POSIX, sinais para grupos e nomes de arquivo
-  incompatíveis com Windows. Para proteção de diretórios, Windows usa
-  junctions quando representam a mesma fronteira.
-- Symlinks de arquivo, hardlinks, GNU Make e Docker Compose exigem suporte
-  do ambiente. A limitação que impediu a prova aparece no log.
+- macOS proves ACL, xattr, flags, and system aliases. The case and alias fixtures
+  depend on the real behavior of the volume.
+- Windows on NTFS proves DACL, alternate streams, and 8.3 aliases. The fixture
+  must create an alias that resolves the file.
+- Linux proves xattr, POSIX ACL, and `O_NOATIME` with a compatible volume,
+  `attr`, `acl`, and Python 3 when required. The full profile requires the three
+  synchronizer xattr tests by name. A fixture simulates the absence of
+  `getfattr`.
+- `native-linux-ownership` runs five isolated cases with a real UID switch. The
+  rest of the full CI profile runs as a regular user.
+- Linux and macOS prove POSIX bits, signals to groups, and file names
+  incompatible with Windows. For directory protection, Windows uses junctions
+  when they represent the same boundary.
+- File symlinks, hardlinks, GNU Make, and Docker Compose require support from the
+  environment. The limitation that prevented the proof shows up in the log.
 
-A infraestrutura registra cada exclusão por arquivo, teste e motivo. No
-comando instalado, isso resulta em `partial`; o release aceita apenas as
-exclusões de plataforma previstas para o perfil completo. O CI executa as
-provas obrigatórias na própria plataforma e falha se forem puladas.
+The infrastructure records each exclusion by file, test, and reason. In the
+installed command, this results in `partial`; the release accepts only the
+platform exclusions expected for the full profile. CI runs the required proofs
+on the platform itself and fails if they are skipped.
 
-## Gerar um pacote
+## Generate a package
 
-O [CI][ci] roda em pushes e PRs; também pode ser iniciado em **Run workflow**.
-O perfil completo produz `agentdevkit-<versão>.tgz`, `SHA256SUMS`, notas e
-manifesto. O artifact inclui commit, execução e checksum para identificar
-exatamente o que foi testado. O nome inclui o SHA e a tentativa do run.
-Downloads do Actions exigem login, com retenção de 14 dias.
-A instalação usa o pacote nomeado no [npm público](packages.md);
-as releases preservam artefatos e checksums para auditoria.
+[CI][ci] runs on pushes and PRs; it can also be started from **Run workflow**.
+The full profile produces `agentdevkit-<version>.tgz`, `SHA256SUMS`, notes, and a
+manifest. The artifact includes commit, run, and checksum to identify exactly
+what was tested. The name includes the SHA and the run attempt.
+Actions downloads require login, with 14-day retention.
+Installation uses the named package on [public npm](packages.md);
+releases preserve artifacts and checksums for audit.
 
-Para investigar localmente:
+To investigate locally:
 
 ```console
 npm run build
 ```
 
-O resultado fica em `.agent-tests/release/<versão>/`. Esse comando não publica
-nada. Nunca versione o tarball ou seus relatórios.
-`pack:release` permanece disponível com o mesmo comportamento.
+The result is in `.agent-tests/release/<version>/`. This command publishes
+nothing. Never version the tarball or its reports.
+`pack:release` remains available with the same behavior.
 
-O perfil `verify` testa o tarball que construiu. Para usar o mesmo candidato
-em verificações dirigidas, passe o caminho absoluto do arquivo `.tgz` como
-`AGENTDEVKIT_TARBALL` a `npm run test:distribution`. O teste registra a
-verificação em `.agent-tests/release-artifact-verification.json`. Sem a
-variável, o teste de distribuição gera seu próprio pacote temporário.
+The `verify` profile tests the tarball it built. To use the same candidate in
+targeted checks, pass the absolute path of the `.tgz` file as
+`AGENTDEVKIT_TARBALL` to `npm run test:distribution`. The test records the check
+in `.agent-tests/release-artifact-verification.json`. Without the variable, the
+distribution test generates its own temporary package.
 
-Nas suítes de compatibilidade, informe `--tarball <arquivo>` a
-`npm run test:oss --` ou `npm run test:docs --`. Para testar a atualização,
-informe `--from-version <versão publicada> --to-tarball <arquivo>` a
-`npm run test:upgrade --`. Registre o SHA-256 do candidato com as provas.
+In the compatibility suites, pass `--tarball <file>` to `npm run test:oss --` or
+`npm run test:docs --`. To test the update, pass
+`--from-version <published version> --to-tarball <file>` to
+`npm run test:upgrade --`. Record the candidate's SHA-256 with the proofs.
 
-## Publicar uma versão
+## Publish a version
 
-1. Atualize versão e lockfile, changelog, exemplos e escopo da entrega.
-2. Conclua testes, documentação e revisão independente. Use o tarball do
-   checkout candidato nas provas de instalação, compatibilidade e matriz.
-   Para a prova de atualização, comece na última versão publicada e termine
-   no mesmo tarball candidato.
-3. Integre a mudança à `main` e acompanhe o CI. Quando a versão mudar,
-   acompanhe também o workflow de publicação.
+1. Update version and lockfile, changelog, examples, and delivery scope.
+2. Finish tests, documentation, and independent review. Use the candidate
+   checkout's tarball in the installation, compatibility, and matrix proofs. For
+   the update proof, start at the latest published version and end at the same
+   candidate tarball.
+3. Merge the change into `main` and follow CI. When the version changes, also
+   follow the publishing workflow.
 
-O perfil completo exige os testes estritos de recuperação concorrente. Se algum
-falhar, o pacote permanece sem aprovação para publicação. Consulte o
-[roadmap](../product/roadmap.md) e os [testes](https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md).
+The full profile requires the strict concurrent recovery tests. If any fails, the
+package stays without approval for publishing. See the
+[roadmap](../product/roadmap.md) and the [tests](https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md).
 
-Após toda a matriz de CI passar, a automação cria a tag `v<versão>` no
-commit verificado e inicia o workflow de release. Um push sem mudança de versão
-publicada não gera outra release. Uma tag existente não é movida: se a versão
-mudou e a tag aponta para outro commit, a automação falha para revisão.
-Versões inferiores às já registradas também não são publicadas automaticamente.
-Se um push cancelar o CI anterior e a versão ainda não tiver tag, o próximo
-CI aprovado da branch principal poderá publicar a versão no seu próprio commit.
+After the whole CI matrix passes, the automation creates the `v<version>` tag on
+the checked commit and starts the release workflow. A push with no change to the
+published version does not generate another release. An existing tag is not
+moved: if the version changed and the tag points to another commit, the
+automation fails for review.
+Versions lower than the ones already recorded are not published automatically
+either. If a push cancels the previous CI and the version has no tag yet, the
+next passing CI of the main branch may publish the version at its own commit.
 
-O [workflow de release][release] localiza o CI aprovado de um push na branch
-principal, confere o commit e baixa seu artifact por ID. Verifica procedência,
-versão e checksum antes de publicar. Não repete a suíte nem reempacota.
-Também envia o mesmo pacote ao [npm público e GitHub Packages](packages.md),
-confere a integridade nos dois destinos e testa versão, instalação, diagnóstico
-e sincronização. O consumo pelo npm é anônimo; pelo GitHub, autenticado.
+The [release workflow][release] finds the passing CI of a push to the main
+branch, checks the commit, and downloads its artifact by ID. It checks
+provenance, version, and checksum before publishing. It does not repeat the suite
+or repackage. It also sends the same package to
+[public npm and GitHub Packages](packages.md), checks the integrity at both
+destinations, and tests version, installation, diagnosis, and sync. Consumption
+through npm is anonymous; through GitHub, authenticated.
 
-A tag `v<versão>`, a release do GitHub e os pacotes nos dois registros
-identificam a mesma entrega. A execução manual também exige a tag;
-não crie outra tag para uma versão nem mova uma tag já publicada. Publicações
-feitas fora desse fluxo não criam tags automaticamente.
+The `v<version>` tag, the GitHub release, and the packages in both registries
+identify the same delivery. Manual execution also requires the tag; do not create
+another tag for a version or move an already published tag. Publications made
+outside this flow do not create tags automatically.
 
-Para consultar os arquivos de uma versão no mesmo checkout:
+To look at a version's files in the same checkout:
 
 ```console
 git fetch --tags
@@ -153,56 +159,60 @@ git show v0.0.19:package.json
 git diff v0.0.19..main -- src/
 ```
 
-Em um projeto-alvo, fixe a versão desejada do pacote e revise o plano antes
-de aplicá-la:
+In a target project, pin the desired package version and review the plan before
+applying it:
 
 ```console
 npx @pathbit/agentdevkit@0.0.19 update --dry-run --json
 ```
 
-O comando usa aquela versão do kit; não reverte automaticamente o histórico
-Git nem arquivos próprios do projeto. Confira os conflitos e faça backup antes
-de aplicar uma versão anterior.
+The command uses that version of the kit; it does not automatically revert Git
+history or the project's own files. Check the conflicts and make a backup before
+applying an earlier version.
 
-Se o artifact expirou ou um job do CI falhou, use **Re-run all jobs** no CI
-original do push e aguarde todos os jobs. **Re-run failed jobs** pode manter o
-pacote de uma tentativa anterior, que a release não aceita. Depois reexecute
-a release.
-Uma execução manual de CI serve para diagnóstico, mas não substitui essa
-procedência. Uma release existente não é sobrescrita.
+If the artifact expired or a CI job failed, use **Re-run all jobs** on the
+original push CI and wait for all jobs. **Re-run failed jobs** may keep the
+package from an earlier attempt, which the release does not accept. Then rerun
+the release.
+A manual CI run is for diagnosis, but it does not replace that provenance. An
+existing release is not overwritten.
 
-Se o upload falhar após a criação do rascunho, ele permanece privado. Confira
-o rascunho antes de tentar novamente: o publicador não substitui uma release
-existente, mesmo em rascunho. Remova somente o rascunho incompleto dessa
-tentativa após conferir a origem; nunca apague uma release publicada para
-repetir o fluxo.
+If the upload fails after the draft is created, it stays private. Check the draft
+before trying again: the publisher does not replace an existing release, even as
+a draft. Remove only the incomplete draft of this attempt after checking the
+source; never delete a published release to repeat the flow.
 
-Para usar a automação atual em uma tag existente, execute
-`gh workflow run release.yml --ref main -f tag=vX.Y.Z` com a tag real.
-Uma reexecução usa o workflow original. Consulte o [guia](packages.md).
-Se a criação da tag ou o acionamento falhar, consulte a execução **Automatic
-release tag**. Uma tag no commit correto pode ser retomada sem movê-la; se ela
-apontar para outro commit, investigue antes de qualquer publicação.
+To use the current automation on an existing tag, run
+`gh workflow run release.yml --ref main -f tag=vX.Y.Z` with the real tag.
+A rerun uses the original workflow. See the [guide](packages.md).
+If tag creation or the trigger fails, check the **Automatic release tag** run. A
+tag on the correct commit can be resumed without moving it; if it points to
+another commit, investigate before any publication.
 
-Se a release já existe e falta somente o pacote em um registro, use o modo
-`package_only` descrito em [pacote npm](packages.md#publicar-pelo-actions).
-Ele não tenta recriar a release existente.
+If the release already exists and only the package is missing from a registry,
+use the `package_only` mode described in
+[npm package](packages.md#publish-through-actions).
+It does not try to recreate the existing release.
 
-Execuções concluídas com falha podem ser removidas mediante solicitação,
-sem apagar execuções aprovadas, tags ou releases. Confira a lista e preserve
-os identificadores das execuções e releases mantidas antes da limpeza.
+Finished runs that failed may be removed on request, without deleting passing
+runs, tags, or releases. Check the list and keep the identifiers of the runs and
+releases retained before the cleanup.
 
-## Conferir a entrega pública
+## Check the public delivery
 
-Confira a versão na [página do pacote][package] e instale pelo nome em um
-projeto descartável, seguindo [pacote npm](packages.md). Teste seleção,
-`doctor` e `sync --check`. Compare a integridade do registro com o artefato
-aprovado; uma aprovação de CI não substitui a instalação real pelo registro.
+Check the version on the [package page][package] and install by name in a
+disposable project, following [npm package](packages.md). Test selection,
+`doctor`, and `sync --check`. Compare the registry integrity with the approved
+artifact; a CI approval does not replace the real installation from the registry.
 
-[Wiki](../README.md) · [Comunidade](community.md)
+[Wiki](../README.md) · [Community](community.md)
 
 [ci]: https://github.com/pathbit/AgentDevKit/actions/workflows/ci.yml
 [release]: https://github.com/pathbit/AgentDevKit/actions/workflows/release.yml
 [package]: https://www.npmjs.com/package/@pathbit/agentdevkit
 [security-ci]: https://github.com/pathbit/AgentDevKit/actions/workflows/security-tools.yml
 [runners]: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+
+[reading-en]: maintenance.md
+[reading-pt]: ../pt-BR/maintainers/maintenance.md
+[reading-es]: ../es/maintainers/maintenance.md

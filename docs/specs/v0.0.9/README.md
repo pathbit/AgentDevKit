@@ -1,9 +1,15 @@
 ---
-description: Preservação de agentes e evolução da documentação existente.
+description: Preservation of agents and evolution of existing documentation.
 ---
 
-# Versão 0.0.9
+# Version 0.0.9
 
-[Spec](SPEC.md): preservar agentes e complementar documentos existentes.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+[Spec](SPEC.md): preserve agents and add to existing documents.
 
 [Specs](../README.md) · [Changelog](../../../CHANGELOG.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/v0.0.9/README.md
+[reading-es]: ../../es/specs/v0.0.9/README.md

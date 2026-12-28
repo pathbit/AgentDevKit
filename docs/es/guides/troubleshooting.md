@@ -5,13 +5,12 @@ language: es
 
 # Solución de problemas
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Empieza por el comando, el error y la carpeta del proyecto. Los ejemplos de
 diagnóstico siguientes usan el npm público. En las demás secciones, sustituye
 `agentdevkit` por `npx @pathbit/agentdevkit`. Para probar con el checkout local,
-consulta la [guía de desarrollo](../../maintainers/development.md) (en
-portugués).
+consulta la [guía de desarrollo](../maintainers/development.md).
 
 ## Diagnóstico rápido
 
@@ -47,7 +46,7 @@ cliente. [Selección de clientes][clients]
 | Síntoma o código | Siguiente acción |
 | --- | --- |
 | `node` o `npx` no encontrado | Sigue los [requisitos previos][runtime]. |
-| `E401` o `E403` en el registry | En npm, comprueba el destino; en GitHub, comprueba [token y login][github-install] (en portugués). |
+| `E401` o `E403` en el registry | En npm, comprueba el destino; en GitHub, comprueba [token y login][github-install]. |
 | `E404` al descargar el paquete | Comprueba registry, versión y permiso. |
 | `E_ARGS` | Comprueba el comando y las comillas con `agentdevkit --help`. |
 | `E_MISSING` | Confirma `--target`; inicializa el proyecto correcto. |
@@ -149,7 +148,7 @@ pendiente: `manifest.json` relaciona rutas y acciones planificadas con las
 copias numeradas en `blobs/`. La carpeta puede no existir aún; comprueba el
 material disponible antes de comparar. La estructura del diario, sus límites y
 lo que cada plataforma confirma están en
-[garantías y límites](../../maintainers/limits.md) (en portugués).
+[garantías y límites](../maintainers/limits.md).
 
 ## Conflictos y respaldos
 
@@ -217,13 +216,11 @@ privados y pueden aparecer en Git; comprueba los ignores antes de usar
 
 No dejes que otro proceso escriba en la carpeta de respaldo durante `init`,
 `update` o `sync`: hay un
-[fallo conocido, aún sin corrección completa](../../maintainers/limits.md#falha-pendente-escritor-concorrente-na-pasta-de-backup)
-(en portugués).
+[fallo conocido, aún sin corrección completa](../maintainers/limits.md#fallo-pendiente-escritor-concurrente-en-la-carpeta-de-respaldo).
 
 Lo que cada sistema conserva de ACL y atributos extendidos, y cuándo se bloquea
 un cambio, está en
-[garantías y límites](../../maintainers/limits.md#acls-e-atributos-estendidos)
-(en portugués).
+[garantías y límites](../maintainers/limits.md#acl-y-atributos-extendidos).
 
 Si la planificación, la aplicación o una herramienta falla después de un posible
 cambio, interrumpe las demás operaciones y conserva los archivos y los respaldos
@@ -302,7 +299,7 @@ mapeo del ámbito, elige el registry en cada ejecución, por ejemplo
 
 El npm público no exige iniciar sesión para descargar el kit. En GitHub
 Packages, usa un token clásico con `read:packages` y el
-[login específico][github-install] (en portugués). Publicar versiones exige
+[login específico][github-install]. Publicar versiones exige
 permisos adicionales; el login en GitHub CLI (`gh`) no configura automáticamente
 la autenticación de npm.
 
@@ -379,8 +376,7 @@ y sus índices antes de elegir otro destino; un submódulo independiente fuera d
 las rutas afectadas no necesita quitarse. En Windows, `E_STAGED` puede aparecer
 para archivos aparentemente independientes: revisa el índice antes de intentarlo
 de nuevo. Los límites de estas verificaciones están en
-[garantías y límites](../../maintainers/limits.md#fronteiras-git) (en
-portugués).
+[garantías y límites](../maintainers/limits.md#fronteras-git).
 
 Para pedir ayuda, incluye SO/arquitectura, versiones de Node/npm/AgentDevKit, el
 comando ejecutado, el código de salida y el fragmento relevante del JSON, sin
@@ -392,10 +388,10 @@ secretos. Usa las [issues del proyecto][issues] o vuelve al
 [runtime]: installation.md#requisitos-previos
 [tools]: ../../../.pbai4devs/scripts/prepare-tools/README.md
 [issues]: https://github.com/pathbit/AgentDevKit/issues
-[github-install]: ../../maintainers/packages.md#instalar-pelo-github-packages
+[github-install]: ../maintainers/packages.md#instalar-desde-github-packages
 [opencode-cli]: https://opencode.ai/docs/cli/
 
-[reading-pt]: ../../guides/troubleshooting.md
-[reading-en]: ../../en/guides/troubleshooting.md
+[reading-en]: ../../guides/troubleshooting.md
+[reading-pt]: ../../pt-BR/guides/troubleshooting.md
 [reading-es]: troubleshooting.md
 [copilot-ignore]: ../../../.pbai4devs/COMPATIBILITY.md#copilot-and-git

@@ -1,9 +1,16 @@
 ---
-description: Fluxos agênticos e segurança local do AgentDevKit.
+description: Agentic flows and local security of AgentDevKit.
 ---
 
-# Ecossistema de segurança
+# Security ecosystem
 
-[Spec](SPEC.md): integrar recursos e scanners locais com provas de funcionamento.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-[Specs](../README.md) · [Segurança](../../guides/security.md)
+[Spec](SPEC.md): integrate resources and local scanners with proofs that they
+work.
+
+[Specs](../README.md) · [Security](../../guides/security.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/security-ecosystem/README.md
+[reading-es]: ../../es/specs/security-ecosystem/README.md

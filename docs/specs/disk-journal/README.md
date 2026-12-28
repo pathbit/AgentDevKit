@@ -1,7 +1,14 @@
 ---
-description: Incremento isolado do registro de recuperação em disco.
+description: Isolated increment of the recovery record on disk.
 ---
 
-# Diário em disco
+# Disk journal
 
-Leia a [spec](SPEC.md) e seus limites antes de usar ou integrar o componente.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+Read the [spec](SPEC.md) and its limits before using or integrating the
+component.
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/disk-journal/README.md
+[reading-es]: ../../es/specs/disk-journal/README.md

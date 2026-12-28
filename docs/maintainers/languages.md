@@ -1,32 +1,37 @@
 ---
-description: Português do Brasil, inglês e espanhol nos guias do AgentDevKit.
-language: pt-BR
+description: English, Portuguese (Brazil) and Spanish in the AgentDevKit documentation.
+language: en
 ---
 
-# Idiomas da documentação
+# Documentation languages
 
-O português do Brasil é a fonte da documentação. Inglês e espanhol existem
-só para o que o usuário lê:
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-| Fonte | Inglês | Espanhol |
+English is the source of the documentation. Every document outside the kit
+also has a Portuguese (Brazil) and a Spanish version:
+
+| English | Portuguese (Brazil) | Spanish |
 | --- | --- | --- |
-| `README.md` | `README.en.md` | `README.es.md` |
-| `docs/README.md` | `docs/en/README.md` | `docs/es/README.md` |
-| `docs/guides/` | `docs/en/guides/` | `docs/es/guides/` |
+| `README.md` in any folder | `README.pt-BR.md` | `README.es.md` |
+| `docs/` | `docs/pt-BR/` | `docs/es/` |
+| `CHANGELOG.md`, `CONTRIBUTING.md` | `docs/pt-BR/` | `docs/es/` |
+| `.github/PULL_REQUEST_TEMPLATE.md` | `.github/PULL_REQUEST_TEMPLATE/pt-BR.md` | `.github/PULL_REQUEST_TEMPLATE/es.md` |
 
-O restante fica só em português: o kit em `.pbai4devs/`, planejamento,
-manutenção, testes, exemplos, changelog e contribuição.
+The kit in `.pbai4devs/` is in English only.
 
-Atualize as três versões ao alterar um arquivo da tabela. Mantenha as mesmas
-instruções e exemplos. Nas traduções, aponte os links internos para a página
-do mesmo idioma; quando ela não existir, aponte para o original. Preserve os
-caminhos e identificadores que a CLI, o Git ou os clientes leem.
+Change the three versions together and keep the same instructions and examples.
+In a translation, point internal links to the page in the same language. Keep
+the paths and identifiers that the CLI, Git or the clients read.
 
-Use inglês no código, nos comentários e nos nomes internos. As mensagens
-traduzidas ficam nas tabelas de idioma usadas pela CLI. Nomes de comandos,
-opções e chaves persistidas seguem o contrato da versão.
+Use English in code, comments and internal names. Translated messages live in
+the language tables the CLI uses. Command names, options and persisted keys
+follow the version's contract.
 
-`npm run check` exige as três versões dos arquivos da tabela e recusa
-tradução fora dela. Verifica também a estrutura Markdown, os caminhos e as
-âncoras dos links locais. Cada tradução precisa ter os títulos (mesmo nível)
-e os blocos de código (mesma linguagem) na ordem da fonte.
+`npm run check` requires the three versions and refuses a translation without an
+English source. It also checks the Markdown structure and the paths and anchors
+of local links. Each translation needs the headings (same level) and code blocks
+(same language) of the source, in the same order.
+
+[reading-en]: languages.md
+[reading-pt]: ../pt-BR/maintainers/languages.md
+[reading-es]: ../es/maintainers/languages.md

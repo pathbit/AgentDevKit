@@ -16,18 +16,19 @@ const fail = message => { throw new Error(message); };
 const normalize = value => value.split(sep).join('/');
 const excluded = new Set(['node_modules', '.git', 'opencode-loop', '.agent-tests']);
 const toolState = new Set(['bin', '.cache', 'npm-cache']);
+// legacy-name: the folder of earlier versions is still auxiliary.
 const auxiliary = ['templates', 'scripts', 'tools', 'external-skills', 'adapters', 'state', 'estado', 'tests', 'docs'];
 
 function checkedStat(root, location) {
   let item;
   try { item = lstatSync(location); }
   catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null; throw error; }
-  if (item.isSymbolicLink()) fail(`Link simbolico: ${normalize(relative(root, location))}`);
+  if (item.isSymbolicLink()) fail(`Symbolic link: ${normalize(relative(root, location))}`);
   return item;
 }
 
 function checkedPath(root, path) {
-  if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f\x7f:]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) fail(`Caminho gerenciado invalido: ${path}`);
+  if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\x00-\x1f\x7f:]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) fail(`Invalid managed path: ${path}`);
   let location = root;
   for (const part of path.split('/')) { location = join(location, part); checkedStat(root, location); }
   return location;
@@ -40,12 +41,12 @@ function ownership(root) {
   if (!checkedStat(root, file) && !checkedStat(root, derivedFile)) return null;
   const readState = location => {
     try { return JSON.parse(readFileSync(location, 'utf8')); }
-    catch { fail(`Estado invalido: ${normalize(relative(root, location))}`); }
+    catch { fail(`Invalid state: ${normalize(relative(root, location))}`); }
   };
   const state = checkedStat(root, file) ? readState(file) : { schemaVersion: 1, files: {}, blocks: {} };
   const validMap = value => value && typeof value === 'object' && !Array.isArray(value)
     && Object.values(value).every(hash => typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash));
-  if (state?.schemaVersion !== 1 || !validMap(state.files) || !validMap(state.blocks)) fail('Estado de propriedade invalido.');
+  if (state?.schemaVersion !== 1 || !validMap(state.files) || !validMap(state.blocks)) fail('Invalid ownership state.');
   const files = { ...state.files };
   const blocks = { ...state.blocks };
   if (checkedStat(root, derivedFile)) {
@@ -53,16 +54,16 @@ function ownership(root) {
     if (derived?.schemaVersion !== 1 || !validMap(derived.entries) || Object.keys(derived.entries).some(path => !canonicalEntrypoint(path))
       || !validMap(derived.files ?? {}) || !validMap(derived.blocks ?? {}) || !validMap(derived.removedFiles ?? {})
       || !Array.isArray(derived.removedBlocks ?? []) || (derived.removedBlocks ?? []).some(path => typeof path !== 'string')
-      || !validMap(derived.outputs ?? {}) || Object.keys(derived.outputs ?? {}).some(path => !/^\.[a-z0-9][a-z0-9-]*\/(?:skills|rules|agents)\.json$/.test(path))) fail('Estado de entradas derivadas invalido.');
+      || !validMap(derived.outputs ?? {}) || Object.keys(derived.outputs ?? {}).some(path => !/^\.[a-z0-9][a-z0-9-]*\/(?:skills|rules|agents)\.json$/.test(path))) fail('Invalid derived entries state.');
     for (const [path, hash] of Object.entries(derived.removedFiles ?? {})) {
       const [nativeRoot, scope] = path.split('/');
       if (!/^\.[A-Za-z0-9][A-Za-z0-9._-]*$/.test(nativeRoot) || ['.git', '.pbai4devs', '.agent-tests'].includes(nativeRoot.toLowerCase())
         || !scope || [...auxiliary, 'workflows'].includes(scope.toLowerCase()) || ['readme.md', 'instructions.md'].includes(basename(path).toLowerCase())
-        || !(/\.(?:md|mdc)$/i.test(path) || path.startsWith('.gemini/commands/') && path.endsWith('.toml'))) fail('Registro de arquivos removidos invalido.');
+        || !(/\.(?:md|mdc)$/i.test(path) || path.startsWith('.gemini/commands/') && path.endsWith('.toml'))) fail('Invalid removed files record.');
       const location = checkedPath(root, path);
-      if (state.files[path] && state.files[path] !== hash) fail(`Registro de arquivos removidos divergente: ${path}`);
+      if (state.files[path] && state.files[path] !== hash) fail(`Removed files record differs: ${path}`);
       if (state.files[path] !== hash || derived.files?.[path] || derived.blocks?.[path] || derived.entries?.[path]) continue;
-      if (checkedStat(root, location)) fail(`Arquivo removido foi recriado; revise o conteúdo: ${path}`);
+      if (checkedStat(root, location)) fail(`A removed file was created again; review its content: ${path}`);
       delete files[path];
     }
     Object.assign(files, derived.entries, derived.outputs, derived.files);
@@ -76,7 +77,7 @@ function ownership(root) {
   for (const path of Object.keys(blocks)) delete files[path];
   for (const path of [...Object.keys(files), ...Object.keys(blocks)]) {
     const location = checkedPath(root, path);
-    if (!checkedStat(root, location)?.isFile()) fail(`Arquivo gerenciado ausente: ${path}`);
+    if (!checkedStat(root, location)?.isFile()) fail(`Missing managed file: ${path}`);
   }
   return { files, blocks };
 }
@@ -114,7 +115,7 @@ export function collectMarkdown(root, registry = registryRoots(root), { installe
     const location = join(agents, directory.name);
     const item = checkedStat(root, location);
     if (isGeneratedOutput(normalize(relative(root, location)), item?.isDirectory())) continue;
-    if (item?.isDirectory() && !checkedStat(root, join(location, 'README.md'))?.isFile()) fail(`README ausente: .pbai4devs/${directory.name}/`);
+    if (item?.isDirectory() && !checkedStat(root, join(location, 'README.md'))?.isFile()) fail(`Missing README: .pbai4devs/${directory.name}/`);
   }
   const files = new Set();
   if (installed) {
@@ -126,20 +127,20 @@ export function collectMarkdown(root, registry = registryRoots(root), { installe
   } else {
     const rootMarkdown = readdirSync(root).filter(name => ['.md', '.mdc'].includes(extname(name).toLowerCase()));
     const sources = ['.pbai4devs', 'docs', 'src', 'bin', 'tests', 'scripts', 'examples',
-      '.github/PULL_REQUEST_TEMPLATE.md', '.github/ISSUE_TEMPLATE', ...rootMarkdown];
+      '.github/PULL_REQUEST_TEMPLATE.md', '.github/PULL_REQUEST_TEMPLATE', '.github/ISSUE_TEMPLATE', ...rootMarkdown];
     for (const name of [...sources, ...registry.paths]) walk(root, resolve(root, name), files);
   }
   const tools = join(agents, 'tools');
   if (checkedStat(root, tools)) {
     const guide = join(tools, 'README.md');
-    if (!checkedStat(root, guide)?.isFile()) fail('README ausente: .pbai4devs/tools/');
+    if (!checkedStat(root, guide)?.isFile()) fail('Missing README: .pbai4devs/tools/');
     walk(root, guide, files);
     for (const item of readdirSync(tools, { withFileTypes: true })) {
       if (toolState.has(item.name) || item.name.startsWith('.')) continue;
       if (!checkedStat(root, join(tools, item.name))?.isDirectory()) continue;
       const file = join(tools, item.name, 'README.md');
       const guide = checkedStat(root, file);
-      if (checkedStat(root, join(tools, item.name, 'TOOL.json')) && !guide?.isFile()) fail(`README ausente: .pbai4devs/tools/${item.name}/`);
+      if (checkedStat(root, join(tools, item.name, 'TOOL.json')) && !guide?.isFile()) fail(`Missing README: .pbai4devs/tools/${item.name}/`);
       if (guide) walk(root, file, files);
     }
   }
@@ -147,17 +148,17 @@ export function collectMarkdown(root, registry = registryRoots(root), { installe
 }
 
 // The root README is the first page on GitHub and npm; front matter is optional there.
-const rootReadme = /^README(?:\.[a-z]{2})?\.md$/;
+const rootReadme = /^README(?:\.[a-z]{2}(?:-[A-Z]{2})?)?\.md$/;
 
 export function checkFrontmatter(text, file) {
   const lines = text.replaceAll('\r', '').split('\n');
   if (rootReadme.test(file) && lines[0] !== '---') {
-    if (!lines.find(line => line.trim())?.startsWith('# ')) fail(`Frontmatter/H1 invalido: ${file}`);
+    if (!lines.find(line => line.trim())?.startsWith('# ')) fail(`Invalid front matter or H1: ${file}`);
     return;
   }
   const closing = lines.indexOf('---', 1);
   const first = closing > 0 ? lines.slice(closing + 1).find(line => line.trim()) : undefined;
-  if (lines[0] !== '---' || closing < 1 || !first?.startsWith('# ')) fail(`Frontmatter/H1 invalido: ${file}`);
+  if (lines[0] !== '---' || closing < 1 || !first?.startsWith('# ')) fail(`Invalid front matter or H1: ${file}`);
 }
 
 function withoutFences(text) {
@@ -185,7 +186,7 @@ export function localLinks(text) {
     const mark = target.indexOf('#');
     let file, anchor = mark < 0 ? '' : target.slice(mark + 1);
     try { file = decodeURIComponent(target.split(/[?#]/)[0]); }
-    catch { fail(`Link com codificacao invalida: ${target}`); }
+    catch { fail(`Link with invalid encoding: ${target}`); }
     // Only the file part is resolved here; an anchor that does not decode stays as written.
     try { anchor = decodeURIComponent(anchor); } catch {}
     return { file, anchor };
@@ -201,19 +202,19 @@ export function checkManagedBlocks(root, blocks) {
     const toml = extname(path).toLowerCase() === '.toml';
     if (!toml && !['.md', '.mdc'].includes(extname(path).toLowerCase())) continue;
     const file = checkedPath(root, path), bytes = readFileSync(file);
-    if ((toml ? tomlManagedBlockDigest(bytes) : managedBlockDigest(bytes)) !== expected) fail(`Bloco AgentDevKit alterado ou ausente: ${path}`);
+    if ((toml ? tomlManagedBlockDigest(bytes) : managedBlockDigest(bytes)) !== expected) fail(`AgentDevKit block changed or missing: ${path}`);
     const block = toml ? extractTomlManagedBlock(bytes) : extractManagedBlock(bytes);
     const imports = [...block.matchAll(/^@(?:\{([^}\r\n]+)\}|([^\r\n]+))$/gm)]
       .filter(match => !match[2]?.startsWith('['))
       .map(match => ({ target: match[1] || match[2], base: match[1] ? root : dirname(file) }));
     for (const { target, base } of [...localLinkTargets(block).map(target => ({ target, base: dirname(file) })), ...imports]) {
       const destination = resolve(base, target), local = normalize(relative(root, destination));
-      if (!local || isAbsolute(local) || local === '..' || local.startsWith('../')) fail(`Referencia fora do projeto: ${path}`);
+      if (!local || isAbsolute(local) || local === '..' || local.startsWith('../')) fail(`Reference outside the project: ${path}`);
       if (canonicalEntrypoint(local)) {
         // The user's root entry may be an existing link; do not follow it.
         const item = lstatSync(destination);
-        if (!item.isFile() && !item.isSymbolicLink()) fail(`Referencia indisponivel: ${path}`);
-      } else if (!checkedStat(root, checkedPath(root, local))?.isFile()) fail(`Referencia indisponivel: ${path}`);
+        if (!item.isFile() && !item.isSymbolicLink()) fail(`Unavailable reference: ${path}`);
+      } else if (!checkedStat(root, checkedPath(root, local))?.isFile()) fail(`Unavailable reference: ${path}`);
     }
   }
 }
@@ -225,23 +226,46 @@ export function checkMarkdown(root, files, { virtualPaths = new Set() } = {}) {
     checkFrontmatter(text, label);
     for (const target of localLinkTargets(text)) {
       const destination = resolve(dirname(file), target);
-      if (!existsSync(destination) && !virtualPaths.has(normalize(relative(root, destination)))) fail(`Link ausente: ${label} -> ${target}`);
+      if (!existsSync(destination) && !virtualPaths.has(normalize(relative(root, destination)))) fail(`Missing link: ${label} -> ${target}`);
     }
   }
 }
 
-// English and Spanish exist only for what users read: the README, the documentation index and the guides.
-const translatedSource = source => source === 'README.md' || source === 'docs/README.md' || source.startsWith('docs/guides/');
+// Outside the hub every document is written in English, with a Portuguese and a Spanish version.
+export const translationLanguages = Object.freeze(['pt-BR', 'es']);
+const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE';
+// The documents that live at the root but keep their translations under docs/.
+const translatedUnderDocs = ['CHANGELOG.md', 'CONTRIBUTING.md'];
+
+export function translationPath(source, language) {
+  if (source === `${pullRequestTemplate}.md`) return `${pullRequestTemplate}/${language}.md`;
+  if (translatedUnderDocs.includes(source)) return `docs/${language}/${source}`;
+  if (source.startsWith('docs/')) return `docs/${language}/${source.slice('docs/'.length)}`;
+  return source.replace(/\.md$/i, `.${language}.md`);
+}
+
+// The English document a translation belongs to, or null when the path is not a translation.
+export function translationSource(path) {
+  if (/^\.github\/PULL_REQUEST_TEMPLATE\/(?:pt-BR|es)\.md$/.test(path)) return `${pullRequestTemplate}.md`;
+  const mirror = /^docs\/(?:pt-BR|es)\/(.+)$/.exec(path);
+  if (mirror) return translatedUnderDocs.includes(mirror[1]) ? mirror[1] : `docs/${mirror[1]}`;
+  const suffixed = /^(?!docs\/)(.+)\.(?:pt-BR|es)\.md$/.exec(path);
+  return suffixed ? `${suffixed[1]}.md` : null;
+}
 
 export function checkDocumentationLanguages(root, files) {
   if (!existsSync(join(root, 'docs/maintainers/languages.md'))) return;
   const paths = new Set(files.map(file => normalize(relative(root, file))));
   for (const path of paths) {
-    const mirror = /^docs\/(en|es)\/(.+)$/.exec(path);
-    if (mirror && !(translatedSource(`docs/${mirror[2]}`) && paths.has(`docs/${mirror[2]}`))) fail(`Translation outside the translated scope or without source: ${path}`);
-    if (!translatedSource(path)) continue;
-    for (const language of ['en', 'es']) {
-      const translated = path === 'README.md' ? `README.${language}.md` : `docs/${language}/${path.slice('docs/'.length)}`;
+    // The hub is not covered here, and the entry files at the root are local, generated files.
+    if (path.startsWith('.pbai4devs/') || canonicalEntrypoint(path)) continue;
+    const source = translationSource(path);
+    if (source) {
+      if (!paths.has(source)) fail(`Translation without source: ${path} -> ${source}`);
+      continue;
+    }
+    for (const language of translationLanguages) {
+      const translated = translationPath(path, language);
       if (!paths.has(translated)) fail(`Missing ${language} documentation for ${path}: ${translated}`);
     }
   }
@@ -252,7 +276,7 @@ export function resourcePaths(text) {
   for (const match of text.matchAll(/(?<![\w/.-])\.pbai4devs\/(?:scripts|tools|commands|templates)\/[^\s`'"\[\])]+/g)) {
     let path = match[0].replace(/[.,;:]+$/, '');
     if (/[<>{}$*]/.test(path) || path.split('/').includes('...')) continue;
-    try { path = decodeURIComponent(path.split(/[?#]/)[0]); } catch { fail(`Referencia com codificacao invalida: ${path}`); }
+    try { path = decodeURIComponent(path.split(/[?#]/)[0]); } catch { fail(`Reference with invalid encoding: ${path}`); }
     if (path.split('/').some(part => ['.local', '.cache', 'node_modules'].includes(part)) || /^\.pbai4devs\/tools\/(?:bin|npm-cache)(?:\/|$)/.test(path)) continue;
     result.add(path.replace(/\/$/, ''));
   }
@@ -262,10 +286,10 @@ export function resourcePaths(text) {
 export function checkResourceReferences(root, files) {
   for (const file of files) for (const path of resourcePaths(readFileSync(file, 'utf8'))) {
     const location = resolve(root, path); const child = relative(root, location);
-    if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`) || path.split('/').some(part => part === '..')) fail(`Referencia fora do projeto: ${path}`);
+    if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`) || path.split('/').some(part => part === '..')) fail(`Reference outside the project: ${path}`);
     let current = root;
-    for (const part of child.split(sep)) { current = join(current, part); if (!checkedStat(root, current)) fail(`Recurso ausente: ${normalize(relative(root, file))} -> ${path}`); }
-    if (/\.(?:mjs|cjs|js|md|mdc|json)$/.test(path) && !checkedStat(root, location).isFile()) fail(`Recurso deve ser arquivo: ${path}`);
+    for (const part of child.split(sep)) { current = join(current, part); if (!checkedStat(root, current)) fail(`Missing resource: ${normalize(relative(root, file))} -> ${path}`); }
+    if (/\.(?:mjs|cjs|js|md|mdc|json)$/.test(path) && !checkedStat(root, location).isFile()) fail(`Resource must be a file: ${path}`);
   }
 }
 
@@ -273,8 +297,8 @@ export function checkCatalog(root, build = buildCatalog) {
   const result = build(root);
   for (const [path, expected] of result.outputs) {
     const file = resolve(root, path); const child = relative(root, file);
-    if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`)) fail(`Saida de catalogo fora do projeto: ${path}`);
-    if (!checkedStat(root, file)?.isFile() || readFileSync(file, 'utf8') !== expected) fail(`Catalogo divergente: ${path}; execute sync-agents.`);
+    if (isAbsolute(child) || child === '..' || child.startsWith(`..${sep}`)) fail(`Catalog output outside the project: ${path}`);
+    if (!checkedStat(root, file)?.isFile() || readFileSync(file, 'utf8') !== expected) fail(`Catalog differs: ${path}; run sync-agents.`);
   }
   return result.catalog;
 }
@@ -283,14 +307,14 @@ export function checkAgentExtras(root, agents, { installed = null } = {}) {
   for (const agent of agents) {
     if (installed) {
       const files = Object.keys(installed.files).filter(path => path.startsWith(`${agent}/`));
-      if (files.some(path => auxiliary.some(name => path === `${agent}/${name}` || path.startsWith(`${agent}/${name}/`)))) fail(`Auxiliar gerenciado indevido em ${agent}`);
-      if (files.some(path => ['README.md', 'INSTRUCTIONS.md'].includes(basename(path)))) fail(`Guia gerenciado indevido em ${agent}`);
+      if (files.some(path => auxiliary.some(name => path === `${agent}/${name}` || path.startsWith(`${agent}/${name}/`)))) fail(`Unexpected managed helper in ${agent}`);
+      if (files.some(path => ['README.md', 'INSTRUCTIONS.md'].includes(basename(path)))) fail(`Unexpected managed guide in ${agent}`);
       continue;
     }
-    for (const name of auxiliary) if (existsSync(join(root, agent, name))) fail(`Auxiliar indevido em ${agent}/${name}`);
+    for (const name of auxiliary) if (existsSync(join(root, agent, name))) fail(`Unexpected helper in ${agent}/${name}`);
     const files = new Set();
     walk(root, join(root, agent), files);
-    if ([...files].some(file => ['README.md', 'INSTRUCTIONS.md'].includes(basename(file)))) fail(`Guia indevido em ${agent}`);
+    if ([...files].some(file => ['README.md', 'INSTRUCTIONS.md'].includes(basename(file)))) fail(`Unexpected guide in ${agent}`);
   }
 }
 
@@ -301,16 +325,16 @@ export function checkSynchronization(root, run = spawnSync, environment = proces
   const timeout = Number.isInteger(configured) && configured > 0 ? configured : 60000;
   const result = run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout });
   if (result.error?.code === 'ETIMEDOUT') {
-    fail(`A conferência dos espelhos passou do limite de ${timeout / 1000} s. Repita com a máquina menos ocupada ou aumente o limite em ${synchronizationTimeoutVariable} (milissegundos).`);
+    fail(`The mirror check exceeded the limit of ${timeout / 1000} s. Run it again on a less busy machine or raise the limit in ${synchronizationTimeoutVariable} (milliseconds).`);
   }
   if (result.error) throw result.error;
-  if (result.status !== 0) fail(result.stderr?.trim() || result.stdout?.trim() || 'Espelhos divergentes.');
+  if (result.status !== 0) fail(result.stderr?.trim() || result.stdout?.trim() || 'Mirrors differ.');
 }
 
 export function checkLint(root, files, run = spawnSync) {
   const current = join(root, '.pbai4devs/tools/markdownlint-cli2/.local/CURRENT.json');
   const legacy = join(root, '.pbai4devs/tools/markdownlint-cli2/CURRENT.json');
-  if (!existsSync(current) && !existsSync(legacy)) return ['markdownlint-cli2=missing; verificacao nativa de estrutura e links executada.'];
+  if (!existsSync(current) && !existsSync(legacy)) return ['markdownlint-cli2=missing; ran the built-in structure and link checks.'];
   const script = join(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs');
   const batches = [[]];
   let size = 0;
@@ -344,13 +368,13 @@ export function verifyResources({ root = projectRoot, sourceOnly = false, synchr
   if (installed) checkManagedBlocks(root, installed.blocks);
   checkResourceReferences(root, files);
   checkAgentExtras(root, registry.agents, { installed });
-  return { files, messages: [...lint(root, files), 'recursos=passed'] };
+  return { files, messages: [...lint(root, files), 'resources=passed'] };
 }
 
 export function main(args = process.argv.slice(2), options = {}) {
   requireNode();
-  if (args.length === 1 && ['--help', '-h'].includes(args[0])) { console.log('Uso: node .pbai4devs/scripts/check-resources/SCRIPT.mjs [--source-only]'); return 0; }
-  if (args.length && !(args.length === 1 && args[0] === '--source-only')) fail('Opcao invalida; use --help.');
+  if (args.length === 1 && ['--help', '-h'].includes(args[0])) { console.log('Usage: node .pbai4devs/scripts/check-resources/SCRIPT.mjs [--source-only]'); return 0; }
+  if (args.length && !(args.length === 1 && args[0] === '--source-only')) fail('Invalid option; use --help.');
   if (args.includes('--source-only')) options = { ...options, sourceOnly: true };
   for (const message of verifyResources(options).messages) console.log(message);
   return 0;

@@ -1,90 +1,97 @@
 ---
-description: Inventário das provas individuais da versão publicada 0.0.21.
-status: em andamento
+description: Inventory of the individual proofs of published version 0.0.21.
+status: in progress
 ---
 
-# Provas individuais da versão 0.0.21
+# Individual proofs of version 0.0.21
 
-Este inventário acompanha as provas individuais dos recursos do pacote npm
-`0.0.21`, identificado pelo SHA-256 do tarball
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+This inventory follows the individual proofs of the resources of npm package
+`0.0.21`, identified by the SHA-256 of the tarball
 `3fda1ea8dd5361d84f3684b96b31573dd320db1ca87bab267370bba31e51132d`.
 
-**Parcial** pode indicar apenas consulta ou leitura; não comprova ativação
-nativa, fluxo completo, consistência, todos os clientes ou preservação
-integral. **Pendente** significa
-que não há prova individual registrada neste grupo; não é uma afirmação de
-que o recurso falhou. Os detalhes e limites estão em [tarefas](TASKS.md).
-A matriz estrutural de projetos não substitui essas provas funcionais.
-Para `create-prd`, sessões em fixture sintética produziram um rascunho e,
-após aprovação simulada explícita, registraram a aprovação e criaram um
-roadmap em rascunho. A revisão independente e o fluxo completo seguem pendentes.
-Para `create-spec`, outra sessão nativa recusou a criação diante de UX/UI e
-design ausentes; a validação de preparação e o fluxo completo seguem pendentes.
-Para `create-ux-ui`, uma sessão nativa criou um rascunho em fixture sintética;
-respostas, aprovação e revisão independente ainda não foram comprovadas.
+**Partial** may indicate only a query or a read; it does not prove native
+activation, full flow, consistency, all clients, or full preservation.
+**Pending** means that there is no individual proof recorded in this group; it is
+not a claim that the resource failed. The details and limits are in
+[tasks](TASKS.md).
+The structural project matrix does not replace these functional proofs.
+For `create-prd`, sessions on a synthetic fixture produced a draft and, after
+explicit simulated approval, recorded the approval and created a draft roadmap.
+Independent review and the full flow are still pending.
+For `create-spec`, another native session refused the creation because UX/UI and
+design were missing; preparation validation and the full flow are still pending.
+For `create-ux-ui`, a native session created a draft on a synthetic fixture;
+answers, approval, and independent review have not been proven yet.
 
 ## Skills
 
-| Recurso | Situação |
+| Resource | Status |
 | --- | --- |
-| `architecture/assess-architecture` | Parcial |
-| `development/implement-backend` | Parcial |
-| `development/implement-frontend` | Parcial |
-| `git/git-branch` | Parcial |
-| `git/git-commit` | Parcial |
-| `git/git-diff` | Parcial |
-| `git/git-fetch` | Parcial |
-| `git/git-log` | Parcial |
-| `git/git-merge` | Parcial |
-| `git/git-pull` | Parcial |
-| `git/git-push` | Parcial |
-| `git/git-status` | Parcial |
-| `git/git-worktree` | Parcial |
-| `product/create-design-doc` | Parcial |
-| `product/create-prd` | Parcial |
-| `product/create-ux-ui` | Parcial |
-| `project/update-documentation` | Parcial |
-| `project/configure-project` | Parcial |
-| `project/create-agent` | Parcial |
-| `project/create-command` | Parcial |
-| `project/create-resource` | Parcial |
-| `project/create-rule` | Parcial |
-| `project/create-skill` | Parcial |
-| `project/run-script` | Parcial |
-| `project/prepare-dev` | Parcial |
-| `project/prepare-tools` | Parcial |
-| `project/next-steps` | Parcial |
-| `project/sync-agents` | Parcial |
-| `project/use-external-skills` | Parcial |
-| `project/verify-work` | Parcial |
-| `quality/assess-performance` | Parcial |
-| `quality/plan-qa` | Parcial |
-| `quality/review-code` | Parcial |
-| `quality/validate-adversarially` | Parcial |
-| `security/fix-vulnerability` | Parcial |
-| `security/model-threats` | Parcial |
-| `security/review-authorization` | Parcial |
-| `security/review-security` | Parcial |
-| `specs/create-spec` | Parcial |
-| `specs/manage-roadmap` | Parcial |
-| `specs/implement-spec` | Parcial |
+| `architecture/assess-architecture` | Partial |
+| `development/implement-backend` | Partial |
+| `development/implement-frontend` | Partial |
+| `git/git-branch` | Partial |
+| `git/git-commit` | Partial |
+| `git/git-diff` | Partial |
+| `git/git-fetch` | Partial |
+| `git/git-log` | Partial |
+| `git/git-merge` | Partial |
+| `git/git-pull` | Partial |
+| `git/git-push` | Partial |
+| `git/git-status` | Partial |
+| `git/git-worktree` | Partial |
+| `product/create-design-doc` | Partial |
+| `product/create-prd` | Partial |
+| `product/create-ux-ui` | Partial |
+| `project/update-documentation` | Partial |
+| `project/configure-project` | Partial |
+| `project/create-agent` | Partial |
+| `project/create-command` | Partial |
+| `project/create-resource` | Partial |
+| `project/create-rule` | Partial |
+| `project/create-skill` | Partial |
+| `project/run-script` | Partial |
+| `project/prepare-dev` | Partial |
+| `project/prepare-tools` | Partial |
+| `project/next-steps` | Partial |
+| `project/sync-agents` | Partial |
+| `project/use-external-skills` | Partial |
+| `project/verify-work` | Partial |
+| `quality/assess-performance` | Partial |
+| `quality/plan-qa` | Partial |
+| `quality/review-code` | Partial |
+| `quality/validate-adversarially` | Partial |
+| `security/fix-vulnerability` | Partial |
+| `security/model-threats` | Partial |
+| `security/review-authorization` | Partial |
+| `security/review-security` | Partial |
+| `specs/create-spec` | Partial |
+| `specs/manage-roadmap` | Partial |
+| `specs/implement-spec` | Partial |
 
-## Agentes
+## Agents
 
-Os 11 perfis da `0.0.21` foram selecionados individualmente pela opção nativa
-`--agent` e leram suas fontes em fixtures sintéticas. A delegação automática
-e os fluxos completos permanecem pendentes; os limites estão em [tarefas](TASKS.md).
+The 11 profiles of `0.0.21` were selected individually through the native
+`--agent` option and read their sources in synthetic fixtures. Automatic
+delegation and full flows are still pending; the limits are in
+[tasks](TASKS.md).
 
-| Recurso | Situação |
+| Resource | Status |
 | --- | --- |
-| `performance-analyst` | Parcial |
-| `architect` | Parcial |
-| `security-auditor` | Parcial |
-| `documenter` | Parcial |
-| `qa-engineer` | Parcial |
-| `backend-specialist` | Parcial |
-| `frontend-specialist` | Parcial |
-| `implementer` | Parcial |
-| `planner` | Parcial |
-| `reviewer` | Parcial |
-| `validator` | Parcial |
+| `performance-analyst` | Partial |
+| `architect` | Partial |
+| `security-auditor` | Partial |
+| `documenter` | Partial |
+| `qa-engineer` | Partial |
+| `backend-specialist` | Partial |
+| `frontend-specialist` | Partial |
+| `implementer` | Partial |
+| `planner` | Partial |
+| `reviewer` | Partial |
+| `validator` | Partial |
+
+[reading-en]: RESOURCE-VALIDATION.md
+[reading-pt]: ../../pt-BR/tasks/platform-evolution/RESOURCE-VALIDATION.md
+[reading-es]: ../../es/tasks/platform-evolution/RESOURCE-VALIDATION.md

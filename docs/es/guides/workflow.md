@@ -5,7 +5,7 @@ language: es
 
 # Flujo de trabajo
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 Instalar AgentDevKit prepara las instrucciones y las plantillas. El flujo de
 trabajo parte de tu objetivo y de las decisiones que el proyecto ya registró.
@@ -191,6 +191,6 @@ decisiones existentes. Consulta [recursos](resources.md) si falta un flujo.
 [sync-command]: ../../../.pbai4devs/commands/sync/COMMAND.md
 [verify-agents]: ../../../.pbai4devs/commands/check-agents/COMMAND.md
 
-[reading-pt]: ../../guides/workflow.md
-[reading-en]: ../../en/guides/workflow.md
+[reading-en]: ../../guides/workflow.md
+[reading-pt]: ../../pt-BR/guides/workflow.md
 [reading-es]: workflow.md

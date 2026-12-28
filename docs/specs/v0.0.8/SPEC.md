@@ -1,62 +1,70 @@
 ---
-description: Correções verificadas de preservação, transações e interface CLI.
-status: aprovado
+description: Checked fixes to preservation, transactions, and CLI interface.
+status: approved
 version: 0.0.8
 ---
 
-# Preservação e validação aprofundada
+# Preservation and deeper validation
 
-## Objetivo e autorização
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Atender ao pedido de revisão profunda, corrigindo falhas comprovadas e
-publicando uma nova versão estável após validação. Esta etapa continua o
-[PRD](../../product/prd.md), o [design](../../product/design.md) e os
-[testes em projetos reais](../v0.0.7/SPEC.md).
+## Goal and authorization
 
-## Contrato
+Meet the request for a deep review, fixing proven failures and publishing a new
+stable version after validation. This stage continues the
+[PRD](../../product/prd.md), the [design](../../product/design.md), and the
+[tests in real projects](../v0.0.7/SPEC.md).
 
-- Não apagar ou sobrescrever arquivos humanos pela aparência de seu Markdown.
-  Exigir propriedade comprovada para limpeza automática de apontamentos.
-- Recusar conflitos conhecidos antes de escrever. Em falhas posteriores,
-  restaurar as alterações próprias sem substituir edições humanas concorrentes.
-- Preservar permissões em atualização, backup e rollback, inclusive em
-  arquivos somente para leitura quando a operação for permitida pelo sistema.
-- Recusar componentes simbólicos nos caminhos locais de ferramentas, inclusive
-  após operações externas, antes de escrever ou confirmar uma instalação.
-- Preservar integralmente argumentos após `tools ... --`; ajuda e versão
-  não exigem diretório de projeto válido.
-- Conferir artefatos existentes e exceções literais além dos nomes de amostra,
-  sem ler ignores de projetos irmãos ou desindexar arquivos humanos.
-- Manter a recusa de links simbólicos incompatíveis do Zod; não converter
-  esse bloqueio documentado em uma instalação bem-sucedida.
+## Contract
 
-## Critérios de aceite
+- Do not delete or overwrite human files because of the look of their Markdown.
+  Require proven ownership for automatic cleanup of pointers.
+- Refuse known conflicts before writing. On later failures, restore own changes
+  without replacing concurrent human edits.
+- Preserve permissions on update, backup, and rollback, including on read-only
+  files when the system allows the operation.
+- Refuse symbolic components in local tool paths, including after external
+  operations, before writing or confirming an installation.
+- Preserve arguments in full after `tools ... --`; help and version do not
+  require a valid project directory.
+- Check existing artifacts and literal exceptions beyond the sample names,
+  without reading ignores of sibling projects or removing human files from the
+  index.
+- Keep the refusal of Zod's incompatible symbolic links; do not turn this
+  documented block into a successful installation.
 
-| ID | Resultado observável |
+## Acceptance criteria
+
+| ID | Observable result |
 | --- | --- |
-| AC-001 | Markdown humano é preservado; limpeza usa propriedade comprovada. |
-| AC-002 | Falhas não deixam gravações próprias parciais nem mudam permissões. |
-| AC-003 | Gerenciador não escreve fora da instalação por links simbólicos. |
-| AC-004 | CLI repassa argumentos; ajuda funciona sem projeto. |
-| AC-005 | Ignore protege artefatos sem invadir projetos irmãos. |
-| AC-006 | Regressões, pacote público e atualização do router são verificados. |
+| AC-001 | Human Markdown is preserved; cleanup uses proven ownership. |
+| AC-002 | Failures leave no partial own writes or permission changes. |
+| AC-003 | Manager does not write outside the installation via symbolic links. |
+| AC-004 | CLI forwards arguments; help works without a project. |
+| AC-005 | Ignore protects artifacts without invading sibling projects. |
+| AC-006 | Regressions, public package, and router update are checked. |
 
-## Verificação
+## Check
 
-Para AC-001 a AC-005, conservar reproduções anteriores e testes de regressão
-que falham antes da correção, com assertivas de conteúdo, modo, estado e Git.
-Executar os testes relevantes em Node 24/26 e revisar os diffs de forma
-independente. Limitações de plataforma devem ficar explícitas.
+For AC-001 to AC-005, keep previous reproductions and regression tests that fail
+before the fix, with assertions on content, mode, state, and Git.
+Run the relevant tests on Node 24/26 and review the diffs independently.
+Platform limitations must be explicit.
 
-Para AC-006, executar pipeline completo, cenários de maturidade e matriz OSS
-do pacote gerado. Confirmar no CI Linux, macOS e Windows; publicar o mesmo TGZ,
-comparar checksum e repetir o consumo público. Atualizar o router com preview,
-backup, diagnóstico e comparação da baseline, preservando o índice existente.
+For AC-006, run the full pipeline, maturity scenarios, and the OSS matrix of the
+generated package. Confirm on Linux, macOS, and Windows CI; publish the same
+TGZ, compare checksum, and repeat the public consumption. Update the router with
+preview, backup, diagnosis, and comparison against the baseline, preserving the
+existing index.
 
-Testes e fixtures são versionados. Clones e provas ficam em `tmp/` e o registro
-de revisão em `.agent-tests/`. Não prometer ausência universal de bugs.
+Tests and fixtures are versioned. Clones and proofs are kept in `tmp/` and the
+review record in `.agent-tests/`. Do not promise universal absence of bugs.
 
-## Documentação afetada
+## Affected documentation
 
-Atualizar referência da CLI, instalação, ferramentas, changelog, README,
-roadmap e índices. Não criar documentos de produto nos projetos consumidores.
+Update CLI reference, installation, tools, changelog, README, roadmap, and
+indexes. Do not create product documents in consumer projects.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.8/SPEC.md
+[reading-es]: ../../es/specs/v0.0.8/SPEC.md

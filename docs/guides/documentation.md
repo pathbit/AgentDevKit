@@ -1,101 +1,104 @@
 ---
-description: Evoluir documentos existentes e criar somente o que falta.
-language: pt-BR
+description: "Evolve existing documents and create only what is missing."
+language: en
 ---
 
-# Documentação sem perder o contexto
+# Documentation without losing context
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Use `document` para começar um levantamento de sistema e
-`update-documentation` para revisar os documentos afetados por uma entrega.
-O agente usa o inventário como ponto de partida para ler as fontes e propor
-complementos nos caminhos autorizados.
+Use `document` to start a survey of a system and `update-documentation` to
+review the documents affected by a delivery. The agent uses the inventory as
+the starting point to read the sources and propose additions in the authorized
+paths.
 
-## Documentar um sistema em uso
+## Document a system in use
 
-Consulte o inventário direto na raiz do projeto, inclusive antes de instalar
-o kit. Use `--json` para automação e `--markdown` para obter um rascunho.
+Look up the inventory right at the project root, even before installing the
+kit. Use `--json` for automation and `--markdown` to get a draft.
 
 ```console
 npx @pathbit/agentdevkit document
 npx @pathbit/agentdevkit document --markdown
 ```
 
-A consulta local reúne manifestos, nomes de scripts, amostras de fontes e
-testes, infraestrutura e documentos. Use o resultado para escolher os módulos
-e fluxos a ler. Com o kit instalado, `next --intent document` encaminha à
-[skill document-legacy][legado].
+The local lookup gathers manifests, script names, samples of sources and
+tests, infrastructure and documents. Use the result to choose the modules and
+flows to read. With the kit installed, `next --intent document` points to the
+[document-legacy skill][legacy].
 
-Em cada fluxo relevante, parta de uma entrada de código, siga os efeitos
-e confira os testes. Cite arquivo, linha, símbolo ou teste para os fatos.
-Explique quais evidências sustentam cada inferência e qual fonte pode
-responder às perguntas pendentes. Julgue o que uma leitura estática sustenta
-e registre resultados de execução apenas quando realmente verificados.
+In each relevant flow, start from a code entry point, follow the effects and
+check the tests. Cite a file, line, symbol or test for the facts. Explain which
+evidence supports each inference and which source can answer the open
+questions. Judge what a static reading supports and record execution results
+only when they were actually verified.
 
-Use o [modelo de levantamento][levantamento] para consolidar a análise.
-Para mudanças autorizadas, complemente os documentos existentes com
-`update-documentation`. Use design, ADR ou SPEC quando precisar documentar,
-respectivamente, a arquitetura, uma decisão estrutural ou um incremento.
-O levantamento continua em rascunho até a revisão dos fatos e das lacunas.
+Use the [survey template][survey] to consolidate the analysis.
+For authorized changes, add to the existing documents with
+`update-documentation`. Use a design, an ADR or a SPEC when you need to
+document, respectively, the architecture, a structural decision or an increment.
+The survey remains a draft until the facts and the gaps are reviewed.
 
-## Começar pelo que existe
+## Start with what exists
 
-Depois de instalar o kit, peça ao seu agente:
+After installing the kit, ask your agent:
 
 ```text
-Use update-documentation. Primeiro inventarie e leia os documentos existentes.
-Proponha complementos por arquivo, preservando conteúdo, nomes e decisões.
-Organize por índices e links; crie apenas documentos que realmente faltam.
+Use update-documentation. First inventory and read the existing documents.
+Propose additions per file, preserving content, names and decisions.
+Organize with indexes and links; create only documents that are really missing.
 ```
 
-O inventário pode ser consultado na raiz do projeto:
+The inventory can be looked up at the project root:
 
 ```console
 node .pbai4devs/scripts/inspect-project/SCRIPT.mjs
 ```
 
-No JSON do inspetor, `documentation.files` lista documentos e seus papéis
-prováveis, e `documentation.scan` informa os limites da busca. Leia os
-arquivos antes de usar seus papéis para decidir. Se `ARCHITECTURE.md` já
-descreve o desenho do sistema, mantenha esse caminho.
+In the inspector's JSON, `documentation.files` lists documents and their likely
+roles, and `documentation.scan` reports the limits of the search. Read the
+files before using their roles to decide. If `ARCHITECTURE.md` already
+describes the system's design, keep that path.
 
-## Planejar o complemento
+## Plan the additions
 
-| Situação | Ação |
+| Situation | Action |
 | --- | --- |
-| Documento já suficiente | Manter e registrar ausência de impacto. |
-| Falta uma informação comprovada | Acrescentar à seção apropriada. |
-| Documentos difíceis de encontrar | Criar ou completar índices e links. |
-| Documento necessário não existe | Combinar caminho e criar só o necessário. |
-| Decisão não encontrada ou contraditória | Perguntar antes de escrever. |
+| The document is already sufficient | Keep it and record that there is no impact. |
+| A proven piece of information is missing | Add it to the appropriate section. |
+| Documents are hard to find | Create or complete indexes and links. |
+| A required document does not exist | Agree on the path and create only what is needed. |
+| A decision is missing or contradictory | Ask before writing. |
 
-Os templates ajudam a identificar lacunas. Não substituem documentos
-existentes. Preserve suas seções, âncoras, fatos e decisões; repetir o fluxo
-não deve duplicar conteúdo. Não mova nem exclua arquivos para padronizar.
+The templates help to identify gaps. They do not replace existing documents.
+Preserve their sections, anchors, facts and decisions; repeating the workflow
+must not duplicate content. Do not move or delete files to standardize.
 
-## Projeto novo ou existente
+## New or existing project
 
-Em projeto existente, aproveite README, guias, ADRs e documentos de produto.
-Preparar o ambiente ou melhorar a documentação não exige reiniciar o produto.
+In an existing project, make use of the README, guides, ADRs and product
+documents. Preparing the environment or improving the documentation does not
+require starting the product over.
 
-Em projeto novo, descubra produto e experiência antes de arquitetura e specs.
-Enquanto o objetivo for apenas configurar agentes, mantenha os modelos sem
-inventar PRD, tecnologia ou aprovação. Siga o [fluxo de trabalho](workflow.md).
+In a new project, discover the product and the experience before the
+architecture and the specs. While the goal is only to set up agents, keep the
+templates without inventing a PRD, a technology or an approval. Follow the
+[workflow](workflow.md).
 
-## Conferir o resultado
+## Check the result
 
-Revise o diff e os links. Confirme que o conteúdo anterior foi preservado,
-que arquivos fora do plano não mudaram e que não surgiram decisões inventadas.
-Use `verify-work` e `review-delivery`; salve as provas em `.agent-tests/`.
+Review the diff and the links. Confirm that the previous content was preserved,
+that files outside the plan did not change and that no invented decisions
+appeared. Use `verify-work` and `review-delivery`; save the proof in
+`.agent-tests/`.
 
-[Wiki](../README.md) · [Skill compartilhada][skill] · [Testes][tests]
+[Wiki](../README.md) · [Shared skill][skill] · [Tests][tests]
 
 [skill]: ../../.pbai4devs/skills/project/update-documentation/SKILL.md
-[legado]: ../../.pbai4devs/skills/project/document-legacy/SKILL.md
-[levantamento]: ../../.pbai4devs/templates/legacy-survey/TEMPLATE.md
+[legacy]: ../../.pbai4devs/skills/project/document-legacy/SKILL.md
+[survey]: ../../.pbai4devs/templates/legacy-survey/TEMPLATE.md
 [tests]: https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md
 
-[reading-pt]: documentation.md
-[reading-en]: ../en/guides/documentation.md
+[reading-en]: documentation.md
+[reading-pt]: ../pt-BR/guides/documentation.md
 [reading-es]: ../es/guides/documentation.md

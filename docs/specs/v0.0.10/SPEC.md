@@ -1,42 +1,50 @@
 ---
-description: Publicação da documentação de instalação e da distribuição nos dois registries.
-status: aprovado
+description: Publishing of the installation documentation and of the distribution in both registries.
+status: approved
 version: 0.0.10
 ---
 
-# Publicar e verificar os dois caminhos de instalação
+# Publish and check both installation paths
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Publicar a versão 0.0.10 com os guias de pré-requisitos e instalação já
-aprovados. Disponibilizar os mesmos bytes no npm e GitHub Packages e provar
-o consumo da versão publicada nos dois destinos.
+## Goal
 
-## Contrato
+Publish version 0.0.10 with the prerequisite and installation guides already
+approved. Make the same bytes available on npm and GitHub Packages and prove
+consumption of the published version at both destinations.
 
-- Manter npm público sem login e GitHub Packages com autenticação própria.
-- Usar somente o artefato aprovado pelo CI do commit da tag.
-- Conferir versão, integridade, visibilidade pública e associação ao repositório.
-- Incluir os dois comandos de instalação no README, guias e notas da release.
-- Preservar versões anteriores, arquivos humanos e configurações existentes.
-- Guardar downloads e evidências em diretórios ignorados.
+## Contract
 
-## Critérios de aceite
+- Keep public npm without login and GitHub Packages with its own authentication.
+- Use only the CI-approved artifact of the tag commit.
+- Check version, integrity, public visibility, and repository association.
+- Include both installation commands in the README, guides, and release notes.
+- Preserve previous versions, human files, and existing configurations.
+- Keep downloads and evidence in ignored directories.
 
-| ID | Resultado observável |
+## Acceptance criteria
+
+| ID | Observable result |
 | --- | --- |
-| AC-001 | Versão, lockfile, changelog, guias e notas coerentes com 0.0.10. |
-| AC-002 | CI aprovado nos quatro perfis e tag no commit verificado. |
-| AC-003 | Versão 0.0.10 pública nos dois registries, com bytes iguais ao CI. |
-| AC-004 | Versão, init, doctor e sync --check passam nos dois registries. |
-| AC-005 | Licença e guias incluídos, sem artefatos locais ou credenciais. |
+| AC-001 | Version, lockfile, changelog, guides, and notes consistent with 0.0.10. |
+| AC-002 | CI passed on the four profiles and tag on the checked commit. |
+| AC-003 | Version 0.0.10 public in both registries, with bytes equal to CI. |
+| AC-004 | Version, init, doctor, and sync --check pass in both registries. |
+| AC-005 | License and guides included, without local artifacts or credentials. |
 
-## Validação
+## Validation
 
-Testar geração das notas e distribuição local. Após o CI, publicar a tag,
-baixar o artefato original e comparar os checksums da release e dos registries.
-Usar caches e projetos novos: npm sem credenciais; GitHub com token exclusivo.
-Conferir `latest`, README público, licença e os quatro comandos da CLI.
+Test notes generation and local distribution. After CI, publish the tag, download
+the original artifact, and compare the checksums of the release and the
+registries. Use new caches and projects: npm without credentials; GitHub with a
+dedicated token. Check `latest`, public README, license, and the four CLI
+commands.
 
-Os instaladores nativos dos sistemas são documentados com fontes oficiais;
-esta release não afirma reinstalá-los em máquinas que já têm os pré-requisitos.
+The native system installers are documented with official sources; this release
+does not claim to reinstall them on machines that already have the
+prerequisites.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/v0.0.10/SPEC.md
+[reading-es]: ../../es/specs/v0.0.10/SPEC.md

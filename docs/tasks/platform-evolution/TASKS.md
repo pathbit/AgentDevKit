@@ -1,168 +1,175 @@
 ---
-description: Grupo de tarefas para a evolução e entrega do AgentDevKit.
-status: em andamento
+description: Task group for the evolution and delivery of AgentDevKit.
+status: in progress
 ---
 
-# Evolução da plataforma
+# Platform evolution
 
-Este grupo reúne os pedidos de evolução; veja a [lista agrupada](GROUPS.md)
-para prioridades e acompanhamento. Marque cada item concluído somente
-após implementação e validação; preserve arquivos e configurações existentes.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Validação atual
+This group gathers the evolution requests; see the [grouped list](GROUPS.md) for
+priorities and follow-up. Mark each item done only after implementation and
+validation; preserve existing files and configurations.
 
-- O primeiro grupo da pipeline completa no macOS passou: 37 testes.
-- O grupo seguinte encontrou falhas estritas já pendentes em recuperação,
-  backup e metadados. A execução foi interrompida após identificá-las; os
-  testes cancelados não são resultados de falha do produto.
-- O perfil completo foi reordenado para executar recuperação estrita primeiro,
-  mantendo as outras suítes obrigatórias depois dela. A suíte estrita atual no
-  macOS terminou com 21 aprovados, 17 falhas e três ignorados; os grupos
-  seguintes não foram executados. Os 32 testes da lógica da pipeline passaram
-  em macOS e Linux. A suíte de falhas de remoção passou com 31 testes no macOS
-  e Linux após a restauração deixar de apagar o arquivo antes de preparar a
-  cópia anterior. A mudança reduz uma perda em falha de recriação, mas não
-  resolve as corridas de substituição nem o restante do gate.
-- O sync verifica novamente o conteúdo do backup após ajustar timestamps e
-  interrompe a operação se detectar mudança no conteúdo ou horário de acesso.
-  O cenário de edição nessa etapa passou em macOS e Linux, assim como um teste
-  que simula alteração de horário. O Linux usa leitura sem atualização de
-  acesso; a verificação pode recusar arquivos ou sistemas que não a permitam.
-  A verificação não é atômica e não resolve a troca de ancestrais ou edições
-  posteriores; Windows e outros filesystems permanecem não verificados. Um
-  teste confirmou que a recusa da leitura sem atualização do acesso interrompe
-  o sync e preserva o backup em revisão no Linux.
-- Uma revisão independente apontou possíveis recusas legítimas em volumes
-  que atualizam o horário de acesso ou negam `O_NOATIME`. A releitura Linux
-  passou a abrir o descritor antes de aplicar permissões restritivas à cópia:
-  em fixture com usuários distintos, o backup de arquivo legível somente pelo
-  grupo foi produzido com o modo original antes da proteção posterior. O sync
-  completo desse cenário ainda não é suportado: agora é recusado antes de
-  escrever para evitar substituir um arquivo com outro proprietário ou sem
-  leitura do proprietário. Outro teste revelou que o
-  planejamento pode alterar um horário de acesso antigo antes do backup; essa
-  preservação também continua pendente. Não há prova de Windows.
-- A CLI e o sync direto verificam proprietário POSIX no planejamento e antes
-  de aplicar. Em uma fixture Linux com usuários distintos, ambos recusaram a
-  operação e preservaram o conteúdo e o índice; um teste simulado também
-  cobriu mudança após o planejamento em macOS e Linux. Isso não comprova
-  preservação de grupos, ACLs, mudanças simultâneas ou suporte no Windows.
-- Uma revisão independente apontou que o rollback do sync remove um arquivo
-  antes de recriá-lo. Um teste sintético confirmou, em macOS e Linux, que uma
-  falha na recriação pode deixar o caminho ausente. A regressão está no grupo
-  estrito; ainda falta corrigir a recuperação sem sobrescrever outro conteúdo.
-  Uma tentativa de preparar a cópia e renomeá-la foi descartada: testes
-  mostraram regressão na preservação de arquivos criados durante a restauração.
-- O caminho normal de `sync --force` tem agora um teste ativo: a cópia anterior
-  do catálogo foi conferida em macOS e Linux, com índice, regras Git e arquivo
-  humano staged e unstaged preservados. Ele não cobre falha nem concorrência.
-- Na instalação e no sync, uma troca do nome temporário detectada antes da
-  limpeza agora interrompe a operação e preserva o substituto. O teste passa
-  em macOS e Linux. Outro teste estrito reproduziu a perda quando a troca ocorre
-  entre a verificação e a remoção: a proteção continua parcial e não atômica.
-- No macOS, 25 testes de proteção confirmaram os casos cobertos de recusa
-  diante de ACL ou atributos estendidos. Um experimento isolado com `cp -p`
-  preservou uma ACL e um atributo sintéticos, tanto pela origem nominal quanto
-  por um descritor herdado; reescrever a primeira cópia manteve os metadados.
-  O experimento não executou o kit nem provou segurança contra concorrência,
-  metadados arbitrários, recuperação ou portabilidade.
-- Uma prova de referência de diretório após renomeação funcionou no Linux
-  testado e retornou `ENOENT` no macOS testado. Não foi integrada ao produto;
-  não prova proteção dos ancestrais nem compatibilidade com outros ambientes.
-- No router, índice, `.gitignore`, configuração e exclusões Git mantiveram os
-  hashes anteriores; a instalação candidata ainda apresenta conflitos e não
-  está pronta para publicação como correção desses casos.
-- A candidata passou a tratar uma barreira estrutural em regras Claude como
-  conflito nas atualizações, preservando o motivo do caminho. Testes exercitam
-  `doctor`, `update` e `--force` com link não gerenciado e Git staged. A
-  instalação inicial mantém o comportamento aditivo; isso não resolve a
-  migração dos outros conflitos nem prova segurança contra concorrência. A
-  suíte Claude passou no macOS (37 testes) e no Linux (36, um ignorado).
-  O diagnóstico da candidata no router ainda retorna pendências.
-- Um diretório humano no nome de uma regra Claude antes causava erro genérico
-  no planejamento. A candidata agora registra o diretório preservado e bloqueia
-  a atualização; `init` continua adicionando o kit sem remover seu conteúdo.
-  Uma fixture também verificou o caso de arquivo humano no lugar do ancestral.
-  As suítes Claude e de coexistência passaram no macOS (52 testes); no Linux,
-  a suíte Claude passou com 39 testes e um ignorado. Uma execução anterior foi
-  descartada por coincidir com a edição do código durante o teste.
+## Current validation
 
-## Mapa dos pedidos
+- The first group of the full pipeline on macOS passed: 37 tests.
+- The next group found strict failures already pending in recovery, backup, and
+  metadata. The run was interrupted after identifying them; the canceled tests
+  are not product failure results.
+- The full profile was reordered to run strict recovery first, keeping the other
+  required suites after it. The current strict suite on macOS ended with 21
+  passed, 17 failures, and three skipped; the following groups were not run. The
+  32 tests of the pipeline logic passed on macOS and Linux. The removal failure
+  suite passed with 31 tests on macOS and Linux after restore stopped deleting
+  the file before preparing the previous backup. The change reduces a loss on a
+  recreation failure, but does not solve the replacement races or the rest of the
+  gate.
+- Sync checks the backup content again after adjusting timestamps and stops the
+  operation if it detects a change in the content or access time. The scenario of
+  editing at that step passed on macOS and Linux, as did a test that simulates a
+  time change. Linux uses reading without access update; the check may refuse
+  files or systems that do not allow it. The check is not atomic and does not
+  solve ancestor swaps or later edits; Windows and other filesystems remain
+  unchecked. A test confirmed that the refusal of reading without access update
+  stops sync and preserves the backup under review on Linux.
+- An independent review pointed out possible legitimate refusals on volumes that
+  update the access time or deny `O_NOATIME`. The Linux reread now opens the
+  descriptor before applying restrictive permissions to the copy: in a fixture
+  with distinct users, the backup of a file readable only by the group was
+  produced with the original mode before the later protection. The full sync of
+  this scenario is not supported yet: it is now refused before writing to avoid
+  replacing a file with another owner or without owner read access. Another test
+  revealed that planning may change an old access time before the backup; this
+  preservation also remains pending. There is no Windows proof.
+- The CLI and direct sync check the POSIX owner during planning and before
+  applying. In a Linux fixture with distinct users, both refused the operation
+  and preserved the content and the index; a simulated test also covered a change
+  after planning on macOS and Linux. This does not prove preservation of groups,
+  ACLs, simultaneous changes, or Windows support.
+- An independent review pointed out that sync rollback removes a file before
+  recreating it. A synthetic test confirmed, on macOS and Linux, that a
+  recreation failure may leave the path missing. The regression is in the strict
+  group; fixing the recovery without overwriting other content is still missing.
+  An attempt to prepare the copy and rename it was discarded: tests showed a
+  regression in the preservation of files created during restore.
+- The normal path of `sync --force` now has an active test: the previous backup
+  of the catalog was checked on macOS and Linux, with index, Git rules, and
+  staged and unstaged human file preserved. It does not cover failure or
+  concurrency.
+- In installation and sync, a swap of the temporary name detected before cleanup
+  now stops the operation and preserves the substitute. The test passes on macOS
+  and Linux. Another strict test reproduced the loss when the swap happens
+  between the check and the removal: the protection is still partial and not
+  atomic.
+- On macOS, 25 protection tests confirmed the covered cases of refusal when there
+  is an ACL or extended attributes. An isolated experiment with `cp -p`
+  preserved a synthetic ACL and attribute, both through the nominal source and
+  through an inherited descriptor; rewriting the first copy kept the metadata.
+  The experiment did not run the kit or prove safety against concurrency,
+  arbitrary metadata, recovery, or portability.
+- A proof of a directory reference after renaming worked on the tested Linux and
+  returned `ENOENT` on the tested macOS. It was not integrated into the product;
+  it does not prove ancestor protection or compatibility with other
+  environments.
+- On the router, index, `.gitignore`, configuration, and Git exclusions kept the
+  previous hashes; the candidate installation still shows conflicts and is not
+  ready to be published as a fix for these cases.
+- The candidate now treats a structural barrier in Claude rules as a conflict on
+  updates, preserving the reason for the path. Tests exercise `doctor`, `update`,
+  and `--force` with an unmanaged link and staged Git. The initial installation
+  keeps the additive behavior; this does not solve the migration of the other
+  conflicts or prove safety against concurrency. The Claude suite passed on macOS
+  (37 tests) and on Linux (36, one skipped). The candidate's diagnosis on the
+  router still returns pending items.
+- A human directory with the name of a Claude rule used to cause a generic error
+  during planning. The candidate now records the preserved directory and blocks
+  the update; `init` still adds the kit without removing its content. A fixture
+  also checked the case of a human file in place of the ancestor. The Claude and
+  coexistence suites passed on macOS (52 tests); on Linux, the Claude suite
+  passed with 39 tests and one skipped. An earlier run was discarded because it
+  coincided with code editing during the test.
 
-As mensagens foram consolidadas por assunto, inclusive decisões que substituíram
-pedidos anteriores. O [roadmap](../../product/roadmap.md) mantém o histórico
-das entregas; os itens numerados abaixo registram o andamento desta revisão.
-Uma funcionalidade documentada ou publicada ainda precisa das provas indicadas.
-O [inventário por recurso](RESOURCE-VALIDATION.md) mostra as provas individuais
-registradas e as que ainda faltam para a versão `0.0.21`.
+## Request map
 
-- **Segurança dos projetos:** integração aditiva, colisões, migração,
-  recuperação e concorrência; preservar arquivos, índice e configuração Git.
-  O `.gitignore` da raiz pertence ao projeto. Ver itens 1, 9 e 10.
-- **Estrutura e clientes:** manter `.pbai4devs` como origem; selecionar clientes
-  e gerar seus apontamentos, sem replicar ferramentas, scripts ou templates.
-  Validar clientes e recursos nativos, inclusive Copilot e Antigravity. Itens 9
-  e 10.
-- **Fluxo de trabalho:** guiar configuração, produto, UX/design, arquitetura,
-  roadmap, specs e implementação nessa ordem; reunir dúvidas antes do plano e
-  conferir critérios de aceite. Não inventar conteúdo de produto. Ver evolução
-  contínua no roadmap.
-- **Especialistas e qualidade:** evoluir arquitetura, backend, frontend, QA,
-  segurança, revisão e performance; usar subagentes quando disponíveis e provas
-  adversariais proporcionais. Ver itens 2, 6 e 9.
-- **Ferramentas e testes:** verificar instalação automática de Node ausente e
-  instalação, atualização e validação das ferramentas em um comando por
-  sistema; padronizar provas de navegador ou desktop quando cabíveis. Versionar
-  testes e receitas; ignorar resultados, variações de caixa de `.playwright*`
-  e clones ou projetos temporários. Ver evolução contínua no roadmap.
-- **Distribuição e CI:** validar pacote e metadados, npm público e GitHub
-  Packages, instaladores úteis, releases e tags da mesma versão; testar CI em
-  Linux, macOS e Windows. Publicar nos dois registries após os gates e validar
-  as instalações. Ver itens 4 e 8.
-- **Documentação e comunidade:** manter README, wiki, guias, exemplos, issues e
-  links claros e atuais; documentar os comandos e preservar a autoria humana
-  dos commits. Validar Markdown com frontmatter adequado ao tipo e lint. Ver
-  itens 3, 5, 7 e 8.
-- **Aplicação no router:** validar a versão instalada e os comandos sem alterar
-  arquivos humanos, índice ou `.gitignore`; aplicar novas versões somente após
-  comprovar a preservação. Ver itens 1 e 9.
-- **Operação local:** investigar sessões ou loops indesejados do OpenCode e
-  documentar a remoção manual quando identificada; não criar agendamentos sem
-  solicitação. Verificação pendente.
+The messages were consolidated by subject, including decisions that replaced
+earlier requests. The [roadmap](../../product/roadmap.md) keeps the delivery
+history; the numbered items below record the progress of this revision.
+A documented or published feature still needs the indicated proofs.
+The [inventory per resource](RESOURCE-VALIDATION.md) shows the individual proofs
+recorded and the ones still missing for version `0.0.21`.
 
-## Andamento
+- **Project safety:** additive integration, collisions, migration, recovery, and
+  concurrency; preserve files, index, and Git configuration. The root
+  `.gitignore` belongs to the project. See items 1, 9, and 10.
+- **Structure and clients:** keep `.pbai4devs` as the source; select clients and
+  generate their pointers, without replicating tools, scripts, or templates.
+  Validate clients and native resources, including Copilot and Antigravity. Items
+  9 and 10.
+- **Workflow:** guide configuration, product, UX/design, architecture, roadmap,
+  specs, and implementation in that order; gather questions before the plan and
+  check acceptance criteria. Do not invent product content. See continuous
+  evolution in the roadmap.
+- **Specialists and quality:** evolve architecture, backend, frontend, QA,
+  security, review, and performance; use subagents when available and
+  proportional adversarial proofs. See items 2, 6, and 9.
+- **Tools and tests:** check automatic installation of a missing Node and
+  installation, update, and validation of the tools in one command per system;
+  standardize browser or desktop proofs when appropriate. Version tests and
+  recipes; ignore results, case variations of `.playwright*`, and temporary
+  clones or projects. See continuous evolution in the roadmap.
+- **Distribution and CI:** validate package and metadata, public npm and GitHub
+  Packages, useful installers, releases and tags of the same version; test CI on
+  Linux, macOS, and Windows. Publish to both registries after the gates and
+  validate the installations. See items 4 and 8.
+- **Documentation and community:** keep README, wiki, guides, examples, issues,
+  and links clear and current; document the commands and preserve the human
+  authorship of commits. Validate Markdown with frontmatter suited to the type,
+  and lint. See items 3, 5, 7, and 8.
+- **Application to the router:** validate the installed version and the commands
+  without changing human files, index, or `.gitignore`; apply new versions only
+  after proving preservation. See items 1 and 9.
+- **Local operation:** investigate unwanted OpenCode sessions or loops and
+  document the manual removal when identified; do not create schedules without a
+  request. Check pending.
 
-O registro narrativo de evidências de cada item saiu deste arquivo; consulte
+## Progress
+
+The narrative record of evidence for each item left this file; see
 `git log -p -- docs/tasks/platform-evolution/TASKS.md`.
 
-1. [-] **Preservação e migração:** concluir os testes e corrigir a migração de
-   diretórios e os diagnósticos de erros, sem apagar dados ou alterar o índice.
-2. [-] **Práticas externas:** comparar [ECC](https://github.com/affaan-m/ECC) e
-   [Superpowers](https://github.com/obra/superpowers) com o kit. Priorizar
-   avaliações com evidências, diagnóstico e revisão; respeitar licenças e evitar
-   copiar conteúdo desnecessário ou ativar automações sem pedido.
-3. [ ] **Autoria:** verificar código, documentação, metadados e histórico a
-   publicar; remover referências aos agentes usados no desenvolvimento sem
-   remover instruções de compatibilidade. Reforçar nas skills Git que autoria,
-   committer e coautoria de agentes não devem constar nos commits.
-4. [-] **Instalação:** verificar publicação no npm e testar formas úteis de
-   execução com npm, Yarn, pnpm e Bun, documentando versões, pré-requisitos e
-   limitações observadas; não afirmar compatibilidade sem prova.
-5. [-] **Links externos:** inventariar e testar os links versionados, conferir
-   pertinência e corrigir destinos; distinguir falha comprovada de bloqueio,
-   autenticação, limite de acesso ou indisponibilidade temporária.
-6. [-] **Performance:** incorporar ao fluxo a definição prévia de carga,
-   métrica, limites e prova comparável, conforme o artigo fornecido; evitar
-   assumir percentil ou quantidade de repetições universais.
-7. [-] **Exemplos:** criar exemplos sintéticos úteis para projetos novos e
-   existentes, preservando dados humanos e sem conteúdo privado.
-8. [ ] **Entrega:** revisar arquivos e índice, dados sensíveis, testes,
-   documentação e pacote publicado. Depois criar commit com identidade do
-   usuário e enviar as alterações autorizadas; verificar o resultado remoto.
-9. [-] **Compatibilidade e execução:** validar versões publicadas em projetos
-   existentes e executar cada skill e agente individualmente.
-10. [-] **Sincronização:** reconhecer referências legadas estritas sem assumir
-    propriedade nem sobrescrevê-las, mantendo o alerta de escopo não verificado.
+1. [-] **Preservation and migration:** finish the tests and fix directory
+   migration and error diagnostics, without deleting data or changing the index.
+2. [-] **External practices:** compare [ECC](https://github.com/affaan-m/ECC) and
+   [Superpowers](https://github.com/obra/superpowers) with the kit. Prioritize
+   evidence-based assessments, diagnosis, and review; respect licenses and avoid
+   copying unnecessary content or enabling automations without a request.
+3. [ ] **Authorship:** check code, documentation, metadata, and history to be
+   published; remove references to the agents used in development without
+   removing compatibility instructions. Reinforce in the Git skills that agent
+   authorship, committer, and co-authorship must not appear in commits.
+4. [-] **Installation:** check publishing on npm and test useful ways to run with
+   npm, Yarn, pnpm, and Bun, documenting versions, prerequisites, and observed
+   limitations; do not claim compatibility without proof.
+5. [-] **External links:** inventory and test the versioned links, check
+   relevance, and fix destinations; distinguish a proven failure from blocking,
+   authentication, access limit, or temporary unavailability.
+6. [-] **Performance:** add to the flow the prior definition of load, metric,
+   limits, and comparable proof, according to the article provided; avoid
+   assuming a universal percentile or number of repetitions.
+7. [-] **Examples:** create useful synthetic examples for new and existing
+   projects, preserving human data and without private content.
+8. [ ] **Delivery:** review files and index, sensitive data, tests,
+   documentation, and published package. Then create a commit with the user's
+   identity and push the authorized changes; check the remote result.
+9. [-] **Compatibility and execution:** validate published versions in existing
+   projects and run each skill and agent individually.
+10. [-] **Sync:** recognize strict legacy references without assuming ownership or
+    overwriting them, keeping the unchecked scope alert.
 
-Resultados, capturas e projetos temporários ficam fora do Git. Registre aqui
-ou no roadmap as evidências, pendências e limites reais de cada etapa.
+Results, captures, and temporary projects stay out of Git. Record here or in the
+roadmap the evidence, pending items, and real limits of each stage.
+
+[reading-en]: TASKS.md
+[reading-pt]: ../../pt-BR/tasks/platform-evolution/TASKS.md
+[reading-es]: ../../es/tasks/platform-evolution/TASKS.md

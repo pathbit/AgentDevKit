@@ -1,7 +1,13 @@
 ---
-description: Especificação do backup verificável para recuperação.
+description: Spec of the checkable backup for recovery.
 ---
 
-# Manifesto de recuperação
+# Recovery manifest
 
-Leia a [spec](SPEC.md) e seus limites antes de integrar o componente.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+Read the [spec](SPEC.md) and its limits before integrating the component.
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/recovery-manifest/README.md
+[reading-es]: ../../es/specs/recovery-manifest/README.md

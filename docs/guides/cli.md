@@ -1,211 +1,212 @@
 ---
-description: Comandos, opções e respostas do AgentDevKit.
-language: pt-BR
+description: "AgentDevKit commands, options and responses."
+language: en
 ---
 
-# Referência da CLI
+# CLI reference
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Execute o pacote do npm público por `npx`, sem login:
+Run the package from the public npm registry with `npx`, without logging in:
 
 ```console
 npx @pathbit/agentdevkit --help
 ```
 
-Nas tabelas, `agentdevkit` representa `npx @pathbit/agentdevkit`. Execute os
-exemplos na pasta do projeto ou indique `--target <diretório>`.
+In the tables, `agentdevkit` stands for `npx @pathbit/agentdevkit`. Run the
+examples in the project folder or pass `--target <directory>`.
 
-## Comandos
+## Commands
 
-| Comando | Resultado |
+| Command | Result |
 | --- | --- |
-| `init [diretório]` | Instala o kit no projeto ou reaplica a instalação. |
-| `update` | Atualiza a fonte usando a versão do pacote executado. |
-| `sync` | Atualiza catálogos e apontamentos a partir da fonte local. |
-| `sync --check` | Confere sincronização sem alterar o projeto. |
-| `doctor` | Diagnostica o kit e indica divergências. |
-| `recovery` | Consulta o diário e a cópia da operação pendente. |
-| `recovery resolve <geração> <id>` | Encerra a pendência revisada. |
-| `next` | Mostra a próxima etapa, sem iniciá-la. |
-| `next --intent run` | Orienta a preparação de um projeto existente. |
-| `next --integrations` | Indica onde consultar artefatos de outros métodos. |
-| `document` | Inventaria um sistema existente em leitura local. |
-| `lang [idioma]` | Consulta ou altera o idioma: pt, en ou es. |
-| `agents` | Mostra os clientes disponíveis e a seleção salva. |
-| `agents --select` | Abre o menu da seleção em um terminal interativo. |
-| `agents codex,claude` | Substitui a seleção e sincroniza os apontamentos. |
-| `agents add <ids>`, `agents remove <ids>` | Alteram os IDs indicados; não aceitam `all` nem `none`. |
-| `agents all` | Seleciona todos os clientes compatíveis. |
-| `agents none` | Mantém o hub sem cliente específico. |
-| `plugins list`, `plugins info <id>` | Consulta plugins e suas origens. |
-| `plugins install <id>`, `plugins check <id>` | Prepara ou verifica plugins. |
-| `tools <ação>` | Consulta, instala, atualiza ou executa ferramentas. |
-| `mcp list` | Lista os servidores MCP declarados no projeto. |
-| `mcp add <id>` | Declara um servidor com `--url`, `--from` ou `-- <comando> [args]`. |
-| `mcp set <id>` | Cria ou substitui a declaração, com as mesmas opções. |
-| `mcp remove <id>` | Retira a declaração do servidor. |
-| `--help`/`-h`, `--version`/`-v` | Ajuda ou versão do pacote. |
+| `init [directory]` | Installs the kit in the project or reapplies the installation. |
+| `update` | Updates the source using the version of the package being run. |
+| `sync` | Updates catalogs and pointers from the local source. |
+| `sync --check` | Checks synchronization without changing the project. |
+| `doctor` | Diagnoses the kit and reports differences. |
+| `recovery` | Shows the journal and the backup of the pending operation. |
+| `recovery resolve <generation> <id>` | Closes the pending operation once it has been reviewed. |
+| `next` | Shows the next stage, without starting it. |
+| `next --intent run` | Guides the preparation of an existing project. |
+| `next --integrations` | Shows where to look up artifacts from other methods. |
+| `document` | Inventories an existing system by reading it locally. |
+| `lang [language]` | Shows or changes the language: pt, en or es. |
+| `agents` | Shows the available clients and the saved selection. |
+| `agents --select` | Opens the selection menu in an interactive terminal. |
+| `agents codex,claude` | Replaces the selection and synchronizes the pointers. |
+| `agents add <ids>`, `agents remove <ids>` | Change the given IDs; they accept neither `all` nor `none`. |
+| `agents all` | Selects all compatible clients. |
+| `agents none` | Keeps the hub with no specific client. |
+| `plugins list`, `plugins info <id>` | Show plugins and their sources. |
+| `plugins install <id>`, `plugins check <id>` | Prepare or check plugins. |
+| `tools <action>` | Shows, installs, updates or runs tools. |
+| `mcp list` | Lists the MCP servers declared in the project. |
+| `mcp add <id>` | Declares a server with `--url`, `--from` or `-- <command> [args]`. |
+| `mcp set <id>` | Creates or replaces the declaration, with the same options. |
+| `mcp remove <id>` | Removes the server declaration. |
+| `--help`/`-h`, `--version`/`-v` | Help or package version. |
 
-Sem comando, a CLI executa `init`, que pode criar arquivos. `language` é alias
-de `lang`; `clients`, de `agents`. O idioma não traduz documentos existentes.
+With no command, the CLI runs `init`, which may create files. `language` is an
+alias for `lang`; `clients`, for `agents`. The language setting does not
+translate existing documents.
 
-Se o diário indicar uma operação pendente, consulte o
-[procedimento de recuperação](troubleshooting.md#retomar-após-uma-interrupção)
-antes de executar `recovery resolve`.
+If the journal shows a pending operation, read the
+[recovery procedure](troubleshooting.md#resume-after-an-interruption) before
+running `recovery resolve`.
 
-`mcp` grava as declarações em `.pbai4devs/mcp/servers.json`. Execute `sync` para
-aplicá-las aos clientes e `sync --check` para conferir. Veja [MCP no
-projeto](../../.pbai4devs/mcp/README.md).
+`mcp` writes the declarations to `.pbai4devs/mcp/servers.json`. Run `sync` to
+apply them to the clients and `sync --check` to check them. See [MCP in the
+project](../../.pbai4devs/mcp/README.md).
 
-## Opções
+## Options
 
-| Opção | Uso |
+| Option | Use |
 | --- | --- |
-| `--target <diretório>` | Projeto-alvo; não combine com o `[diretório]` de `init`. |
-| `--lang <idioma>` | Idioma desta execução; `init`, `update`, `sync` e `agents` também o gravam no projeto. |
-| `--agents <lista>` | IDs separados por vírgula, `all` ou `none`. |
-| `--clients <lista>` | Alias de `--agents`. |
-| `--yes`, `-y` | Evita perguntas iniciais; não força conflitos. |
-| `--dry-run` | Exibe o plano sem aplicar alterações. |
-| `--local` | Em `init`, mantém os novos arquivos do hub no checkout local. |
-| `--check` | Em `sync`, confere o projeto sem aplicar a sincronização. |
-| `--force` | Solicita reparos gerenciados permitidos, com backup. |
-| `--json` | Produz uma resposta JSON para automação. |
-| `--intent <objetivo>` | Em `next`: `product`, `run` ou `document`. |
-| `--purpose <objetivo>` | Em `init`: `agents`, `product`, `run` ou `document`. |
-| `--markdown` | Em `document`, emite o inventário em Markdown. |
-| `--integrations` | Em `next`: consulta de referências externas no projeto. |
-| `--url <url>` | Em `mcp add` e `mcp set`: endereço de um servidor MCP HTTP. |
-| `--from <arquivo>` | Em `mcp add` e `mcp set`: arquivo JSON com a definição do servidor. |
+| `--target <directory>` | Target project; do not combine it with the folder passed to `init`. |
+| `--lang <language>` | Language for this run; `init`, `update`, `sync` and `agents` also save it in the project. |
+| `--agents <list>` | Comma-separated IDs, `all` or `none`. |
+| `--clients <list>` | Alias for `--agents`. |
+| `--yes`, `-y` | Skips the initial questions; does not force conflicts. |
+| `--dry-run` | Shows the plan without applying changes. |
+| `--local` | In `init`, keeps the new hub files in the local checkout. |
+| `--check` | In `sync`, checks the project without applying the synchronization. |
+| `--force` | Requests the managed repairs that are allowed, with a backup. |
+| `--json` | Produces a JSON response for automation. |
+| `--intent <goal>` | In `next`: `product`, `run` or `document`. |
+| `--purpose <goal>` | In `init`: `agents`, `product`, `run` or `document`. |
+| `--markdown` | In `document`, outputs the inventory as Markdown. |
+| `--integrations` | In `next`: looks up external references in the project. |
+| `--url <url>` | In `mcp add` and `mcp set`: address of an HTTP MCP server. |
+| `--from <file>` | In `mcp add` and `mcp set`: JSON file with the server definition. |
 
-Os IDs dos clientes e suas dependências estão na
-[lista de compatibilidade](../../.pbai4devs/COMPATIBILITY.md). A
-[instalação](installation.md#opções-e-verificação) explica o menu e o que vale
-sem terminal interativo.
+The client IDs and their dependencies are in the
+[compatibility list](../../.pbai4devs/COMPATIBILITY.md). The
+[installation guide](installation.md#options-and-verification) explains the
+menu and what applies without an interactive terminal.
 
-`agents --json` informa:
+`agents --json` reports:
 
-- `kitInstalled`: se o kit está instalado no projeto.
-- `clients` e `configuredClients`: a seleção. Com `none`, `clients` contém
-  `["none"]` e `configuredClients` fica vazio.
-- `clientRoots`: as pastas dos clientes, inclusive caminhos compartilhados que o
-  cliente selecionado usa.
-- `statePath`, quando o estado local existe, e `projectConfigPath`, quando a
-  seleção vem de `.pbai4devs/project.json`.
+- `kitInstalled`: whether the kit is installed in the project.
+- `clients` and `configuredClients`: the selection. With `none`, `clients`
+  contains `["none"]` and `configuredClients` is empty.
+- `clientRoots`: the client folders, including shared paths that the selected
+  client uses.
+- `statePath`, when the local state exists, and `projectConfigPath`, when the
+  selection comes from `.pbai4devs/project.json`.
 
-`init --purpose agents|product|run|document` é opcional: indica se você quer só
-preparar os agentes, planejar produto, rodar a aplicação ou documentar o que
-existe, e muda apenas o próximo passo que a CLI mostra.
+`init --purpose agents|product|run|document` is optional: it says whether you
+only want to set up the agents, plan a product, run the application or document
+what exists, and changes just the next step the CLI shows.
 
-`init --local` está descrito em
-[usar o hub apenas no checkout local](installation.md#usar-o-hub-apenas-no-checkout-local).
+`init --local` is described in
+[use the hub only in the local checkout](installation.md#use-the-hub-only-in-the-local-checkout).
 
-## Atualização e prévia
+## Update and preview
 
-`update` usa a versão executada; para escolher outra, fixe-a no nome do
-pacote. `sync` usa o que já está em `.pbai4devs`: ele não baixa outra versão.
-Ambos conciliam recursos e removem apontamentos obsoletos quando a propriedade
-do kit é comprovada. Recursos e configurações próprios permanecem no projeto.
-Diretórios antigos sem comprovação de propriedade podem permanecer vazios.
-Ao mudar a seleção, pastas compartilhadas continuam quando outro cliente
-precisa delas; arquivos adicionais da equipe devem ser preservados.
+`update` uses the version being run; to choose another one, pin it in the
+package name. `sync` uses what is already in `.pbai4devs`: it does not download
+another version. Both reconcile resources and remove obsolete pointers when the
+kit's ownership of them is proven. The project's own resources and settings
+stay in the project. Old directories with no proof of ownership may be left in
+place, empty. When the selection changes, shared folders stay if another client
+needs them; additional files from the team must be preserved.
 
-Antes de aplicar em projeto existente, confira o plano com a versão que
-pretende usar. O [guia de atualização][update] mostra a sequência completa.
+Before applying to an existing project, check the plan with the version you
+intend to use. The [update guide][update] shows the full sequence.
 
 ```console
 npx @pathbit/agentdevkit update --dry-run --json
 ```
 
-Use `init --dry-run --json`, `sync --dry-run --json` ou
-`agents codex,claude --dry-run --json` para as outras operações. Examine `plan`,
-`conflicts`, `preserved` e `localIgnore` antes de aplicar;
-conflitos sem solução interrompem a operação. A saída humana mostra até cinco
-caminhos em conflito; use `--json` para a lista completa e os motivos
-disponíveis em `preserved`. Evite editar os arquivos envolvidos enquanto a
-operação estiver em andamento.
+Use `init --dry-run --json`, `sync --dry-run --json` or
+`agents codex,claude --dry-run --json` for the other operations. Examine `plan`,
+`conflicts`, `preserved` and `localIgnore` before applying;
+unresolved conflicts stop the operation. The human-readable output shows up to
+five conflicting paths; use `--json` for the full list and the reasons available
+in `preserved`. Avoid editing the files involved while the operation is running.
 
-## Diagnóstico e sincronização
+## Diagnosis and synchronization
 
-Use `doctor` para verificar a instalação e `sync --check` para detectar
-divergências em relação às fontes instaladas. Os dois comandos só consultam
-o projeto. Se houver mudanças propostas, examine `sync --dry-run --json`
-antes de executar `sync`. Sem Git, os dois comandos concluem com um aviso:
-a conferência dos arquivos visíveis no Git fica para depois de inicializá-lo.
+Use `doctor` to check the installation and `sync --check` to detect differences
+from the installed sources. Both commands only read the project. If changes are
+proposed, examine `sync --dry-run --json` before running `sync`. Without Git,
+both commands finish with a warning: the check of the files visible to Git is
+left until after Git is initialized.
 
-## Ferramentas
+## Tools
 
-Para preparar um item do catálogo, use `plugins list`, `plugins info <id>` e
-`plugins install <id>`. `list` e `info` funcionam antes do `init`; `install` e
-`check` usam o kit instalado no projeto. Veja origens, licenças e requisitos no
-[guia de plugins](plugins.md).
+To prepare a catalog item, use `plugins list`, `plugins info <id>` and
+`plugins install <id>`. `list` and `info` work before `init`; `install` and
+`check` use the kit installed in the project. See sources, licenses and
+requirements in the [plugins guide](plugins.md).
 
-As ações de `tools` são `list`, `setup`, `install`, `update`, `check`, `info`,
-`run` e `unlock`. Consultar ou executar não instala silenciosamente. `setup`
-prepara as ferramentas compatíveis; outros comandos podem receber um nome ou
-grupo. Consulte [ferramentas e testes](tools-and-testing.md).
+The actions of `tools` are `list`, `setup`, `install`, `update`, `check`,
+`info`, `run` and `unlock`. Looking up or running a tool does not install
+anything silently. `setup` prepares the compatible tools; other commands can
+take a name or a group. See [tools and tests](tools-and-testing.md).
 
-Em `tools`, use `--` antes dos argumentos que pertencem à ferramenta:
+In `tools`, use `--` before the arguments that belong to the tool:
 
 ```console
 npx @pathbit/agentdevkit tools run agent-browser -- --json --help
 ```
 
-Nesse exemplo, `--json` pertence ao agent-browser. Opções do kit ficam antes
-do separador. `--help` e `--version` do kit não exigem um projeto instalado.
+In this example, `--json` belongs to agent-browser. Kit options go before the
+separator. The kit's `--help` and `--version` do not require an installed
+project.
 
-## JSON e retorno
+## JSON and exit codes
 
-Leia os campos estruturados; não dependa da tradução da mensagem.
+Read the structured fields; do not depend on the translated message.
 
-| Campo | Conteúdo |
+| Field | Content |
 | --- | --- |
-| `ok`, `command`, `version`, `language`, `target`, `next` | Presentes em toda resposta. |
-| `plan`, `conflicts`, `backup`, `error` | Conforme a operação: plano, conflitos, cópia e erro. |
-| `preserved` | Caminhos mantidos pelo projeto e o motivo. |
-| `localIgnore` | Estado das regras de ignore. `localIgnore.legacyMigration` mostra a migração do bloco antigo de `.git/info/exclude` e onde ficou a cópia original. |
-| `stage`, `maturity` | Em `next --intent product`, após uma inspeção concluída: etapa sugerida e maturidade detectada. Não são aprovações. Sem kit instalado ou com inventário incompleto, `maturity` não é informado. |
-| `next[0].references` | Em `next --intent run`: arquivos, relativos ao projeto-alvo, que orientam a execução. |
-| `integrations` | Em `next --integrations`, acrescentado à resposta normal: `id`, `name`, `url`, `paths` relativos à raiz e `instruction` por método; `plugin` indica o ID para `plugins info`. |
+| `ok`, `command`, `version`, `language`, `target`, `next` | Present in every response. |
+| `plan`, `conflicts`, `backup`, `error` | Depending on the operation: plan, conflicts, backup and error. |
+| `preserved` | Paths kept by the project and the reason. |
+| `localIgnore` | State of the ignore rules. `localIgnore.legacyMigration` shows the migration of the old block from `.git/info/exclude` and where the original copy was kept. |
+| `stage`, `maturity` | In `next --intent product`, after a completed inspection: suggested stage and detected maturity. They are not approvals. Without an installed kit or with an incomplete inventory, `maturity` is not reported. |
+| `next[0].references` | In `next --intent run`: files, relative to the target project, that guide the run. |
+| `integrations` | In `next --integrations`, added to the normal response: `id`, `name`, `url`, `paths` relative to the root and `instruction` per method; `plugin` gives the ID for `plugins info`. |
 
-`next --integrations` funciona antes da instalação. Indica apenas caminhos
-padrão reconhecidos e não abre documentos externos, baixa pacotes ou executa
-ferramentas. Se o planejamento, a aplicação ou `tools` falhar após uma possível
-alteração, `next` nessa resposta orienta preservar arquivos e revisar o estado
-antes de retomar; o aviso não cria uma pendência persistente nem impede outra
-chamada. Se a própria saída falhar, o JSON pode estar incompleto e não é
-recuperado automaticamente.
+`next --integrations` works before installation. It reports only recognized
+standard paths and does not open external documents, download packages or run
+tools. If planning, applying or `tools` fails after a possible change, `next` in
+that response tells you to preserve files and review the state before resuming;
+the warning does not create a persistent pending operation or block another
+call. If the output itself fails, the JSON may be incomplete and is not
+recovered automatically.
 
-| Código | Significado |
+| Code | Meaning |
 | --- | --- |
-| `0` | Operação concluída; examine também o tipo da resposta. |
-| `1` | Falha, conflito ou diagnóstico com pendências. |
-| `2` | Argumentos inválidos; ferramentas podem propagar outros códigos. |
-| `130` | Seleção interativa cancelada (`E_CANCELLED`); nada foi alterado. |
+| `0` | Operation completed; also examine the type of the response. |
+| `1` | Failure, conflict or a diagnosis with pending issues. |
+| `2` | Invalid arguments; tools may propagate other codes. |
+| `130` | Interactive selection cancelled (`E_CANCELLED`); nothing was changed. |
 
-`doctor` verifica o kit, não o produto inteiro. `next` pode terminar com sucesso
-enquanto orienta uma etapa ainda pendente. Depois de `init` ou `update`, siga o
-comando copiado da saída para `doctor`, depois `sync --check` e `next`; com
-divergências, confira `sync --dry-run --json`. O
-[fluxo de trabalho](workflow.md#1-identificar-a-situação) explica como `next`
-escolhe a etapa.
+`doctor` checks the kit, not the whole product. `next` can exit successfully
+while pointing to a stage that is still pending. After `init` or `update`, run
+the `doctor` command copied from the output, then `sync --check` and `next`; if
+there are differences, check `sync --dry-run --json`. The
+[workflow](workflow.md#1-identify-the-situation) explains how `next` chooses the
+stage.
 
-## Inventário de um sistema existente
+## Inventory of an existing system
 
-`document` funciona antes da instalação. Na pasta do projeto,
-`npx @pathbit/agentdevkit document` mostra o inventário local: manifestos, nomes
-de scripts, infraestrutura, amostras de arquivos, testes, documentos e lacunas.
-`--json` serve à automação e `--markdown` emite um levantamento com
-`status: rascunho`, com os comportamentos pendentes até a leitura das fontes.
-`next --intent document` indica `document` e, com o kit instalado, a skill
-`document-legacy`. Veja o
-[guia de documentação](documentation.md#documentar-um-sistema-em-uso).
+`document` works before installation. In the project folder,
+`npx @pathbit/agentdevkit document` shows the local inventory: manifests, script
+names, infrastructure, file samples, tests, documents and gaps. `--json` is for
+automation and `--markdown` outputs a survey with `status: draft`, with
+the behaviors pending until the sources are read. `next --intent document`
+points to `document` and, with the kit installed, to the `document-legacy`
+skill. See the
+[documentation guide](documentation.md#document-a-system-in-use).
 
-[Wiki](../README.md) · [Solução de problemas](troubleshooting.md)
+[Wiki](../README.md) · [Troubleshooting](troubleshooting.md)
 
-[update]: installation.md#atualizar-e-escolher-agentes
+[update]: installation.md#update-and-choose-agents
 
-[reading-pt]: cli.md
-[reading-en]: ../en/guides/cli.md
+[reading-en]: cli.md
+[reading-pt]: ../pt-BR/guides/cli.md
 [reading-es]: ../es/guides/cli.md

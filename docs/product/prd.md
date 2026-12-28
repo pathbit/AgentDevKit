@@ -1,80 +1,88 @@
 ---
-description: Requisitos da distribuição portátil AgentDevKit.
-status: aprovado
+description: Requirements of the portable AgentDevKit distribution.
+status: approved
 version: 0.0.12
 ---
 
-# PRD do AgentDevKit
+# AgentDevKit PRD
 
-## Problema e público
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Desenvolvedores precisam reutilizar instruções de agentes entre projetos e
-clientes sem copiar procedimentos divergentes, perder configurações locais
-ou iniciar código antes de definir o produto.
+## Problem and audience
 
-O AgentDevKit atende pessoas e equipes que usam agentes de desenvolvimento
-em projetos novos ou existentes. A primeira entrega distribui o kit já
-extraído do projeto de origem como produto independente.
+Developers need to reuse agent instructions across projects and clients without
+copying diverging procedures, losing local configurations, or starting code
+before defining the product.
 
-## Requisitos
+AgentDevKit serves people and teams who use development agents in new or existing
+projects. The first delivery distributes the kit already extracted from the
+source project as an independent product.
 
-| ID | Resultado esperado |
+## Requirements
+
+| ID | Expected result |
 | --- | --- |
-| FR-001 | Instalar e atualizar uma origem única `.pbai4devs`. |
-| FR-002 | Gerar entradas conforme a descoberta nativa de cada cliente. |
-| FR-003 | Preservar código, documentos, configurações e dados existentes. |
-| FR-004 | Oferecer CLI Node 24+ com idioma persistido: PT padrão, EN e ES. |
-| FR-005 | Indicar estado, pendências e próximos passos em cada resultado. |
-| FR-006 | Seguir preparação, produto, design, configuração, specs e revisão. |
-| FR-007 | Distribuir testes/modelos sem resultados, segredos ou downloads. |
-| FR-008 | Validar o pacote local e preparar a release versionada v0.0.1. |
-| FR-009 | Selecionar agentes e criar apenas seus apontamentos necessários. |
-| FR-010 | Reutilizar a seleção e alterá-la sem perder arquivos próprios. |
-| FR-011 | Versionar as fontes; manter derivações e preferências locais. |
-| FR-012 | Gerar layouts nativos a partir de configurações e templates. |
-| FR-013 | Usar JavaScript/Node nas automações e manter distribuição via npx. |
-| FR-014 | Reutilizar no release o pacote verificado, sem duplicar o CI. |
-| FR-015 | Publicar no npm público, instalável via npx sem autenticação. |
-| FR-016 | Organizar código e testes em `src/` e `tests/`, na raiz. |
-| FR-017 | Gerar exemplos isolados e acessíveis por comandos documentados. |
-| FR-018 | Publicar autoria PathBit, palavras-chave e licença MIT no npm. |
-| FR-019 | Exibir README legível no npm sem alterar o Markdown fonte. |
-| FR-020 | Levar a licença do kit ao hub sem alterar a licença do projeto. |
-| FR-021 | Inventariar documentos existentes antes de propor alterações. |
-| FR-022 | Complementar documentação sem substituir arquivos por templates. |
-| FR-023 | Provar o fluxo documental em projetos reais e em projeto vazio. |
-| FR-024 | Incluir procedimentos de segurança nas instalações do kit. |
-| FR-025 | Compor entregas com agentes, skills, comandos, scripts e regras. |
-| FR-026 | Auditar localmente com ferramentas OSS e relatórios sem segredos. |
-| FR-027 | Complementar instruções existentes sem substituir conteúdo humano. |
+| FR-001 | Install and update a single `.pbai4devs` source. |
+| FR-002 | Generate entries according to each client's native discovery. |
+| FR-003 | Preserve existing code, documents, configurations, and data. |
+| FR-004 | Offer a Node 24+ CLI with a persisted language: EN by default on new installations, PT and ES. |
+| FR-005 | Show state, pending items, and next steps in each result. |
+| FR-006 | Follow preparation, product, design, configuration, specs, and review. |
+| FR-007 | Distribute tests/templates without results, secrets, or downloads. |
+| FR-008 | Validate the local package and prepare the versioned v0.0.1 release. |
+| FR-009 | Select agents and create only their necessary pointers. |
+| FR-010 | Reuse the selection and change it without losing your own files. |
+| FR-011 | Version the sources; keep derivations and preferences local. |
+| FR-012 | Generate native layouts from configurations and templates. |
+| FR-013 | Use JavaScript/Node in the automations and keep distribution through npx. |
+| FR-014 | Reuse the checked package in the release, without duplicating CI. |
+| FR-015 | Publish to public npm, installable through npx without authentication. |
+| FR-016 | Organize code and tests in `src/` and `tests/`, at the root. |
+| FR-017 | Generate isolated examples reachable through documented commands. |
+| FR-018 | Publish PathBit authorship, keywords, and MIT license on npm. |
+| FR-019 | Show a readable README on npm without changing the source Markdown. |
+| FR-020 | Take the kit license to the hub without changing the project license. |
+| FR-021 | Inventory existing documents before proposing changes. |
+| FR-022 | Add to documentation without replacing files with templates. |
+| FR-023 | Prove the documentation flow in real projects and in an empty project. |
+| FR-024 | Include security procedures in kit installations. |
+| FR-025 | Compose deliveries with agents, skills, commands, scripts, and rules. |
+| FR-026 | Audit locally with OSS tools and reports without secrets. |
+| FR-027 | Add to existing instructions without replacing human content. |
 
-Execuções repetidas devem ser idempotentes; a CLI oferece simulação e JSON.
-As instruções permanecem concisas, com detalhes opcionais em referências.
-Na configuração interativa, o usuário escolhe seus agentes. Em automações,
-a opção explícita ou a escolha salva orientam o instalador. Na versão deste
-PRD, a ausência de escolha selecionava todos os clientes por compatibilidade.
-O [guia de instalação][install] documenta os padrões atuais e de migração.
+Repeated runs must be idempotent; the CLI offers simulation and JSON. The
+instructions remain concise, with optional details in references. In interactive
+setup, the user chooses their agents. In automations, the explicit option or the
+saved choice guides the installer. In this PRD's version, the absence of a choice
+selected all clients for compatibility. The [installation guide][install]
+documents the current and migration defaults.
 
-## Limites e sucesso
+## Limits and success
 
-O kit não define a stack dos projetos, não publica automaticamente, não cria
-PRD/specs sem descoberta e não comprova carregamento pelo cliente apenas por
-gerar arquivos. Não copia documentos reais de produto para o projeto-alvo.
+The kit does not define the projects' stack, does not publish automatically, does
+not create PRD/specs without discovery, and does not prove loading by the client
+just by generating files. It does not copy real product documents to the target
+project.
 
-A entrega exige testes de projeto vazio e existente, preservação de arquivos,
-atualização, idiomas, catálogos e distribuição sem artefatos locais.
-Os aceites da distribuição ficam na [spec inicial](../specs/v0.0.1/SPEC.md);
-a [spec de seleção](../specs/v0.0.2/SPEC.md) detalha a instalação por agente.
-A [spec v0.0.6](../specs/v0.0.6/SPEC.md) trata a apresentação pública, a licença
-distribuída e a atualização verificada do projeto de origem.
+The delivery requires tests of empty and existing projects, file preservation,
+update, languages, catalogs, and distribution without local artifacts.
+The distribution acceptance criteria are in the
+[initial spec](../specs/v0.0.1/SPEC.md); the
+[selection spec](../specs/v0.0.2/SPEC.md) details installation by agent.
+[Spec v0.0.6](../specs/v0.0.6/SPEC.md) covers the public presentation, the
+distributed license, and the checked update of the source project.
 
-## Autorização
+## Authorization
 
-Escopo autorizado pela solicitação explícita de criação do AgentDevKit.
-Este estado registra requisitos aceitos; testes e publicação têm validação
-própria e não são considerados concluídos por esta aprovação.
+Scope authorized by the explicit request to create AgentDevKit. This state
+records accepted requirements; tests and publishing have their own validation and
+are not considered done because of this approval.
 
 [Wiki](../README.md) · [Design](design.md) ·
-[Fluxo de uso](../guides/workflow.md)
+[Usage flow](../guides/workflow.md)
 
-[install]: ../guides/installation.md#opções-e-verificação
+[install]: ../guides/installation.md#options-and-verification
+
+[reading-en]: prd.md
+[reading-pt]: ../pt-BR/product/prd.md
+[reading-es]: ../es/product/prd.md

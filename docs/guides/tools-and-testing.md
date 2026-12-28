@@ -1,97 +1,102 @@
 ---
-description: Preparo das ferramentas e escolha de verificações reais.
-language: pt-BR
+description: "Preparing the tools and choosing real checks."
+language: en
 ---
 
-# Ferramentas e testes
+# Tools and tests
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-O kit traz definições e automações. Instalar o kit não instala todas as tools
-nem escolhe a stack da aplicação. Consulte o [catálogo][tools].
+The kit ships definitions and automations. Installing the kit does not install
+every tool or choose the application's stack. See the [catalog][tools].
 
-## Runtime e preparo
+## Runtime and preparation
 
-O núcleo usa Node.js 24+ com npm; a regra completa e a instalação por sistema
-estão nos [pré-requisitos](prerequisites.md).
+The core uses Node.js 24+ with npm; the full rule and the installation for each
+system are in the [prerequisites](prerequisites.md).
 
-Para preparar somente o runtime a partir do hub:
+To prepare only the runtime from the hub:
 
 ```console
 node .pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs --runtime-only
 ```
 
-O mesmo JavaScript atende aos sistemas suportados. Não há bootstrap PowerShell,
-SH ou Bash no kit. O executável nativo `tar` é usado sem shell para extrair o
-arquivo oficial após conferir SHA-256. Veja o [guia do bootstrap][bootstrap].
+The same JavaScript serves the supported systems. There is no PowerShell,
+SH or Bash bootstrap in the kit. The native `tar` executable is used without a
+shell to extract the official archive after its SHA-256 is checked. See the
+[bootstrap guide][bootstrap].
 
-Para preparar uma ferramenta do catálogo, consulte o [guia de plugins][plugins].
-Se precisar preparar um grupo de ferramentas, execute a partir do hub:
+To prepare a tool from the catalog, see the [plugins guide][plugins].
+If you need to prepare a group of tools, run this from the hub:
 
 ```console
 node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs setup
 ```
 
-`setup` reutiliza instalações saudáveis e verifica as compatíveis. Um nome
-ou grupo limita a seleção. Ferramentas com seleção obrigatória, como as do
-grupo `workflow`, exigem um ID ou grupo explícito. `check`, `info` e `run`
-operam sobre a instalação disponível. Downloads, caches e recibos permanecem
-locais e ignorados.
-O gerenciador recusa links simbólicos nos caminhos que escreve ou usa como
-estado local; a atualização não segue esses links para fora da instalação.
+`setup` reuses healthy installations and checks the compatible ones. A name
+or a group limits the selection. Tools that require explicit selection, such as
+those in the `workflow` group, need an explicit ID or group. `check`, `info`
+and `run` operate on the available installation. Downloads, caches and receipts
+stay local and ignored.
+The manager refuses symbolic links in the paths it writes or uses as local
+state; the update does not follow such links out of the installation.
 
-Pela CLI, `tools setup base` limita o preparo a navegador e lint. A instalação
-dos CLIs não instala browsers nem FFmpeg e não concede permissões desktop.
+Through the CLI, `tools setup base` limits the preparation to browser and lint.
+Installing the CLIs does not install browsers or FFmpeg and does not grant
+desktop permissions.
 
-## Escolher a prova
+## Choose the proof
 
-| Mudança | Verificação |
+| Change | Verification |
 | --- | --- |
-| Lógica ou API | Testes e assertivas de resultado. |
-| Fluxo web | Navegador real, ações e resultado visível. |
-| Aplicativo desktop | Abrir o aplicativo e executar o fluxo. |
-| Documento visual | Renderizar ou abrir o artefato e inspecionar. |
-| Gerador e Git | Instalar, sincronizar e comparar arquivos/índice. |
+| Logic or API | Tests and assertions on the result. |
+| Web flow | Real browser, actions and visible result. |
+| Desktop application | Open the application and run the flow. |
+| Visual document | Render or open the artifact and inspect it. |
+| Generator and Git | Install, synchronize and compare files/index. |
 
-Use [verify-work][verify] para vincular aceites às provas. Web pode usar
-[agent-browser][browser] ou o conector Playwright; desktop pode usar
-[agent-desktop][desktop]. Confira console, rede, permissões e efeitos reais.
-Uma captura isolada não demonstra o funcionamento completo.
+Use [verify-work][verify] to link acceptance criteria to proofs. Web can
+use [agent-browser][browser] or the Playwright connector; desktop can use
+[agent-desktop][desktop]. Check the console, the network, permissions and real
+effects. A capture on its own does not demonstrate that everything works.
 
-Registre ambiente, comandos e resultados por critério, inclusive falhas e
-verificações não executadas.
+Record the environment, commands and results per criterion, including failures
+and checks that were not run.
 
-## Verificar o AgentDevKit
+## Check AgentDevKit
 
-No checkout, `npm test` verifica o produto; `npm run test:infra` verifica as
-automações compartilhadas; `npm run check` valida as fontes. Os perfis de
-[CI](../maintainers/maintenance.md) evitam repetir a suíte completa em cada sistema.
+In the checkout, `npm test` checks the product; `npm run test:infra` checks the
+shared automations; `npm run check` validates the sources. The
+[CI](../maintainers/maintenance.md)
+profiles avoid repeating the full suite
+on every system.
 
-Os testes do produto ficam em `tests/`, na raiz. Os testes compartilhados
-ficam em `scripts/<nome>/tests/` dentro do hub e não são instalados nos
-projetos. No projeto-alvo, o código de testes segue os diretórios acordados
-para ele.
+The product's tests are in `tests/`, at the root. The shared tests
+are in `scripts/<name>/tests/` inside the hub and are not installed in
+projects. In the target project, the test code follows the directories agreed
+for it.
 
-A [matriz de maturidade][matrix] usa oito projetos sintéticos. Ela comprova
-contratos do kit; não aprova um produto real nem certifica todos os aplicativos.
-Os pareceres simulados dessa matriz não substituem revisão independente.
-Use `npm run examples` para gerar exemplos para inspeção.
-`npm run test:examples` cria novas cópias temporárias e executa os cenários.
-O [guia dos exemplos][examples]
-explica cada cenário; o [guia de desenvolvimento](../maintainers/development.md)
-reúne as verificações do repositório.
+The [maturity matrix][matrix] uses eight synthetic projects. It proves the
+kit's contracts; it does not approve a real product or certify every
+application. The simulated verdicts in that matrix do not replace independent
+review. Use `npm run examples` to generate examples for inspection.
+`npm run test:examples` creates new temporary copies and runs the scenarios.
+The [examples guide][examples] explains each scenario; the
+[development guide](../maintainers/development.md)
+gathers the repository's
+checks.
 
-## Guardar os resultados
+## Keep the results
 
-Versione código de testes e fixtures. Guarde relatórios, capturas, vídeos,
-downloads e saídas Playwright em caminhos ignorados pelo projeto e confira com
-`git check-ignore -v -- <caminho>`. Registre o resultado de cada verificação e
-feche a entrega pela [revisão][review].
+Commit test code and fixtures. Keep reports, captures, videos,
+downloads and Playwright output in paths ignored by the project and check with
+`git check-ignore -v -- <path>`. Record the result of each check and
+close the delivery through the [review][review].
 
-[Wiki](../README.md) · [Recursos](resources.md)
+[Wiki](../README.md) · [Resources](resources.md)
 
 [tools]: ../../.pbai4devs/tools/README.md
-[plugins]: plugins.md#consultar-e-instalar
+[plugins]: plugins.md#look-up-and-install
 [bootstrap]: ../../.pbai4devs/scripts/prepare-tools/BOOTSTRAP.md
 [verify]: ../../.pbai4devs/skills/project/verify-work/SKILL.md
 [browser]: ../../.pbai4devs/tools/agent-browser/README.md
@@ -100,6 +105,6 @@ feche a entrega pela [revisão][review].
 [review]: ../../.pbai4devs/commands/review-delivery/COMMAND.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 
-[reading-pt]: tools-and-testing.md
-[reading-en]: ../en/guides/tools-and-testing.md
+[reading-en]: tools-and-testing.md
+[reading-pt]: ../pt-BR/guides/tools-and-testing.md
 [reading-es]: ../es/guides/tools-and-testing.md

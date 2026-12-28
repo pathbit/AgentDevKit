@@ -1,16 +1,18 @@
 ---
-description: Como desenvolver, verificar e documentar o AgentDevKit.
+description: How to develop, check, and document AgentDevKit.
 ---
 
-# Contribuir
+# Contributing
 
-Use [issues][issues] para bugs e propostas. Descreva o contexto, a versão e
-os passos necessários, removendo segredos e dados privados.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Preparar o checkout
+Use [issues][issues] for bugs and proposals. Describe the context, the version,
+and the necessary steps, removing secrets and private data.
 
-Instale [Git][git-download] e [Node.js 24+ com npm][runtime]. Na raiz
-do checkout, use o `package-lock.json` do repositório com `npm ci`.
+## Prepare the checkout
+
+Install [Git][git-download] and [Node.js 24+ with npm][runtime]. At the root of
+the checkout, use the repository's `package-lock.json` with `npm ci`.
 
 ```console
 git clone https://github.com/pathbit/AgentDevKit.git
@@ -19,43 +21,42 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-O checkout contém fontes. Execute `npm run examples` para explorar os agentes
-em uma pasta temporária fora de Git, informada pelo comando.
-Para escolher um destino local ignorado, consulte o guia em
+The checkout contains sources. Run `npm run examples` to explore the agents in a
+temporary folder outside Git, which the command reports. To choose an ignored
+local destination, see the guide in
 [`examples/`](https://github.com/pathbit/AgentDevKit/blob/main/examples/README.md).
 
-A branch `main` recebe as mudanças e é a origem das releases. Abra pull
-requests do seu fork para `main`. O [guia de manutenção][release] explica a
-publicação.
+The `main` branch receives the changes and is the source of releases. Open pull
+requests from your fork to `main`. The [maintenance guide][release] explains
+publishing.
 
-## Escolher a origem da mudança
+## Choose the source of the change
 
-| Mudança | Origem |
+| Change | Source |
 | --- | --- |
-| CLI e instalação | `src/` e `bin/` |
-| Layout dos clientes | `.pbai4devs/templates/clients/` |
-| Skills, regras e comandos | Respectivas pastas em `.pbai4devs/` |
-| Automação compartilhada | `.pbai4devs/scripts/` |
-| CI e publicação | `scripts/release/` e workflows do GitHub |
-| Testes do produto | `tests/` |
-| Exemplos de uso | `examples/` e gerador compartilhado |
-| Ajuda e exemplos | `docs/` e README do recurso |
+| CLI and installation | `src/` and `bin/` |
+| Client layout | `.pbai4devs/templates/clients/` |
+| Skills, rules, and commands | Their folders in `.pbai4devs/` |
+| Shared automation | `.pbai4devs/scripts/` |
+| CI and publishing | `scripts/release/` and GitHub workflows |
+| Product tests | `tests/` |
+| Usage examples | `examples/` and the shared generator |
+| Help and examples | `docs/` and the resource README |
 
-Leia o [guia do código-fonte][source] e o [design](docs/product/design.md).
-Modifique fontes e templates, não catálogos, estado ou arquivos dos clientes.
+Read the [source code guide][source] and the [design](docs/product/design.md).
+Modify sources and templates, not catalogs, state, or client files.
 
-Só o README, `docs/README.md` e os guias de `docs/guides/` têm versão em
-inglês e espanhol; veja [idiomas](docs/maintainers/languages.md).
-Para melhorar um guia, localize as três versões pelo seletor de idiomas.
-Documente o que instalar, onde baixar, em qual pasta executar o comando e
-qual resultado esperar. Rode o exemplo em uma pasta de teste. Mantenha os
-mesmos pré-requisitos, comandos e resultados em PT-BR, inglês e espanhol.
+Every document outside the kit exists in English, Portuguese and Spanish; see
+[languages](docs/maintainers/languages.md). To improve a guide, find its three
+versions through the language switcher.
+Document what to install, where to download it, in which folder to run the
+command, and what result to expect. Run the example in a test folder. Keep the
+same prerequisites, commands, and results in PT-BR, English, and Spanish.
 
-## Verificar e enviar
+## Check and submit
 
-Para mudanças só em Markdown, comece com `npm run check`. Ele confere
-a estrutura do kit e os links. Para mudanças no código, siga também a
-rotina de testes abaixo.
+For Markdown-only changes, start with `npm run check`. It checks the kit
+structure and the links. For code changes, also follow the test routine below.
 
 ```console
 npm test
@@ -63,23 +64,23 @@ npm run test:infra
 npm run check
 ```
 
-Escolha verificações adicionais pelo impacto da mudança. Instalação exige
-projetos novos e existentes; Git exige preservação do índice e dos arquivos;
-distribuição exige o pacote real. Consulte [testes][tests].
-O [guia de desenvolvimento][source] explica como incluir o lint Markdown.
+Choose extra checks according to the impact of the change. Installation requires
+new and existing projects; Git requires preserving the index and the files;
+distribution requires the real package. See [tests][tests].
+The [development guide][source] explains how to include Markdown lint.
 
-Mantenha testes e fixtures versionados. Relatórios, capturas, downloads,
-apontamentos e preferências locais ficam ignorados. Revise o diff antes de
-enviar e confirme que ele contém somente fontes e mudanças intencionais.
+Keep tests and fixtures versioned. Reports, captures, downloads, pointers, and
+local preferences stay ignored. Review the diff before submitting and confirm it
+contains only sources and intentional changes.
 
-Atualize a documentação e use a [revisão de entrega][review] para reunir
-critérios, evidências e revisão independente. O PR deve explicar problema,
-solução e validação. Siga as [regras Git][git]. A [publicação][release] reutiliza
-o artifact aprovado do CI da `main`. O mesmo tarball segue para o
-[npm público e o GitHub Packages][package], com autenticação do workflow.
-Mantenha tokens fora do código e do `.npmrc` versionado.
+Update the documentation and use the [delivery review][review] to gather
+criteria, evidence, and independent review. The PR should explain the problem,
+the solution, and the validation. Follow the [Git rules][git].
+[Publishing][release] reuses the artifact approved by `main` CI. The same
+tarball goes to [public npm and GitHub Packages][package], with the workflow's
+authentication. Keep tokens out of the code and out of the versioned `.npmrc`.
 
-[Wiki](docs/README.md) · [Licença MIT](LICENSE)
+[Wiki](docs/README.md) · [MIT License](LICENSE)
 
 [runtime]: docs/guides/prerequisites.md
 [git-download]: https://git-scm.com/install/
@@ -90,3 +91,7 @@ Mantenha tokens fora do código e do `.npmrc` versionado.
 [git]: .pbai4devs/rules/git/RULE.md
 [release]: docs/maintainers/maintenance.md
 [package]: docs/maintainers/packages.md
+
+[reading-en]: CONTRIBUTING.md
+[reading-pt]: docs/pt-BR/CONTRIBUTING.md
+[reading-es]: docs/es/CONTRIBUTING.md

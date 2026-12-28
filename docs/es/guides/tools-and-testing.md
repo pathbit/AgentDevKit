@@ -5,7 +5,7 @@ language: es
 
 # Herramientas y pruebas
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
 El kit trae definiciones y automatizaciones. Instalar el kit no instala todas
 las tools ni elige el stack de la aplicación. Consulta el [catálogo][tools].
@@ -69,7 +69,7 @@ fallos y las verificaciones no ejecutadas.
 
 En el checkout, `npm test` verifica el producto; `npm run test:infra` verifica
 las automatizaciones compartidas; `npm run check` valida las fuentes. Los
-perfiles de [CI](../../maintainers/maintenance.md) (en portugués) evitan repetir
+perfiles de [CI](../maintainers/maintenance.md) evitan repetir
 la suite completa en cada sistema.
 
 Las pruebas del producto están en `tests/`, en la raíz. Las pruebas compartidas
@@ -83,7 +83,7 @@ aplicaciones. Los dictámenes simulados de esa matriz no sustituyen a una
 revisión independiente. Usa `npm run examples` para generar ejemplos para
 inspección. `npm run test:examples` crea nuevas copias temporales y ejecuta los
 escenarios. La [guía de los ejemplos][examples] explica cada escenario; la
-[guía de desarrollo](../../maintainers/development.md) (en portugués) reúne las
+[guía de desarrollo](../maintainers/development.md) reúne las
 verificaciones del repositorio.
 
 ## Guardar los resultados
@@ -105,6 +105,6 @@ verificación y cierra la entrega con la [revisión][review].
 [review]: ../../../.pbai4devs/commands/review-delivery/COMMAND.md
 [examples]: https://github.com/pathbit/AgentDevKit/tree/main/examples
 
-[reading-pt]: ../../guides/tools-and-testing.md
-[reading-en]: ../../en/guides/tools-and-testing.md
+[reading-en]: ../../guides/tools-and-testing.md
+[reading-pt]: ../../pt-BR/guides/tools-and-testing.md
 [reading-es]: tools-and-testing.md

@@ -1,13 +1,19 @@
 ---
-description: Tarefas do backup privado verificável.
-status: em andamento
+description: Tasks of the checkable private backup.
+status: in progress
 ---
 
-# Manifesto de recuperação
+# Recovery manifest
 
-Spec: [manifesto de recuperação](../../specs/recovery-manifest/SPEC.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-- [x] Implementar preparação e verificação de backup em área privada existente.
-- [x] Provar conteúdo, erros, adulteração e vínculo ao diário em dois sistemas.
-- [-] Validar Windows e revisar a captura real dos planejadores antes de integrar.
-- [ ] Corrigir o rollback e executar os onze cenários estritos antes de publicar.
+Spec: [recovery manifest](../../specs/recovery-manifest/SPEC.md).
+
+- [x] Implement preparation and check of backup in an existing private area.
+- [x] Prove content, errors, tampering, and link to the journal on two systems.
+- [-] Validate Windows and review the planners' real capture before integrating.
+- [ ] Fix the rollback and run the eleven strict scenarios before publishing.
+
+[reading-en]: TASKS.md
+[reading-pt]: ../../pt-BR/tasks/recovery-manifest/TASKS.md
+[reading-es]: ../../es/tasks/recovery-manifest/TASKS.md

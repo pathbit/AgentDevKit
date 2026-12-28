@@ -1,45 +1,53 @@
 ---
-description: Publicação do pacote único no registro npm do GitHub.
-status: aprovado
+description: Publishing of the single package to the GitHub npm registry.
+status: approved
 ---
 
-# Pacote npm no GitHub Packages
+# npm package on GitHub Packages
 
-## Objetivo
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Publicar `@pathbit/agentdevkit` no GitHub Packages, vinculado a este repositório,
-para instalação com `npx`. Escopo confirmado pelo usuário nesta solicitação.
-O [PRD](../../product/prd.md), o [design](../../product/design.md) e a
-[UX da CLI](../../product/ux-ui.md) já definem o produto. Este incremento é um novo
-canal de distribuição do pacote existente, sem mudança da interface da CLI.
+## Goal
 
-## Contrato
+Publish `@pathbit/agentdevkit` to GitHub Packages, linked to this repository, for
+installation with `npx`. Scope confirmed by the user in this request.
+The [PRD](../../product/prd.md), the [design](../../product/design.md), and the
+[CLI UX](../../product/ux-ui.md) already define the product. This increment is a
+new distribution channel for the existing package, with no change to the CLI
+interface.
 
-- Um pacote npm com CLI, skills e recursos compartilhados.
-- Publicar o tarball aprovado do CI, preservando origem, versão e bytes.
-- Usar `GITHUB_TOKEN` do Actions com permissão de escrita de pacotes.
-- Incluir publicação nas releases futuras e permitir adicionar uma tag
-  existente ao registro sem recriar sua release.
-- Conferir a integridade da versão no registro; versões com outros bytes
-  são conflitos. Uma repetição com bytes iguais é segura.
-- Provar instalação da CLI a partir do registro, com credencial do workflow.
-- Documentar que GitHub Packages exige autenticação inclusive para pacotes
-  npm públicos; não versionar credenciais nem alterar o login local do usuário.
+## Contract
 
-Não separar componentes em múltiplos pacotes, não criar um registro npmjs e
-não modificar tags publicadas. Dependência: [v0.0.3](../v0.0.3/SPEC.md).
+- One npm package with CLI, skills, and shared resources.
+- Publish the CI-approved tarball, preserving source, version, and bytes.
+- Use the Actions `GITHUB_TOKEN` with package write permission.
+- Include publishing in future releases and allow adding an existing tag to the
+  registry without recreating its release.
+- Check the integrity of the version in the registry; versions with other bytes
+  are conflicts. A repetition with equal bytes is safe.
+- Prove CLI installation from the registry, with the workflow credential.
+- Document that GitHub Packages requires authentication even for public npm
+  packages; do not version credentials or change the user's local login.
 
-## Critérios de aceite
+Do not split components into multiple packages, do not create an npmjs registry
+entry, and do not modify published tags. Dependency:
+[v0.0.3](../v0.0.3/SPEC.md).
 
-| ID | Resultado | Prova |
+## Acceptance criteria
+
+| ID | Result | Proof |
 | --- | --- | --- |
-| AC-001 | Pacote único com registro e repositório definidos. | Metadados. |
-| AC-002 | Publica o artifact aprovado, sem repack. | Testes e workflow. |
-| AC-003 | Repetição e conflitos tratados por integridade. | Testes negativos. |
-| AC-004 | CLI instalada pelo registro executa corretamente. | Actions real. |
-| AC-005 | Login, npx, limites e manutenção documentados. | Lint e revisão. |
+| AC-001 | Single package with registry and repository defined. | Metadata. |
+| AC-002 | Publishes the approved artifact, without repack. | Tests and workflow. |
+| AC-003 | Repetition and conflicts handled by integrity. | Negative tests. |
+| AC-004 | CLI installed from the registry runs correctly. | Real Actions. |
+| AC-005 | Login, npx, limits, and maintenance documented. | Lint and review. |
 
-Evidências em `.agent-tests/github-packages/`, fora do Git. A publicação da
-versão 0.0.3 usa o artefato de sua tag existente; futuras versões seguem o CI.
+Evidence in `.agent-tests/github-packages/`, outside Git. Publishing version
+0.0.3 uses the artifact of its existing tag; future versions follow CI.
 
 [Specs](../README.md) · [Roadmap](../../product/roadmap.md)
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/github-packages/SPEC.md
+[reading-es]: ../../es/specs/github-packages/SPEC.md

@@ -1,120 +1,129 @@
 ---
-description: Publicação sincronizada do AgentDevKit no npm e no GitHub Packages.
+description: Synchronized publishing of AgentDevKit to npm and GitHub Packages.
 ---
 
-# Pacote nos dois registries
+# Package in both registries
 
-O AgentDevKit é um único pacote: [`@pathbit/agentdevkit`][package]. Ele contém
-a CLI e os recursos compartilhados; a instalação prepara os apontamentos dos
-agentes escolhidos no projeto.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Cada versão usa o mesmo TGZ nos dois destinos, com o mesmo número e checksum.
+AgentDevKit is a single package: [`@pathbit/agentdevkit`][package]. It contains
+the CLI and the shared resources; installation prepares the pointers of the
+chosen agents in the project.
 
-| Destino | Visibilidade | Instalação |
+Each version uses the same TGZ at both destinations, with the same number and
+checksum.
+
+| Destination | Visibility | Installation |
 | --- | --- | --- |
-| [npm público][package] | Pública | `npx`, sem login; opção padrão. |
-| [GitHub Packages][github] | Pública | Exige autenticação do GitHub. |
+| [Public npm][package] | Public | `npx`, without login; default option. |
+| [GitHub Packages][github] | Public | Requires GitHub authentication. |
 
-No GitHub Packages, público significa que o pacote é visível a todos;
-o registry npm do GitHub exige token também para baixar pacotes públicos.
-Consulte a [autenticação oficial][github-auth] se escolher esse destino.
+On GitHub Packages, public means that the package is visible to everyone;
+GitHub's npm registry requires a token even to download public packages.
+See the [official authentication][github-auth] if you choose this destination.
 
-Os metadados identificam PathBit como autor, palavras-chave do kit e licença
-MIT. O pacote não leva `docs/`: os READMEs e o `CONTRIBUTING.md` dele são
-gerados sem frontmatter e com links absolutos do GitHub; a fonte versionada
-conserva o YAML. O `LICENSE` canônico acompanha o pacote e
-é instalado em `.pbai4devs/LICENSE`, sem alterar a licença do projeto-alvo.
-Ferramentas de terceiros baixadas à parte mantêm suas próprias licenças e
-não integram o TGZ do AgentDevKit.
+The metadata identifies PathBit as author, the kit keywords, and the MIT license.
+The package does not ship `docs/`: its READMEs and `CONTRIBUTING.md` are
+generated without frontmatter and with absolute GitHub links; the versioned
+source keeps the YAML. The canonical `LICENSE` goes with the package and is
+installed in `.pbai4devs/LICENSE`, without changing the target project's license.
+Third-party tools downloaded separately keep their own licenses and are not part
+of the AgentDevKit TGZ.
 
-## Instalar pelo GitHub Packages
+## Install from GitHub Packages
 
-O npm público é o caminho padrão e dispensa login; veja a
-[instalação](../guides/installation.md). O GitHub Packages entrega o mesmo
-TGZ, mas exige autenticação para baixar. Crie um
-[personal access token clássico][tokens] com `read:packages` e autentique uma
-vez no seu computador:
+Public npm is the default path and needs no login; see
+[installation](../guides/installation.md). GitHub Packages delivers the same
+TGZ, but requires authentication to download. Create a
+[classic personal access token][tokens] with `read:packages` and authenticate
+once on your computer:
 
 ```console
 npm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope=
 ```
 
-Informe seu usuário do GitHub e use o token no campo de senha. O npm guarda
-a credencial no arquivo do seu usuário, vinculada ao host do GitHub.
-`--scope=` evita criar um mapeamento permanente do escopo; nunca coloque
-o token nos comandos compartilhados ou no repositório.
+Enter your GitHub username and use the token in the password field. npm keeps the
+credential in your user file, tied to the GitHub host.
+`--scope=` avoids creating a permanent scope mapping; never put the token in
+shared commands or in the repository.
 
-Depois instale com npx:
+Then install with npx:
 
 ```console
 npx --registry=https://npm.pkg.github.com @pathbit/agentdevkit init
 ```
 
-As opções de npx, como `--registry`, ficam **antes** do nome do pacote, também
-em `update`, `doctor` e `sync --check`. Um `@pathbit:registry` já configurado
-pode prevalecer sobre essa opção; confira o [diagnóstico de registry][fix].
-Para repetir uma instalação, fixe a versão após o nome do pacote. Para
-conferir as versões publicadas:
+npx options, such as `--registry`, go **before** the package name, also in
+`update`, `doctor`, and `sync --check`. An already configured
+`@pathbit:registry` may take precedence over this option; see the
+[registry diagnosis][fix].
+To repeat an installation, pin the version after the package name. To check the
+published versions:
 
 ```console
 npm view @pathbit/agentdevkit versions --json
 ```
 
-## Publicar pelo Actions
+## Publish through Actions
 
-A publicação usa o mesmo TGZ aprovado pelo CI nos dois registries. O workflow
-confere versão, origem e integridade; uma versão existente só é aceita quando
-contém os mesmos bytes. Não reempacote nem substitua uma versão publicada.
+Publishing uses the same CI-approved TGZ in both registries. The workflow checks
+version, source, and integrity; an existing version is accepted only when it
+contains the same bytes. Do not repackage or replace a published version.
 
-O [Trusted Publisher do npm][trusted-publishing] permite publicar via OIDC
-e gerar proveniência automaticamente. Cadastre `pathbit/AgentDevKit` com
-o workflow `release.yml`, deixe o ambiente em branco e habilite
+The [npm Trusted Publisher][trusted-publishing] allows publishing through OIDC
+and generating provenance automatically. Register `pathbit/AgentDevKit` with the
+`release.yml` workflow, leave the environment blank, and enable
 **Allow npm publish**.
 
-No GitHub, defina a variável do repositório `NPMJS_AUTH_MODE=oidc` depois
-de cadastrar a relação no npm. Sem a variável, o fluxo usa `NPMJS_TOKEN`
-quando disponível. A publicação OIDC usa `id-token: write`, npm 11.5.1+
-e Node.js 22.14+. O runner usa Node.js 24.
+On GitHub, set the repository variable `NPMJS_AUTH_MODE=oidc` after registering
+the relationship on npm. Without the variable, the flow uses `NPMJS_TOKEN` when
+available. OIDC publishing uses `id-token: write`, npm 11.5.1+, and Node.js
+22.14+. The runner uses Node.js 24.
 
-O GitHub Packages usa `GITHUB_TOKEN` com `packages: write`. O job de npm
-verifica o download público sem credenciais.
+GitHub Packages uses `GITHUB_TOKEN` with `packages: write`. The npm job checks
+the public download without credentials.
 
-Por padrão, uma tag publica nos dois destinos. Para completar o GitHub
-Packages de uma tag existente, substitua `vX.Y.Z` pela tag desejada:
+By default, a tag publishes to both destinations. To complete GitHub Packages for
+an existing tag, replace `vX.Y.Z` with the desired tag:
 
 ```console
 gh workflow run Release -f tag=vX.Y.Z -F package_only=true -f registry=github
 ```
 
-Se o artefato expirou, reexecute o CI do push à branch principal para o
-commit exato apontado pela tag.
-`registry` aceita `both`, `npm` ou `github`. `package_only` impede alterar a
-release existente; cada registry recusa versões com bytes diferentes e pula
-a publicação se a mesma versão já estiver correta.
+If the artifact expired, rerun the CI of the push to the main branch for the
+exact commit pointed to by the tag.
+`registry` accepts `both`, `npm`, or `github`. `package_only` prevents changing
+the existing release; each registry refuses versions with different bytes and
+skips publishing if the same version is already correct.
 
-Depois do envio ao npm, o job consulta o nome e a versão publicados e baixa
-o tarball sem credenciais, em cache inicialmente vazio. Confere o SHA-256
-dos bytes baixados com o artefato aprovado e reutiliza o cache isolado para
-executar `--version`, `init`, `doctor` e `sync --check` offline a partir
-do tarball verificado. A resolução pelo nome e a execução são provas separadas.
-O job confirma que `latest` aponta para a versão publicada ou uma estável
-posterior. Uma versão anterior ao `latest` só pode ser verificada se já
-existir com os mesmos bytes.
-Se o registro ainda não disponibilizar o pacote, aguarde a verificação sem
-republicar automaticamente a mesma versão. Durante a propagação, `E404` e
-`ETARGET` do download do tarball são repetidos dentro da mesma janela limitada.
+After sending to npm, the job queries the published name and version and
+downloads the tarball without credentials, into an initially empty cache. It
+checks the SHA-256 of the downloaded bytes against the approved artifact and
+reuses the isolated cache to run `--version`, `init`, `doctor`, and
+`sync --check` offline from the checked tarball. Resolution by name and execution
+are separate proofs.
+The job confirms that `latest` points to the published version or a later stable
+one. A version earlier than `latest` can only be checked if it already exists
+with the same bytes.
+If the registry does not offer the package yet, wait for the check without
+automatically republishing the same version. During propagation, `E404` and
+`ETARGET` from the tarball download are retried within the same limited window.
 
-O GitHub Packages verifica os mesmos comandos com autenticação. Metadados
-devem indicar visibilidade pública e associação ao repositório correto.
-Uma falha parcial permite repetir apenas o destino pendente usando o artefato
-original; nunca recrie uma versão publicada com outro conteúdo.
+GitHub Packages checks the same commands with authentication. Metadata must show
+public visibility and association with the correct repository.
+A partial failure allows repeating only the pending destination using the
+original artifact; never recreate a published version with different content.
 
-[Wiki](../README.md) · [Manutenção](maintenance.md) ·
-[Instalação](../guides/installation.md)
+[Wiki](../README.md) · [Maintenance](maintenance.md) ·
+[Installation](../guides/installation.md)
 
 [trusted-publishing]: https://docs.npmjs.com/trusted-publishers/
 [package]: https://www.npmjs.com/package/@pathbit/agentdevkit
 [github]: https://github.com/pathbit/AgentDevKit/pkgs/npm/agentdevkit
 [github-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry
-[fix]: ../guides/troubleshooting.md#download-plataforma-ou-ferramenta-falhando
+[fix]: ../guides/troubleshooting.md#download-platform-or-tool-failing
 [tokens]: https://github.com/settings/tokens
+
+[reading-en]: packages.md
+[reading-pt]: ../pt-BR/maintainers/packages.md
+[reading-es]: ../es/maintainers/packages.md

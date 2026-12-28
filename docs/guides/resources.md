@@ -1,103 +1,108 @@
 ---
-description: Tipos de recursos, fontes compartilhadas e ciclo de manutenção.
-language: pt-BR
+description: "Types of resources, shared sources and maintenance cycle."
+language: en
 ---
 
-# Recursos compartilhados
+# Shared resources
 
-[Português (Brasil)][reading-pt] · [English][reading-en] · [Español][reading-es]
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-Edite a origem em `.pbai4devs`. As pastas dos clientes contêm referências e
-metadados de descoberta; editar uma cópia gerada cria divergência.
-O catálogo `.pbai4devs/catalog.json` permite encontrar recursos por tipo.
-O hub permanece completo mesmo com poucos clientes selecionados. Apenas os
-apontamentos necessários são gerados; consulte ou altere a seleção com `agents`
-na [CLI](cli.md). Pastas compartilhadas podem atender mais de um cliente.
+Edit the source in `.pbai4devs`. The client folders contain references and
+discovery metadata; editing a generated copy creates a divergence.
+The `.pbai4devs/catalog.json` catalog lets you find resources by type.
+The hub stays complete even with few clients selected. Only the necessary
+pointers are generated; check or change the selection with `agents` in the
+[CLI](cli.md). Shared folders can serve more than one client.
 
-## Escolher o tipo certo
+## Choose the right type
 
-Os caminhos abaixo são relativos a `.pbai4devs/`.
+The paths below are relative to `.pbai4devs/`.
 
-| Tipo | Responsabilidade | Fonte | Exemplo |
+| Type | Responsibility | Source | Example |
 | --- | --- | --- | --- |
-| Skill | Procedimento e decisões. | `skills/<grupo>/<nome>/SKILL.md` | [create-spec][ex-spec] reúne dúvidas e critérios. |
-| Regra | Convenção aplicada a um contexto. | `rules/<nome>/RULE.md` | [qualidade][ex-quality] orienta os cuidados da entrega. |
-| Comando | Entrada de um caso de uso. | `commands/<nome>/COMMAND.md` | [validate-delivery][ex-validar] reúne as provas. |
-| Agente | Responsável por uma tarefa. | `agents/<nome>/AGENT.md` | [reviewer][reviewer] examina a mudança em leitura. |
-| Modelo | Base a preencher. | `templates/<nome>/TEMPLATE.md` | [spec][ex-spec-template] de um incremento. |
-| Tool | Configuração e entrada de uma CLI. | `tools/<nome>/TOOL.json` | [agent-browser][ex-browser] exercita uma interface web. |
-| Script | Automação executável reutilizável. | `scripts/<nome>/SCRIPT.mjs` | [sync-agents][ex-sync] recria os apontamentos. |
+| Skill | Procedure and decisions. | `skills/<group>/<name>/SKILL.md` | [create-spec][ex-spec] gathers open questions and criteria. |
+| Rule | Convention applied to a context. | `rules/<name>/RULE.md` | [quality][ex-quality] guides the care taken in a delivery. |
+| Command | Entry point of a use case. | `commands/<name>/COMMAND.md` | [validate-delivery][ex-validate] gathers the proof. |
+| Agent | Responsible for a task. | `agents/<name>/AGENT.md` | [reviewer][reviewer] examines the change read-only. |
+| Template | Base to fill in. | `templates/<name>/TEMPLATE.md` | [spec][ex-spec-template] for an increment. |
+| Tool | Configuration and entry point of a CLI. | `tools/<name>/TOOL.json` | [agent-browser][ex-browser] exercises a web interface. |
+| Script | Reusable executable automation. | `scripts/<name>/SCRIPT.mjs` | [sync-agents][ex-sync] recreates the pointers. |
 
-O [guia instalado][start] ajuda a escolher por intenção. Se o cliente não
-mostrar um comando ou perfil, peça ao agente para ler a fonte em `.pbai4devs` e
-seguir as instruções pertinentes ao pedido.
+The [installed guide][start] helps you choose by intent. If the client does not
+show a command or profile, ask the agent to read the source in `.pbai4devs` and
+follow the instructions relevant to the request.
 
-Uma skill explica como decidir; um script executa a operação. Um comando
-encaminha a essas fontes, sem repetir suas instruções. Uma regra mantém uma
-convenção recorrente; um agente define quem revisa ou executa determinado papel.
+A skill explains how to decide; a script performs the operation. A command
+routes to these sources, without repeating their instructions. A rule keeps a
+recurring convention; an agent defines who reviews or performs a given role.
 
-Uma skill pode orientar o uso de outras skills, comandos e agentes. Quem faz
-essas chamadas é o cliente de IA, dentro das ferramentas e permissões disponíveis.
-Um workflow é a sequência de passos e entregas descrita no comando; não precisa
-ser outro tipo de arquivo ou um agendamento em segundo plano.
+A skill can guide the use of other skills, commands and agents. It is the AI
+client that makes these calls, within the available tools and permissions.
+A workflow is the sequence of steps and deliveries described in the command; it
+does not need to be another type of file or a background schedule.
 
-O agente principal reúne resultados e mantém o contexto. Quando um cliente
-não permite delegação aninhada, o especialista devolve o próximo passo ao
-principal. Markdown e links não criam processos nem executam código sozinhos.
+The main agent gathers results and keeps the context. When a client does not
+allow nested delegation, the specialist hands the next step back to the main
+agent. Markdown and links do not create processes or run code by themselves.
 
-## Especialistas e colaboração
+## Specialists and collaboration
 
-Os [perfis disponíveis](../../.pbai4devs/agents/README.md) cobrem arquitetura,
-backend, frontend, QA, validação, segurança, performance e revisão; a tabela de
-lá informa o que cada um entrega.
+The [available profiles](../../.pbai4devs/agents/README.md)
+cover
+architecture, backend, frontend, QA, validation, security, performance and
+review; the table there says what each one delivers.
 
-Use apenas os perfis relevantes à tarefa e à fase do projeto. Quando o cliente
-permitir, distribua tarefas independentes entre subagentes com arquivos de
-escrita exclusivos, dependências explícitas e evidências esperadas. O principal
-integra os resultados. Sem delegação, execute sequencialmente e informe o que
-não teve revisão independente; links não garantem execução automática.
+Use only the profiles relevant to the task and to the project's phase. When the
+client allows it, distribute independent tasks among subagents, each with files
+that only it writes, explicit dependencies and expected evidence. The main agent
+integrates the results. Without delegation, work sequentially and report what
+had no independent review; links do not guarantee automatic execution.
 
-## Criar ou evoluir
+## Create or evolve
 
-Comece por [create-resource][recurso] para localizar um fluxo já existente.
-Use o criador específico quando souber o tipo:
+Start with [create-resource][resource] to find a workflow that already exists.
+Use the specific creator when you know the type:
 
-- [create-skill][skill]: procedimento reutilizável.
-- [create-rule][regra]: convenção com contexto e ativação definidos.
-- [create-command][comando]: caso de uso e encaminhamento.
-- [create-agent][agente]: perfil especializado, como revisão em leitura.
+- [create-skill][skill]: reusable procedure.
+- [create-rule][rule]: convention with a defined context and activation.
+- [create-command][command]: use case and routing.
+- [create-agent][agent]: specialized profile, such as read-only review.
 
 ```text
-Use create-skill para orientar a revisão de contratos de API.
-Confira se há algo equivalente, reúna dúvidas e proponha uma fonte concisa.
-Reutilize scripts e ferramentas existentes; não copie instruções nos clientes.
+Use create-skill to guide the review of API contracts.
+Check whether something equivalent exists, gather the open questions and
+propose a concise source.
+Reuse existing scripts and tools; do not copy instructions into the clients.
 ```
 
-Defina finalidade, entrada, saída, pré-requisitos e o que comprova a conclusão.
-Indique quem recebe a saída e em qual situação. Um comando pode reutilizar
-várias skills e um perfil pode contribuir em fluxos diferentes. Ferramentas
-usam seu `SCRIPT.mjs` para delegar ao instalador comum.
-Reúna dúvidas antes de tomar decisões. Detalhes opcionais podem ficar em
-referências próximas; o arquivo principal deve continuar fácil de encontrar.
+Define the purpose, input, output, prerequisites and what proves completion.
+State who receives the output and in which situation. A command can reuse
+several skills and a profile can contribute to different workflows. Tools
+use their `SCRIPT.mjs` to delegate to the common installer.
+Gather the open questions before making decisions. Optional details can live in
+nearby references; the main file must stay easy to find.
 
-## Metadados e formatos
+## Metadata and formats
 
-Markdown usa frontmatter YAML e um H1. Skills precisam de `name` e
-`description`. Regras definem `trigger`: `always_on`, `model_decision`, `glob`
-ou `manual`; `glob` exige `globs`, e decisão do modelo exige descrição útil.
+Markdown files use YAML frontmatter and one H1. Skills need `name` and
+`description`. Rules define `trigger`: `always_on`, `model_decision`, `glob`
+or `manual`; `glob` requires `globs`, and a model decision requires a useful
+description.
 
-Metadados específicos de um cliente ficam em YAML ao lado da fonte, como
-`agents/reviewer/claude.yaml`. O manifesto registra sua aplicação. Para evoluir
-os adaptadores do AgentDevKit, edite `templates/clients/ADAPTERS.json` no hub.
-Consulte a [compatibilidade][compatibilidade] antes de prometer descoberta.
+Client-specific metadata goes in YAML next to the source, as in
+`agents/reviewer/claude.yaml`. The manifest records that it was applied. To
+evolve the AgentDevKit adapters, edit `templates/clients/ADAPTERS.json` in the
+hub. Check the [compatibility list][compatibility] before promising
+discovery.
 
-O agrupamento varia conforme o formato realmente suportado pelo cliente.
-Uma referência correta não prova que o aplicativo a carregou automaticamente.
-Não use symlinks para substituir os apontamentos Markdown.
+Grouping varies with the format the client actually supports.
+A correct reference does not prove that the application loaded it automatically.
+Do not use symlinks in place of the Markdown pointers.
 
-## Sincronizar e conferir
+## Synchronize and check
 
-Após alterar uma fonte, use a [CLI](cli.md) na raiz do projeto instalado:
+After changing a source, use the [CLI](cli.md) at the root of the installed
+project:
 
 ```sh
 npx @pathbit/agentdevkit sync --dry-run --json
@@ -106,59 +111,61 @@ npx @pathbit/agentdevkit sync --check
 node .pbai4devs/scripts/check-resources/SCRIPT.mjs
 ```
 
-Use o mesmo pacote, versão e registro da instalação e revise o plano antes de
-aplicar. A CLI recalcula o manifesto, inclusive quando um YAML nativo foi criado
-ou alterado; o
-[script direto](../../.pbai4devs/scripts/sync-agents/README.md)
-reutiliza o manifesto existente. O manifesto instalado respeita os clientes
-escolhidos: para reparar recursos, altere a seleção pela CLI em vez de trocá-lo
-por uma lista de todos. `--force` pede reparo somente para caminhos gerenciados
-elegíveis; com conflito, confira a propriedade, o escopo e os arquivos
-preservados em [conflitos e backups](troubleshooting.md#conflitos-e-backups).
+Use the same package, version and registry as the installation and review the
+plan before applying. The CLI recalculates the manifest, including when a native
+YAML file was created or changed; the
+[direct script](../../.pbai4devs/scripts/sync-agents/README.md)
+reuses the existing manifest. The installed manifest respects the chosen
+clients: to repair resources, change the selection through the CLI instead of
+replacing it with a list of all clients. `--force` asks for repair only on
+eligible managed paths; if there is a conflict, check the ownership, the scope
+and the preserved files in
+[conflicts and backups](troubleshooting.md#conflicts-and-backups).
 
-Regras Claude `manual` e `model_decision` ficam na origem para leitura
-explícita. Para `glob`, configure `claude.yaml` com `paths` explícitos; glob de
-outro cliente não é tratado como equivalente. Ao desmarcar Claude, regras
-antigas são preservadas, e `doctor`, `sync --check` e o script
-`sync-agents` com `--check` avisam que ainda podem estar ativas.
+Claude rules with `manual` and `model_decision` stay in the source to be read
+explicitly. For `glob`, configure `claude.yaml` with explicit `paths`; a glob
+from another client is not treated as equivalent. When Claude is deselected,
+old rules are preserved, and `doctor`, `sync --check` and the
+`sync-agents` script with `--check` warn that they may still be active.
 
-Não edite ou versione `catalog.json`, `skills.json`, `rules.json` ou
-`agents.json`: são derivados locais. Configurações nativas e documentos
-do projeto não devem ser substituídos por cópias desses índices.
-Em uma instalação existente, `check-resources` confere o hub e as derivações
-registradas, sem exigir frontmatter nos documentos humanos do projeto.
+Do not edit or commit `catalog.json`, `skills.json`, `rules.json` or
+`agents.json`: they are local derived files. Native settings and project
+documents must not be replaced by copies of these indexes.
+In an existing installation, `check-resources` checks the hub and the
+recorded derived files, without requiring frontmatter in the project's
+human-written documents.
 
-## O que permanece fora dos espelhos
+## What stays outside the mirrors
 
-Somente os quatro tipos agênticos têm apontamentos: skills, regras, comandos e
-agentes. Modelos, scripts, tools, testes, estado e guias ficam na origem.
-Downloads de tools e [skills externas][externas] permanecem locais e ignorados.
-O código de testes e as fixtures necessárias são fontes versionáveis; resultados
-não são. Consulte os [modelos de ignore][ignore] e confira com Git que a
-alteração não ocultou arquivos necessários nem incluiu artefatos. Mantenha um
-README conciso ao criar uma pasta de primeiro nível no hub.
+Only the four agentic types have pointers: skills, rules, commands and agents.
+Templates, scripts, tools, tests, state and guides stay in the source.
+Tool downloads and [external skills][externas] stay local and ignored.
+Test code and the fixtures it needs are sources that can be versioned; results
+are not. See the [ignore templates][ignore] and check with Git that the change
+neither hid files that are needed nor included artifacts. Keep a concise README
+when you create a top-level folder in the hub.
 
-**[ Próximo passo ]** Escolha o criador, edite a fonte e use sync/check.
-Para provas reais, consulte [ferramentas e testes](tools-and-testing.md).
+**[ Next step ]** Choose the creator, edit the source and use sync/check.
+For real proof, see [tools and tests](tools-and-testing.md).
 
-[recurso]: ../../.pbai4devs/skills/project/create-resource/SKILL.md
+[resource]: ../../.pbai4devs/skills/project/create-resource/SKILL.md
 [skill]: ../../.pbai4devs/skills/project/create-skill/SKILL.md
-[regra]: ../../.pbai4devs/skills/project/create-rule/SKILL.md
-[comando]: ../../.pbai4devs/skills/project/create-command/SKILL.md
-[agente]: ../../.pbai4devs/skills/project/create-agent/SKILL.md
-[compatibilidade]: ../../.pbai4devs/COMPATIBILITY.md
+[rule]: ../../.pbai4devs/skills/project/create-rule/SKILL.md
+[command]: ../../.pbai4devs/skills/project/create-command/SKILL.md
+[agent]: ../../.pbai4devs/skills/project/create-agent/SKILL.md
+[compatibility]: ../../.pbai4devs/COMPATIBILITY.md
 [externas]: ../../.pbai4devs/external-skills/README.md
 [ignore]: ../../.pbai4devs/templates/gitignore/TEMPLATE.md
 [reviewer]: ../../.pbai4devs/agents/reviewer/AGENT.md
 
 [ex-spec]: ../../.pbai4devs/skills/specs/create-spec/SKILL.md
 [ex-quality]: ../../.pbai4devs/rules/quality/RULE.md
-[ex-validar]: ../../.pbai4devs/commands/validate-delivery/COMMAND.md
+[ex-validate]: ../../.pbai4devs/commands/validate-delivery/COMMAND.md
 [ex-spec-template]: ../../.pbai4devs/templates/spec/TEMPLATE.md
 [ex-browser]: ../../.pbai4devs/tools/agent-browser/README.md
 [ex-sync]: ../../.pbai4devs/scripts/sync-agents/README.md
 [start]: ../../.pbai4devs/INSTRUCTIONS.md
 
-[reading-pt]: resources.md
-[reading-en]: ../en/guides/resources.md
+[reading-en]: resources.md
+[reading-pt]: ../pt-BR/guides/resources.md
 [reading-es]: ../es/guides/resources.md

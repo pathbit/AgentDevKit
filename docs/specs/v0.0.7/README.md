@@ -1,10 +1,16 @@
 ---
-description: Compatibilidade do pacote com projetos open source existentes.
+description: Compatibility of the package with existing open source projects.
 ---
 
-# Versão 0.0.7
+# Version 0.0.7
 
-A [spec](SPEC.md) define testes em clones reais e a correção das exclusões
-locais de artefatos, preservando os arquivos e as decisões dos projetos.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+The [spec](SPEC.md) defines tests on real clones and the fix for the local
+artifact exclusions, preserving the projects' files and decisions.
 
 [Specs](../README.md)
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/specs/v0.0.7/README.md
+[reading-es]: ../../es/specs/v0.0.7/README.md

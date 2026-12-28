@@ -1,7 +1,13 @@
 ---
-description: Tarefas do diário de recuperação em disco.
+description: Tasks of the recovery journal on disk.
 ---
 
-# Diário em disco
+# Disk journal
 
-Consulte as [tarefas](TASKS.md) e a [spec](../../specs/disk-journal/SPEC.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+See the [tasks](TASKS.md) and the [spec](../../specs/disk-journal/SPEC.md).
+
+[reading-en]: README.md
+[reading-pt]: ../../pt-BR/tasks/disk-journal/README.md
+[reading-es]: ../../es/tasks/disk-journal/README.md

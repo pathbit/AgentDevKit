@@ -1,65 +1,71 @@
 ---
-description: Complementar instruções existentes sem substituir conteúdo humano.
-status: aprovado
+description: Add to existing instructions without replacing human content.
+status: approved
 version: 0.0.12
 ---
 
-# Integração sem substituição
+# Integration without replacement
 
-> O contrato abaixo é histórico. A decisão posterior é não editar
-> `.git/info/exclude` nem criar ou alterar ignores na raiz ou nos clientes.
-> Os ignores existentes no hub também são preservados. A revisão dos critérios
-> e sua validação estão pendentes no [roadmap](../../product/roadmap.md).
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+> The contract below is historical. The later decision is not to edit
+> `.git/info/exclude` or create or change ignores at the root or in the clients.
+> Existing ignores in the hub are also preserved. Review of the criteria and
+> their validation are pending in the [roadmap](../../product/roadmap.md).
 >
-> O critério AC-006 registra a integração TOML de versões anteriores. Desde
-> `0.0.36`, o kit deixa de criar ou renovar apontamentos em `.gemini/`. Na
-> [migração][migration], o kit preserva conteúdo próprio e pode retirar
-> somente sua contribuição comprovada. `GEMINI.md` permanece no Antigravity.
+> Criterion AC-006 records the TOML integration of earlier versions. Since
+> `0.0.36`, the kit no longer creates or renews pointers in `.gemini/`. In the
+> [migration][migration], the kit preserves its own content and may remove only
+> its proven contribution. `GEMINI.md` stays in Antigravity.
 
-## Objetivo
+## Goal
 
-Ao instalar, atualizar ou sincronizar, acrescentar referências do AgentDevKit
-aos arquivos de instruções existentes. Preservar conteúdo, metadados, nomes,
-permissões e índice Git do usuário, inclusive em colisões de nomes.
+When installing, updating, or syncing, add AgentDevKit references to the existing
+instruction files. Preserve the user's content, metadata, names, permissions, and
+Git index, including in name collisions.
 
-## Contrato
+## Contract
 
-- Entradas raiz existentes recebem um bloco curto; aliases únicos como
-  `agents.md` são reutilizados sem criar uma segunda entrada.
-- Skills, agentes, regras e comandos Markdown existentes recebem só uma
-  referência ao hub. O frontmatter humano não é substituído.
-- Comandos Gemini existentes recebem a referência dentro de `prompt`, em
-  TOML válido. Sintaxe não suportada é preservada e informada.
-- O estado registra a propriedade do bloco, nunca do arquivo humano inteiro.
-- Atualizações preservam edições humanas fora do bloco. Marcadores ambíguos
-  ou blocos adulterados impedem substituição, inclusive com `--force`.
-- Remover um recurso gerenciado remove somente sua contribuição comprovada.
-- Arquivos humanos continuam sujeitos às escolhas de Git do próprio projeto;
-  o kit ignora seus derivados por arquivo, não a pasta inteira do cliente.
-- Links simbólicos não são seguidos. Configurações externas ao escopo de
-  instruções não são reformatadas nem mescladas arbitrariamente.
+- Existing root entries receive a short block; single aliases such as `agents.md`
+  are reused without creating a second entry.
+- Existing Markdown skills, agents, rules, and commands receive only a reference
+  to the hub. Human frontmatter is not replaced.
+- Existing Gemini commands receive the reference inside `prompt`, in valid TOML.
+  Unsupported syntax is preserved and reported.
+- The state records ownership of the block, never of the whole human file.
+- Updates preserve human edits outside the block. Ambiguous markers or tampered
+  blocks prevent replacement, including with `--force`.
+- Removing a managed resource removes only its proven contribution.
+- Human files remain subject to the project's own Git choices; the kit ignores
+  its derivatives file by file, not the whole client folder.
+- Symbolic links are not followed. Configurations outside the scope of
+  instructions are not reformatted or merged arbitrarily.
 
-## Critérios de aceite
+## Acceptance criteria
 
-| ID | Resultado observável |
+| ID | Observable result |
 | --- | --- |
-| AC-001 | Entradas raiz humanas recebem a referência e preservam seus bytes. |
-| AC-002 | Colisões Markdown preservam frontmatter e texto, com bloco único. |
-| AC-003 | Repetições são idempotentes; edições fora do bloco são preservadas. |
-| AC-004 | Blocos alterados, ambiguidades e links não causam perda de dados. |
-| AC-005 | Retirada de bloco preserva texto, permissões e índice humano. |
-| AC-006 | TOML mantém semântica humana e referência válida no prompt. |
-| AC-007 | Git não passa a ignorar arquivos humanos por propriedade parcial. |
-| AC-008 | Pacote real, regressões, maturidade e revisão independente passam. |
+| AC-001 | Human root entries receive the reference and keep their bytes. |
+| AC-002 | Markdown collisions preserve frontmatter and text, with a single block. |
+| AC-003 | Repetitions are idempotent; edits outside the block are preserved. |
+| AC-004 | Altered blocks, ambiguities, and links cause no data loss. |
+| AC-005 | Removing a block preserves text, permissions, and human index. |
+| AC-006 | TOML keeps human semantics and a valid reference in the prompt. |
+| AC-007 | Git does not start ignoring human files because of partial ownership. |
+| AC-008 | Real package, regressions, maturity, and independent review pass. |
 
-## Validação
+## Validation
 
-Fixtures existentes incluem frontmatter próprio, caixa diferente, BOM, CRLF,
-ausência de newline final, alterações posteriores, arquivos já staged e
-comandos estruturados. Testar perda de origem, rollback, `--force`, simulação,
-`doctor`, `sync --check` e instalação do pacote gerado.
+Existing fixtures include their own frontmatter, different case, BOM, CRLF, no
+final newline, later changes, already staged files, and structured commands. Test
+source loss, rollback, `--force`, simulation, `doctor`, `sync --check`, and
+installation of the generated package.
 
-Testes são versionados. Backups, snapshots e relatórios ficam ignorados em
-`.agent-tests/` ou `tmp/`; não alterar projetos consumidores nesta entrega.
+Tests are versioned. Backups, snapshots, and reports are ignored in
+`.agent-tests/` or `tmp/`; do not change consumer projects in this delivery.
 
-[migration]: ../../guides/installation.md#atualizar-e-escolher-agentes
+[migration]: ../../guides/installation.md#update-and-choose-agents
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/additive-integration/SPEC.md
+[reading-es]: ../../es/specs/additive-integration/SPEC.md

@@ -1,26 +1,33 @@
 ---
-description: Compatibilidade com repositórios públicos e exemplos incrementais.
-status: aprovado
+description: Compatibility with public repositories and incremental examples.
+status: approved
 version: 0.0.13
 ---
 
-# Projetos reais e exemplos incrementais
+# Real projects and incremental examples
 
-Validar a instalação e manutenção do pacote em commits fixos de projetos reais,
-preservando suas configurações e seu índice Git. Demonstrar o fluxo de produto,
-design e três specs em dois projetos novos, com resultados locais ignorados.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## Critérios de aceite
+Validate installation and maintenance of the package at pinned commits of real
+projects, preserving their configurations and their Git index. Demonstrate the
+product, design, and three specs flow in two new projects, with ignored local
+results.
 
-| ID | Resultado observável |
+## Acceptance criteria
+
+| ID | Observable result |
 | --- | --- |
-| AC-001 | Testar os sete repositórios, com commits registrados. |
-| AC-002 | Testar init repetido, update, sync e preservação nos clones. |
-| AC-003 | Proteger caches ante exceções Git, preservando texto e índice. |
-| AC-004 | Produto e design antes das três specs de cada projeto novo. |
-| AC-005 | Documentar reprodução, limites e saídas ignoradas. |
-| AC-006 | Testes de regressão, pacote e revisão independente passam. |
+| AC-001 | Test the seven repositories, with recorded commits. |
+| AC-002 | Test repeated init, update, sync, and preservation in the clones. |
+| AC-003 | Protect caches against Git exceptions, preserving text and index. |
+| AC-004 | Product and design before the three specs of each new project. |
+| AC-005 | Document reproduction, limits, and ignored outputs. |
+| AC-006 | Regression tests, package, and independent review pass. |
 
-Os testes de compatibilidade não executam nem compilam as aplicações externas.
-Aprovações de produto e revisão nos exemplos são simuladas. Código de teste é
-versionado; clones, projetos gerados e evidências permanecem fora do Git.
+The compatibility tests do not run or compile the external applications.
+Product and review approvals in the examples are simulated. Test code is
+versioned; clones, generated projects, and evidence stay out of Git.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/real-projects/SPEC.md
+[reading-es]: ../../es/specs/real-projects/SPEC.md

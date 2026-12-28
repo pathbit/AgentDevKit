@@ -1,21 +1,30 @@
 ---
-description: Tarefas de preservação de permissões de temporários do sync.
-status: em andamento
+description: Tasks of preserving permissions of sync temporary files.
+status: in progress
 ---
 
-# Permissões de temporários do sync
+# Sync temporary file permissions
 
-Spec: [sync-permissions](../../specs/sync-permissions/SPEC.md). Release: pendente.
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-- [x] Reproduzir o modo `666` em fixture de destino `600` no macOS e Linux.
-- [x] Corrigir a criação do temporário sem alterar a política de arquivos novos.
-- [x] Provar 26 casos de modo, conteúdo e checagens concorrentes em macOS e
-  Linux. Na baseline, 18 desses casos falharam.
-- [x] Repetir 12 suítes de infraestrutura em cópia isolada, oito cenários de
-  maturidade e testes de preservação; registrar um caso NTFS ignorado.
-- [-] Revisar o diff e atualizar documentação e evidências.
-- [ ] Validar Windows e recuperação concorrente antes de uma release.
+Spec: [sync-permissions](../../specs/sync-permissions/SPEC.md). Release:
+pending.
 
-As provas ficam em `.agent-tests/sync-permissions/execucao-XZqfCZ/`. O pacote
-candidato local passou por seis operações em fixture isolada; isso não altera
-a versão publicada. Os onze testes estritos de preservação continuam falhando.
+- [x] Reproduce mode `666` on a `600` destination fixture on macOS and Linux.
+- [x] Fix the creation of the temporary file without changing the policy for new
+  files.
+- [x] Prove 26 cases of mode, content, and concurrent checks on macOS and Linux.
+  On the baseline, 18 of these cases failed.
+- [x] Repeat 12 infrastructure suites on an isolated copy, eight maturity
+  scenarios, and preservation tests; record one skipped NTFS case.
+- [-] Review the diff and update documentation and evidence.
+- [ ] Validate Windows and concurrent recovery before a release.
+
+The proofs are kept in `.agent-tests/sync-permissions/execucao-XZqfCZ/`. The
+local candidate package went through six operations on an isolated fixture; this
+does not change the published version. The eleven strict preservation tests are
+still failing.
+
+[reading-en]: TASKS.md
+[reading-pt]: ../../pt-BR/tasks/sync-permissions/TASKS.md
+[reading-es]: ../../es/tasks/sync-permissions/TASKS.md

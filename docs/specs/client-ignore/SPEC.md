@@ -1,27 +1,33 @@
 ---
-description: Exclusão local de clientes com escolha explícita do projeto.
+description: Local client exclusion with an explicit project choice.
 ---
 
-# Ignore de clientes
+# Client ignore
 
-> Esta spec registra o contrato histórico da release. A decisão posterior é não
-> editar `.git/info/exclude` nem criar ou alterar ignores na raiz ou nos clientes.
-> Os ignores existentes no hub também são preservados, ainda que alguns arquivos
-> fiquem visíveis. A revisão e a validação estão pendentes no
+[English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
+
+> This spec records the historical contract of the release. The later decision is
+> not to edit `.git/info/exclude` or create or change ignores at the root or in
+> the clients. Existing ignores in the hub are also preserved, even if some files
+> become visible. Review and validation are pending in the
 > [roadmap](../../product/roadmap.md).
 
-O Git não aplica `../` no `.gitignore` do hub às pastas irmãs. O kit usa
-exclusões locais do Git e o projeto escolhe exceções no seu `.gitignore`.
+Git does not apply `../` in the hub `.gitignore` to sibling folders. The kit uses
+local Git exclusions and the project chooses exceptions in its `.gitignore`.
 
-## Critérios de aceite
+## Acceptance criteria
 
-- AC-001: Pastas de clientes são ignoradas por padrão em repositórios Git,
-  sem modificar o `.gitignore` da raiz.
-- AC-002: Uma exceção literal da raiz, como `!/.claude/`, permite versionar
-  o cliente e continua válida após instalação, atualização e sincronização.
-- AC-003: Credenciais e artefatos continuam protegidos; exceções inseguras
-  são informadas antes de qualquer mudança.
-- AC-004: Arquivos humanos e o índice Git, incluindo alterações preparadas,
-  são preservados. Arquivos já rastreados continuam rastreados.
-- AC-005: Documentação e testes explicam e verificam precedência, limites,
-  clones, clientes compartilhados, cenários sem Git e sistemas suportados.
+- AC-001: Client folders are ignored by default in Git repositories, without
+  modifying the root `.gitignore`.
+- AC-002: A literal root exception, such as `!/.claude/`, allows versioning the
+  client and stays valid after installation, update, and sync.
+- AC-003: Credentials and artifacts remain protected; unsafe exceptions are
+  reported before any change.
+- AC-004: Human files and the Git index, including staged changes, are preserved.
+  Already tracked files stay tracked.
+- AC-005: Documentation and tests explain and check precedence, limits, clones,
+  shared clients, scenarios without Git, and supported systems.
+
+[reading-en]: SPEC.md
+[reading-pt]: ../../pt-BR/specs/client-ignore/SPEC.md
+[reading-es]: ../../es/specs/client-ignore/SPEC.md
