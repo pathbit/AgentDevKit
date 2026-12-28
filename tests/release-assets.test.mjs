@@ -114,6 +114,7 @@ test("a release produces four files and a checksum of the package's actual bytes
     assert.match(notes, /Use Node\.js 24\+ with npm/);
     assert.match(notes, /With Node 18–23 already installed/);
     assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/blob/main/docs/guides/installation.md'));
+    assert.ok(notes.includes('[upgrade notes](https://github.com/pathbit/AgentDevKit/blob/main/CHANGELOG.md)'));
     assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/blob/main/docs/guides/prerequisites.md'));
     // The notes may only promise what the linked guide still has: every anchor must exist in its page.
     for (const [, path, anchor] of notes.matchAll(/https:\/\/github\.com\/pathbit\/AgentDevKit\/blob\/main\/([^)#\s]+)#([^)\s]+)/g)) {

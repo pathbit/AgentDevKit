@@ -105,6 +105,7 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   assert.deepEqual(update.body.keptScripts, [script]);
   assert.match(read(root, script), /\/\/ team change\n$/);
   assert.ok(update.body.warnings.some(warning => warning.includes(edited)), JSON.stringify(update.body.warnings));
+  assert.ok(update.body.warnings.some(warning => warning.includes('docs/pt-BR/CHANGELOG.md#nomes-antigos-e-novos')), JSON.stringify(update.body.warnings));
   // The rule of the team follows the renamed rule, also with Claude selected.
   assert.match(read(root, rule), /\(\.\.\/quality\/RULE\.md\)/);
   assert.equal(cli('sync', '--check').status, 0);
@@ -112,4 +113,6 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   const repeat = cli('update', '--dry-run');
   assert.equal(repeat.status, 0, JSON.stringify(repeat.body));
   assert.deepEqual(repeat.body.plan, []);
+  // Once the earlier hub is gone, the pointer to the renamed names goes too.
+  assert.doesNotMatch(JSON.stringify(repeat.body.warnings ?? []), /CHANGELOG\.md#/);
 });

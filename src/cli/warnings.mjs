@@ -86,3 +86,13 @@ export function keptScriptsWarning(language, paths) {
     es: `Los scripts del kit que el proyecto editó conservan el código anterior y pueden no funcionar con esta versión: ${list}. Para usar el actual, mueva su copia fuera del proyecto, ejecute update y vuelva a aplicar su cambio.`,
   }[language];
 }
+
+// An installation from before the English names: point at the table of old and new names.
+export function renamedNamesWarning(language) {
+  const base = 'https://github.com/pathbit/AgentDevKit/blob/main/';
+  return {
+    pt: `Comandos, skills, agentes, regras e pastas do kit agora têm nomes em inglês; os antigos deixam de funcionar. Tabela: ${base}docs/pt-BR/CHANGELOG.md#nomes-antigos-e-novos`,
+    en: `The kit's commands, skills, agents, rules and folders now have English names; the old ones stop working. Table: ${base}CHANGELOG.md#old-and-new-names`,
+    es: `Los comandos, skills, agentes, reglas y carpetas del kit ahora tienen nombres en inglés; los antiguos dejan de funcionar. Tabla: ${base}docs/es/CHANGELOG.md#nombres-antiguos-y-nuevos`,
+  }[language];
+}

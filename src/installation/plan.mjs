@@ -730,6 +730,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
     return { target, targetSnapshot, language, mode, versioned, clients: selected, changes, mcpDiagnostics: mcp.issues, mcpInputPaths: [...mcp.inputs.keys()], mcpRegistrations: mcp.registrations,
       projectCatalogReferences: [...projectCatalogReferences],
       keptMirrors: keptMirrors.filter(path => !removedPaths.has(path)), keptScripts,
+      earlierNames: ['init', 'update'].includes(mode) && hasEarlierSync(target),
       stageDependencies: [...stageDependencies].map(([path, expectedHash]) => ({ path, expectedHash })), conflicts: [...new Set(conflicts)].sort(), canApply: !conflicts.length && !hardlinkBlockers.length && !ownerBlockers.length && !aclBlockers.length && !xattrBlockers.length, hardlinkBlockers, ownerBlockers, aclBlockers, xattrBlockers, xattrUnverified, manifest, retiredRoots, ownedOutputs, localIgnore, localIgnoreCheck, migration, fallbackChecks: [...fallbackChecks], fallbackOwnedPaths: ownedPaths, retainedClaudeRules, retainedCopilotPrompts, derivedFileDiagnostics, removalDiagnostics, scopeOmissions: (synchronized.scopeOmissions || []).map(item => (retainedClaudeRules.length || conflicts.some(path => path.startsWith('.claude/rules/'))) ? { ...item, status: 'activation-unverified' } : item), preserved: [...preserved.values()].sort((a, b) => a.path.localeCompare(b.path)) };
   } catch (error) { stageFailure = error; stageFailed = true; throw error; }
   finally {
