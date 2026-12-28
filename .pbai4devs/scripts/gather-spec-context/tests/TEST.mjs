@@ -165,7 +165,7 @@ test("discards altered reading during collection", t => {
 
 test("Raw selector keeps JSON clean and differentiate complete collection, incomplete and invalid entry", t => {
   const { root } = fixture(t), scripts = new URL('../../', import.meta.url);
-  for (const name of ['gather-spec-context/SCRIPT.mjs', 'run-script/SCRIPT.mjs', 'lib/runtime.mjs', 'lib/state-path.mjs', 'lib/project-metadata.mjs', 'lib/script-config.mjs']) {
+  for (const name of ['gather-spec-context/SCRIPT.mjs', 'run-script/SCRIPT.mjs', 'lib/runtime.mjs', 'lib/state-path.mjs', 'lib/legacy-names.mjs', 'lib/project-metadata.mjs', 'lib/script-config.mjs']) {
     const target = join(root, '.pbai4devs/scripts', name); fs.mkdirSync(dirname(target), { recursive: true });
     fs.copyFileSync(new URL(name, scripts), target);
   }

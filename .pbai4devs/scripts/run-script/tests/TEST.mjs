@@ -96,7 +96,7 @@ test('configuracao invalida nunca recai em Node nem executa outro script', t => 
     write('configured/SCRIPT.conf', config);
     const result = run(file);
     assert.equal(result.status, 2, result.stderr);
-    assert.match(result.stderr, /SCRIPT.conf exige/);
+    assert.match(result.stderr, /SCRIPT\.conf needs exactly one entry/);
     assert.equal(existsSync(marker), false);
   }
   write('configured/SCRIPT.conf', '# Node explicito\n executor = node \n');

@@ -57,7 +57,7 @@ test("verification consultation property legacy and refusal ambiguous state", t 
   renameSync(join(root, '.pbai4devs/state'), join(root, '.pbai4devs/estado'));
   assert.doesNotThrow(() => collectMarkdown(root));
   mkdirSync(join(root, '.pbai4devs/state'));
-  assert.throws(() => collectMarkdown(root), /coexistem/);
+  assert.throws(() => collectMarkdown(root), /Both \.pbai4devs\/state and \.pbai4devs\/estado exist/);
 });
 
 function writeCatalog(root) {
@@ -242,12 +242,12 @@ test('catalogo derivado cobre recursos e detecta JSON editado sem reescrever', t
 test('catalogo recusa TOOL incompleto, ponte ausente e referencia de comando quebrada', t => {
   const { root, file } = resourceFixture(t); writeCatalog(root);
   rmSync(join(root, '.pbai4devs/tools/demo/SCRIPT.mjs'));
-  assert.throws(() => checkCatalog(root), /Script ausente/);
+  assert.throws(() => checkCatalog(root), /Missing or invalid script/);
   file('.pbai4devs/tools/demo/SCRIPT.mjs', toolWrapper('demo'));
-  file('.pbai4devs/tools/demo/TOOL.json', '{}'); assert.throws(() => checkCatalog(root), /Nome/);
+  file('.pbai4devs/tools/demo/TOOL.json', '{}'); assert.throws(() => checkCatalog(root), /Invalid tool name/);
   rmSync(join(root, '.pbai4devs/tools/demo'), { recursive: true });
   file('.pbai4devs/commands/quebrado/COMMAND.md', document('# Quebrado\n\n[Script](../../scripts/ausente/SCRIPT.mjs).\n'));
-  assert.throws(() => checkCatalog(root), /Referencia ausente/);
+  assert.throws(() => checkCatalog(root), /Missing reference in the catalog/);
 });
 
 test("concrete paths in commands and examples point to real files", t => {
@@ -319,7 +319,7 @@ for (const [name, type, targetExists] of symlinkCases) {
       if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) { t.skip('Sem permissão para criar este link no Windows.'); return; }
       throw error;
     }
-    assert.throws(() => verify(root), error => error.message === `Link simbolico: ${name}`);
+    assert.throws(() => verify(root), error => [`Link simbolico: ${name}`, `Symbolic link: ${name}`].includes(error.message));
   });
 }
 

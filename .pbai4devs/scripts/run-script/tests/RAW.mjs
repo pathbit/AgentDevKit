@@ -56,7 +56,7 @@ test('raw plan e help escrevem orientacao em stderr sem executar alvo, diagnosti
   writeFileSync(diagnostic, `import {writeFileSync} from 'node:fs'; writeFileSync('diagnosed','yes'); process.exit(38);`);
   for (const [entry, args] of [[f.selector, ['--raw', '--plan', f.target]], [f.selector, ['--plan', '--raw', f.target]], [f.bootstrap, ['--executar', '--no-install', '--plan', '--raw', f.target]], [f.bootstrap, ['--executar', '--raw', '--plan', '--no-install', f.target]], [f.selector, ['--raw', '--help']], [f.bootstrap, ['--executar', '--raw', '--help']]]) {
     const r = f.run(entry,args); status(r, 0); assert.equal(r.stdout.length, 0);
-    assert.match(r.stderr.toString(), /runtime=node|Uso:/);
+    assert.match(r.stderr.toString(), /runtime=node|Uso:|Usage:/);
     assert.equal(existsSync(join(f.root,'executed')), false);
     assert.equal(existsSync(join(f.root,'diagnosed')), false);
     assert.equal(existsSync(join(f.root,'.pbai4devs/tools/.cache/runtime')), false);
@@ -91,7 +91,7 @@ test('modo padrao continua misturando cabecalhos em stdout', t => {
 test("duplicate flags fail before target; target flags are opaque",t=>{
  const f=fixture(t,`process.stdout.write(JSON.stringify(process.argv.slice(2)));`);
  for(const [entry,prefix] of [[f.selector,[]],[f.bootstrap,['--executar','--no-install']]]){
-  const bad=f.run(entry,[...prefix,'--raw','--raw',f.target]);status(bad,entry===f.selector?2:1);assert.equal(bad.stdout.length,0);assert.match(bad.stderr.toString(),/duplicado/);
+  const bad=f.run(entry,[...prefix,'--raw','--raw',f.target]);status(bad,entry===f.selector?2:1);assert.equal(bad.stdout.length,0);assert.match(bad.stderr.toString(),/duplicado|Duplicate/);
   const ok=f.run(entry,[...prefix,'--raw',f.target,'--raw','--plan']);status(ok,0);assert.deepEqual(JSON.parse(ok.stdout.toString()),['--raw','--plan']);
  }
 });
