@@ -14,7 +14,7 @@ export function reconcileNativeOutputs({
   target, stage, desired, previous, installedState, versioned, derived, unknownRemovedFiles,
   synchronized, initialStatePath, initialStateBytes, initialDerivedPath, initialDerivedBytes,
   stageDependencies, preservedHub, preserved, observeNative, recordPreserved,
-  blockHash, stagedHuman, satisfiedReferences, mixedPaths, language, keptRecords,
+  blockHash, stagedHuman, satisfiedReferences, mixedPaths, language, keptRecords, originals,
 }) {
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, removedBlocks, removedFiles } = derived;
@@ -32,7 +32,7 @@ export function reconcileNativeOutputs({
     stageDependencies.set(initialDerivedPath, initialDerivedBytes ? hash(initialDerivedBytes) : null);
     for (const [input, usedBytes] of inputs) {
       const current = read(target, input);
-      if (!usedBytes || preservedHub.has(input) && !sameBytes(current, usedBytes)) fail('E_CHANGED', `Rule input changed while planning: ${input}`);
+      if (!usedBytes || preservedHub.has(input) && !sameBytes(current, originals.get(input) ?? usedBytes)) fail('E_CHANGED', `Rule input changed while planning: ${input}`);
       const digest = current ? hash(current) : null;
       if (stageDependencies.has(input) && stageDependencies.get(input) !== digest) fail('E_CHANGED', `Rule input changed while planning: ${input}`);
       stageDependencies.set(input, digest);
@@ -104,7 +104,7 @@ export function reconcileNativeOutputs({
         try { if (match) sourcePath = posix.normalize(posix.join(posix.dirname(path), decodeURIComponent(match[1]))); } catch { /* Ambiguous references remain on the normal preservation path. */ }
         if (sourcePath && /^\.pbai4devs\/(?:skills|agents|commands|rules)\/.+\/(?:SKILL|AGENT|COMMAND|RULE)\.md$/.test(sourcePath)) {
           const sourceBytes = read(target, sourcePath);
-          if (preservedHub.has(sourcePath) && !sameBytes(sourceBytes, read(stage, sourcePath))) fail('E_CHANGED', `Source changed while planning: ${sourcePath}`);
+          if (preservedHub.has(sourcePath) && !sameBytes(sourceBytes, originals.get(sourcePath) ?? read(stage, sourcePath))) fail('E_CHANGED', `Source changed while planning: ${sourcePath}`);
           stageDependencies.set(path, hash(current));
           stageDependencies.set(sourcePath, sourceBytes ? hash(sourceBytes) : null);
           recordPreserved(path, 'existing-reference-satisfied');

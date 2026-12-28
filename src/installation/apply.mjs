@@ -157,7 +157,7 @@ export function applyPlan(plan) {
     assertStageDependencies();
   }
   const stagedHuman = stagedDivergences(target, { collectTracked: plan.versioned });
-  if (plan.versioned && !mcpSourceEdit && plan.changes.some(change => trackedPath(target, stagedHuman, change.path)
+  if (plan.versioned && !mcpSourceEdit && plan.changes.some(change => trackedPath(target, stagedHuman, change.path) && !(plan.mode === 'update' && change.approvedTracked)
     && (plan.mode !== 'update' || !isHubSource(change.path) && change.path !== sourceLockPath))) {
     fail('E_STAGED', 'A planned change overlaps tracked project content; review and create a new plan.');
   }

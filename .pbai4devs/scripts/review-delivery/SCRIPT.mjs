@@ -10,8 +10,8 @@ const fail = message => { throw new Error(message); };
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const portable = value => value.split(sep).join('/');
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
-// legacy-name: Portuguese placeholders still count as unfilled: earlier versions and Portuguese reports use them.
-const completed = value => nonempty(value) && !/^(?:a definir|pendente|pending|todo|tbd|\.\.\.)[.!]?$/i.test(value.trim());
+// Placeholders in the languages of the kit. legacy-name: earlier versions also wrote the Portuguese ones.
+const completed = value => nonempty(value) && !/^(?:a definir|pendente|pending|pendiente|por definir|todo|tbd|\.\.\.)[.!]?$/i.test(value.trim());
 const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const decodeGit = data => {
   try { return data ? new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data) : ''; }
@@ -185,8 +185,8 @@ function snapshot(root, mode, paths, documents = [], spec = null) {
 }
 
 export function specCriteria(text) {
-  // legacy-name: specs written by earlier versions use the Portuguese heading.
-  const section = text.match(/^## (?:Crit[eé]rios de aceite|Acceptance criteria)\s*\r?\n([\s\S]*?)(?=^## |$(?![\s\S]))/im)?.[1];
+  // A project writes its specs in its own language. legacy-name: the Portuguese heading is also the one of earlier versions.
+  const section = text.match(/^## (?:Crit[eé]rios de aceite|Criterios de aceptaci[oó]n|Acceptance criteria)\s*\r?\n([\s\S]*?)(?=^## |$(?![\s\S]))/im)?.[1];
   const ids = [...new Set((section || '').match(/\bAC-\d{3,}\b/g) || [])];
   if (!ids.length) fail('The spec must define criteria AC-001, AC-002... in the Acceptance criteria section.');
   return ids;

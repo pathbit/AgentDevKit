@@ -180,12 +180,15 @@ test("a spec without clear IDs does not pass prepare", () => {
   // legacy-name: specs written by earlier versions keep the Portuguese heading.
   assert.throws(() => specCriteria('## Critérios de aceite\n\nFunciona.\n'), /AC-001/);
   assert.deepEqual(specCriteria('## Critérios de aceite\nAC-001\nAC-001\n\n## Referências\nAC-999'), ['AC-001']); // legacy-name
+  // A Spanish project writes its specs in Spanish.
+  assert.deepEqual(specCriteria('## Criterios de aceptación\nAC-001\n\n## Referencias\nAC-999'), ['AC-001']);
+  assert.deepEqual(specCriteria('## CRITERIOS DE ACEPTACIÓN\r\nAC-001\r\n'), ['AC-001']);
 });
 
 test('placeholders in the plan do not count as a defined validation', t => {
   const f = approved(t);
   // legacy-name: the Portuguese ones come from reports of earlier versions.
-  for (const placeholder of ['TBD.', 'Pending.', 'A definir.', 'Pendente']) {
+  for (const placeholder of ['TBD.', 'Pending.', 'A definir.', 'Pendente', 'Pendiente.', 'Por definir']) {
     f.report.validation[0].assertion = placeholder; f.save();
     assert.throws(() => checkReview(f.file, { root: f.root }), /Incomplete validation plan/, placeholder);
   }
