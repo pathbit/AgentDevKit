@@ -553,6 +553,9 @@ function runCloneScenario(work, env, from, to) {
   try {
     git(origin, 'init', '--quiet', '--template=');
     git(origin, 'config', 'core.autocrlf', 'false');
+    // Automatic maintenance repacks in the background and can remove objects while the clone copies them.
+    git(origin, 'config', 'maintenance.auto', 'false');
+    git(origin, 'config', 'gc.auto', '0');
     cli(from, origin, 'init-origin', ['init', '--yes', '--agents', 'claude', '--lang', 'pt']);
     appendFileSync(join(origin, teamHub.skill[0]), '\n' + note + '\n');
     cli(from, origin, 'sync-origin', ['sync']);

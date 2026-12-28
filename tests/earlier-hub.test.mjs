@@ -104,6 +104,9 @@ test('a clone of a current hub is not taken for an earlier one', t => {
   const origin = folder(t), clone = join(folder(t), 'clone');
   const git = (...args) => assert.equal(spawnSync('git', args, { cwd: origin }).status, 0, args.join(' '));
   git('init', '--quiet', '--template=');
+  // Background maintenance can remove objects while the clone copies them.
+  git('config', 'maintenance.auto', 'false');
+  git('config', 'gc.auto', '0');
   assert.equal(json(origin, 'init', '--yes').status, 0);
   git('add', '-A');
   git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Hub');
