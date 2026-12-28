@@ -43,23 +43,23 @@ function assertUnchanged(root, before, skip = () => false) {
 }
 
 function stagedHuman(root) {
-  put(root, '.gitignore', '# regra humana\n');
+  put(root, '.gitignore', '# human rule\n');
   put(root, 'human.txt', 'staged\n');
   add(root, '.gitignore', 'human.txt');
   put(root, 'human.txt', 'staged\nunstaged\n');
 }
 
 for (const [name, target] of [
-  ['overlay não selecionado', '.codex/agents/sentinela.md'],
-  ['legado fora do catálogo', '.claude/agents/sentinela.md'],
+  ['unselected overlay', '.codex/agents/sentinel.md'],
+  ['legacy file outside the catalog', '.claude/agents/sentinel.md'],
 ]) {
-  test(`${name} não gera boundary nem dependência específica`, { timeout }, t => {
+  test(`${name} creates neither a boundary nor a specific dependency`, { timeout }, t => {
     const root = fixture(t);
-    put(root, 'humano.txt', 'staged\n');
-    add(root, 'humano.txt');
+    put(root, 'human.txt', 'staged\n');
+    add(root, 'human.txt');
     cli(root, ['init', '--agents', 'claude']);
 
-    const body = '# Agente de outra equipe\n\nPreserve este conteúdo.\n';
+    const body = "# Another team's agent\n\nKeep this content.\n";
     put(root, target, body);
     const installed = JSON.parse(readFileSync(join(root, state), 'utf8'));
     installed.files[target] = 'a'.repeat(64);
@@ -74,7 +74,7 @@ for (const [name, target] of [
     put(root, derived, JSON.stringify(overlay, null, 2) + '\n');
 
     const before = snapshot(root, [target, state, derived, ...gitPaths]);
-    const plan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
+    const plan = planInstallation({ target: root, mode: 'sync', language: 'en' });
     assert.equal(plan.stageDependencies.some(item => item.path === target), false);
     assert.equal(plan.fallbackChecks.some(([path]) => path === target), false);
     assertUnchanged(root, before);
@@ -82,7 +82,7 @@ for (const [name, target] of [
 }
 
 for (const altered of ['state', 'derived']) {
-  test(`estado de stage alterado bloqueia antes de escrever: ${altered}`, { timeout }, t => {
+  test(`changed stage state blocks before writing: ${altered}`, { timeout }, t => {
     const root = fixture(t);
     const agent = '.claude/agents/implementer.md';
     const metadata = '.pbai4devs/agents/implementer/claude.yaml';
@@ -101,33 +101,33 @@ for (const altered of ['state', 'derived']) {
     assert.ok(overlay.files[agent]);
     assert.notEqual(installed.files[agent], overlay.files[agent]);
 
-    const plan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
+    const plan = planInstallation({ target: root, mode: 'sync', language: 'en' });
     assert.ok(plan.canApply);
     // Positive control: the selected, catalogued destination produces both observations.
     assert.ok(plan.stageDependencies.some(item => item.path === agent && item.expectedHash === digest(readFileSync(join(root, agent)))));
     assert.ok(plan.fallbackChecks.some(([path, result]) => path === agent && result.blocked === false));
     assert.ok(!plan.changes.some(change => change.path === agent));
-    assert.ok(plan.changes.some(change => [state, derived].includes(change.path)), 'a fixture deve planejar atualização de estado');
+    assert.ok(plan.changes.some(change => [state, derived].includes(change.path)), 'the fixture must plan a state update');
     const changedPath = altered === 'state' ? state : derived;
     const changed = JSON.parse(readFileSync(join(root, changedPath), 'utf8'));
-    changed.notaHumana = 'adicionada após planejamento';
+    changed.humanNote = 'added after planning';
     writeFileSync(join(root, changedPath), JSON.stringify(changed, null, 2) + '\n');
     const before = snapshot(root, [agent, state, derived, metadata, ...gitPaths, '.gitignore', 'human.txt']);
-    assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED' && error.message.includes('Stage input changed after planning'), 'a mudança após o plano precisa bloquear a aplicação');
+    assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED' && error.message.includes('Stage input changed after planning'), 'a change after the plan must block applying it');
     assertUnchanged(root, before);
   });
 }
 
 for (const variant of ['valid', 'missing', 'wrong-digest']) {
-  test(`CLI preserva referência com bloco ${variant}`, { timeout }, t => {
+  test(`CLI keeps a reference with a ${variant} block`, { timeout }, t => {
     const root = fixture(t);
-    const source = '.pbai4devs/skills/project/sintetica/SKILL.md';
-    const target = '.agents/skills/project/sintetica/SKILL.md';
-    put(root, '.gitignore', '# humano\n');
+    const source = '.pbai4devs/skills/project/synthetic/SKILL.md';
+    const target = '.agents/skills/project/synthetic/SKILL.md';
+    put(root, '.gitignore', '# human\n');
     put(root, 'human.txt', 'staged\n');
     add(root, '.gitignore', 'human.txt');
     cli(root, ['init', '--agents', 'codex']);
-    put(root, source, '---\nname: sintetica\ndescription: Exemplo.\n---\n\n# Sintética\n');
+    put(root, source, '---\nname: synthetic\ndescription: Example.\n---\n\n# Synthetic\n');
     const direct = syncDirect(root);
     assert.equal(direct.error, undefined);
     assert.equal(direct.signal, null);
@@ -138,8 +138,8 @@ for (const variant of ['valid', 'missing', 'wrong-digest']) {
     const reference = original.split('\n').find(line => line.startsWith('Read and follow [source]('));
     assert.ok(reference);
     // A managed block carries the reference in the installation language, here the default.
-    const block = `<!-- BEGIN AGENTDEVKIT -->\n${localizeReference(reference, 'pt')}\n<!-- END AGENTDEVKIT -->`;
-    const body = variant === 'missing' ? original + '\nNota humana.\n' : original.replace(reference, 'Nota humana.') + '\n' + block + '\n';
+    const block = `<!-- BEGIN AGENTDEVKIT -->\n${localizeReference(reference, 'en')}\n<!-- END AGENTDEVKIT -->`;
+    const body = variant === 'missing' ? original + '\nHuman note.\n' : original.replace(reference, 'Human note.') + '\n' + block + '\n';
     put(root, target, body);
     overlay.blocks = { ...(overlay.blocks || {}), [target]: variant === 'valid' ? digest(block) : 'a'.repeat(64) };
     put(root, derived, JSON.stringify(overlay, null, 2) + '\n');
@@ -161,7 +161,7 @@ for (const variant of ['valid', 'missing', 'wrong-digest']) {
     } else if (variant === 'missing') {
       assert.equal(result.status, 1);
       assert.equal(json.ok, false);
-      assert.ok(json.conflicts?.includes(target), 'o conflito deve identificar o destino');
+      assert.ok(json.conflicts?.includes(target), 'the conflict must name the target');
     } else {
       assert.equal(result.status, 1);
       assert.equal(json.ok, false);
@@ -173,11 +173,11 @@ for (const variant of ['valid', 'missing', 'wrong-digest']) {
 }
 
 // Run this file in its own Node test process: this case temporarily changes TMPDIR/TMP/TEMP.
-test("previous failure maintains stage diagnosis and does not alter design", { timeout, concurrency: false }, t => {
+test("an earlier failure keeps the stage diagnosis and changes nothing in the project", { timeout, concurrency: false }, t => {
   const root = fixture(t);
   const agent = '.claude/agents/implementer.md';
   const metadata = '.pbai4devs/agents/implementer/claude.yaml';
-  put(root, '.gitignore', '# humano\n');
+  put(root, '.gitignore', '# human\n');
   put(root, 'human.txt', 'staged\n');
   add(root, '.gitignore', 'human.txt');
   cli(root, ['init', '--agents', 'claude']);
@@ -213,11 +213,11 @@ test("previous failure maintains stage diagnosis and does not alter design", { t
   const stages = listScratch();
   assert.deepEqual(stages, []);
   let caught;
-  try { planInstallation({ target: root, mode: 'sync', language: 'pt' }); }
+  try { planInstallation({ target: root, mode: 'sync', language: 'en' }); }
   catch (error) { caught = error; }
-  assert.ok(caught, 'a prévia deve rejeitar YAML inválido');
+  assert.ok(caught, 'the preview must refuse invalid YAML');
   assert.equal(caught.diagnosticsScope, 'staging');
-  assert.equal(caught.message, 'Frontmatter YAML sem fechamento.');
+  assert.equal(caught.message, 'Unclosed YAML front matter.');
   assert.deepEqual(listScratch(), stages);
   assertUnchanged(root, before);
 });

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { outputParent } from './project-matrix.mjs';
 
 // Probe the primitive on this filesystem only; the journal is not integrated.
-for (const round of [1, 2, 3]) test(`criação exclusiva admite um vencedor: rodada ${round}`, { timeout: 60000 }, async t => {
+for (const round of [1, 2, 3]) test(`exclusive creation allows one winner: round ${round}`, { timeout: 60000 }, async t => {
   const root = mkdtempSync(join(outputParent(tmpdir()), 'adk-exclusive-')), target = join(root, 'claim');
   const worker = `const fs=require('node:fs');process.stdout.write('ready\\n');
 process.stdin.once('data',data=>{const delay=Math.max(0,Number(data)-Date.now());setTimeout(()=>{try{const fd=fs.openSync(process.argv[1],'wx',0o600);
@@ -37,12 +37,12 @@ else{process.stderr.write(String(e.code||e.message));process.exitCode=1}}},delay
   const deadline = new Promise(resolve => { timer = setTimeout(() => resolve(false), 30000); });
   try {
     const started = await Promise.race([Promise.all(ready).then(values => values.every(Boolean)), deadline]);
-    assert.equal(started, true, 'processos de prova não iniciaram');
+    assert.equal(started, true, 'probe processes did not start');
     const start = String(Date.now() + 300);
     for (const child of children) child.stdin.end(start + '\n');
     const result = await Promise.race([Promise.all(done), deadline]);
-    assert.ok(Array.isArray(result), 'processos de prova não terminaram');
-    for (const item of result) assert.equal(item.code, 0, `processo ${item.index}: ${item.stderr || item.error || item.signal}`);
+    assert.ok(Array.isArray(result), 'probe processes did not finish');
+    for (const item of result) assert.equal(item.code, 0, `process ${item.index}: ${item.stderr || item.error || item.signal}`);
     const winners = result.filter(item => item.stdout.split('\n').includes('won'));
     const losers = result.filter(item => item.stdout.split('\n').includes('lost'));
     assert.equal(winners.length, 1); assert.equal(losers.length, 15);

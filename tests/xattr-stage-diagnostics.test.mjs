@@ -39,7 +39,7 @@ function preparePackages(t) {
   assert.equal(packed.status, 0, packed.stderr);
   const records = npmPackEntries(packed.stdout); assert.equal(records.length, 1);
   const archive = join(output, records[0].filename), sizes = statSync(archive).size;
-  t.diagnostic(`pacote sintético: ${sizes} bytes; npm offline; sem scripts`);
+  t.diagnostic(`synthetic package: ${sizes} bytes; npm offline; no scripts`);
   const prepared = {};
   for (const code of ['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED']) {
     const destination = join(work, code); mkdirSync(destination);
@@ -64,7 +64,7 @@ export function synchronizePrivateStage(options, handle) {
 `);
     prepared[code] = root;
   }
-  t.diagnostic(`espaço sintético de preparação: ${sizeOf(work)} bytes, incluindo pacote, cache isolado e duas extrações`);
+  t.diagnostic(`synthetic preparation space: ${sizeOf(work)} bytes, including package, isolated cache, and two extractions`);
   packages = prepared;
   return packages;
 }
@@ -81,11 +81,11 @@ function snapshot(root) {
 }
 
 for (const code of ['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED']) for (const json of [true, false]) {
-  test(`erro ${code} do estágio é contextualizado (${json ? 'JSON' : 'texto'})`, { skip: unsupported && 'prova empacotada POSIX', timeout: 240000 }, t => {
+  test(`a ${code} staging error gets context (${json ? 'JSON' : 'text'})`, { skip: unsupported && 'POSIX packaged proof', timeout: 240000 }, t => {
     const pkg = preparePackages(t)[code], root = realpathSync(mkdtempSync(join(work, 'project-'))), env = environment(work);
     const run = (program, args) => execute(program, args, { cwd: root, env, timeout: 180000 });
     const init = run('git', ['init', '--quiet']); assert.equal(init.status, 0, init.stderr);
-    writeFileSync(join(root, '.gitignore'), '# humano\n'); writeFileSync(join(root, 'HUMAN.md'), 'staged\n');
+    writeFileSync(join(root, '.gitignore'), '# human\n'); writeFileSync(join(root, 'HUMAN.md'), 'staged\n');
     const add = run('git', ['add', '--', '.gitignore', 'HUMAN.md']); assert.equal(add.status, 0, add.stderr);
     writeFileSync(join(root, 'HUMAN.md'), 'staged\nunstaged\n');
     const before = snapshot(root), cli = join(pkg, 'bin/agentdevkit.mjs');
@@ -95,12 +95,12 @@ for (const code of ['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED']) for (cons
       const value = JSON.parse(result.stdout); assert.equal(value.ok, false); assert.equal(value.error.code, code); assert.equal(value.error.scope, 'staging');
       assert.equal(value.error.path, undefined); assert.match(value.error.detail, /private staging/);
     } else assert.match(result.stdout, /estágio temporário/);
-    assert.deepEqual(snapshot(root), before, 'consultas e recusa preservam bytes, modos e árvore Git observados');
+    assert.deepEqual(snapshot(root), before, 'queries and refusal preserve the observed bytes, modes, and Git tree');
   });
 }
 
 for (const code of ['E_PROTECTED_METADATA', 'E_METADATA_UNSUPPORTED']) {
-  test(`causa original ${code} é preservada internamente`, { skip: unsupported && 'prova empacotada POSIX', timeout: 240000 }, t => {
+  test(`the original ${code} cause is kept internally`, { skip: unsupported && 'POSIX packaged proof', timeout: 240000 }, t => {
     const pkg = preparePackages(t)[code], root = realpathSync(mkdtempSync(join(work, 'cause-'))), env = environment(work);
     const init = execute('git', ['init', '--quiet'], { cwd: root, env }); assert.equal(init.status, 0, init.stderr);
     const before = snapshot(root), moduleUrl = pathToFileURL(join(pkg, 'src/install.mjs')).href;

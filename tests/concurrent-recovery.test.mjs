@@ -57,7 +57,7 @@ function fixture(t, kind) {
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
   if (kind === 'sync') {
     const put = (path, bytes) => { const file = join(root, path); fs.mkdirSync(dirname(file), { recursive: true }); fs.writeFileSync(file, bytes); };
-    put('.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+    put('.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
     for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(`.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(join(repository, '.pbai4devs/templates/gitignore', name)));
     put('.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Fixture.\n---\n\n# Demo\n');
   }
@@ -68,13 +68,13 @@ function prepareSyncUpdate(root) {
   const put = (name, bytes) => { const file = join(root, name); fs.mkdirSync(dirname(file), { recursive: true }); fs.writeFileSync(file, bytes); };
   const run = () => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} });
   run();
-  put('.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Alterada.\n---\n\n# Demo\n');
-  put('.pbai4devs/skills/zzz/SKILL.md', '---\nname: zzz\ndescription: Nova.\n---\n\n# Nova\n');
+  put('.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Changed.\n---\n\n# Demo\n');
+  put('.pbai4devs/skills/zzz/SKILL.md', '---\nname: zzz\ndescription: New.\n---\n\n# New\n');
   return { run, target: join(root, '.claude/skills/demo/SKILL.md'), later: join(root, '.claude/skills/zzz/SKILL.md') };
 }
 
 if (process.platform === 'win32') {
-  test("sync: backup ancestor swap does not create external file", { skip: 'fixture exige symlink em ambiente POSIX' });
+  test("sync: backup ancestor swap does not create external file", { skip: 'the fixture requires symlinks in a POSIX environment' });
 } else {
   test("sync: backup ancestor swap does not create external file", { timeout: 120000 }, t => {
     const root = fixture(t, 'sync'), external = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-backup-external-')));
@@ -94,9 +94,9 @@ if (process.platform === 'win32') {
     let failure;
     try { synchronize({ root, force: true, localIgnores: false, generateEntrypoints: false, output() {} }); }
     catch (error) { failure = error; /* An error after creation does not undo the escaped write. */ }
-    assert.equal(injected, true, `a troca deve ocorrer imediatamente antes da abertura${failure ? `: ${failure.message}` : ''}`);
-    assert.equal(fs.existsSync(escaped), false, 'a operação não deve criar arquivos fora do projeto');
-    assert.equal(process.cwd(), originalCwd, 'a operação deve restaurar o diretório de trabalho do processo');
+    assert.equal(injected, true, `the swap must happen right before the open${failure ? `: ${failure.message}` : ''}`);
+    assert.equal(fs.existsSync(escaped), false, 'the operation must not create files outside the project');
+    assert.equal(process.cwd(), originalCwd, 'the operation must restore the process working directory');
   });
 }
 
@@ -121,20 +121,20 @@ test("sync: Backup editing after hash does not succeed", { timeout: 120000 }, t 
     try { synchronize({ root, force: true, localIgnores: false, generateEntrypoints: false, output() {} }); }
     catch (error) { failure = error; }
     assert.ok(injected && backup && human);
-    assert.ok(failure, 'backup alterado não deve ser anunciado como válido');
-    assert.match(failure.message, /Backup mudou/);
+    assert.ok(failure, 'a changed backup must not be announced as valid');
+    assert.match(failure.message, /The backup changed/);
     assert.deepEqual(fs.readFileSync(backup), human);
     assert.deepEqual(fs.readFileSync(source), original);
 });
 
 for (const [kind, expected] of [['claim', 'pending'], ['done', 'ready']]) {
-  test(`sync: falha após publicar recibo ${kind} informa estado observado ${expected}`, { timeout: 120000 }, t => {
+  test(`sync: a failure after publishing the ${kind} receipt reports the observed ${expected} state`, { timeout: 120000 }, t => {
     const root = fixture(t, 'sync'), link = fs.linkSync;
     let published = false;
     t.mock.method(fs, 'linkSync', (from, to) => {
       const result = link(from, to);
       if (!published && typeof to === 'string' && to.endsWith(`.${kind}.json`)) {
-        published = true; throw Object.assign(new Error('Registro publicado com resultado incerto'), { code: 'EIO' });
+        published = true; throw Object.assign(new Error('Record published with an uncertain result'), { code: 'EIO' });
       }
       return result;
     });
@@ -164,10 +164,10 @@ function newPublication(root, kind) {
 }
 
 for (const kind of ['install', 'sync']) {
-  test(`${kind}: criação exclusiva preserva um arquivo humano no mesmo diretório`, { timeout: 120000 }, t => {
+  test(`${kind}: exclusive creation keeps a human file in the same directory`, { timeout: 120000 }, t => {
     const root = fixture(t, kind), { first, run } = newPublication(root, kind);
-    const open = fs.openSync, bytes = Buffer.from('Conteúdo humano independente.\n');
-    const sibling = join(dirname(first), 'notas-humanas.txt');
+    const open = fs.openSync, bytes = Buffer.from('Independent human content.\n');
+    const sibling = join(dirname(first), 'human-notes.txt');
     let human;
     t.mock.method(fs, 'openSync', (file, flags, ...args) => {
       if (file === first && flags === 'wx' && !human) {
@@ -185,7 +185,7 @@ for (const kind of ['install', 'sync']) {
 
 test("sync: later creation failure keeps published update and original backup", { timeout: 120000 }, t => {
   const root = fixture(t, 'sync'), { target, later, run } = prepareSyncUpdate(root);
-  const before = fs.readFileSync(target), primary = Object.assign(new Error('falha sintética de publicação'), { code: 'ENOSPC' });
+  const before = fs.readFileSync(target), primary = Object.assign(new Error('synthetic publication failure'), { code: 'ENOSPC' });
   const open = fs.openSync;
   t.mock.method(fs, 'openSync', (file, flags, ...args) => {
     if (file === later && flags === 'wx') throw primary;
@@ -203,12 +203,12 @@ test("sync: later creation failure keeps published update and original backup", 
 });
 
 for (const kind of ['install', 'sync']) {
-  test(`${kind}: falha na gravação do temporário preserva o arquivo para revisão`, { timeout: 120000 }, t => {
-    const root = fixture(t, kind), primary = Object.assign(new Error('falha de gravação'), { code: 'ENOSPC' });
+  test(`${kind}: a failed temporary write keeps the file for review`, { timeout: 120000 }, t => {
+    const root = fixture(t, kind), primary = Object.assign(new Error('write failure'), { code: 'ENOSPC' });
     let target, run;
     if (kind === 'install') {
       target = join(root, 'AGENTS.md');
-      fs.writeFileSync(target, '# Instruções da equipe\n');
+      fs.writeFileSync(target, '# Team instructions\n');
       const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
       run = () => applyPlan(plan);
     } else {
@@ -216,7 +216,7 @@ for (const kind of ['install', 'sync']) {
     }
     const before = fs.readFileSync(target), write = fs.writeFileSync;
     const suffix = kind === 'install' ? /\.agentdevkit-[0-9a-f-]{36}$/i : /\.sync\.[0-9a-f-]{36}$/i;
-    const partial = Buffer.from('Gravação parcial.\n');
+    const partial = Buffer.from('Partial write.\n');
     let temporary, reference;
     t.mock.method(fs, 'writeFileSync', (path, content, options) => {
       if (!temporary && typeof path === 'string' && path.startsWith(root + sep) && suffix.test(path)) {
@@ -244,12 +244,12 @@ for (const kind of ['install', 'sync']) {
 }
 
 for (const kind of ['install', 'sync']) {
-  test(`${kind}: estágio em volume diferente impede a atualização`, { timeout: 120000 }, t => {
+  test(`${kind}: a stage on a different volume blocks the update`, { timeout: 120000 }, t => {
     const root = fixture(t, kind);
     let target, run;
     if (kind === 'install') {
       target = join(root, 'AGENTS.md');
-      fs.writeFileSync(target, '# Instruções da equipe\n');
+      fs.writeFileSync(target, '# Team instructions\n');
       const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
       run = () => applyPlan(plan);
     } else {
@@ -281,23 +281,23 @@ for (const kind of ['install', 'sync']) {
 }
 
 for (const kind of ['xattr', 'acl']) {
-  const name = `install: atualização preserva ${kind} existente no macOS`;
-  if (process.platform !== 'darwin') { test(name, { skip: 'metadados nativos exigem macOS real' }); continue; }
+  const name = `install: update preserves existing ${kind} on macOS`;
+  if (process.platform !== 'darwin') { test(name, { skip: 'native metadata requires real macOS' }); continue; }
   test(name, { timeout: 120000 }, t => {
     const root = fixture(t, 'install'), target = join(root, 'AGENTS.md');
-    const content = '# Documento da equipe\n'; fs.writeFileSync(target, content);
+    const content = '# Team document\n'; fs.writeFileSync(target, content);
     const run = (command, args) => {
       const result = spawnSync(command, args, { encoding: 'utf8' });
       assert.equal(result.status, 0, result.stderr); return result.stdout;
     };
     let original;
     if (kind === 'xattr') {
-      run('/usr/bin/xattr', ['-w', 'com.pathbit.test-preservation', 'valor-sintetico', target]);
+      run('/usr/bin/xattr', ['-w', 'com.pathbit.test-preservation', 'synthetic-value', target]);
       original = run('/usr/bin/xattr', ['-p', 'com.pathbit.test-preservation', target]);
     } else {
       run('/bin/chmod', ['+a', 'everyone allow read', target]);
       original = run('/bin/ls', ['-lde', target]).split('\n').filter(line => /^\s*\d+: /.test(line)).map(line => line.trim());
-      assert.ok(original.some(line => /allow read/.test(line)), 'fixture precisa conter a ACL sintética');
+      assert.ok(original.some(line => /allow read/.test(line)), 'the fixture must contain the synthetic ACL');
       assert.doesNotThrow(() => fs.accessSync(target, fs.constants.W_OK));
     }
     const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
@@ -305,7 +305,7 @@ for (const kind of ['xattr', 'acl']) {
     assert.ok(change);
     applyPlan(plan);
     const updated = fs.readFileSync(target, 'utf8');
-    assert.ok(updated.includes(content) && updated.includes('<!-- BEGIN AGENTDEVKIT -->'), 'fixture deve atualizar sem descartar conteúdo humano');
+    assert.ok(updated.includes(content) && updated.includes('<!-- BEGIN AGENTDEVKIT -->'), 'the fixture must update without dropping human content');
     assert.deepEqual(fs.readFileSync(target), Buffer.from(change.content));
     if (kind === 'xattr') assert.equal(run('/usr/bin/xattr', ['-p', 'com.pathbit.test-preservation', target]), original);
     else {
@@ -317,8 +317,8 @@ for (const kind of ['xattr', 'acl']) {
 }
 
 for (const kind of ['xattr', 'acl']) {
-  const name = `sync: atualização preserva ${kind} existente no macOS`;
-  if (process.platform !== 'darwin') { test(name, { skip: 'metadados nativos exigem macOS real' }); continue; }
+  const name = `sync: update preserves existing ${kind} on macOS`;
+  if (process.platform !== 'darwin') { test(name, { skip: 'native metadata requires real macOS' }); continue; }
   test(name, { timeout: 120000 }, t => {
     const root = fixture(t, 'sync'), { run } = prepareSyncUpdate(root);
     const target = join(root, '.pbai4devs/catalog.json');
@@ -332,7 +332,7 @@ for (const kind of ['xattr', 'acl']) {
       .filter(line => /^\s*\d+: /.test(line)).map(line => line.trim());
     let original;
     if (kind === 'xattr') {
-      command('/usr/bin/xattr', ['-w', 'com.pathbit.test-preservation', 'valor-sintetico', target]);
+      command('/usr/bin/xattr', ['-w', 'com.pathbit.test-preservation', 'synthetic-value', target]);
       original = command('/usr/bin/xattr', ['-p', 'com.pathbit.test-preservation', target]);
     } else {
       command('/bin/chmod', ['+a', 'everyone allow read', target]);
@@ -341,7 +341,7 @@ for (const kind of ['xattr', 'acl']) {
       assert.doesNotThrow(() => fs.accessSync(target, fs.constants.W_OK));
     }
     run();
-    assert.notDeepEqual(fs.readFileSync(target), before, 'a fixture deve atualizar o catálogo');
+    assert.notDeepEqual(fs.readFileSync(target), before, 'the fixture must update the catalog');
     if (kind === 'xattr') assert.equal(command('/usr/bin/xattr', ['-p', 'com.pathbit.test-preservation', target]), original);
     else {
       assert.deepEqual(acl(), original);
@@ -351,8 +351,8 @@ for (const kind of ['xattr', 'acl']) {
 }
 
 for (const kind of ['install', 'sync']) {
-  const name = `${kind}: atualização preserva ACL que nega append ou recusa com segurança no macOS`;
-  if (process.platform !== 'darwin') { test(name, { skip: 'ACL nativa exige macOS real' }); continue; }
+  const name = `${kind}: update preserves an append-deny ACL or refuses safely on macOS`;
+  if (process.platform !== 'darwin') { test(name, { skip: 'a native ACL requires real macOS' }); continue; }
   test(name, { timeout: 120000 }, t => {
     const root = fixture(t, kind);
     let target, operation, expected;
@@ -360,26 +360,26 @@ for (const kind of ['install', 'sync']) {
       const prepared = prepareSyncUpdate(root);
       target = join(root, '.pbai4devs/catalog.json'); operation = prepared.run;
     } else {
-      target = join(root, 'AGENTS.md'); fs.writeFileSync(target, '# Documento humano\n');
+      target = join(root, 'AGENTS.md'); fs.writeFileSync(target, '# Human document\n');
     }
-    fs.writeFileSync(join(root, 'base.txt'), 'base sintetica\n');
+    fs.writeFileSync(join(root, 'base.txt'), 'synthetic base\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '--', 'base.txt']).status, 0);
-    assert.equal(spawnSync('git', ['-C', root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'test: base sintetica']).status, 0);
-    fs.writeFileSync(join(root, '.gitignore'), '# regra humana\n');
-    fs.writeFileSync(join(root, 'humano.txt'), 'staged\n');
-    assert.equal(spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'humano.txt']).status, 0);
+    assert.equal(spawnSync('git', ['-C', root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'test: synthetic base']).status, 0);
+    fs.writeFileSync(join(root, '.gitignore'), '# human rule\n');
+    fs.writeFileSync(join(root, 'human.txt'), 'staged\n');
+    assert.equal(spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt']).status, 0);
     const command = (file, args) => { const result = spawnSync(file, args, { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr); return result.stdout; };
     command('/bin/chmod', ['+a', 'everyone deny append', target]);
-    command('/usr/bin/xattr', ['-w', 'com.pathbit.append-acl', 'valor-sintetico', target]);
+    command('/usr/bin/xattr', ['-w', 'com.pathbit.append-acl', 'synthetic-value', target]);
     const acl = () => command('/bin/ls', ['-lde', target]).split('\n').filter(line => /^\s*\d+: /.test(line)).map(line => line.trim());
     const originalAcl = acl(); assert.ok(originalAcl.some(line => /deny append/.test(line)));
-    const control = join(root, 'controle-append.txt'); fs.writeFileSync(control, 'controle');
+    const control = join(root, 'append-control.txt'); fs.writeFileSync(control, 'control');
     command('/bin/chmod', ['+a', 'everyone deny append', control]);
     let appendFd, appendError;
     try { appendFd = fs.openSync(control, fs.constants.O_WRONLY | fs.constants.O_APPEND); fs.writeSync(appendFd, 'x'); }
     catch (error) { appendError = error; } finally { if (appendFd !== undefined) fs.closeSync(appendFd); }
-    assert.ok(['EACCES', 'EPERM'].includes(appendError?.code), 'a fixture deve negar append efetivamente');
-    assert.equal(fs.readFileSync(control, 'utf8'), 'controle');
+    assert.ok(['EACCES', 'EPERM'].includes(appendError?.code), 'the fixture must actually deny append');
+    assert.equal(fs.readFileSync(control, 'utf8'), 'control');
     const fd = fs.openSync(target, fs.constants.O_WRONLY); fs.closeSync(fd); // A write-open probe alone accepts this ACL.
     if (kind === 'sync') expected = Buffer.from(buildCatalog(root).outputs.get('.pbai4devs/catalog.json'));
     else operation = () => {
@@ -392,13 +392,13 @@ for (const kind of ['install', 'sync']) {
     const before = protectedMetadataTree(root), gitPaths = ['.git/index', '.git/config', '.git/HEAD', '.git/info/exclude'];
     const gitBefore = Object.fromEntries(gitPaths.map(path => [path, fs.readFileSync(join(root, path))]));
     const refs = () => command('git', ['-C', root, 'for-each-ref', '--format=%(refname) %(objectname)']);
-    const refsBefore = refs(); assert.ok(refsBefore.trim(), 'fixture deve conter uma ref antes da operação');
+    const refsBefore = refs(); assert.ok(refsBefore.trim(), 'the fixture must contain a ref before the operation');
     let failure; try { operation(); } catch (error) { failure = error; }
     const current = fs.existsSync(target) ? fs.lstatSync(target, { bigint: true }) : null;
     const actualAcl = current ? acl() : null;
     const attr = current ? spawnSync('/usr/bin/xattr', ['-p', 'com.pathbit.append-acl', target], { encoding: 'utf8' }) : null;
     const metadataPreserved = JSON.stringify(actualAcl) === JSON.stringify(originalAcl)
-      && attr?.status === 0 && attr.stdout.trim() === 'valor-sintetico'
+      && attr?.status === 0 && attr.stdout.trim() === 'synthetic-value'
       && current && Number(current.mode & 0o777n) === mode;
     if (failure) {
       const after = protectedMetadataTree(root), beforeMap = new Map(before.map(row => [row[0], JSON.stringify(row)]));
@@ -408,16 +408,16 @@ for (const kind of ['install', 'sync']) {
       assertObservedProtection({ failure, root, target, changed, gitChanged, inodePreserved: current?.ino === inode, metadataPreserved });
       assert.equal(refs(), refsBefore);
     } else {
-      assert.ok(current?.isFile(), 'atualização deve manter o arquivo');
-      assert.notDeepEqual(fs.readFileSync(target), bytes, 'fixture deve executar uma atualização');
-      assert.deepEqual(fs.readFileSync(target), expected, 'atualização deve manter o resultado planejado');
-      assert.deepEqual(actualAcl, originalAcl, 'atualização não deve perder ACL que nega append');
+      assert.ok(current?.isFile(), 'the update must keep the file');
+      assert.notDeepEqual(fs.readFileSync(target), bytes, 'the fixture must run an update');
+      assert.deepEqual(fs.readFileSync(target), expected, 'the update must keep the planned result');
+      assert.deepEqual(actualAcl, originalAcl, 'the update must not lose the append-deny ACL');
       assert.equal(fs.statSync(target).mode & 0o777, mode);
-      assert.equal(attr?.status, 0); assert.equal(attr.stdout.trim(), 'valor-sintetico');
-      assert.equal(fs.readFileSync(join(root, 'base.txt'), 'utf8'), 'base sintetica\n');
-      assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
-      assert.equal(fs.readFileSync(join(root, 'humano.txt'), 'utf8'), 'staged\n');
-      assert.equal(fs.readFileSync(control, 'utf8'), 'controle');
+      assert.equal(attr?.status, 0); assert.equal(attr.stdout.trim(), 'synthetic-value');
+      assert.equal(fs.readFileSync(join(root, 'base.txt'), 'utf8'), 'synthetic base\n');
+      assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# human rule\n');
+      assert.equal(fs.readFileSync(join(root, 'human.txt'), 'utf8'), 'staged\n');
+      assert.equal(fs.readFileSync(control, 'utf8'), 'control');
       assert.equal(refs(), refsBefore);
       for (const path of gitPaths) assert.deepEqual(fs.readFileSync(join(root, path)), gitBefore[path]);
     }
@@ -429,7 +429,7 @@ const linuxXattrPerl = String.raw`
   my ($action, $path) = @ARGV;
   my $name = 'user.pathbit-test';
   if ($action eq 'set') {
-    my $value = 'sentinela-sintetica';
+    my $value = 'synthetic-sentinel';
     my $rc = syscall(&SYS_setxattr, $path, $name, $value, length($value), 0);
     exit($rc == 0 ? 0 : 2);
   }
@@ -443,22 +443,22 @@ function prepareLinuxXattr(t, file) {
   const probe = spawnSync('perl', ['-e', 'require "syscall.ph"; my $set = &SYS_setxattr; my $get = &SYS_getxattr; exit(0)']);
   const attribute = probe.status === 0 && spawnSync('perl', ['-e', linuxXattrPerl, 'set', file]);
   if (attribute && attribute.status === 0) return true;
-  const reason = probe.status === 0 ? 'Filesystem da fixture não permite xattr sintético.' : 'A fixture exige Perl com syscall.ph e chamadas xattr do Linux.';
+  const reason = probe.status === 0 ? 'The fixture filesystem does not allow a synthetic xattr.' : 'The fixture requires Perl with syscall.ph and Linux xattr calls.';
   if (process.env.ADK_STRICT_RECOVERY_TEST === '1') assert.fail(reason);
   t.skip(reason);
   return false;
 }
 
 for (const kind of ['install', 'sync']) {
-  const linuxXattrName = `${kind}: atualização preserva atributo estendido no Linux`;
-  if (process.platform !== 'linux') { test(linuxXattrName, { skip: 'fixture exige Linux' }); continue; }
+  const linuxXattrName = `${kind}: update preserves an extended attribute on Linux`;
+  if (process.platform !== 'linux') { test(linuxXattrName, { skip: 'the fixture requires Linux' }); continue; }
   test(linuxXattrName, { timeout: 120000 }, t => {
     const root = fixture(t, kind);
     let run, target;
     if (kind === 'sync') {
       ({ run } = prepareSyncUpdate(root)); target = join(root, '.pbai4devs/catalog.json');
     } else {
-      target = join(root, 'AGENTS.md'); fs.writeFileSync(target, '# Documento humano\n');
+      target = join(root, 'AGENTS.md'); fs.writeFileSync(target, '# Human document\n');
       run = () => {
         const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
         assert.ok(plan.changes.some(change => change.path === 'AGENTS.md' && change.action === 'update'));
@@ -469,42 +469,42 @@ for (const kind of ['install', 'sync']) {
     const xattr = action => spawnSync('perl', ['-e', linuxXattrPerl, action, target], { encoding: 'utf8' });
     if (!prepareLinuxXattr(t, target)) return;
     const original = xattr('get');
-    assert.equal(original.status, 0); assert.equal(original.stdout, 'sentinela-sintetica');
+    assert.equal(original.status, 0); assert.equal(original.stdout, 'synthetic-sentinel');
     run();
-    assert.notDeepEqual(fs.readFileSync(target), before, 'a fixture deve atualizar o arquivo');
+    assert.notDeepEqual(fs.readFileSync(target), before, 'the fixture must update the file');
     const after = xattr('get');
-    assert.equal(after.status, 0, 'o atributo estendido foi removido');
+    assert.equal(after.status, 0, 'the extended attribute was removed');
     assert.equal(after.stdout, original.stdout);
   });
 }
 
-const linuxBackupXattrName = 'install: backup preserva atributo estendido no Linux';
+const linuxBackupXattrName = 'install: backup preserves an extended attribute on Linux';
 if (process.platform !== 'linux') {
-  test(linuxBackupXattrName, { skip: 'fixture exige Linux' });
+  test(linuxBackupXattrName, { skip: 'the fixture requires Linux' });
 } else {
   test(linuxBackupXattrName, { timeout: 120000 }, t => {
     const root = fixture(t, 'install'), target = join(root, 'AGENTS.md');
-    const human = Buffer.from('# Documento humano\n'); fs.writeFileSync(target, human);
+    const human = Buffer.from('# Human document\n'); fs.writeFileSync(target, human);
     const xattr = (action, file) => spawnSync('perl', ['-e', linuxXattrPerl, action, file], { encoding: 'utf8' });
     if (!prepareLinuxXattr(t, target)) return;
     const original = xattr('get', target);
-    assert.equal(original.status, 0); assert.equal(original.stdout, 'sentinela-sintetica');
+    assert.equal(original.status, 0); assert.equal(original.stdout, 'synthetic-sentinel');
     const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
     assert.ok(plan.changes.some(change => change.path === 'AGENTS.md' && change.action === 'update'));
     const result = applyPlan(plan);
-    assert.ok(result.backup, 'a atualização deve criar backup');
+    assert.ok(result.backup, 'the update must create a backup');
     const backup = join(root, result.backup, 'AGENTS.md');
-    assert.deepEqual(fs.readFileSync(backup), human, 'backup deve conter os bytes anteriores');
+    assert.deepEqual(fs.readFileSync(backup), human, 'the backup must contain the previous bytes');
     const copied = xattr('get', backup);
-    assert.equal(copied.status, 0, 'o atributo estendido não foi copiado para o backup');
+    assert.equal(copied.status, 0, 'the extended attribute was not copied to the backup');
     assert.equal(copied.stdout, original.stdout);
   });
 }
 
-for (const kind of ['install', 'sync']) for (const variant of ['iguais', 'diferentes']) {
-  test(`${kind}: criação parcial conserva arquivo publicado e edição posterior de bytes ${variant}`, { timeout: 120000 }, t => {
+for (const kind of ['install', 'sync']) for (const variant of ['equal', 'different']) {
+  test(`${kind}: partial creation keeps the published file and a later edit with ${variant} bytes`, { timeout: 120000 }, t => {
     const root = fixture(t, kind), { first, run } = newPublication(root, kind);
-    const open = fs.openSync, failure = Object.assign(new Error('falha na próxima criação'), { code: 'ENOSPC' });
+    const open = fs.openSync, failure = Object.assign(new Error('failure at the next creation'), { code: 'ENOSPC' });
     let started = false, interrupted = false;
     t.mock.method(fs, 'openSync', (file, flags, ...args) => {
       if (flags === 'wx' && file === first) started = true;
@@ -516,7 +516,7 @@ for (const kind of ['install', 'sync']) for (const variant of ['iguais', 'difere
     syncBuiltinESMExports();
     assert.throws(run, { code: 'ENOSPC' }); assert.ok(started && interrupted);
     const current = fs.readFileSync(first);
-    const bytes = variant === 'iguais' ? current : Buffer.concat([current, Buffer.from('Edição posterior.\n')]);
+    const bytes = variant === 'equal' ? current : Buffer.concat([current, Buffer.from('Later edit.\n')]);
     fs.writeFileSync(first, bytes); const human = fs.statSync(first, { bigint: true });
     assert.throws(run, { code: 'E_RECOVERY_PENDING' });
     assert.deepEqual(fs.readFileSync(first), bytes);
@@ -535,13 +535,13 @@ function assertPreserved(path, bytes, before) {
 
 function failAfterPublication(t, { target, later, run, variant, created }) {
   const open = fs.openSync;
-  const expected = Object.assign(new Error('falha após publicação'), { code: 'ENOSPC' });
+  const expected = Object.assign(new Error('failure after publication'), { code: 'ENOSPC' });
   let replacement, bytes;
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
     if (!replacement && flags === 'wx' && later(path)) {
       const published = fs.readFileSync(target), mode = fs.statSync(target).mode & 0o777;
-      bytes = variant === 'iguais' ? published : Buffer.concat([published, Buffer.from('Edição humana.\n')]);
-      const edited = target + '.edicao';
+      bytes = variant === 'equal' ? published : Buffer.concat([published, Buffer.from('Human edit.\n')]);
+      const edited = target + '.edit';
       const fd = open(edited, 'wx', mode);
       try { fs.writeFileSync(fd, bytes); fs.fchmodSync(fd, mode); } finally { fs.closeSync(fd); }
       fs.renameSync(edited, target);
@@ -554,12 +554,12 @@ function failAfterPublication(t, { target, later, run, variant, created }) {
   syncBuiltinESMExports();
   assert.throws(run, error => error.code === 'ENOSPC' && error.recovery?.status === 'pending' &&
     collectErrorDiagnostics(error).possiblePartial);
-  assert.ok(replacement, 'a publicação e a edição devem preceder a falha');
+  assert.ok(replacement, 'publication and edit must come before the failure');
   assertPreserved(target, bytes, replacement);
 }
 
-for (const kind of ['install', 'sync']) for (const variant of ['iguais', 'diferentes']) {
-  test(`${kind}: falha após criação preserva substituto humano de bytes ${variant}`, { timeout: 120000 }, t => {
+for (const kind of ['install', 'sync']) for (const variant of ['equal', 'different']) {
+  test(`${kind}: a failure after creation keeps a human replacement with ${variant} bytes`, { timeout: 120000 }, t => {
     const root = fixture(t, kind), { first, run } = newPublication(root, kind);
     failAfterPublication(t, {
       target: first, run, variant, created: true,
@@ -569,11 +569,11 @@ for (const kind of ['install', 'sync']) for (const variant of ['iguais', 'difere
   });
 }
 
-for (const variant of ['iguais', 'diferentes']) for (const created of [false, true]) {
-  const moment = created ? 'após a criação seguinte' : 'antes da criação seguinte';
-  test(`install: falha ${moment} preserva substituto humano de bytes ${variant} do arquivo atualizado`, { timeout: 120000 }, t => {
+for (const variant of ['equal', 'different']) for (const created of [false, true]) {
+  const moment = created ? 'after the next creation' : 'before the next creation';
+  test(`install: a failure ${moment} keeps a human replacement of the updated file with ${variant} bytes`, { timeout: 120000 }, t => {
     const root = fixture(t, 'install'), target = join(root, 'AGENTS.md');
-    const original = '# Instruções humanas originais\n';
+    const original = '# Original human instructions\n';
     fs.writeFileSync(target, original);
     const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
     const index = plan.changes.findIndex(change => change.path === 'AGENTS.md' && change.action === 'update');
@@ -588,18 +588,18 @@ for (const variant of ['iguais', 'diferentes']) for (const created of [false, tr
   });
 }
 
-for (const variant of ['iguais', 'diferentes']) {
-  test(`sync: falha após atualização preserva edição posterior de bytes ${variant}`, { timeout: 120000 }, t => {
+for (const variant of ['equal', 'different']) {
+  test(`sync: a failure after an update keeps a later edit with ${variant} bytes`, { timeout: 120000 }, t => {
     const root = fixture(t, 'sync'), { run, target, later } = prepareSyncUpdate(root);
     const open = fs.openSync, before = fs.readFileSync(target);
     t.mock.method(fs, 'openSync', (file, flags, ...args) => {
-      if (file === later && flags === 'wx') throw Object.assign(new Error('disco cheio'), { code: 'ENOSPC' });
+      if (file === later && flags === 'wx') throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
       return open(file, flags, ...args);
     });
     syncBuiltinESMExports(); assert.throws(run, { code: 'ENOSPC' });
     const published = fs.readFileSync(target);
     assert.notDeepEqual(published, before);
-    const bytes = variant === 'iguais' ? published : Buffer.concat([published, Buffer.from('Edição posterior.\n')]);
+    const bytes = variant === 'equal' ? published : Buffer.concat([published, Buffer.from('Later edit.\n')]);
     fs.writeFileSync(target, bytes);
     const human = fs.statSync(target, { bigint: true });
     assert.throws(run, { code: 'E_RECOVERY_PENDING' });
@@ -611,7 +611,7 @@ for (const variant of ['iguais', 'diferentes']) {
 
 test("install: failure after update does not change public paths in recovery", { timeout: 120000 }, t => {
   const root = fixture(t, 'install'), target = join(root, 'AGENTS.md');
-  const before = '# Instruções humanas originais\n';
+  const before = '# Original human instructions\n';
   fs.writeFileSync(target, before);
   const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
   const updated = plan.changes.findIndex(change => change.path === 'AGENTS.md' && change.action === 'update');
@@ -620,7 +620,7 @@ test("install: failure after update does not change public paths in recovery", {
   const later = join(root, next.path);
   const names = ['openSync', 'renameSync', 'linkSync', 'unlinkSync', 'rmSync', 'rmdirSync', 'mkdirSync', 'chmodSync', 'writeFileSync', 'appendFileSync', 'copyFileSync', 'cpSync', 'symlinkSync'];
   const original = Object.fromEntries(names.map(name => [name, fs[name]]));
-  const operations = [], failure = Object.assign(new Error('falha sintética após atualização'), { code: 'ENOSPC' });
+  const operations = [], failure = Object.assign(new Error('synthetic failure after update'), { code: 'ENOSPC' });
   let failed = false;
   const inProject = path => typeof path === 'string' && (path === root || path.startsWith(root + sep));
   for (const name of names) t.mock.method(fs, name, (...args) => {
@@ -650,7 +650,7 @@ test("sync: failure after update does not change public paths in recovery", { ti
   const publicPath = path => typeof path === 'string' && (path === root || path.startsWith(root + sep));
   for (const name of names) t.mock.method(fs, name, (...args) => {
     if (name === 'openSync' && args[0] === later && args[1] === 'wx') {
-      failed = true; throw Object.assign(new Error('disco cheio'), { code: 'ENOSPC' });
+      failed = true; throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
     }
     const mutation = name !== 'openSync' || (typeof args[1] === 'number'
       ? Boolean(args[1] & (fs.constants.O_WRONLY | fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_TRUNC))
@@ -662,9 +662,9 @@ test("sync: failure after update does not change public paths in recovery", { ti
   assert.ok(failed); assert.notDeepEqual(fs.readFileSync(target), before); assert.deepEqual(operations, []);
 });
 
-// Proposal for a contract: authorization to change the existing file and
-// preservation of your metadata are distinct checks.
-// does not observe reversed mutations, local recovery or ACL/xattrs from other files.
+// Proposed contract: permission to change an existing file and preservation of its
+// metadata are separate checks. This does not observe reverted mutations, local
+// recovery files, or the ACLs and xattrs of other files.
 function protectedMetadataTree(root) {
   const rows = [];
   const walk = (relative = '') => {
@@ -675,7 +675,7 @@ function protectedMetadataTree(root) {
       if (info.isSymbolicLink()) rows.push([part, 'link', fs.readlinkSync(absolute)]);
       else if (info.isDirectory()) { rows.push([part, 'directory', Number(info.mode & 0o777n)]); walk(part); }
       else if (info.isFile()) rows.push([part, 'file', Number(info.mode & 0o777n), digestMetadata(fs.readFileSync(absolute))]);
-      else assert.fail(`Tipo não coberto na fixture: ${part}`);
+      else assert.fail(`Type not covered by the fixture: ${part}`);
     }
   };
   walk(); return rows;
@@ -697,34 +697,34 @@ function hasProtectedMetadataCause(error, root, target) {
   return false;
 }
 function assertObservedProtection({ failure, root, target, changed, gitChanged, inodePreserved, metadataPreserved }) {
-  const detail = `árvore alterada: ${changed.length} (${changed.slice(0, 5).join(', ')}); Git alterado: ${gitChanged.join(', ') || 'não'}; inode preservado: ${inodePreserved}`;
-  assert.ok(failure, `operação deve recusar arquivo protegido; ${detail}`);
-  assert.ok(hasProtectedMetadataCause(failure, root, target), `falha não comprova proteção do alvo: ${failure.code}; ${detail}`);
+  const detail = `tree changed: ${changed.length} (${changed.slice(0, 5).join(', ')}); Git changed: ${gitChanged.join(', ') || 'none'}; inode preserved: ${inodePreserved}`;
+  assert.ok(failure, `the operation must refuse a protected file; ${detail}`);
+  assert.ok(hasProtectedMetadataCause(failure, root, target), `the failure does not prove that the target is protected: ${failure.code}; ${detail}`);
   assert.equal(changed.length, 0, detail); assert.equal(gitChanged.length, 0, detail);
   assert.ok(inodePreserved, detail); assert.ok(metadataPreserved, detail);
 }
 test("verifier requires primary cause of target protection and observed state preserved", () => {
   const root = resolve('fixture-contract'), target = join(root, 'protected.md');
-  const permission = Object.assign(new Error('negado'), { code: 'EACCES', path: target });
+  const permission = Object.assign(new Error('denied'), { code: 'EACCES', path: target });
   const control = { root, target, failure: permission, changed: [], gitChanged: [], inodePreserved: true, metadataPreserved: true };
   assert.doesNotThrow(() => assertObservedProtection(control));
-  assert.doesNotThrow(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('negado'), { code: 'EPERM', path: 'protected.md' }) }));
+  assert.doesNotThrow(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('denied'), { code: 'EPERM', path: 'protected.md' }) }));
   assert.doesNotThrow(() => assertObservedProtection({ ...control, failure: new Error('wrapper', { cause: permission }) }));
-  assert.doesNotThrow(() => assertObservedProtection({ ...control, failure: new AggregateError([permission], 'protegido') }));
-  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('outro'), { code: 'EACCES', path: join(root, 'other') }) }), /não comprova proteção/);
-  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('sem alvo'), { code: 'E_PROTECTED_METADATA' }) }), /não comprova proteção/);
-  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('rename'), { code: 'EACCES', path: join(root, 'other'), dest: target }) }), /não comprova proteção/);
-  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('dest only'), { code: 'E_PROTECTED_METADATA', dest: target }) }), /não comprova proteção/);
+  assert.doesNotThrow(() => assertObservedProtection({ ...control, failure: new AggregateError([permission], 'protected') }));
+  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('other'), { code: 'EACCES', path: join(root, 'other') }) }), /does not prove that the target is protected/);
+  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('no target'), { code: 'E_PROTECTED_METADATA' }) }), /does not prove that the target is protected/);
+  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('rename'), { code: 'EACCES', path: join(root, 'other'), dest: target }) }), /does not prove that the target is protected/);
+  assert.throws(() => assertObservedProtection({ ...control, failure: Object.assign(new Error('dest only'), { code: 'E_PROTECTED_METADATA', dest: target }) }), /does not prove that the target is protected/);
   const gitError = Object.assign(new Error('Git'), { code: 'E_GIT' });
-  assert.throws(() => assertObservedProtection({ ...control, failure: new AggregateError([gitError, permission], 'erro e limpeza', { cause: gitError }) }), /não comprova proteção/);
-  assert.throws(() => assertObservedProtection({ ...control, failure: new AggregateError([gitError, permission], 'erro e limpeza') }), /não comprova proteção/);
-  assert.throws(() => assertObservedProtection({ ...control, changed: ['human.txt'] }), /árvore alterada/);
-  const cycle = Object.assign(new Error('ciclo'), { code: 'E_GIT' }); cycle.cause = cycle;
-  assert.throws(() => assertObservedProtection({ ...control, failure: cycle }), /não comprova proteção/);
+  assert.throws(() => assertObservedProtection({ ...control, failure: new AggregateError([gitError, permission], 'error and cleanup', { cause: gitError }) }), /does not prove that the target is protected/);
+  assert.throws(() => assertObservedProtection({ ...control, failure: new AggregateError([gitError, permission], 'error and cleanup') }), /does not prove that the target is protected/);
+  assert.throws(() => assertObservedProtection({ ...control, changed: ['human.txt'] }), /tree changed/);
+  const cycle = Object.assign(new Error('cycle'), { code: 'E_GIT' }); cycle.cause = cycle;
+  assert.throws(() => assertObservedProtection({ ...control, failure: cycle }), /does not prove that the target is protected/);
 });
 for (const kind of ['install', 'update', 'sync']) for (const protection of ['acl-deny', 'immutable']) {
-  const name = `${kind}: recusa alteração quando ${protection} nega escrita e preserva estado observado após recusa`;
-  if (process.platform !== 'darwin') { test(name, { skip: 'proteção nativa exige macOS real' }); continue; }
+  const name = `${kind}: refuses a change when ${protection} denies writing and keeps the observed state after refusal`;
+  if (process.platform !== 'darwin') { test(name, { skip: 'native protection requires real macOS' }); continue; }
   test(name, { timeout: 120000 }, t => {
     const root = fixture(t, kind), command = (program, args) => {
       const result = spawnSync(program, args, { encoding: 'utf8' });
@@ -734,12 +734,12 @@ for (const kind of ['install', 'update', 'sync']) for (const protection of ['acl
     let run, target;
     if (kind === 'sync') { ({ run } = prepareSyncUpdate(root)); target = join(root, '.pbai4devs/catalog.json'); }
     else {
-      target = join(root, 'AGENTS.md'); fs.writeFileSync(target, '# Documento humano\n');
+      target = join(root, 'AGENTS.md'); fs.writeFileSync(target, '# Human document\n');
       if (kind === 'update') {
         applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
         const current = fs.readFileSync(target, 'utf8');
         const legacy = current.replaceAll('.pbai4devs/INSTRUCTIONS.md', '.pbai4devs/legacy/INSTRUCTIONS.md');
-        assert.notEqual(legacy, current, 'a fixture deve simular um bloco legado diferente');
+        assert.notEqual(legacy, current, 'the fixture must simulate a different legacy block');
         fs.writeFileSync(target, legacy);
         const statePath = join(root, '.pbai4devs/state/agentdevkit.json');
         const state = JSON.parse(fs.readFileSync(statePath)); state.blocks['AGENTS.md'] = managedBlockDigest(legacy);
@@ -747,9 +747,9 @@ for (const kind of ['install', 'update', 'sync']) for (const protection of ['acl
       }
       run = () => applyPlan(planInstallation({ target: root, mode: kind === 'update' ? 'update' : 'init', clients: ['codex'] }));
     }
-    put('.gitignore', '# humano\nprivate/\n'); put('human.txt', 'staged\n');
+    put('.gitignore', '# human\nprivate/\n'); put('human.txt', 'staged\n');
     command('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt']); put('human.txt', 'staged\nunstaged\n');
-    put('.git/info/exclude', '# humano\nprivate-local/\n');
+    put('.git/info/exclude', '# human\nprivate-local/\n');
     command('/usr/bin/xattr', ['-w', 'com.pathbit.contract', 'synthetic', target]);
     if (protection === 'acl-deny') command('/bin/chmod', ['+a', 'everyone deny write,append', target]);
     else command('/usr/bin/chflags', ['uchg', target]);

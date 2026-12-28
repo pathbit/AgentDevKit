@@ -34,8 +34,8 @@ function fixture(t) {
   const root = join(base, 'project'), template = join(base, 'empty-git-template');
   mkdirSync(root); mkdirSync(template);
   git(root, 'init', '--quiet', `--template=${template}`);
-  writeFileSync(join(root, 'human.txt'), 'conteúdo humano preparado\n');
-  writeFileSync(join(root, '.gitignore'), '# ignore humano\n');
+  writeFileSync(join(root, 'human.txt'), 'staged human content\n');
+  writeFileSync(join(root, '.gitignore'), '# human ignore\n');
   git(root, 'add', '--', 'human.txt', '.gitignore');
   const index = resolve(root, git(root, 'rev-parse', '--git-path', 'index'));
   const exclude = resolve(root, git(root, 'rev-parse', '--git-path', 'info/exclude'));
@@ -49,7 +49,7 @@ function snapshots(paths) {
 
 function assertUnchanged(before) {
   for (const [path, bytes] of before) {
-    assert.deepEqual(existsSync(path) ? readFileSync(path) : null, bytes, `conteúdo alterado: ${path}`);
+    assert.deepEqual(existsSync(path) ? readFileSync(path) : null, bytes, `content changed: ${path}`);
   }
 }
 
@@ -106,11 +106,11 @@ function matchedRules(root, paths) {
   });
 }
 
-test("reconstitutes 0.0.21 and keeps the effective rules of ignoring in the same position", t => {
+test("rebuilds the 0.0.21 exclude and keeps the effective ignore rules in the same position", t => {
   const { root, requestedRoot, exclude, index } = fixture(t);
-  writeFileSync(join(root, '.gitignore'), '# ignore humano\n!/.claude/\n');
-  const prefix = Buffer.from('# regra humana \xff\r\n*.scratch\r\n!/.pbai4devs/skills.json\r\n', 'latin1');
-  const suffix = Buffer.from('!/.pbai4devs/catalog.json\r\n# sufixo sem quebra \xfe', 'latin1');
+  writeFileSync(join(root, '.gitignore'), '# human ignore\n!/.claude/\n');
+  const prefix = Buffer.from('# human rule \xff\r\n*.scratch\r\n!/.pbai4devs/skills.json\r\n', 'latin1');
+  const suffix = Buffer.from('!/.pbai4devs/catalog.json\r\n# suffix without line break \xfe', 'latin1');
   writeFileSync(exclude, Buffer.concat([prefix, Buffer.from(legacyBlock(root)), suffix]));
   const human = snapshots([index, join(root, '.git/config'), join(root, '.gitignore')]);
   const paths = [
@@ -143,8 +143,9 @@ test("reconstitutes 0.0.21 and keeps the effective rules of ignoring in the same
   assertUnchanged(human);
 });
 
-test("accepts ordered canonical inputs from the generator and refuses unknown outputs", t => {
+test("accepts canonical ordered generator entries and refuses unknown lines", t => {
   const { root, exclude } = fixture(t);
+  // Section header exactly as AgentDevKit 0.0.21 wrote it.
   const section = '\n# Estado privado dos clientes\n';
   const withEntrypoints = stockBody.replace(section, '/AGENTS.md\n/claude.md\n' + section);
   writeFileSync(exclude, legacyBlock(root, withEntrypoints));
@@ -152,7 +153,7 @@ test("accepts ordered canonical inputs from the generator and refuses unknown ou
   assert.equal(result.status, 'migration');
   assert.match(result.edit.after.toString(), /\n\/AGENTS\.md\n\/claude\.md\n/);
   for (const body of [
-    withEntrypoints.replace('/AGENTS.md', '/plano-humano.md'),
+    withEntrypoints.replace('/AGENTS.md', '/human-plan.md'),
     withEntrypoints.replace('/AGENTS.md\n/claude.md', '/claude.md\n/AGENTS.md'),
     withEntrypoints.replace('/AGENTS.md\n', '/AGENTS.md\n/Agents.md\n'),
   ]) {
@@ -163,13 +164,13 @@ test("accepts ordered canonical inputs from the generator and refuses unknown ou
   }
 });
 
-test("block refusal of another root and changes in content or authenticated structure", t => {
+test("refuses a block from another root and changes to authenticated content or structure", t => {
   const { root, exclude } = fixture(t);
   const valid = legacyBlock(root);
   for (const original of [
-    legacyBlock(join(root, 'outro')),
+    legacyBlock(join(root, 'other')),
     valid.replace('/.claude/', '!/.claude/'),
-    valid.replace('# Estado privado dos clientes', '# comentário humano alterado'),
+    valid.replace('# Estado privado dos clientes', '# edited human comment'),
     valid.replace(/\n/g, '\r\n'),
     valid.slice(0, -1),
     valid + valid,
@@ -183,7 +184,7 @@ test("block refusal of another root and changes in content or authenticated stru
   }
 });
 
-test("revalidation refusal human edition, other after or new worktree shared", t => {
+test("revalidation refuses a human edit, a different result or a new shared worktree", t => {
   const { base, root, exclude } = fixture(t);
   git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'fixture');
   const before = legacyBlock(root);
@@ -191,44 +192,44 @@ test("revalidation refusal human edition, other after or new worktree shared", t
   const plan = planLocalIgnore(root);
   assert.equal(plan.legacyMigrationStatus, 'migration');
   assert.throws(() => assertLegacyIgnoreMigration({
-    ...plan, legacyMigration: { ...plan.legacyMigration, after: Buffer.from('/injecao\n') },
-  }), /mudou após o planejamento/);
-  writeFileSync(exclude, before + '# nova linha humana\n');
-  assert.throws(() => assertLegacyIgnoreMigration(plan), /mudou após o planejamento/);
-  assert.equal(readFileSync(exclude, 'utf8'), before + '# nova linha humana\n');
+    ...plan, legacyMigration: { ...plan.legacyMigration, after: Buffer.from('/injection\n') },
+  }), /changed after planning/);
+  writeFileSync(exclude, before + '# new human line\n');
+  assert.throws(() => assertLegacyIgnoreMigration(plan), /changed after planning/);
+  assert.equal(readFileSync(exclude, 'utf8'), before + '# new human line\n');
   writeFileSync(exclude, before);
-  const nested = join(root, 'subprojeto');
+  const nested = join(root, 'subproject');
   mkdirSync(nested);
   assert.deepEqual(planLegacyIgnoreMigration(nested), { status: 'shared' });
-  const linked = join(base, 'vinculado');
+  const linked = join(base, 'linked');
   git(root, 'worktree', 'add', '--quiet', '--detach', linked);
   assert.deepEqual(planLegacyIgnoreMigration(linked), { status: 'shared' });
   assert.deepEqual(planLegacyIgnoreMigration(root), { status: 'shared' });
-  assert.throws(() => assertLegacyIgnoreMigration(plan), /mudou após o planejamento/);
+  assert.throws(() => assertLegacyIgnoreMigration(plan), /changed after planning/);
   assert.equal(readFileSync(exclude, 'utf8'), before);
 });
 
-test("does not plan editing when the file excludes has hardlink", t => {
+test("does not plan an edit when the exclude file has a hardlink", t => {
   const { base, root, exclude } = fixture(t);
   const before = legacyBlock(root), alias = join(base, 'alias');
   writeFileSync(exclude, before);
   try { linkSync(exclude, alias); }
   catch (error) {
     if (!['ENOTSUP', 'EPERM', 'EACCES'].includes(error.code)) throw error;
-    return t.skip('O sistema de arquivos da fixture não permite hardlink.');
+    return t.skip('The fixture file system does not allow hardlinks.');
   }
   assert.deepEqual(planLegacyIgnoreMigration(root), { status: 'unverified' });
   assert.equal(readFileSync(exclude, 'utf8'), before);
   assert.equal(readFileSync(alias, 'utf8'), before);
 });
 
-test("Retired roots detect private files without joining the active catalog", t => {
+test("retired roots detect private files without joining the active catalog", t => {
   const { root } = fixture(t);
   const ignore = join(root, '.gitignore');
-  writeFileSync(ignore, '# ignore humano\n!/.agent/\n!/.codex/\n');
+  writeFileSync(ignore, '# human ignore\n!/.agent/\n!/.codex/\n');
   mkdirSync(join(root, '.agent'));
   mkdirSync(join(root, '.kimi'));
-  writeFileSync(join(root, '.agent/.env'), 'fixture privada\n');
+  writeFileSync(join(root, '.agent/.env'), 'private fixture\n');
   writeFileSync(join(root, '.kimi/auth.json'), '{}\n');
   git(root, 'add', '-f', '--', '.kimi/auth.json');
   const plan = planLocalIgnore(root);
@@ -239,13 +240,13 @@ test("Retired roots detect private files without joining the active catalog", t 
   assert.ok(check.pending.some(item => item.code === 'private-file-visible' && item.path === '.agent/.env'));
 });
 
-test("init refusal locks external before publishing files or open recovery", {
-  skip: !supportsRuntime && 'A CLI do kit requer Node.js 24 ou superior nesta fixture.',
+test("init refuses an external lock before publishing files or opening recovery", {
+  skip: !supportsRuntime && 'The kit CLI needs Node.js 24 or later in this fixture.',
   timeout: 120000,
 }, t => {
   const { root, requestedRoot, exclude, index } = fixture(t);
   writeFileSync(exclude, legacyBlock(root));
-  writeFileSync(exclude + '.lock', 'trava existente\n', { flag: 'wx' });
+  writeFileSync(exclude + '.lock', 'existing lock\n', { flag: 'wx' });
   const before = snapshots([exclude, exclude + '.lock', index, join(root, '.git/config'), join(root, '.gitignore'), join(root, 'human.txt')]);
   const entries = readdirSync(root).sort();
   const locked = run(root, process.execPath, [cli, 'init', '--agents', 'codex', '--target', requestedRoot, '--yes', '--json']);
@@ -257,19 +258,19 @@ test("init refusal locks external before publishing files or open recovery", {
   assertUnchanged(before);
 });
 
-for (const kind of ['update da CLI', 'sync direto']) {
-  test(`${kind}: migra bloco autêntico uma vez e preserva configuração, índice e backup`, {
-    skip: !supportsRuntime && 'A CLI do kit requer Node.js 24 ou superior nesta fixture.',
+for (const kind of ['CLI update', 'direct sync']) {
+  test(`${kind}: migrates the authentic block once and keeps configuration, index and backup`, {
+    skip: !supportsRuntime && 'The kit CLI needs Node.js 24 or later in this fixture.',
     timeout: 240000,
   }, t => {
     const { root, requestedRoot, exclude, index } = fixture(t);
     const command = args => run(root, process.execPath, [cli, ...args, '--target', requestedRoot, '--yes', '--json']);
-    const apply = () => kind === 'update da CLI' ? command(['update']) : run(root, process.execPath, [sync, '--root', requestedRoot]);
-    const check = () => kind === 'update da CLI' ? command(['sync', '--check']) : run(root, process.execPath, [sync, '--root', requestedRoot, '--check']);
+    const apply = () => kind === 'CLI update' ? command(['update']) : run(root, process.execPath, [sync, '--root', requestedRoot]);
+    const check = () => kind === 'CLI update' ? command(['sync', '--check']) : run(root, process.execPath, [sync, '--root', requestedRoot, '--check']);
     const initialized = command(['init', '--agents', 'codex']);
     assert.equal(initialized.status, 0, initialized.stdout + initialized.stderr);
 
-    const before = Buffer.from(`# regra humana anterior\r\n*.fixture-local\r\n${legacyBlock(root)}!/.pbai4devs/skills.json\n# fim humano sem quebra`);
+    const before = Buffer.from(`# earlier human rule\r\n*.fixture-local\r\n${legacyBlock(root)}!/.pbai4devs/skills.json\n# human end without line break`);
     writeFileSync(exclude, before);
     const mode = statSync(exclude).mode & 0o7777;
     const { edit } = planLegacyIgnoreMigration(requestedRoot);
@@ -277,20 +278,20 @@ for (const kind of ['update da CLI', 'sync direto']) {
     const human = snapshots([index, join(root, '.git/config'), join(root, '.gitignore'), join(root, 'human.txt')]);
     const beforeCheck = check();
     assert.equal(beforeCheck.status, 1, beforeCheck.stdout + beforeCheck.stderr);
-    if (kind === 'update da CLI') {
+    if (kind === 'CLI update') {
       const data = JSON.parse(beforeCheck.stdout);
       assert.deepEqual(data.localIgnore.legacyMigration, { path: '.git/info/exclude', status: 'planned' });
-      assert.ok(!beforeCheck.stdout.includes('regra humana anterior'));
+      assert.ok(!beforeCheck.stdout.includes('earlier human rule'));
     }
     assert.deepEqual(readFileSync(exclude), before);
     assertUnchanged(human);
 
-    const lock = Buffer.from('lock existente criado fora do kit\n');
+    const lock = Buffer.from('existing lock created outside the kit\n');
     const migrationRoot = join(root, '.git/info/agentdevkit-ignore-migrations');
     writeFileSync(exclude + '.lock', lock, { flag: 'wx' });
     const blocked = apply();
     assert.notEqual(blocked.status, 0, blocked.stdout + blocked.stderr);
-    if (kind === 'update da CLI') assert.equal(JSON.parse(blocked.stdout).error?.code, 'EEXIST');
+    if (kind === 'CLI update') assert.equal(JSON.parse(blocked.stdout).error?.code, 'EEXIST');
     else assert.match(blocked.stderr, /Git info\/exclude is locked\./);
     assert.deepEqual(readFileSync(exclude + '.lock'), lock);
     assert.deepEqual(readFileSync(exclude), before);
@@ -300,9 +301,9 @@ for (const kind of ['update da CLI', 'sync direto']) {
 
     const applied = apply();
     assert.equal(applied.status, 0, applied.stdout + applied.stderr);
-    const migration = kind === 'update da CLI'
+    const migration = kind === 'CLI update'
       ? JSON.parse(applied.stdout).localIgnore?.legacyMigration
-      : { backup: applied.stdout.match(/^Exclusao legada migrada\. Backup local: (.+)\r?$/m)?.[1] };
+      : { backup: applied.stdout.match(/^Legacy exclude migrated\. Local backup: (.+)\r?$/m)?.[1] };
     assert.match(migration?.backup ?? '', /^\.git\/info\/agentdevkit-ignore-migrations\/[a-f0-9-]+$/);
     const backupFile = join(root, migration.backup, 'exclude');
     assert.deepEqual(readFileSync(backupFile), before);
@@ -319,11 +320,11 @@ for (const kind of ['update da CLI', 'sync direto']) {
     assert.deepEqual(readFileSync(exclude), edit.after);
     const repeated = apply();
     assert.equal(repeated.status, 0, repeated.stdout + repeated.stderr);
-    if (kind === 'update da CLI') {
+    if (kind === 'CLI update') {
       const data = JSON.parse(repeated.stdout);
       assert.equal(data.localIgnore?.legacyMigration, undefined);
       assert.ok(!data.plan.some(item => item.path === '.git/info/exclude'));
-    } else assert.ok(!repeated.stdout.includes('Exclusao legada migrada'));
+    } else assert.ok(!repeated.stdout.includes('Legacy exclude migrated'));
     assert.deepEqual(readdirSync(migrationRoot), [basename(migration.backup)]);
     assert.deepEqual(readFileSync(backupFile), before);
     assert.deepEqual(readFileSync(exclude), edit.after);
@@ -333,18 +334,18 @@ for (const kind of ['update da CLI', 'sync direto']) {
 
 // A marker is a diagnostic pattern, not evidence of who wrote the block.
 const variants = [
-  ['completo LF', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n', true],
-  ['completo CRLF', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\r\n/.claude/\r\n# END AGENTDEVKIT LOCAL 0123456789abcdef\r\n', true],
-  ['início truncado', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n', true],
-  ['corpo alterado', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n# comentário humano\n!/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n', true],
-  ['marcadores múltiplos', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n# BEGIN AGENTDEVKIT LOCAL fedcba9876543210\n/.codex/\n# END AGENTDEVKIT LOCAL fedcba9876543210\n', true],
-  ['início alterado', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdeZ\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n', false],
+  ['complete LF', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n', true],
+  ['complete CRLF', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\r\n/.claude/\r\n# END AGENTDEVKIT LOCAL 0123456789abcdef\r\n', true],
+  ['truncated start', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n', true],
+  ['changed body', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n# human comment\n!/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n', true],
+  ['multiple markers', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n# BEGIN AGENTDEVKIT LOCAL fedcba9876543210\n/.codex/\n# END AGENTDEVKIT LOCAL fedcba9876543210\n', true],
+  ['changed start', '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdeZ\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n', false],
 ];
 
 for (const [name, marker, detected] of variants) {
-  test(`diagnóstico de marcador ${name} preserva exclude e índice`, t => {
+  test(`marker diagnosis (${name}) keeps the exclude file and index`, t => {
     const { root, index, exclude } = fixture(t);
-    writeFileSync(exclude, Buffer.from(`# exclusões humanas\r\n*.privado\r\n${marker}# fim humano\r\n`));
+    writeFileSync(exclude, Buffer.from(`# human exclusions\r\n*.private\r\n${marker}# human end\r\n`));
     const before = snapshots([exclude, index, join(root, '.git/config'), join(root, '.gitignore')]);
     const plan = planLocalIgnore(root);
     assert.deepEqual(plan.edits, []);
@@ -355,7 +356,7 @@ for (const [name, marker, detected] of variants) {
   });
 }
 
-test("legacy marker blocks check; isolated coverage warnings do not block", t => {
+test("the legacy marker blocks the check; coverage warnings alone do not block", t => {
   const { root, index, exclude } = fixture(t);
   const marker = '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef';
   const body = `${marker}\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n`;
@@ -366,7 +367,7 @@ test("legacy marker blocks check; isolated coverage warnings do not block", t =>
   assert.ok(withMarker.pending.some(item => item.code === 'shared-ignore-legacy'));
   assertUnchanged(before);
   // Only fixture is modified; ignore rules remain the same.
-  writeFileSync(exclude, body.replace(marker, '# marcador desativado na fixture'));
+  writeFileSync(exclude, body.replace(marker, '# marker disabled in the fixture'));
   const edited = snapshots([exclude, index, join(root, '.git/config'), join(root, '.gitignore')]);
   const withoutMarker = checkLocalIgnore(planLocalIgnore(root));
   assert.equal(withoutMarker.ok, true);
@@ -375,10 +376,10 @@ test("legacy marker blocks check; isolated coverage warnings do not block", t =>
   assertUnchanged(edited);
 });
 
-test('comandos e sync direto preservam marcador reconhecido e Git', { skip: !supportsRuntime ? 'A CLI do kit requer Node.js 24 ou superior nesta fixture.' : false, timeout: 180000 }, t => {
+test('commands and direct sync keep a recognized marker and Git data', { skip: !supportsRuntime ? 'The kit CLI needs Node.js 24 or later in this fixture.' : false, timeout: 180000 }, t => {
   const { root, index, exclude } = fixture(t);
-  const marker = '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n# linha humana no bloco\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n';
-  writeFileSync(exclude, `# prefixo humano\n${marker}# sufixo humano\n`);
+  const marker = '# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n# human line in the block\n/.claude/\n# END AGENTDEVKIT LOCAL 0123456789abcdef\n';
+  writeFileSync(exclude, `# human prefix\n${marker}# human suffix\n`);
   const before = snapshots([exclude, index, join(root, '.git/config'), join(root, '.gitignore')]);
   for (const args of [['init', '--agents', 'codex'], ['update'], ['update', '--force'], ['sync'], ['sync', '--force']]) {
     const result = run(root, process.execPath, [cli, ...args, '--target', root, '--yes', '--json']);
@@ -411,7 +412,7 @@ test('comandos e sync direto preservam marcador reconhecido e Git', { skip: !sup
       assertUnchanged(before);
     }
   }
-  writeFileSync(exclude, '# prefixo humano\n# sufixo humano\n');
+  writeFileSync(exclude, '# human prefix\n# human suffix\n');
   const withoutMarker = snapshots([exclude, index, join(root, '.git/config'), join(root, '.gitignore')]);
   for (const args of [['doctor'], ['sync', '--check']]) {
     const result = run(root, process.execPath, [cli, ...args, '--target', root, '--lang', 'pt']);
@@ -421,24 +422,24 @@ test('comandos e sync direto preservam marcador reconhecido e Git', { skip: !sup
     const data = JSON.parse(structured.stdout);
     assert.equal(data.error, undefined);
     assert.ok(![...(data.issues || []), ...(data.localIgnore?.pending || [])].some(item => item.code === 'shared-ignore-legacy'));
-    assert.ok(result.stdout.trim(), 'Saída humana vazia');
+    assert.ok(result.stdout.trim(), 'Empty human output');
     assert.ok(!result.stdout.includes(guidance.pt), result.stdout);
     assertUnchanged(withoutMarker);
   }
 });
 
-test("worktree linked preserves shared exclusion and human indices", { skip: !supportsRuntime ? 'A CLI do kit requer Node.js 24 ou superior nesta fixture.' : false, timeout: 180000 }, t => {
+test("linked worktree keeps the shared exclusion and human indexes", { skip: !supportsRuntime ? 'The kit CLI needs Node.js 24 or later in this fixture.' : false, timeout: 180000 }, t => {
   const { base, root, index, exclude } = fixture(t);
   git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '--no-verify', '-m', 'fixture');
-  writeFileSync(join(root, 'human.txt'), 'alteração preparada na principal\n');
+  writeFileSync(join(root, 'human.txt'), 'change staged in the main worktree\n');
   git(root, 'add', '--', 'human.txt');
   const linked = join(base, 'linked');
   const added = run(root, 'git', ['worktree', 'add', '--quiet', '-b', 'linked-fixture', linked]);
   if (added.status !== 0 && /(?:not a git command|unknown subcommand|not supported)/i.test(added.stderr || '')) {
-    return t.skip('Git worktree não disponível na fixture.');
+    return t.skip('Git worktree is not available in the fixture.');
   }
   assert.equal(added.status, 0, added.stderr || added.error?.message);
-  writeFileSync(join(linked, 'human.txt'), 'alteração preparada na vinculada\n');
+  writeFileSync(join(linked, 'human.txt'), 'change staged in the linked worktree\n');
   git(linked, 'add', '--', 'human.txt');
   const linkedIndex = resolve(linked, git(linked, 'rev-parse', '--git-path', 'index'));
   const linkedExclude = resolve(linked, git(linked, 'rev-parse', '--git-path', 'info/exclude'));
@@ -447,7 +448,7 @@ test("worktree linked preserves shared exclusion and human indices", { skip: !su
   const excludeParent = statSync(dirname(exclude), { bigint: true });
   assert.equal(linkedParent.dev, excludeParent.dev);
   assert.equal(linkedParent.ino, excludeParent.ino);
-  writeFileSync(exclude, '# regra humana\n# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n');
+  writeFileSync(exclude, '# human rule\n# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\n/.claude/\n');
   const before = snapshots([exclude, index, linkedIndex, join(root, '.git/config'), join(root, '.gitignore'), join(linked, '.gitignore')]);
   const plan = planLocalIgnore(linked);
   assert.ok(checkLocalIgnore(plan).pending.some(item => item.code === 'shared-ignore-legacy'));

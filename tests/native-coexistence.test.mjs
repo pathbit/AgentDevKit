@@ -56,9 +56,9 @@ async function cli(root, args, expected = 0) {
   return value;
 }
 
-test("Windows overlay rule allows distinct destination of a link staged", { timeout: 120000 }, t => {
+test("the Windows overlay rule allows a destination different from a staged link", { timeout: 120000 }, t => {
   const { root, git } = fixture(t);
-  put(root, 'AGENTS.md', '# regras humanas\n');
+  put(root, 'AGENTS.md', '# human rules\n');
   if (!link(t, 'AGENTS.md', join(root, 'CLAUDE.md'))) return;
   git('add', '--all');
   const index = readFileSync(join(root, '.git/index'));
@@ -74,10 +74,10 @@ test("Windows overlay rule allows distinct destination of a link staged", { time
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("preserves stable links with coexisting customers and checks the overlay of Windows", { timeout: 120000 }, t => {
+test("keeps stable links with several clients side by side and checks the Windows overlay", { timeout: 120000 }, t => {
   const { root, directory, git } = fixture(t);
-  for (const [path, content] of Object.entries({ 'AGENTS.md': '# regras\n', 'packages/core/README.md': '# pacote\n', '.claude/skills/triage/SKILL.md': '# triage\n', '.claude/skills/triage/REFERENCE.md': '# referência\n', '.claude/agents/reviewer.md': '# revisor\n', '.claude/.gitignore': 'privado.json\n', '.github/agents/reviewer.agent.md': '# revisor\n' })) put(root, path, content);
-  put(directory, 'outside/config.json', '{"humano":true}\n');
+  for (const [path, content] of Object.entries({ 'AGENTS.md': '# rules\n', 'packages/core/README.md': '# package\n', '.claude/skills/triage/SKILL.md': '# triage\n', '.claude/skills/triage/REFERENCE.md': '# reference\n', '.claude/agents/reviewer.md': '# reviewer\n', '.claude/.gitignore': 'private.json\n', '.github/agents/reviewer.agent.md': '# reviewer\n' })) put(root, path, content);
+  put(directory, 'outside/config.json', '{"human":true}\n');
   if (!link(t, 'AGENTS.md', join(root, 'CLAUDE.md')) || !link(t, 'packages/core/README.md', join(root, 'README.md'))
     || !link(t, '../.claude/skills', join(root, '.codex/skills'), 'dir') || !link(t, '../../outside/config.json', join(root, '.claude/settings.local.json'))) return;
   git('add', '--all');
@@ -103,13 +103,13 @@ test("preserves stable links with coexisting customers and checks the overlay of
   assert.deepEqual(readFileSync(join(directory, 'outside/config.json')), outside);
 });
 
-test("install and update on configured agents preserving files, links and index", async t => {
+test("install and update over configured agents keep files, links and the index", async t => {
   const { root, directory, git } = fixture(t);
   const files = {
     'AGENTS.md': '# Project rules\n\nKeep the existing workflow.\n',
     'packages/core/README.md': '# Existing package\n',
     '.claude/skills/triage/SKILL.md': '# Existing triage\n',
-    '.claude/skills/triage/REFERENCE.md': '# Existing reference\n\nLeia [manual](https://example.com/manual).\n',
+    '.claude/skills/triage/REFERENCE.md': '# Existing reference\n\nRead [manual](https://example.com/manual).\n',
     '.claude/agents/reviewer.md': '# Existing reviewer\n\nUse the project conventions.\n',
     '.claude/.gitignore': 'private-settings.json\n',
     '.github/agents/reviewer.agent.md': '# Existing Copilot reviewer\n',
@@ -166,16 +166,16 @@ test("install and update on configured agents preserving files, links and index"
   assert.deepEqual(readFileSync(join(directory, 'outside/config.json')), outside);
 });
 
-test('instalador e sincronizador preservam o prompt ZCode humano e atualizam o perfil gerenciado', async t => {
+test('the installer and the synchronizer keep a human ZCode prompt and update the managed profile', async t => {
   const { root, git } = fixture(t);
   const human = '.zcode/agents/reviewer.md';
   const managed = '.zcode/agents/documenter.md';
   const source = '.pbai4devs/agents/documenter/AGENT.md';
   const state = '.pbai4devs/state/agentdevkit.json';
-  const installedBody = '---\r\nname: reviewer\r\ndescription: Revisor da equipe.\r\ntools: [Read]\r\n---\r\n\r\n# Revisão da equipe\r\n';
+  const installedBody = '---\r\nname: reviewer\r\ndescription: Team reviewer.\r\ntools: [Read]\r\n---\r\n\r\n# Team review\r\n';
   put(root, human, installedBody);
   git('add', '--', human);
-  const userBytes = Buffer.from(installedBody + '\r\nUse os critérios da equipe.\r\n');
+  const userBytes = Buffer.from(installedBody + '\r\nUse the team criteria.\r\n');
   put(root, human, userBytes);
   const index = readFileSync(join(root, '.git/index'));
   const assertPreserved = result => {
@@ -190,18 +190,18 @@ test('instalador e sincronizador preservam o prompt ZCode humano e atualizam o p
   await cli(root, ['doctor']);
 
   const original = readFileSync(join(root, source), 'utf8');
-  put(root, source, original.replace(/^# .+$/m, '# Documentador atualizado pela CLI'));
+  put(root, source, original.replace(/^# .+$/m, '# Documenter updated by the CLI'));
   assertPreserved(await cli(root, ['update', '--yes']));
-  assert.match(readFileSync(join(root, managed), 'utf8'), /^# Documentador atualizado pela CLI$/m);
+  assert.match(readFileSync(join(root, managed), 'utf8'), /^# Documenter updated by the CLI$/m);
 
-  put(root, source, original.replace(/^# .+$/m, '# Documentador atualizado pelo sincronizador'));
+  put(root, source, original.replace(/^# .+$/m, '# Documenter updated by the synchronizer'));
   const messages = [];
   const sync = { root, force: true, output: message => messages.push(message) };
   const synchronized = synchronize(sync);
   assert.equal(synchronized.exitCode, 0);
   assertPreserved(synchronized);
   assert.ok(messages.some(message => message.includes(human)));
-  assert.match(readFileSync(join(root, managed), 'utf8'), /^# Documentador atualizado pelo sincronizador$/m);
+  assert.match(readFileSync(join(root, managed), 'utf8'), /^# Documenter updated by the synchronizer$/m);
   assertPreserved(synchronize({ ...sync, check: true }));
   assertPreserved(await cli(root, ['sync', '--check']));
   const saved = JSON.parse(readFileSync(join(root, state)));
@@ -216,7 +216,7 @@ test("keeps a registered mixed ZCode block without regenerating or consuming its
   const state = '.pbai4devs/state/agentdevkit.json';
   const overlay = '.pbai4devs/state/derived.json';
   await cli(root, ['init', '--yes', '--agents', 'zcode']);
-  const { text, sha256 } = mergeManagedContent('# Agente da equipe\n', 'Referência anterior a revisar.');
+  const { text, sha256 } = mergeManagedContent('# Team agent\n', 'Earlier reference to review.');
   const prior = JSON.parse(readFileSync(join(root, state)));
   delete prior.files[path];
   delete prior.files[installedPath];
@@ -237,7 +237,7 @@ test("keeps a registered mixed ZCode block without regenerating or consuming its
   await cli(root, ['doctor']);
 });
 
-test('preserva raiz externa, link pendente e ciclo preservando os destinos', async t => {
+test('keeps an external root, a dangling link and a cycle without touching their destinations', async t => {
   const { root, directory } = fixture(t);
   put(directory, 'outside/secret.txt', 'outside remains unchanged\n');
   put(root, 'CLAUDE.md/notes.txt', 'Existing entrypoint directory\n');
@@ -262,7 +262,7 @@ test('preserva raiz externa, link pendente e ciclo preservando os destinos', asy
   assert.equal(existsSync(join(directory, 'outside/skills')), false);
 });
 
-test("link on already managed path remains an error and does not cause recordings", async t => {
+test("a link on an already managed path is still an error and causes no writes", async t => {
   const { root, directory } = fixture(t);
   await cli(root, ['init', '--yes', '--agents', 'claude']);
   const path = '.claude/agents/reviewer.md', file = join(root, path);
@@ -278,7 +278,7 @@ test("link on already managed path remains an error and does not cause recording
   assert.equal(readFileSync(join(directory, 'outside.txt'), 'utf8'), 'external content\n');
 });
 
-test("link created after plan blocks application before any change", t => {
+test("a link created after the plan stops the apply before any change", t => {
   const { root, directory } = fixture(t);
   put(directory, 'outside.txt', 'external content\n');
   const plan = planInstallation({ target: root, clients: ['claude'] });
@@ -289,7 +289,7 @@ test("link created after plan blocks application before any change", t => {
   assert.equal(readFileSync(join(directory, 'outside.txt'), 'utf8'), 'external content\n');
 });
 
-test("preserves configuration JSON native even when it has the format of an index generated", async t => {
+test("keeps a native JSON configuration even when it has the shape of a generated index", async t => {
   const { root } = fixture(t);
   const path = '.agents/skills.json', content = '{"entries":[{"path":"my-skills/private"}]}\n';
   put(root, path, content);
@@ -301,7 +301,7 @@ test("preserves configuration JSON native even when it has the format of an inde
   assert.equal(readFileSync(join(root, path), 'utf8'), content);
 });
 
-test("migrating indices proven generated by standalone synchronization", async t => {
+test("migrates indexes proven to be generated by the standalone synchronization", async t => {
   const { root } = fixture(t);
   const path = '.agents/skills.json';
   const preparation = planInstallation({ target: root, clients: ['antigravity', 'claude'] });
@@ -332,19 +332,19 @@ test("migrating indices proven generated by standalone synchronization", async t
   }
 });
 
-test("recognizes index regenerated by standalone and updates the state by CLI", async t => {
+test("recognizes an index regenerated by the standalone script and updates the state through the CLI", async t => {
   const { root } = fixture(t);
   await cli(root, ['init', '--yes', '--agents', 'antigravity']);
   put(root, '.pbai4devs/skills/project/local-extra/SKILL.md', '---\nname: local-extra\ndescription: Native coexistence fixture.\n---\n\n# Local extra\n\nUse this local skill.\n');
   const changed = synchronize({ root, output() {} });
   assert.equal(changed.exitCode, 0);
-  assert.ok(!inspect(root).issues.some(issue => issue.path === '.agents/skills.json'), 'O índice tem proveniência de regeneração.');
+  assert.ok(!inspect(root).issues.some(issue => issue.path === '.agents/skills.json'), 'The index has a regeneration provenance.');
   await cli(root, ['sync']);
   await cli(root, ['doctor']);
   await cli(root, ['sync', '--check']);
 });
 
-test("preserves human file that occupies a skill folder and omits unavailable entries", async t => {
+test("keeps a human file that sits where a skill folder goes and leaves out unavailable entries", async t => {
   const { root } = fixture(t);
   const path = '.agents/skills', content = 'Existing native configuration\n';
   put(root, path, content);
@@ -356,7 +356,7 @@ test("preserves human file that occupies a skill folder and omits unavailable en
   assert.equal(readFileSync(join(root, path), 'utf8'), content);
 });
 
-test("preserves Readme.md and human inputs with different boxes without creating duplicates", async t => {
+test("keeps Readme.md and human entry files with different letter case without creating duplicates", async t => {
   const { root, git } = fixture(t);
   const files = {
     'Readme.md': '# Existing Express-style readme\n',
@@ -389,7 +389,7 @@ test("preserves Readme.md and human inputs with different boxes without creating
   for (const path of ['agents.md', 'claude.md', 'Gemini.md']) assert.equal(state.blocks[path], managedBlockDigest(readFileSync(join(root, path))), path);
 });
 
-test("rename a root entry for single alias preserves the name; ambiguous adapter directory remains refused", async t => {
+test("a root entry renamed to a single alias keeps its name; an ambiguous adapter directory is still refused", async t => {
   const { root } = fixture(t);
   await cli(root, ['init', '--yes', '--agents', 'codex']);
   renameSync(join(root, 'AGENTS.md'), join(root, 'agents.md'));

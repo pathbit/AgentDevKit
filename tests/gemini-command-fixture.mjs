@@ -38,8 +38,8 @@ export function inspectFixture(text, expectedHumanPrompt) {
   const promptPlaceholderCount = count(prompt, '{{args}}');
   return {
     fixtureSyntaxValid: true,
-    humanDescriptionPreserved: match.groups.description === '"Comando humano"',
-    humanCommentPreserved: match.groups.comment === ' # preservar comentário',
+    humanDescriptionPreserved: match.groups.description === '"Human command"',
+    humanCommentPreserved: match.groups.comment === ' # keep this comment',
     humanPromptPreserved,
     managedReferencePresent: blockValid && count(block, reference) === 1,
     metadataVerified,

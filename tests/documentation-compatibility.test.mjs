@@ -36,28 +36,28 @@ test("the exercise adds links without overwriting content, permissions or other 
   assert.deepEqual(workspace(root), after);
 });
 
-test("changed document after inventory or plan blocks fixture before creating index", t => {
+test("a document changed after the inventory or the plan stops the exercise before the index is created", t => {
   const { root, documentation, project } = fixture(t);
   const plan = createAdditivePlan(root, documentation, project);
   const edited = '# Human edit after planning\n';
   writeFileSync(join(root, 'Readme.md'), edited);
-  assert.throws(() => createAdditivePlan(root, documentation, project), /mudou após o inventário/);
-  assert.throws(() => applyAdditiveFixture(root, plan), /mudou depois do plano/);
+  assert.throws(() => createAdditivePlan(root, documentation, project), /changed after the inventory/);
+  assert.throws(() => applyAdditiveFixture(root, plan), /changed after the plan/);
   assert.equal(readFileSync(join(root, 'Readme.md'), 'utf8'), edited);
   assert.equal(existsSync(join(root, plan.create.path)), false);
 });
 
-test("Index created by another person after plan is not overwritten", t => {
+test("an index created by someone else after the plan is not overwritten", t => {
   const { root, documentation, project } = fixture(t);
   const plan = createAdditivePlan(root, documentation, project), before = readFileSync(join(root, plan.append.path));
   mkdirSync(join(root, 'docs/agentdevkit-validation'));
   writeFileSync(join(root, plan.create.path), '# Human index\n');
-  assert.throws(() => applyAdditiveFixture(root, plan), /índice apareceu/);
+  assert.throws(() => applyAdditiveFixture(root, plan), /index appeared/);
   assert.equal(readFileSync(join(root, plan.create.path), 'utf8'), '# Human index\n');
   assert.deepEqual(readFileSync(join(root, plan.append.path)), before);
 });
 
-test("link inserted after plan does not redirect document writing", t => {
+test("a link inserted after the plan does not redirect the document write", t => {
   const { root, documentation, project } = fixture(t);
   const plan = createAdditivePlan(root, documentation, project);
   const outside = mkdtempSync(join(tmpdir(), 'agentdevkit-docs-external-'));
@@ -65,14 +65,14 @@ test("link inserted after plan does not redirect document writing", t => {
   const externalFile = join(outside, 'document.md'); writeFileSync(externalFile, 'External original.\n');
   unlinkSync(join(root, 'Readme.md'));
   try { symlinkSync(externalFile, join(root, 'Readme.md'), 'file'); }
-  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Criação de symlink indisponível.'); return; } throw error; }
-  assert.throws(() => applyAdditiveFixture(root, plan), /Link documental recusado/);
+  catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('Symlink creation is not available.'); return; } throw error; }
+  assert.throws(() => applyAdditiveFixture(root, plan), /Documentation link refused/);
   assert.equal(readFileSync(externalFile, 'utf8'), 'External original.\n');
   assert.equal(existsSync(join(root, plan.create.path)), false);
 });
 
-test("opaque inventory does not allow to follow README symbolic and prefers the real Zod document", () => {
-  assert.throws(() => selectReadme({ files: [{ path: 'README.md', kind: 'symbolic-link', role: 'readme' }] }, 'zod'), /Nenhum README regular/);
+test("an opaque inventory does not follow a symbolic README and prefers the real Zod document", () => {
+  assert.throws(() => selectReadme({ files: [{ path: 'README.md', kind: 'symbolic-link', role: 'readme' }] }, 'zod'), /No regular README/);
   const chosen = selectReadme({ files: [
     { path: 'README.md', kind: 'symbolic-link', role: 'readme' },
     { path: 'packages/other/README.md', kind: 'file', role: 'readme', sha256: 'a'.repeat(64) },
@@ -81,10 +81,10 @@ test("opaque inventory does not allow to follow README symbolic and prefers the 
   assert.equal(chosen.path, 'packages/zod/README.md');
 });
 
-test("conference fails if content outside the plan is changed", t => {
+test("the check fails if content outside the plan changes", t => {
   const { root, original, documentation, project } = fixture(t);
   const before = workspace(root), plan = createAdditivePlan(root, documentation, project);
   applyAdditiveFixture(root, plan);
   writeFileSync(join(root, 'unrelated.txt'), 'Changed outside the plan.\n');
-  assert.throws(() => assertAdditivePreservation(root, before, plan, original), /fora do plano/);
+  assert.throws(() => assertAdditivePreservation(root, before, plan, original), /outside the plan/);
 });

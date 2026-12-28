@@ -6,9 +6,9 @@ const protections = ['acl-deny', 'immutable'];
 const kinds = ['install', 'update', 'sync'];
 
 export const expectedNames = [
-  ...['install', 'sync'].flatMap(kind => ['acl', 'xattr'].map(type => `${kind}: atualização preserva ${type} existente no macOS`)),
-  ...['install', 'sync'].map(kind => `${kind}: atualização preserva ACL que nega append ou recusa com segurança no macOS`),
-  ...kinds.flatMap(kind => protections.map(protection => `${kind}: recusa alteração quando ${protection} nega escrita e preserva estado observado após recusa`)),
+  ...['install', 'sync'].flatMap(kind => ['acl', 'xattr'].map(type => `${kind}: update preserves existing ${type} on macOS`)),
+  ...['install', 'sync'].map(kind => `${kind}: update preserves an append-deny ACL or refuses safely on macOS`),
+  ...kinds.flatMap(kind => protections.map(protection => `${kind}: refuses a change when ${protection} denies writing and keeps the observed state after refusal`)),
 ];
 
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -5,7 +5,7 @@ import {
   markDiagnosticsBoundary,
 } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
 
-test("preserves its own diagnoses and legitimate causes without modifying objects", () => {
+test("preserves its own diagnostics and legitimate causes without modifying objects", () => {
   const cause = Object.assign(new Error('synthetic'), {
     uncertainPaths: ['backup/a'],
     cleanupFailures: [{ path: 'backup/b', message: 'cleanup failed' }],
@@ -22,7 +22,7 @@ test("preserves its own diagnoses and legitimate causes without modifying object
   assert.equal(outer.cause, cause);
 });
 
-test("does not execute own bug getters, arrays and cleaning inputs", () => {
+test("does not run own getters on the error, arrays, or cleanup entries", () => {
   let calls = 0;
   const getter = () => { calls++; throw Error('synthetic'); };
   const arr = ['a', 'b'];
@@ -36,7 +36,7 @@ test("does not execute own bug getters, arrays and cleaning inputs", () => {
   assert.equal(calls, 0);
 });
 
-test("does not execute direct, revoked, array or prototype proxies traps", () => {
+test("does not run traps of direct, revoked, array, or prototype proxies", () => {
   let traps = 0;
   const handler = {
     get() { traps++; throw Error(); },
@@ -54,15 +54,15 @@ test("does not execute direct, revoked, array or prototype proxies traps", () =>
   assert.equal(traps, 0);
 });
 
-test("custom prototype truncation brand and does not take inherited data", () => {
-  const prototype = { rollbackPreservedPaths: ['herdado'] };
-  const error = Object.assign(Object.create(prototype), { uncertainPaths: ['próprio'] });
+test("a custom prototype marks truncation and contributes no inherited data", () => {
+  const prototype = { rollbackPreservedPaths: ['inherited'] };
+  const error = Object.assign(Object.create(prototype), { uncertainPaths: ['own'] });
   const diagnostics = collectErrorDiagnostics(error);
-  assert.deepEqual(diagnostics.preservedPaths, ['próprio']);
+  assert.deepEqual(diagnostics.preservedPaths, ['own']);
   assert.equal(diagnostics.truncated, true);
 });
 
-test('limita grafos e arrays, reconhece ciclos e respeita fronteira mapeada', () => {
+test('limits graphs and arrays, detects cycles, and respects a marked boundary', () => {
   const error = {};
   error.cause = error;
   error.uncertainPaths = Array.from({ length: 4100 }, (_, index) => String(index));
@@ -70,12 +70,12 @@ test('limita grafos e arrays, reconhece ciclos e respeita fronteira mapeada', ()
   assert.equal(diagnostics.preservedPaths.length, 4096);
   assert.equal(diagnostics.truncated, true);
 
-  const hidden = { uncertainPaths: ['não atravessar'] };
-  const boundary = markDiagnosticsBoundary({ cause: hidden, uncertainPaths: ['visível'] });
-  assert.deepEqual(collectErrorDiagnostics(boundary).preservedPaths, ['visível']);
+  const hidden = { uncertainPaths: ['do not cross'] };
+  const boundary = markDiagnosticsBoundary({ cause: hidden, uncertainPaths: ['visible'] });
+  assert.deepEqual(collectErrorDiagnostics(boundary).preservedPaths, ['visible']);
 });
 
-test("signals malformed or inaccessible diagnosis without inventing data", () => {
+test("flags malformed or inaccessible diagnostics without inventing data", () => {
   const cases = [
     { uncertainPaths: 'invalid' },
     { rollbackPreservedPaths: [42] },
@@ -89,7 +89,7 @@ test("signals malformed or inaccessible diagnosis without inventing data", () =>
   }
 });
 
-test("inherited diagnosis of altered standard prototype is uncertain without invoking getter", () => {
+test("diagnostics inherited from an altered standard prototype are uncertain and no getter runs", () => {
   let calls = 0;
   const previous = Object.getOwnPropertyDescriptor(Error.prototype, 'uncertainPaths');
   try {
@@ -107,7 +107,7 @@ test("inherited diagnosis of altered standard prototype is uncertain without inv
   }
 });
 
-test("maintains compatibility for regular data, duplicates and aggregated error", () => {
+test("keeps compatibility for regular data, duplicates, and aggregate errors", () => {
   const secondary = Object.assign(new Error('synthetic secondary'), {
     rollbackPreservedPaths: ['same', 'second'],
     cleanupFailures: [{ path: 'cleanup', message: 'reason' }],
@@ -125,7 +125,7 @@ test("maintains compatibility for regular data, duplicates and aggregated error"
   assert.equal(diagnostics.truncated, false);
 });
 
-test("limit is shared between lists and signals omission of later data", () => {
+test("the limit is shared between lists and flags that later data was left out", () => {
   const full = Array.from({ length: 4096 }, (_, index) => `item-${index}`);
   const exact = collectErrorDiagnostics({ rollbackPreservedPaths: full });
   assert.equal(exact.preservedPaths.length, 4096);
@@ -133,11 +133,11 @@ test("limit is shared between lists and signals omission of later data", () => {
 
   const over = collectErrorDiagnostics({
     rollbackPreservedPaths: full,
-    uncertainPaths: ['depois'],
-    cause: { uncertainPaths: ['causa'] },
+    uncertainPaths: ['later'],
+    cause: { uncertainPaths: ['cause'] },
   });
   assert.equal(over.preservedPaths.length, 4096);
   assert.equal(over.truncated, true);
-  assert(!over.preservedPaths.includes('depois'));
-  assert(!over.preservedPaths.includes('causa'));
+  assert(!over.preservedPaths.includes('later'));
+  assert(!over.preservedPaths.includes('cause'));
 });

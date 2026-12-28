@@ -10,13 +10,13 @@ import { extractManagedBlock, managedBlockDigest } from '../.pbai4devs/scripts/l
 import { extractTomlManagedBlock } from '../.pbai4devs/scripts/lib/managed-toml.mjs';
 import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 
-test("human edition in a previously generated note migrates to block ownership without unindexing", async t => {
+test("a human edit in a generated file migrates to block ownership without unstaging it", async t => {
   const { root, git, put, read } = fixture(t);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   const path = '.claude/agents/reviewer.md';
   const original = read(path);
   git('add', '--force', path); const index = git('ls-files', '--stage', '-z');
-  const human = `${original}\n# Meu complemento\n\nEsta regra é do usuário.\n`;
+  const human = `${original}\n# My addition\n\nThis rule belongs to the user.\n`;
   put(path, human);
   if (process.platform !== 'win32') chmodSync(join(root, path), 0o640);
   const mode = statSync(join(root, path)).mode & 0o777;
@@ -31,11 +31,11 @@ test("human edition in a previously generated note migrates to block ownership w
   assert.equal((await cli(root, ['update', '--force'])).changed, false);
 });
 
-test("removes block Gemini staged preserving later human edition and index", async t => {
+test("removes a staged Gemini block and keeps the later human edit and the index", async t => {
   const { root, git, put, read } = fixture(t);
   const path = '.gemini/commands/prepare-dev.toml';
-  put(path, '# comentário humano\r\ndescription = "Meu comando"\r\nprompt = "Siga a rotina do usuário."\r\n');
-  put('.gitignore', '# Ignore humano\n');
+  put(path, '# human comment\r\ndescription = "My command"\r\nprompt = "Follow the user routine."\r\n');
+  put('.gitignore', '# Human ignore\n');
   await cli(root, ['init', '--agents', 'codex', '--yes']);
   const statePath = '.pbai4devs/state/agentdevkit.json';
   const legacy = JSON.parse(read(statePath));
@@ -48,7 +48,7 @@ test("removes block Gemini staged preserving later human edition and index", asy
   git('add', '-f', '--', path, '.gitignore');
   const index = readFileSync(join(root, '.git/index'));
   const exclude = readFileSync(join(root, '.git/info/exclude'));
-  put(path, `${read(path)}\r\n# Edição humana posterior.\r\n`);
+  put(path, `${read(path)}\r\n# Later human edit.\r\n`);
   const plan = planInstallation({ target: root, mode: 'agents', clients: ['codex'] });
   const change = plan.changes.find(item => item.path === path);
   assert.equal(change?.stagedBlockAllowed, true);
@@ -56,27 +56,27 @@ test("removes block Gemini staged preserving later human edition and index", asy
   applyPlan(plan);
   assert.deepEqual(readFileSync(join(root, path)), expected);
   assert.equal(extractTomlManagedBlock(read(path)), null);
-  assert.match(read(path), /Siga a rotina do usuário/);
-  assert.match(read(path), /# Edição humana posterior\./);
+  assert.match(read(path), /Follow the user routine/);
+  assert.match(read(path), /# Later human edit\./);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), exclude);
-  assert.equal(read('.gitignore'), '# Ignore humano\n');
+  assert.equal(read('.gitignore'), '# Human ignore\n');
 });
 
-test("derivative reference edited is preserved and blocks direct sync and CLI, including force", async t => {
+test("an edited derived reference is preserved and blocks direct sync and CLI, even with force", async t => {
   const { root, git, put, read } = fixture(t);
-  put('.gitignore', '# Ignore humano\n');
-  put('humano.txt', 'Preparado no índice.\n');
-  git('add', '--', 'humano.txt', '.gitignore');
-  put('humano.txt', 'Preparado no índice.\nAlteração local.\n');
+  put('.gitignore', '# Human ignore\n');
+  put('human.txt', 'Staged in the index.\n');
+  git('add', '--', 'human.txt', '.gitignore');
+  put('human.txt', 'Staged in the index.\nLocal change.\n');
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   const source = '.pbai4devs/skills/project/local-only/SKILL.md';
-  put(source, '---\nname: local-only\ndescription: Recurso local para a verificação.\n---\n\n# Recurso local\n\nSiga esta rotina.\n');
+  put(source, '---\nname: local-only\ndescription: Local resource for the check.\n---\n\n# Local resource\n\nFollow this routine.\n');
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);
   const path = '.claude/skills/local-only/SKILL.md';
-  const human = `${read(path)}\n# Política humana\n\nNão remova este texto.\n`;
+  const human = `${read(path)}\n# Human policy\n\nDo not remove this text.\n`;
   put(path, human);
-  const protectedPaths = [path, source, 'humano.txt', '.gitignore', '.git/index', '.git/config', '.git/info/exclude', '.pbai4devs/mirrors.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json'];
+  const protectedPaths = [path, source, 'human.txt', '.gitignore', '.git/index', '.git/config', '.git/info/exclude', '.pbai4devs/mirrors.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json'];
   const before = new Map(protectedPaths.map(name => [name, readFileSync(join(root, name))]));
   const unchanged = () => { for (const [name, bytes] of before) assert.deepEqual(readFileSync(join(root, name)), bytes, name); };
   const check = synchronize({ root, check: true, output() {} });
@@ -85,7 +85,7 @@ test("derivative reference edited is preserved and blocks direct sync and CLI, i
   assert.ok(check.preserved.some(item => item.path === path && item.reason === 'derived-reference-diverged'));
   unchanged();
   for (const force of [false, true]) {
-    assert.throws(() => synchronize({ root, force, output() {} }), /Conteudo proprio preservado; resolva a colisao/);
+    assert.throws(() => synchronize({ root, force, output() {} }), /User content preserved; resolve the collision/);
     unchanged();
     const result = await cli(root, ['sync', ...(force ? ['--force'] : [])], 1);
     assert.ok(result.conflicts?.includes(path));
@@ -96,16 +96,16 @@ test("derivative reference edited is preserved and blocks direct sync and CLI, i
   assert.equal(extractManagedBlock(read(path)), null);
 });
 
-test("direct sync adds and removes human file block after the CLI reconciling the state", async t => {
+test("direct sync adds and removes the block in a human file after the CLI reconciles the state", async t => {
   const { root, put, read } = fixture(t);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   const source = '.pbai4devs/skills/project/local-only/SKILL.md';
   const path = '.claude/skills/local-only/SKILL.md';
-  const human = '# Política humana\n\nNão remova este texto.\n';
-  put(source, '---\nname: local-only\ndescription: Recurso local para a verificação.\n---\n\n# Recurso local\n\nSiga esta rotina.\n');
+  const human = '# Human policy\n\nDo not remove this text.\n';
+  put(source, '---\nname: local-only\ndescription: Local resource for the check.\n---\n\n# Local resource\n\nFollow this routine.\n');
   put(path, human);
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);
-  const block = '<!-- BEGIN AGENTDEVKIT -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/local-only/SKILL.md).\n<!-- END AGENTDEVKIT -->';
+  const block = '<!-- BEGIN AGENTDEVKIT -->\nRead and follow [source](../../../.pbai4devs/skills/project/local-only/SKILL.md).\n<!-- END AGENTDEVKIT -->';
   assert.equal(read(path), `${human}\n${block}\n`);
   assert.equal(extractManagedBlock(read(path)), block);
   await cli(root, ['sync']);
@@ -120,10 +120,10 @@ test("direct sync adds and removes human file block after the CLI reconciling th
   assert.equal(extractManagedBlock(read(path)), null);
 });
 
-for (const mode of ['sync', 'deselect']) test(`recriação própria após remoção de arquivo misto substitui ownership antigo de bloco: ${mode}`, async t => {
+for (const mode of ['sync', 'deselect']) test(`recreating a file after a mixed file was removed replaces the old block ownership: ${mode}`, async t => {
   const { root, put, read } = fixture(t);
   const native = '.claude/agents/reviewer.md';
-  put('AGENTS.md', '# Meu projeto anterior\n'); put(native, '# Meu revisor anterior\n');
+  put('AGENTS.md', '# My previous project\n'); put(native, '# My previous reviewer\n');
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   rmSync(join(root, 'AGENTS.md')); rmSync(join(root, native));
   assert.equal(synchronize({ root, output() {} }).exitCode, 0);

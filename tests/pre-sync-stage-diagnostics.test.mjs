@@ -11,7 +11,7 @@ import { main as cliMain } from '../src/cli.mjs';
 import { collectErrorDiagnostics } from '../.pbai4devs/scripts/lib/error-reporting.mjs';
 
 for (const entry of ['planner', 'cli-json', 'doctor-json']) {
-  test(`falha anterior ao sync e limpeza do estágio conservam diagnóstico (${entry})`, { timeout: 240000 }, async t => {
+  test(`a failure before sync and the stage cleanup keep the diagnostics (${entry})`, { timeout: 240000 }, async t => {
     const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-presync-diagnostic-')));
     const rootIdentity = fs.lstatSync(root, { bigint: true });
     let stage, stageIdentity;
@@ -22,7 +22,7 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
         let current;
         try { current = fs.lstatSync(path, { bigint: true }); }
         catch (error) { if (error.code === 'ENOENT') continue; throw error; }
-        assert.ok(current.isDirectory() && !current.isSymbolicLink() && current.dev === identity.dev && current.ino === identity.ino, `diretório substituído deve ser preservado: ${path}`);
+        assert.ok(current.isDirectory() && !current.isSymbolicLink() && current.dev === identity.dev && current.ino === identity.ino, `a replaced directory must be preserved: ${path}`);
         fs.rmSync(path, { recursive: true });
       }
     });
@@ -31,19 +31,19 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
       assert.equal(child.status, 0, child.stderr);
     };
     git('init', '-q');
-    fs.writeFileSync(join(root, '.gitignore'), '# regra humana\n');
-    fs.writeFileSync(join(root, 'humano.txt'), 'sentinela humana\n');
-    git('add', '--', '.gitignore', 'humano.txt');
+    fs.writeFileSync(join(root, '.gitignore'), '# human rule\n');
+    fs.writeFileSync(join(root, 'human.txt'), 'human sentinel\n');
+    git('add', '--', '.gitignore', 'human.txt');
     applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
     const source = join(root, '.pbai4devs/skills/project/configure-project/SKILL.md');
-    const sentinel = 'SENTINELA_HUMANA_NAO_EXIBIR';
+    const sentinel = 'HUMAN_SENTINEL_DO_NOT_SHOW';
     fs.writeFileSync(source, fs.readFileSync(source, 'utf8').replace(/^description:.*$/m, `description: ${sentinel}`));
-    if (entry === 'doctor-json') assert.ok(inspect(root).issues.length, 'doctor precisa de uma issue preexistente');
-    const paths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'humano.txt'];
+    if (entry === 'doctor-json') assert.ok(inspect(root).issues.length, 'doctor needs an existing issue');
+    const paths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt'];
     const before = paths.map(path => fs.readFileSync(join(root, path)));
     const originalSource = fs.readFileSync(source);
-    const primary = Object.freeze(Object.assign(new Error('falha primária sintética'), { code: 'EIO' }));
-    const cleanupSecret = 'SEGREDO_SINTETICO_DA_LIMPEZA';
+    const primary = Object.freeze(Object.assign(new Error('synthetic primary failure'), { code: 'EIO' }));
+    const cleanupSecret = 'SYNTHETIC_CLEANUP_SECRET';
     const cleanup = Object.freeze(Object.assign(new Error(cleanupSecret), { code: 'EACCES' }));
     const temporary = fs.realpathSync(tmpdir());
     const stat = fs.lstatSync, read = fs.readFileSync, remove = fs.rmSync;
@@ -77,8 +77,8 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
         result = JSON.parse(output);
       }
     } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-    assert.ok(stage && primaryInjected && cleanupInjected, 'fixture deve falhar antes do sync e na limpeza');
-    assert.ok(fs.existsSync(stage), 'caminho incerto deve permanecer disponível para revisão');
+    assert.ok(stage && primaryInjected && cleanupInjected, 'the fixture must fail before sync and during cleanup');
+    assert.ok(fs.existsSync(stage), 'an uncertain path must remain available for review');
     paths.forEach((path, index) => assert.deepEqual(fs.readFileSync(join(root, path)), before[index], path));
     assert.deepEqual(fs.readFileSync(source), originalSource);
     const observed = entry === 'planner' ? collectErrorDiagnostics(error) : result.error || {};
@@ -92,12 +92,12 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
     }));
     if (entry === 'planner') {
       const diagnostics = collectErrorDiagnostics(error);
-      assert.equal(error?.code, 'EIO', 'o código primário deve permanecer disponível');
-      assert.equal(error?.cause, primary, 'a causa primária deve ser preservada');
+      assert.equal(error?.code, 'EIO', 'the primary code must remain available');
+      assert.equal(error?.cause, primary, 'the primary cause must be preserved');
       assert.ok(diagnostics.preservedPaths.includes(stage) || diagnostics.cleanupFailures.some(item => item.path === stage));
     } else {
       assert.notEqual(exit, 0); assert.equal(result.ok, false);
-      assert.equal(result.error?.code, 'EIO', 'a saída deve preservar o código primário');
+      assert.equal(result.error?.code, 'EIO', 'the output must preserve the primary code');
       if (entry === 'doctor-json') {
         const issue = result.issues.find(item => item.code === 'plan-inspection-failed');
         assert.equal(issue?.causeCode, 'EIO');
@@ -109,7 +109,7 @@ for (const entry of ['planner', 'cli-json', 'doctor-json']) {
       assert.ok((diagnostics.preservedPaths || []).includes(stage) || (diagnostics.cleanupFailures || []).some(item => item.path === stage));
       assert.equal(result.next[0].stage, 'review');
       assert.ok(!output.includes(sentinel));
-      assert.ok(!output.includes(cleanupSecret), 'a saída não deve exibir mensagem arbitrária da limpeza');
+      assert.ok(!output.includes(cleanupSecret), 'the output must not show an arbitrary cleanup message');
     }
   });
 }

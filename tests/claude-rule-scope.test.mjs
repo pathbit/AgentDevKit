@@ -19,7 +19,7 @@ test("always_on is global; manual and model_decision only have explicit referenc
   }
 });
 
-test("glo without metadata Claude does not become global nor is it inferred from Antigravity", () => {
+test("glob without Claude metadata does not become global and is not inferred from Antigravity", () => {
   const result = planClaudeRule({ trigger: 'glob', globs: '**/*.ts' });
   assert.equal(result.status, 'reference-only');
   assert.equal(result.activation, 'explicit-only');
@@ -49,9 +49,9 @@ test("YAML not supported, ambiguous or invalid blocks without creating global ru
     '---\npaths: ["src/**"]\npaths: ["**"]\n---\n',
     '---\npaths: ["src/**"]\n"paths": ["**"]\n---\n',
     '---\n"paths": ["src/**"]\npaths: ["**"]\n---\n',
-    '---\npaths: ["src/**"] # comentário\n---\n',
-    '---\npaths:\n  - src/** # comentário\n---\n',
-    '---\npaths: ["src/**"]\ndescription: texto\n---\n',
+    '---\npaths: ["src/**"] # comment\n---\n',
+    '---\npaths:\n  - src/** # comment\n---\n',
+    '---\npaths: ["src/**"]\ndescription: text\n---\n',
     '---\npaths: &scope ["src/**"]\n---\n',
     '---\npaths: *scope\n---\n', '---\n<<: *scope\npaths: ["src/**"]\n---\n',
     '---\npaths: !!seq ["src/**"]\n---\n',
@@ -73,31 +73,31 @@ test("patterns that depend on dialect or expansion are not divided or accepted",
     const result = planClaudeRule({ trigger: 'glob', nativeMetadata: meta([pattern]) });
     assert.equal(result.status, 'blocked', JSON.stringify(pattern));
   }
-  // No keys no branch expansion; text beyond documented limit
-  // it is also blocked before analyzing or producing a partial frontmatter.
+  // Braces are not expanded. Text beyond the documented limit is also blocked,
+  // before any parsing or partial frontmatter.
   assert.equal(planClaudeRule({ trigger: 'glob', nativeMetadata: meta(['x'.repeat(4 * 1024 * 1024)]) }).reason, 'metadata-too-large');
 });
 
-test("serialization cites the paths and preserves special text in the round-trip", () => {
-  const paths = Object.freeze(['src/**/*.ts', '/README.md', 'docs/ação #1.md', 'docs/it\'s "special".md', 'tests/🎯.test.js']);
+test("serialization quotes the paths and preserves special text in the round trip", () => {
+  const paths = Object.freeze(['src/**/*.ts', '/README.md', 'docs/naïve café #1.md', 'docs/it\'s "special".md', 'tests/🎯.test.js']);
   const frontmatter = serializeClaudePaths(paths);
   assert.equal(frontmatter, `---\npaths: ${JSON.stringify(paths)}\n---\n`);
   assert.deepEqual(parseClaudePaths(frontmatter), { ok: true, paths: [...paths] });
-  assert.deepEqual(paths, ['src/**/*.ts', '/README.md', 'docs/ação #1.md', 'docs/it\'s "special".md', 'tests/🎯.test.js']);
+  assert.deepEqual(paths, ['src/**/*.ts', '/README.md', 'docs/naïve café #1.md', 'docs/it\'s "special".md', 'tests/🎯.test.js']);
   for (const invalid of [[], [''], ['src/**', 'src/**'], ['src/**/*.{ts,tsx}'], ['src/**,tests/**'], ['src/**', null], ['../outside'], ['x'.repeat(4 * 1024 * 1024)]]) {
     assert.throws(() => serializeClaudePaths(invalid));
   }
   for (const invalid of [null, undefined, 'src/**', {}]) assert.throws(() => serializeClaudePaths(invalid));
 });
 
-test("Unicode isolated surrogates are refused before generation and in human content", () => {
+test("isolated Unicode surrogates are refused before generation and in human content", () => {
   for (const escape of ['\\ud800', '\\udc00', '\\ud800x', 'x\\udc00', '\\ud800\\ud800']) {
     const flow = `---\npaths: ["${escape}"]\n---\n`;
     const block = `---\npaths:\n  - "${escape}"\n---\n`;
     for (const yaml of [flow, block]) {
       assert.equal(parseClaudePaths(yaml).ok, false, escape);
       assert.equal(planClaudeRule({ trigger: 'glob', nativeMetadata: yaml }).status, 'blocked', escape);
-      const collision = planClaudeRule({ trigger: 'glob', nativeMetadata: meta(['src/**']), humanFile: `${yaml}\n# Humano\n` });
+      const collision = planClaudeRule({ trigger: 'glob', nativeMetadata: meta(['src/**']), humanFile: `${yaml}\n# Human\n` });
       assert.equal(collision.action, 'preserve-human');
       assert.equal(collision.scopeMatches, false);
     }
@@ -107,18 +107,18 @@ test("Unicode isolated surrogates are refused before generation and in human con
   assert.deepEqual(parseClaudePaths(serializeClaudePaths(['tests/🎯.js'])), { ok: true, paths: ['tests/🎯.js'] });
 });
 
-test("characters out of c-printable YAML are not accepted", () => {
+test("characters outside YAML c-printable are not accepted", () => {
   for (const escape of ['\\ufffe', '\\uffff']) {
     for (const yaml of [`---\npaths: ["${escape}"]\n---\n`, `---\npaths:\n  - "${escape}"\n---\n`]) {
       assert.equal(parseClaudePaths(yaml).ok, false);
       assert.equal(planClaudeRule({ trigger: 'glob', nativeMetadata: yaml }).status, 'blocked');
-      assert.equal(planClaudeRule({ trigger: 'always_on', humanFile: `${yaml}\n# Humano\n` }).scopeMatches, false);
+      assert.equal(planClaudeRule({ trigger: 'always_on', humanFile: `${yaml}\n# Human\n` }).scopeMatches, false);
     }
   }
   for (const char of ['\ufffe', '\uffff']) assert.throws(() => serializeClaudePaths([`a${char}b`]));
 });
 
-test("Unicode or control spaces are not interpreted as separators YAML", () => {
+test("Unicode or control spaces are not read as YAML separators", () => {
   for (const separator of ['\u000b', '\u00a0', '\ufeff', '\u2028', '\u2029']) {
     for (const yaml of [`---\npaths:${separator}["src/**"]\n---\n`, `---\npaths: ${separator}["src/**"]\n---\n`, `---\npaths: ["src/**"]${separator}\n---\n`, `---\npaths: ["src/**"]\n---\n${separator}`]) {
       assert.equal(parseClaudePaths(yaml).ok, false, JSON.stringify(yaml));
@@ -140,19 +140,19 @@ test("contradictory metadata and invalid triggers never generate automatic rule"
 
 test("human collisions are preserved even with equal scope or identical content", () => {
   const input = meta(['src/**/*.ts']);
-  const human = `${input}\n# Instrução da equipe\n\nNão alterar.\n`;
+  const human = `${input}\n# Team instruction\n\nDo not change.\n`;
   const same = planClaudeRule({ trigger: 'glob', nativeMetadata: input, humanFile: human });
   assert.equal(same.status, 'preserved');
   assert.equal(same.action, 'preserve-human');
   assert.equal(same.scopeMatches, true);
-  const unequal = planClaudeRule({ trigger: 'glob', nativeMetadata: input, humanFile: `${meta(['**'])}\n# Humano\n` });
+  const unequal = planClaudeRule({ trigger: 'glob', nativeMetadata: input, humanFile: `${meta(['**'])}\n# Human\n` });
   assert.equal(unequal.scopeMatches, false);
   assert.equal(unequal.action, 'preserve-human');
-  const ambiguous = planClaudeRule({ trigger: 'glob', nativeMetadata: input, humanFile: '---\npaths: ["src/**"]\npaths: ["**"]\n---\n# Humano\n' });
+  const ambiguous = planClaudeRule({ trigger: 'glob', nativeMetadata: input, humanFile: '---\npaths: ["src/**"]\npaths: ["**"]\n---\n# Human\n' });
   assert.equal(ambiguous.status, 'preserved');
   assert.equal(ambiguous.scopeMatches, false);
   assert.equal(ambiguous.action, 'preserve-human');
-  assert.equal(planClaudeRule({ trigger: 'always_on', humanFile: '# Humano\n' }).scopeMatches, true);
+  assert.equal(planClaudeRule({ trigger: 'always_on', humanFile: '# Human\n' }).scopeMatches, true);
   assert.equal(planClaudeRule({ trigger: 'always_on', humanFile: human }).scopeMatches, false);
   assert.equal(planClaudeRule({ trigger: 'manual', humanFile: human }).action, 'preserve-human');
   assert.throws(() => planClaudeRule({ trigger: 'glob', humanFile: null }), TypeError);

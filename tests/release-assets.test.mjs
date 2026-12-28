@@ -20,7 +20,7 @@ const sourceMarker = 'AGENTDEVKIT_RELEASE_FIXTURE_SOURCE';
 
 function fixture(t, { packageVersion = version, lockVersion = packageVersion, rootVersion = packageVersion, rootEntry = true, packageName = name, registry, repository } = {}) {
   const artifacts = join(project, '.agent-tests'); mkdirSync(artifacts, { recursive: true });
-  const root = mkdtempSync(join(artifacts, 'release-assets com espaço-'));
+  const root = mkdtempSync(join(artifacts, 'release-assets with space ü-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const write = (path, content) => { const file = join(root, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, content); };
   const pkg = { name: packageName, version: packageVersion, type: 'module', description: 'Release fixture.',
@@ -70,7 +70,7 @@ function entries(archive) {
   return files;
 }
 
-test("release produces four files and checksum of the actual bytes of the package", async t => {
+test("a release produces four files and a checksum of the package's actual bytes", async t => {
   for (const refType of ['branch', 'tag']) await t.test(refType, subtest => {
     const { root, output, temporary } = fixture(subtest);
     const result = execute(root, { refType, refName: refType === 'tag' ? `v${version}` : 'master' });
@@ -123,10 +123,10 @@ test("release produces four files and checksum of the actual bytes of the packag
   });
 });
 
-test("README npm removes frontmatter and adapts only Markdown links out of code", t => {
+test("the npm README drops the frontmatter and rewrites only Markdown links outside code", t => {
   const { root, output, temporary } = fixture(t);
   const readme = [
-    '---', 'description: Fonte preservada.', 'language: pt', '---', '', '# Release fixture', '',
+    '---', 'description: Preserved source.', 'language: en', '---', '', '# Release fixture', '',
     '[Guide](docs/guide.md#start "Guide")',
     '![Brand](assets/logo.svg)', '[Space](<docs/a b.md#item>)',
     '[Nested](docs/topic(v1).md)', '[Root](/docs/root.md)',
@@ -148,7 +148,7 @@ test("README npm removes frontmatter and adapts only Markdown links out of code"
   const files = entries(readFileSync(join(output, `agentdevkit-${version}.tgz`)));
   const published = files.get('README.md').data.toString();
   assert.ok(published.startsWith('# Release fixture\n'));
-  assert.ok(!published.includes('description: Fonte preservada.'));
+  assert.ok(!published.includes('description: Preserved source.'));
   const base = 'https://github.com/pathbit/AgentDevKit/blob/main/';
   for (const link of ['docs/guide.md#start', 'assets/logo.svg', 'docs/a%20b.md#item', 'docs/topic(v1).md', 'docs/root.md', 'docs/guide.md?view=npm#start']) assert.ok(published.includes(base + link), link);
   for (const link of ['[Start](#start)', '[Npm](https://www.npmjs.com/package/example)', '[Mail](mailto:team@example.test)', '[CDN](//example.test/a.svg)', '`[literal](docs/local.md)`', '```markdown\n[literal](docs/local.md)\n```']) assert.ok(published.includes(link), link);
@@ -165,12 +165,12 @@ test("README npm removes frontmatter and adapts only Markdown links out of code"
   assert.deepEqual(readdirSync(temporary), []);
 });
 
-test("README, license and missing or empty metadata prevent any package", async t => {
+test("a missing or empty README, license or metadata prevents any package", async t => {
   const changes = [
-    { label: 'README ausente', file: 'README.md', remove: true, message: /README/ },
-    { label: 'LICENSE ausente', file: 'LICENSE', remove: true, message: /LICENSE/ },
-    { label: 'README vazio', file: 'README.md', content: '', message: /README/ },
-    { label: 'LICENSE vazia', file: 'LICENSE', content: ' \n', message: /LICENSE/ },
+    { label: 'missing README', file: 'README.md', remove: true, message: /README/ },
+    { label: 'missing LICENSE', file: 'LICENSE', remove: true, message: /LICENSE/ },
+    { label: 'empty README', file: 'README.md', content: '', message: /README/ },
+    { label: 'empty LICENSE', file: 'LICENSE', content: ' \n', message: /LICENSE/ },
     ...['description', 'license', 'author', 'keywords', 'repository', 'homepage', 'bugs', 'engines', 'bin'].map(key => ({ label: key, key, message: /Metadado|repository/ })),
   ];
   for (const scenario of changes) await t.test(scenario.label, subtest => {
@@ -190,7 +190,7 @@ test("README, license and missing or empty metadata prevent any package", async 
   });
 });
 
-test('falha do npm final limpa o staging e preserva as fontes', t => {
+test('a failure of the final npm pack cleans the staging area and keeps the sources', t => {
   const { root, output, temporary } = fixture(t);
   const before = readFileSync(join(root, 'README.md'));
   const hook = join(root, 'npm-failure.mjs');
@@ -203,7 +203,7 @@ test('falha do npm final limpa o staging e preserva as fontes', t => {
   assert.equal(existsSync(output), false);
 });
 
-test('notas incluem os dois destinos e respeitam a prioridade GitHub configurada', t => {
+test('release notes include both registries and follow the configured GitHub priority', t => {
   const { root, output } = fixture(t, { packageName: '@pathbit/agentdevkit', registry: 'https://npm.pkg.github.com', repository: { url: 'git+https://github.com/pathbit/AgentDevKit.git' } });
   const result = execute(root);
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -218,8 +218,8 @@ test('notas incluem os dois destinos e respeitam a prioridade GitHub configurada
   assert.doesNotMatch(notes, /releases\/download|--package=https|--scope=@/);
 });
 
-test("invalid or divergent tag fails before creating artifacts", async t => {
-  for (const refName of ['v9.9.9', 'v1.2.3-rc.1', 'v1.2.3/../../outside', '']) await t.test(refName || 'vazia', subtest => {
+test("an invalid or mismatched tag fails before creating artifacts", async t => {
+  for (const refName of ['v9.9.9', 'v1.2.3-rc.1', 'v1.2.3/../../outside', '']) await t.test(refName || 'empty', subtest => {
     const { root } = fixture(subtest);
     const result = execute(root, { refType: 'tag', refName });
     assert.ifError(result.error); assert.equal(result.status, 1, result.stdout + result.stderr);
@@ -228,7 +228,7 @@ test("invalid or divergent tag fails before creating artifacts", async t => {
   });
 });
 
-test("new package requires core and deletes tests, release and examples", async t => {
+test("a new package requires the core and rejects tests, release scripts and examples", async t => {
   for (const path of ['tests/fixture.mjs', 'scripts/release/fixture.mjs', 'examples/.claude/skills/example/SKILL.md']) await t.test(path, subtest => {
     const { root } = fixture(subtest);
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -247,12 +247,12 @@ test("new package requires core and deletes tests, release and examples", async 
   assert.match(result.stderr, /núcleo/);
 });
 
-test("unstable version and inconsistent versions of lock do not generate package", async t => {
+test("an unstable version or a mismatched lockfile version creates no package", async t => {
   const cases = [
     { label: 'prerelease', options: { packageVersion: '1.2.3-rc.1' }, message: /estável/i },
     { label: 'lock.version', options: { lockVersion: '9.9.9' }, message: /lockfile/i },
     { label: 'lock.packages root', options: { rootVersion: '9.9.9' }, message: /lockfile/i },
-    { label: 'lock sem entrada raiz', options: { rootEntry: false }, message: /lockfile/i },
+    { label: 'lock without a root entry', options: { rootEntry: false }, message: /lockfile/i },
   ];
   for (const scenario of cases) await t.test(scenario.label, subtest => {
     const { root } = fixture(subtest, scenario.options);
@@ -264,15 +264,15 @@ test("unstable version and inconsistent versions of lock do not generate package
 });
 
 // These fixtures exercise assembly and staging; a simulated full profile does not prove the test suites ran.
-test("build, mark and repeat preserve exit and create new evidence isolated", t => {
+test("building, marking and repeating keep the output and create separate new evidence", t => {
   const {root,output,temporary}=fixture(t),runner=mkdtempSync(join(project,'.agent-tests','runner-repeat-'));
   t.after(()=>rmSync(runner,{recursive:true,force:true}));
   const first=execute(root);assert.equal(first.status,0,first.stdout+first.stderr);
   const snapshot=()=>Object.fromEntries(readdirSync(output).sort().map(n=>[n,readFileSync(join(output,n))]));
   const sourceBefore=snapshot();
-  writeFileSync(join(runner,'agentdevkit-package'),'conteúdo humano');
+  writeFileSync(join(runner,'agentdevkit-package'),'human content');
   const firstMark=markVerified(output,{RUNNER_TEMP:runner});
-  assert.deepEqual(snapshot(),sourceBefore);assert.equal(readFileSync(join(runner,'agentdevkit-package'),'utf8'),'conteúdo humano');
+  assert.deepEqual(snapshot(),sourceBefore);assert.equal(readFileSync(join(runner,'agentdevkit-package'),'utf8'),'human content');
   const again=execute(root);assert.equal(again.status,0,again.stdout+again.stderr);assert.deepEqual(snapshot(),sourceBefore);
   const secondMark=markVerified(output,{RUNNER_TEMP:runner});
   assert.notEqual(firstMark,secondMark);assert.deepEqual(snapshot(),sourceBefore);
@@ -284,7 +284,7 @@ test("build, mark and repeat preserve exit and create new evidence isolated", t 
   assert.deepEqual(readdirSync(temporary),[]);
 });
 
-test("old marked output is only reused if it is identical out of verification", t => {
+test("an old marked output is reused only if it matches apart from the verification", t => {
   const {root,output}=fixture(t),first=execute(root);assert.equal(first.status,0,first.stdout+first.stderr);
   const file=join(output,'package-manifest.json'),manifest=JSON.parse(readFileSync(file));
   manifest.verification={status:'passed',profile:'full',sourceCommit:manifest.sourceCommit,checkedAt:'2026-11-16T00:00:00.000Z'};
@@ -300,18 +300,18 @@ test("old marked output is only reused if it is identical out of verification", 
   assert.deepEqual(readFileSync(file),before);
 });
 
-test("previous divergent output is preserved instead of rewritten", async t => {
+test("an earlier output that differs is kept instead of rewritten", async t => {
   for(const kind of ['archive','checksum','notes','extra','bad-verification','extra-verification','duplicate-key']) await t.test(kind,sub=>{
     const {root,output,temporary}=fixture(sub), first=execute(root);assert.equal(first.status,0,first.stdout+first.stderr);
     const manifestPath=join(output,'package-manifest.json');
-    if(kind==='archive')writeFileSync(join(output,'agentdevkit-'+version+'.tgz'),'tar humano');
-    if(kind==='checksum')writeFileSync(join(output,'SHA256SUMS'),'checksum humano');
-    if(kind==='notes')writeFileSync(join(output,'NOTES.txt'),'notas humanas');
-    if(kind==='extra')writeFileSync(join(output,'HUMANO.txt'),'arquivo humano');
+    if(kind==='archive')writeFileSync(join(output,'agentdevkit-'+version+'.tgz'),'human tar');
+    if(kind==='checksum')writeFileSync(join(output,'SHA256SUMS'),'human checksum');
+    if(kind==='notes')writeFileSync(join(output,'NOTES.txt'),'human notes');
+    if(kind==='extra')writeFileSync(join(output,'HUMAN.txt'),'human file');
     if(['bad-verification','extra-verification','duplicate-key'].includes(kind)){
       const value=JSON.parse(readFileSync(manifestPath));
       value.verification={status:kind==='bad-verification'?'pending':'passed',profile:'full',sourceCommit:value.sourceCommit,checkedAt:'2026-11-16T00:00:00.000Z'};
-      if(kind==='extra-verification')value.verification.human='não perder';
+      if(kind==='extra-verification')value.verification.human='do not lose';
       let text=JSON.stringify(value,null,2)+'\n';
       if(kind==='duplicate-key')text=text.replace('  "verification": {','  "verification": {},\n  "verification": {');
       writeFileSync(manifestPath,text);
@@ -324,7 +324,7 @@ test("previous divergent output is preserved instead of rewritten", async t => {
   });
 });
 
-test("Full simulated profile repeats build and exposes new path without changing index or output", t => {
+test("a simulated full profile repeats the build and exposes a new path without changing the index or the output", t => {
   const {root,output}=fixture(t),runner=mkdtempSync(join(project,'.agent-tests','runner-full-'));
   t.after(()=>rmSync(runner,{recursive:true,force:true}));
   const tests=join(root,'tests');mkdirSync(tests);
@@ -348,12 +348,12 @@ test("Full simulated profile repeats build and exposes new path without changing
   assert.ok(calls.some(args=>args.includes('tests/distribution.test.mjs')));
   const outputBefore=readFileSync(env.GITHUB_OUTPUT);
   runPipeline('full',{root,env,run:stub});
-  assert.deepEqual(readFileSync(env.GITHUB_OUTPUT),outputBefore,'GITHUB_OUTPUT ignorado sem opção explícita');
+  assert.deepEqual(readFileSync(env.GITHUB_OUTPUT),outputBefore,'GITHUB_OUTPUT is ignored without the explicit option');
   const human=join(root,'README.md'),humanBefore=readFileSync(human), rootBefore=readdirSync(root).sort();
   assert.throws(()=>runPipeline('full',{root,env:{...env,RUNNER_TEMP:root},run:stub,artifactOutput:human}),/Saída do workflow inválida/);
   assert.deepEqual(readFileSync(human),humanBefore);assert.deepEqual(readdirSync(root).sort(),rootBefore);
   const append=fs.appendFileSync;let appendError;
-  fs.appendFileSync=(path,...args)=>{if(String(path)===env.GITHUB_OUTPUT)throw Object.assign(new Error('falha sintética'),{code:'EACCES'});return append(path,...args)};
+  fs.appendFileSync=(path,...args)=>{if(String(path)===env.GITHUB_OUTPUT)throw Object.assign(new Error('synthetic failure'),{code:'EACCES'});return append(path,...args)};
   syncBuiltinESMExports();
   try {runPipeline('full',{root,env,run:stub,artifactOutput:env.GITHUB_OUTPUT})}catch(error){appendError=error}
   finally {fs.appendFileSync=append;syncBuiltinESMExports();}
@@ -364,25 +364,25 @@ test("Full simulated profile repeats build and exposes new path without changing
   assert.deepEqual(readFileSync(indexPath),indexBefore);
 });
 
-test("links in release folders are refused without writing in destination", async t => {
+test("links in release folders are refused without writing to their target", async t => {
   for(const item of ['.agent-tests','.agent-tests/release']) await t.test(item,sub=>{
     const {root,temporary}=fixture(sub), external=mkdtempSync(join(project,'.agent-tests','release-external-'));
     sub.after(()=>rmSync(external,{recursive:true,force:true}));
-    writeFileSync(join(external,'humano.txt'),'conteúdo humano');
+    writeFileSync(join(external,'human.txt'),'human content');
     if(item.includes('/'))mkdirSync(join(root,'.agent-tests'));
     try{symlinkSync(external,join(root,item),'dir')}catch(error){
-      if(['EPERM','EACCES','ENOSYS'].includes(error.code))return sub.skip('links indisponíveis');
+      if(['EPERM','EACCES','ENOSYS'].includes(error.code))return sub.skip('links unavailable');
       throw error;
     }
     const result=execute(root);
     assert.equal(result.status,1,result.stdout+result.stderr);assert.match(result.stderr,/Diretório de release inválido/);
-    assert.deepEqual(readdirSync(external),['humano.txt']);
-    assert.equal(readFileSync(join(external,'humano.txt'),'utf8'),'conteúdo humano');
+    assert.deepEqual(readdirSync(external),['human.txt']);
+    assert.equal(readFileSync(join(external,'human.txt'),'utf8'),'human content');
     assert.deepEqual(readdirSync(temporary),[]);
   });
 });
 
-test("npm error and cleaning failure preserve both causes and report temporary areas", t => {
+test("an npm error and a cleanup failure keep both causes and report the temporary areas", t => {
   const {root,output,temporary}=fixture(t),hook=join(root,'cleanup-failure.mjs');
   writeFileSync(hook,[
     "import fs from 'node:fs'; import {syncBuiltinESMExports} from 'node:module';",
@@ -400,13 +400,13 @@ test("npm error and cleaning failure preserve both causes and report temporary a
   assert.equal(existsSync(output),false);assert.deepEqual(readFileSync(join(root,'README.md')),before);
 });
 
-test("failure to copy verification and cleaning failure maintain cause and copy path", t => {
+test("a failed verification copy and a failed cleanup keep the cause and the copy path", t => {
   const {root,output}=fixture(t),first=execute(root);assert.equal(first.status,0,first.stdout+first.stderr);
   const runner=mkdtempSync(join(project,'.agent-tests','runner-cleanup-'));
   t.after(()=>rmSync(runner,{recursive:true,force:true}));
   const before=readFileSync(join(output,'package-manifest.json')),originalWrite=fs.writeFileSync,originalRemove=fs.rmSync;
-  fs.writeFileSync=(path,...args)=>{if(String(path).includes('agentdevkit-package-'))throw Object.assign(new Error('cópia sintética'),{code:'EACCES'});return originalWrite(path,...args)};
-  fs.rmSync=(path,...args)=>{if(String(path).includes('agentdevkit-package-'))throw Object.assign(new Error('limpeza sintética'),{code:'EBUSY'});return originalRemove(path,...args)};
+  fs.writeFileSync=(path,...args)=>{if(String(path).includes('agentdevkit-package-'))throw Object.assign(new Error('synthetic copy'),{code:'EACCES'});return originalWrite(path,...args)};
+  fs.rmSync=(path,...args)=>{if(String(path).includes('agentdevkit-package-'))throw Object.assign(new Error('synthetic cleanup'),{code:'EBUSY'});return originalRemove(path,...args)};
   syncBuiltinESMExports();let failure;
   try{markVerified(output,{RUNNER_TEMP:runner})}catch(error){failure=error}
   finally{fs.writeFileSync=originalWrite;fs.rmSync=originalRemove;syncBuiltinESMExports()}

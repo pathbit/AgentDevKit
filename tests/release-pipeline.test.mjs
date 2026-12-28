@@ -29,9 +29,9 @@ function fixture(t) {
   return directory;
 }
 
-test("full prepares the CLI de skills before gate and the matrix executes native suites", () => {
+test("full prepares the skills CLI before the gate and the matrix runs the native suites", () => {
   const calls = [];
-  const stop = new Error('gate de teste');
+  const stop = new Error('test gate');
   assert.throws(() => runPipeline('full', { root, run(_root, args) {
     calls.push(args);
     if (args[0] === 'scripts/release/infrastructure.mjs') throw stop;
@@ -60,12 +60,12 @@ test("the infrastructure gate requires complete execution of the tests of the cu
   assert.throws(() => verifyInfrastructure({ suites: [suite] }, 'darwin'), /infra.log/);
   for (const invalid of [
     { ...evidence, skipped: [{ ...skip, file: 'other.mjs' }] },
-    { ...evidence, skipped: [{ ...skip, name: 'outro teste' }] },
-    { ...evidence, skipped: [{ ...skip, reason: 'ferramenta ausente' }] },
+    { ...evidence, skipped: [{ ...skip, name: 'another test' }] },
+    { ...evidence, skipped: [{ ...skip, reason: 'missing tool' }] },
     { ...evidence, skipped: [{ ...skip, reason: null, booleanSkip: true }] },
     { ...evidence, skipped: [skip, skip], counts: { ...counts, passed: 1, skipped: 2 } },
     { ...evidence, observed: 2 },
-    { ...evidence, pending: [{ name: 'outro teste' }] },
+    { ...evidence, pending: [{ name: 'another test' }] },
     { ...evidence, counts: { ...counts, skipped: 2 } },
     { ...evidence, counts: { ...counts, tests: 1, passed: 0 } },
   ]) {
@@ -73,18 +73,18 @@ test("the infrastructure gate requires complete execution of the tests of the cu
   }
 });
 
-test("Gate requires suites and confers evidence even when status is approved", () => {
+test("the gate requires suites and checks the evidence even when the status is passed", () => {
   const counts = { tests: 2, passed: 2, failed: 0, cancelled: 0, skipped: 0, todo: 0 };
   const evidence = { observed: 2, fileSummaries: 1, counts, skipped: [], pending: [] };
-  const suite = { status: 'passed', name: 'arbitrária', log: 'infra.log', evidence };
+  const suite = { status: 'passed', name: 'arbitrary', log: 'infra.log', evidence };
   assert.throws(() => verifyInfrastructure({ suites: [] }), /não inclui suítes/);
   assert.doesNotThrow(() => verifyInfrastructure({ suites: [suite] }));
-  for (const invalid of [undefined, { ...evidence, skipped: [{ name: 'ignorado' }] }, { ...evidence, observed: 1 }]) {
+  for (const invalid of [undefined, { ...evidence, skipped: [{ name: 'ignored' }] }, { ...evidence, observed: 1 }]) {
     assert.throws(() => verifyInfrastructure({ suites: [{ ...suite, evidence: invalid }] }), /infra.log/);
   }
 });
 
-test('a matriz nativa recusa skip do alias Windows delegado pelo perfil completo', () => {
+test('the native matrix refuses a skip of the Windows alias test that the full profile delegates', () => {
   const name = 'Windows normalizes temporary aliases 8.3 before comparing the Git root';
   const run = skipped => (_node, args) => {
     assert.equal(args.at(-1), '.pbai4devs/scripts/sync-agents/tests/LOCAL_IGNORE.mjs');
@@ -96,7 +96,7 @@ test('a matriz nativa recusa skip do alias Windows delegado pelo perfil completo
 
 const reference = { object: { type: 'commit', sha: commit } };
 
-test("manual tag allows backfill without changing the selection of push events", () => {
+test("a manual tag allows a backfill without changing how push events are selected", () => {
   const push = { GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v0.0.3', AGENTDEVKIT_RELEASE_TAG: 'v9.9.9' };
   assert.equal(releaseTag(push), 'v0.0.3');
   assert.equal(releaseTag({ ...push, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_TYPE: 'branch', GITHUB_REF_NAME: 'master', AGENTDEVKIT_RELEASE_TAG: 'v0.0.3' }), 'v0.0.3');
@@ -105,7 +105,7 @@ test("manual tag allows backfill without changing the selection of push events",
   assert.throws(() => releaseTag({ GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'branch', GITHUB_REF_NAME: 'master', AGENTDEVKIT_RELEASE_TAG: 'v0.0.3' }), /vX.Y.Z/);
 });
 
-test("workflow keeps records separate and allows you to complete a tag without recreating the release", () => {
+test("the workflow keeps the registries separate and can finish a tag without recreating the release", () => {
   const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
   const step = name => workflow.split(`      - name: ${name}\n`)[1]?.split('\n      - name: ')[0];
   const npm = step('Publish the same tarball to public npm');
@@ -125,7 +125,7 @@ test("workflow keeps records separate and allows you to complete a tag without r
   assert.doesNotMatch(npm + github, /!inputs\.package_only/);
 });
 
-test("npm is located by Path when Node does not include npm, without calling wrappers", t => {
+test("npm is found through Path when Node does not bundle npm, without calling wrappers", t => {
   const directory = fixture(t), bin = join(directory, 'npm-prefix');
   const executable = join(bin, 'node_modules/npm/bin/npm-cli.js');
   mkdirSync(dirname(executable), { recursive: true }); writeFileSync(executable, '// npm fixture');
@@ -133,7 +133,7 @@ test("npm is located by Path when Node does not include npm, without calling wra
   assert.equal(npmExecutable({ Path: bin }, join(directory, 'isolated-node')), executable);
 });
 
-test("check Git distinguishes sources of outputs and does not generate files in checkout", t => {
+test("the Git check tells sources from outputs and creates no files in the checkout", t => {
   const directory = join(fixture(t), 'source-check'); mkdirSync(directory);
   const put = (path, text = 'fixture') => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); };
   const git = (...args) => { const result = spawnSync('git', ['-C', directory, ...args], { encoding: 'utf8', shell: false }); assert.equal(result.status, 0, result.stderr); };
@@ -181,11 +181,12 @@ test("portable profiles cover each suite once and the local command executes all
     'cli-special-mode.test.mjs', 'sync-special-mode.test.mjs', 'sync-temporary-privacy.test.mjs',
     'temporary-preservation.test.mjs',
   ]);
-  assert.deepEqual(portableProfiles['portable-migration'], ['linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'state-migration.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs', 'preservation-lifecycle.test.mjs']);
+  assert.deepEqual(portableProfiles['portable-migration'], ['linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'state-migration.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs', 'preservation-lifecycle.test.mjs', 'legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs']);
   assert.deepEqual(portableProfiles['portable-cli-line-endings'], ['cli-line-endings.test.mjs']);
   const expected = ['adapters.test.mjs', 'claude-agent-evidence.test.mjs', 'claude-evidence.test.mjs', 'claude-legacy-exact.test.mjs', 'claude-legacy-exact-flow.test.mjs', 'claude-rule-cli.test.mjs', 'claude-rule-scope.test.mjs', 'claude-rule-scope-integration.test.mjs', 'cli.test.mjs', 'plugins.test.mjs', 'client-selection.test.mjs', 'client-selection-obstructions-codex.test.mjs', 'client-selection-obstructions-all-root.test.mjs', 'client-selection-obstructions-all-leaf.test.mjs', 'client-ignore.test.mjs', 'callback-boundary-isolated.test.mjs', 'diagnostic-collector-safe.test.mjs', 'cleanup-failure.test.mjs', 'concurrent-recovery.test.mjs', 'compose-package-smoke.test.mjs', 'copilot-evidence.test.mjs', 'copilot-fleet-evidence.test.mjs', 'git-configuration-preservation.test.mjs', 'git-legacy-exclude.test.mjs', 'git-locale.test.mjs', 'hardlink-unknown.test.mjs', 'hardlink-plan.test.mjs', 'makefile-guards.test.mjs', 'development-ecosystem.test.mjs', 'documentation-compatibility.test.mjs', 'github-packages.test.mjs', 'native-client-matrix.test.mjs', 'native-macos-metadata-gate.test.mjs', 'native-metadata.test.mjs', 'native-coexistence.test.mjs', 'next.test.mjs', 'managed-content.test.mjs', 'managed-content-helper.test.mjs', 'managed-toml.test.mjs', 'toml-composite.test.mjs', 'toml-human-after.test.mjs', 'toml-marker-context.test.mjs', 'gemini-command-fixture.test.mjs', 'gemini-derived-diagnostic.test.mjs', 'sync-skill-collision.test.mjs', 'scoped-rule-clients.test.mjs', 'gemini-toml-lifecycle-reader.test.mjs', 'retired-client-migration.test.mjs', 'managed-preservation.test.mjs', 'security-ecosystem.test.mjs', 'source-layout.test.mjs', 'source-integration.test.mjs', 'sync-logical-order.test.mjs', 'mac-acl-protection.test.mjs', 'mac-acl-plan.test.mjs', 'mac-backup-acl.test.mjs', 'mac-xattr-probe.test.mjs', 'mac-xattr-removal.test.mjs', 'xattr-stage-diagnostics.test.mjs', 'cli-special-mode.test.mjs', 'sync-special-mode.test.mjs', 'sync-temporary-privacy.test.mjs', 'state-migration.test.mjs', 'preservation-lifecycle.test.mjs', 'file-modes.test.mjs', 'oss-preservation.test.mjs', 'project-matrix.test.mjs', 'matrix-audit.test.mjs', 'pre-sync-stage-diagnostics.test.mjs', 'project-recovery.test.mjs', 'recovery-backup.test.mjs', 'recovery-capture.test.mjs', 'recovery-diagnostics.test.mjs', 'recovery-effects.test.mjs', 'recovery-exclusive.test.mjs', 'recovery-plan-coverage.test.mjs', 'recovery-records.test.mjs', 'recovery-store.test.mjs', 'sync-backup-failure.test.mjs', 'sync-remove-failure.test.mjs', 'temporary-preservation.test.mjs', 'release-pipeline.test.mjs', 'release-resilience.test.mjs', 'resource-coverage.test.mjs'].sort();
   expected.push('cli-line-endings.test.mjs', 'linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'json-diagnostics.test.mjs', 'exact-native-cli.test.mjs', 'exact-native-sync.test.mjs', 'agent-sidecar-sync.test.mjs', 'stale-agent-reference.test.mjs', 'overlay-stale-plan.test.mjs', 'codex-derived-reference.test.mjs', 'stage-preview-combined.test.mjs', 'removed-file-diagnostic.test.mjs', 'removed-file-protection.test.mjs', 'removed-overlay.test.mjs', 'migration-tombstone.test.mjs', 'runtime-minimum.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs');
   expected.push('managed-content-lifecycle.test.mjs', 'managed-content-protection.test.mjs');
+  expected.push('legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs');
   expected.push('mcp-adapters.test.mjs', 'mcp-config-editor.test.mjs', 'mcp-cli.test.mjs', 'mcp-sync.test.mjs');
   expected.sort();
   const combined = Object.values(portableProfiles).flat();
@@ -230,16 +231,16 @@ test("portable profiles cover each suite once and the local command executes all
   ]);
 });
 
-test("classification requires justifying each suite and detects absences and duplicates", () => {
+test("classification requires a reason for each suite and detects missing and duplicate suites", () => {
   const files = readdirSync(join(root, 'tests'));
   verifyPortableClassification(files);
-  assert.throws(() => verifyPortableClassification([...files, 'nova.test.mjs']), /faltam: nova\.test\.mjs/);
+  assert.throws(() => verifyPortableClassification([...files, 'new.test.mjs']), /faltam: new\.test\.mjs/);
   assert.throws(() => verifyPortableClassification(files.filter(file => file !== 'cli.test.mjs')), /ausentes: cli\.test\.mjs/);
   assert.throws(() => verifyPortableClassification(['a.test.mjs'], { profiles: { a: ['a.test.mjs'], b: ['a.test.mjs'] }, fullOnly: {} }), /duplicada/);
   assert.throws(() => verifyPortableClassification(['a.test.mjs'], { profiles: { a: [] }, fullOnly: { 'a.test.mjs': '' } }), /justificativa/);
 });
 
-test("Full profile isolates recovery and heavy obstructions and performs each suite once", () => {
+test("the full profile isolates recovery and the heavy obstruction suites and runs each suite once", () => {
   const files = readdirSync(join(root, 'tests'));
   const groups = fullTestGroups(files);
   assert.deepEqual(groups[0], ['concurrent-recovery.test.mjs']);
@@ -251,7 +252,7 @@ test("Full profile isolates recovery and heavy obstructions and performs each su
   assert.throws(() => fullTestGroups(files.filter(name => name !== 'client-selection.test.mjs')), /seleção ausente/);
   for (const file of selection) assert.throws(() => fullTestGroups(files.filter(name => name !== file)), /seleção ausente/);
   assert.throws(() => fullTestGroups(files.filter(name => name !== 'concurrent-recovery.test.mjs')), /recuperação ausente/);
-  const calls = [], environments = [], failure = new Error('falha do segundo grupo');
+  const calls = [], environments = [], failure = new Error('second group failure');
   assert.throws(() => runPipeline('full', { root, env: { ADK_STRICT_RECOVERY_TEST: '0', adk_strict_recovery_test: '0', ADK_STRICT_CLAUDE_SCOPE_TEST: '0', adk_strict_claude_scope_test: '0', NODE_OPTIONS: '--test-name-pattern=skip', node_options: 'ignored' }, run(_root, args, env) {
     calls.push(args); environments.push(env);
     if (calls.length === 2) throw failure;
@@ -263,11 +264,11 @@ test("Full profile isolates recovery and heavy obstructions and performs each su
     assert.ok(environments.every(env => Object.keys(env).filter(key => key.toUpperCase() === name).length === 1));
   }
   assert.ok(environments.every(env => !Object.keys(env).some(key => key.toUpperCase() === 'NODE_OPTIONS')));
-  const firstFailure = new Error('recuperação falhou'); let invoked = 0;
+  const firstFailure = new Error('recovery failed'); let invoked = 0;
   assert.throws(() => runPipeline('full', { root, run() { invoked++; throw firstFailure; } }), error => error === firstFailure);
   assert.equal(invoked, 1);
   const infrastructureCalls = [];
-  const stopAtLint = new Error('fim da prova de infraestrutura');
+  const stopAtLint = new Error('end of the infrastructure proof');
   assert.throws(() => runPipeline('full', { root, run(_root, args) {
     if (args[0] === 'scripts/release/infrastructure.mjs') infrastructureCalls.push(args);
     if (args.includes('markdownlint-cli2')) throw stopAtLint;
@@ -278,10 +279,10 @@ test("Full profile isolates recovery and heavy obstructions and performs each su
   ]);
 });
 
-test("Full profile does not accept inherited filter hiding tests", t => {
+test("the full profile ignores an inherited filter that would hide tests", t => {
   const directory = fixture(t), file = join(directory, 'gate.test.mjs');
   writeFileSync(file, "import test from 'node:test'; test('required gate', () => { throw Error('gate-executed'); });\n");
-  const stop = new Error('prova concluída'); let executed = false;
+  const stop = new Error('proof finished'); let executed = false;
   assert.throws(() => runPipeline('full', {
     root, env: { ...process.env, NODE_OPTIONS: '--test-name-pattern=does-not-exist' },
     run(_root, args, env) {
@@ -296,20 +297,20 @@ test("Full profile does not accept inherited filter hiding tests", t => {
   assert.equal(executed, true);
 });
 
-test("runner gate refuses TODO, skip for no reason and execution without proof, and preserves the justification", t => {
+test("the runner gate refuses TODO, skips without a reason and runs without evidence, and keeps the justification", t => {
   const directory = fixture(t);
   const runner = join(directory, 'gate.mjs');
-  const passed = "test('executado', () => {});";
+  const passed = "test('executed', () => {});";
   const scenarios = [
-    [`${passed} test('nativo', { skip: 'A fixture requer outro sistema.' }, () => {});`],
-    [`${passed} test('sem motivo', { skip: true }, () => {});`, /Skips sem justificativa.*sem motivo/],
-    [`${passed} test('em aberto', { todo: 'pendência' }, () => {});`, /contém falha, cancelamento ou TODO/],
+    [`${passed} test('native', { skip: 'The fixture needs another system.' }, () => {});`],
+    [`${passed} test('no reason', { skip: true }, () => {});`, /Skips sem justificativa.*no reason/],
+    [`${passed} test('open', { todo: 'pending work' }, () => {});`, /contém falha, cancelamento ou TODO/],
     ["export {};", /sem evidência completa/],
-    ["test('nenhuma prova', { skip: 'A fixture requer outro sistema.' }, () => {});", /sem evidência completa/],
+    ["test('no evidence', { skip: 'The fixture needs another system.' }, () => {});", /sem evidência completa/],
   ];
   for (const [cases, expected] of scenarios) {
     writeFileSync(runner, `import test from 'node:test'; ${cases}\n`);
-    const run = () => executeNode(directory, ['--test', runner], { ...process.env, NODE_OPTIONS: '--test-name-pattern=ausente' });
+    const run = () => executeNode(directory, ['--test', runner], { ...process.env, NODE_OPTIONS: '--test-name-pattern=absent' });
     if (expected) assert.throws(run, expected);
     else assert.doesNotThrow(run);
   }
@@ -319,7 +320,7 @@ test("runner gate refuses TODO, skip for no reason and execution without proof, 
   assert.throws(() => executeNode(directory, ['--test', runner, empty]), /sem evidência completa/);
 });
 
-test("the obstruction suites partition the five cases without doubling coverage.", () => {
+test("the obstruction suites partition the five cases without doubling coverage", () => {
   assert.deepEqual(obstructionKinds, ['root-link', 'skills-file', 'group-file', 'leaf-link', 'leaf-directory']);
   const codexFile = join(root, 'tests/client-selection-obstructions-codex.test.mjs');
   assert.ok(readFileSync(codexFile, 'utf8').includes("registerObstructionTests('codex')"));
@@ -337,17 +338,17 @@ test("the obstruction suites partition the five cases without doubling coverage.
   assert.equal(new Set(covered).size, obstructionKinds.length);
 });
 
-test("matrix rotates each portable group exactly once in each OS and failures block the CI", () => {
+test("the matrix runs each portable group exactly once per OS and failures block CI", () => {
   const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   assert.match(workflow, /fail-fast:\s*false/);
   assert.doesNotMatch(workflow, /continue-on-error:/);
   const verifyBody = workflow.split(/^  verify:\s*$/m)[1]?.split(/^  [\w-]+:\s*$/m)[0];
-  assert.ok(verifyBody, 'Job verify ausente');
+  assert.ok(verifyBody, 'verify job missing');
   const jobTimeout = Number(verifyBody.match(/^    timeout-minutes:\s*(\d+)\s*$/m)?.[1]);
   assert.equal(nodeProcessTimeoutMs, (process.platform === 'win32' ? 50 : 40) * 60 * 1000);
   assert.ok(jobTimeout * 60 * 1000 >= nodeProcessTimeoutMs + 5 * 60 * 1000);
   const minimumBody = workflow.split(/^  minimum-runtime:\s*$/m)[1]?.split(/^  [\w-]+:\s*$/m)[0];
-  assert.ok(minimumBody, 'Job de runtime mínimo ausente');
+  assert.ok(minimumBody, 'minimum runtime job missing');
   const minimumSystems = [...minimumBody.matchAll(/- os:\s*(\S+)/g)].map(match => match[1]).sort();
   assert.deepEqual(minimumSystems, ['macos-15-intel', 'ubuntu-latest', 'windows-latest']);
   assert.deepEqual([...minimumBody.matchAll(/node-version:\s*([\d.]+)/g)].map(match => match[1]), ['24.13.1', '18.20.8']);
@@ -363,31 +364,31 @@ test("matrix rotates each portable group exactly once in each OS and failures bl
   assert.ok(rows.some(row => row.os === 'ubuntu-latest' && row.node === '24' && row.profile === 'full'));
   assert.match(workflow, /if:\s*matrix\.profile == 'full'/);
   const metadataStep = verifyBody.split(/^      - name: Install Linux metadata test tools\r?$/m)[1]?.split(/^      - /m)[0];
-  assert.ok(metadataStep, 'Instalação das ferramentas de metadados ausente');
+  assert.ok(metadataStep, 'metadata tools installation missing');
   assert.match(metadataStep, /^        if:\s*runner\.os == 'Linux' && matrix\.profile == 'full'\s*$/m);
   assert.match(metadataStep, /^          sudo apt-get install -y attr acl\s*$/m);
   const verifyStep = verifyBody.split(/^      - name: Verify the selected profile\r?$/m)[1]?.split(/^      - /m)[0];
-  assert.ok(verifyStep, 'Passo de verificação ausente');
+  assert.ok(verifyStep, 'verify step missing');
   assert.match(verifyStep, /^        env:\s*$/m);
   assert.match(verifyStep, /^          NODE_OPTIONS:\s*''\s*$/m);
   assert.match(verifyStep, /^          ADK_REQUIRE_LINUX_XATTR:\s*\$\{\{\s*runner\.os == 'Linux' && matrix\.profile == 'full' && '1' \|\| '0'\s*\}\}\s*$/m);
   assert.match(verifyStep, /^        run:\s*node scripts\/release\/pipeline\.mjs \$\{\{ matrix\.profile \}\} --github-output\s*$/m);
   for (const profile of ['portable', ...profiles]) {
     const calls = [];
-    const failure = new Error('falha real da suíte');
+    const failure = new Error('real suite failure');
     assert.throws(() => runPipeline(profile, { root, run(_root, args) { calls.push(args); throw failure; } }), error => error === failure);
     assert.equal(calls.length, 1);
   }
   let calls = 0;
-  assert.throws(() => runPipeline('portable', { root, run() { if (++calls === 2) throw new Error('segundo grupo falhou'); } }), /segundo grupo falhou/);
+  assert.throws(() => runPipeline('portable', { root, run() { if (++calls === 2) throw new Error('second group failed'); } }), /second group failed/);
   assert.equal(calls, 2);
 });
 
-test('executor informa status e sinal do processo que falhou', () => {
+test('the executor reports the status and signal of the failed process', () => {
   assert.throws(() => executeNode(root, ['-e', 'process.exit(7)']), /status=7; sinal=none; erro=none/);
 });
 
-test("selection awaits the correct IC and refusal source of PR, fork, branch or SHA different", async () => {
+test("selection waits for the right CI run and refuses a PR, fork, other branch or other SHA", async () => {
   let clock = 0, polls = 0;
   const request = async (_method, path) => {
     if (path.includes('/git/ref/')) return reference;
@@ -405,7 +406,7 @@ test("selection awaits the correct IC and refusal source of PR, fork, branch or 
   assert.deepEqual(found, resolution); assert.equal(polls, 2);
 });
 
-test("annotated tag is resolved; expired artifact does not cause new build", async () => {
+test("an annotated tag is resolved; an expired artifact does not cause a new build", async () => {
   const calls = [];
   const request = async (method, path) => {
     calls.push([method, path]);
@@ -418,7 +419,7 @@ test("annotated tag is resolved; expired artifact does not cause new build", asy
   assert(calls.every(([method]) => method === 'GET'));
 });
 
-test("absence of IC ends at the limit without publishing or firing workflow", async () => {
+test("a missing CI run ends at the limit without publishing or starting a workflow", async () => {
   let clock = 0, requests = 0;
   const request = async (_method, path) => { requests++; return path.includes('/git/ref/') ? reference : { workflow_runs: [] }; };
   await assert.rejects(resolveVerifiedPackage({ repository, tag: 'v1.2.3', request, now: () => clock, sleep: async ms => { clock += ms; }, pollMs: 5, timeoutMs: 10 }), /Tempo esgotado/);
@@ -445,7 +446,7 @@ test("verification requires approved bytes, checksum, commit and execution", t =
   assert.throws(() => verifyDistribution(directory, resolution), /SHA256SUMS/);
 });
 
-test("post sends verified bytes and only makes public after both uploads", async t => {
+test("publishing sends the verified bytes and goes public only after both uploads", async t => {
   const directory = fixture(t), calls = [];
   const request = async (method, path, body) => {
     calls.push({ method, path, body });
@@ -465,7 +466,7 @@ test("post sends verified bytes and only makes public after both uploads", async
   assert.deepEqual(writes[3].body, { draft: false });
 });
 
-test("IC failed, tag moved and release existing block any writing", async t => {
+test("a failed CI, a moved tag or an existing release blocks every write", async t => {
   const directory = fixture(t);
   for (const scenario of ['failed', 'moved', 'existing']) {
     const request = async (method, path) => {
@@ -479,7 +480,7 @@ test("IC failed, tag moved and release existing block any writing", async t => {
   }
 });
 
-test("approved origin can be revalidated without creating a release", async () => {
+test("an approved source can be checked again without creating a release", async () => {
   const calls = [];
   const request = async (method, path) => {
     calls.push([method, path]);
@@ -497,7 +498,7 @@ test("approved origin can be revalidated without creating a release", async () =
   await assert.rejects(assertApprovedSource(resolution, async (_method, path) => path.endsWith('/actions/runs/42') ? run : { object: { type: 'commit', sha: 'b'.repeat(40) } }), /tag mudou/);
 });
 
-test("upload failure keeps draft and does not partially publish", async t => {
+test("an upload failure keeps the draft and publishes nothing partial", async t => {
   const directory = fixture(t), writes = [];
   const request = async (method, path) => {
     if (path.endsWith('/actions/runs/42')) return run;
@@ -511,7 +512,7 @@ test("upload failure keeps draft and does not partially publish", async t => {
   assert.deepEqual(writes, ['POST', 'POST']);
 });
 
-test("staging does not repackage; modified package is refused before marking approval", t => {
+test("staging does not repack; a modified package is refused before it is marked approved", t => {
   const directory = fixture(t), runner = mkdtempSync(join(root, '.agent-tests', 'runner-test-'));
   t.after(() => rmSync(runner, { recursive: true, force: true }));
   const sourceBefore = readFileSync(join(directory, 'package-manifest.json'));
@@ -524,7 +525,7 @@ test("staging does not repackage; modified package is refused before marking app
   assert.throws(() => markVerified(directory, { RUNNER_TEMP: runner }), /mudou/);
 });
 
-test('cliente HTTP limita o token aos hosts oficiais e propaga falhas', async () => {
+test('the HTTP client limits the token to the official hosts and reports failures', async () => {
   const request = githubRequest({ token: 'fixture', fetchImpl: async (_url, options) => {
     assert.equal(options.headers.Authorization, 'Bearer fixture');
     return { status: 403, ok: false };
@@ -534,7 +535,7 @@ test('cliente HTTP limita o token aos hosts oficiais e propaga falhas', async ()
 });
 
 // The creation of the tag is isolated from the publication and does not call the network in these tests.
-test("auto tag creates reference for matrix commit and shoots release explicitly", async () => {
+test("auto tag creates the ref for the CI commit and dispatches the release explicitly", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const f = autoTagFixture();
   const result = await autoTagRelease(f.options);
@@ -568,25 +569,25 @@ function autoTagFixture({ currentVersion = version, beforeVersion = '1.2.2', exi
     if (path.includes('/releases/tags/')) return release;
     if (path.includes('/actions/workflows/release.yml/runs?')) return { workflow_runs: runs };
     if (path.endsWith('/actions/workflows/release.yml/dispatches')) return null;
-    assert.fail(`Chamada inesperada: ${method} ${path}`);
+    assert.fail(`unexpected call: ${method} ${path}`);
   };
   return { options: { event, environment, checkoutCommit: commit, packageInfo, lock, request }, event, environment, packageInfo, lock, calls, writes };
 }
 
-test("newly created tag awaits visibility without repeating creation or relaxing the commit conference", async t => {
+test("a newly created tag waits to become visible without creating it again or relaxing the commit check", async t => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const expected = { object: { type: 'commit', sha: commit } };
   const different = { object: { type: 'commit', sha: 'd'.repeat(40) } };
   for (const { name, existing, reads, waits, error, writes } of [
-    { name: 'propaga depois de dois 404', reads: [null, null, null, expected], waits: [1000, 2000], writes: ['refs', 'dispatches'] },
-    { name: 'continua ausente', reads: Array(7).fill(null), waits: [1000, 2000, 4000, 8000, 16000], error: /ainda não mostra/, writes: ['refs'] },
-    { name: 'aparece em outro commit', reads: [null, null, different], waits: [1000], error: /tag mudou/, writes: ['refs'] },
-    { name: 'tag preexistente desaparece', existing: expected, reads: [expected, null], waits: [], error: /tag mudou/, writes: [] },
+    { name: 'appears after two 404s', reads: [null, null, null, expected], waits: [1000, 2000], writes: ['refs', 'dispatches'] },
+    { name: 'stays missing', reads: Array(7).fill(null), waits: [1000, 2000, 4000, 8000, 16000], error: /ainda não mostra/, writes: ['refs'] },
+    { name: 'appears on another commit', reads: [null, null, different], waits: [1000], error: /tag mudou/, writes: ['refs'] },
+    { name: 'existing tag disappears', existing: expected, reads: [expected, null], waits: [], error: /tag mudou/, writes: [] },
   ]) await t.test(name, async () => {
     const observedWaits = [];
     const f = autoTagFixture({ existing, onCall: ({ path }) => {
       if (!path.includes('/git/ref/tags/')) return null;
-      assert.ok(reads.length, 'releitura de tag inesperada');
+      assert.ok(reads.length, 'unexpected tag read');
       return { handled: true, value: reads.shift() };
     } });
     const result = autoTagRelease({ ...f.options, sleep: async delay => { observedWaits.push(delay); } });
@@ -598,7 +599,7 @@ test("newly created tag awaits visibility without repeating creation or relaxing
   });
 });
 
-test("auto tag refuses unreliable event, divergent version and invalid remote branch before writing", async () => {
+test("auto tag refuses an untrusted event, a mismatched version and an invalid remote branch before writing", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const changes = [
     f => { f.environment.GITHUB_EVENT_NAME = 'pull_request'; },
@@ -626,7 +627,7 @@ test("auto tag refuses unreliable event, divergent version and invalid remote br
   assert.equal((await autoTagRelease(f.options)).reason, 'branch-advanced'); assert.deepEqual(f.writes, []);
 });
 
-test("auto tag does not move published version and rejects inaccessible collision or history", async () => {
+test("auto tag does not move a published version and rejects a collision or unavailable history", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const existing = { object: { type: 'commit', sha: 'c'.repeat(40) } };
   const published = { tag_name: 'v1.2.3', draft: false };
@@ -642,7 +643,7 @@ test("auto tag does not move published version and rejects inaccessible collisio
   await assert.rejects(autoTagRelease(f.options), /anterior não disponível/); assert.deepEqual(f.writes, []);
 });
 
-test("auto tag exact CI query and current artifact before any change", async () => {
+test("auto tag checks the exact CI run and the current artifact before any change", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const badRuns = [
     { ...run, conclusion: 'failure' }, { ...run, status: 'in_progress' },
@@ -659,7 +660,7 @@ test("auto tag exact CI query and current artifact before any change", async () 
   }
 });
 
-test("auto tag blocks downgrade of later with whole comparison without overflow", async () => {
+test("auto tag blocks a version downgrade using integer comparison without overflow", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   for (const [currentVersion, beforeVersion] of [
     ['1.2.3', '1.2.4'], ['1.9.9', '2.0.0'],
@@ -673,7 +674,7 @@ test("auto tag blocks downgrade of later with whole comparison without overflow"
   assert.equal((await autoTagRelease(f.options)).status, 'dispatched');
 });
 
-test("major tag prevents publication even after commit without version change; skip pre-releases", async () => {
+test("a higher tag blocks publication even without a version change; pre-releases are skipped", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   let f = autoTagFixture({ currentVersion: '1.2.3', beforeVersion: '1.2.3', onCall: ({ path }) => path.endsWith('/git/matching-refs/tags/v') ? { handled: true, value: [{ ref: 'refs/tags/v1.2.4' }] } : null });
   await assert.rejects(autoTagRelease(f.options), /inferior a uma tag existente/); assert.deepEqual(f.writes, []);
@@ -683,7 +684,7 @@ test("major tag prevents publication even after commit without version change; s
   await assert.rejects(autoTagRelease(f.options), /inferior a uma tag existente/); assert.deepEqual(f.writes, []);
 });
 
-test("auto tag resume tag created in the same commit and avoid dispatching existing or ongoing release", async () => {
+test("auto tag resumes a tag on the same commit and does not dispatch an existing or running release", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const existing = { object: { type: 'commit', sha: commit } };
   let f = autoTagFixture({ existing });
@@ -698,33 +699,33 @@ test("auto tag resume tag created in the same commit and avoid dispatching exist
   assert.equal((await autoTagRelease(f.options)).reason, 'release-in-progress'); assert.deepEqual(f.writes, []);
 });
 
-test("auto tag solves annotated tags, competition and fault propagation without moving references", async () => {
+test("auto tag handles annotated tags, races and errors without moving refs", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   const annotated = { object: { type: 'tag', sha: 'c'.repeat(40) } };
   let f = autoTagFixture({ existing: annotated, onCall: ({ path }) => path.includes('/git/tags/') ? { handled: true, value: { object: { type: 'commit', sha: commit } } } : null });
   assert.equal((await autoTagRelease(f.options)).status, 'dispatched');
   f = autoTagFixture({ onCall: ({ method, path, setTag }) => {
-    if (method === 'POST' && path.endsWith('/git/refs')) { setTag({ object: { type: 'commit', sha: commit } }); throw new Error('GitHub POST falhou: HTTP 409.'); }
+    if (method === 'POST' && path.endsWith('/git/refs')) { setTag({ object: { type: 'commit', sha: commit } }); throw new Error('GitHub POST failed: HTTP 409.'); }
     return null;
   } });
   assert.equal((await autoTagRelease(f.options)).status, 'dispatched');
   f = autoTagFixture({ onCall: ({ method, path, setTag }) => {
-    if (method === 'POST' && path.endsWith('/git/refs')) { setTag({ object: { type: 'commit', sha: commit } }); throw new Error('GitHub POST falhou: HTTP 422.'); }
+    if (method === 'POST' && path.endsWith('/git/refs')) { setTag({ object: { type: 'commit', sha: commit } }); throw new Error('GitHub POST failed: HTTP 422.'); }
     return null;
   } });
   assert.equal((await autoTagRelease(f.options)).status, 'dispatched');
   f = autoTagFixture({ onCall: ({ method, path, setTag }) => {
-    if (method === 'POST' && path.endsWith('/git/refs')) { setTag({ object: { type: 'commit', sha: 'd'.repeat(40) } }); throw new Error('GitHub POST falhou: HTTP 422.'); }
+    if (method === 'POST' && path.endsWith('/git/refs')) { setTag({ object: { type: 'commit', sha: 'd'.repeat(40) } }); throw new Error('GitHub POST failed: HTTP 422.'); }
     return null;
   } });
   await assert.rejects(autoTagRelease(f.options), /HTTP 422/); assert.equal(f.writes.length, 1);
-  f = autoTagFixture({ onCall: ({ method, path }) => { if (method === 'POST' && path.endsWith('/git/refs')) throw new Error('GitHub POST falhou: HTTP 403.'); return null; } });
+  f = autoTagFixture({ onCall: ({ method, path }) => { if (method === 'POST' && path.endsWith('/git/refs')) throw new Error('GitHub POST failed: HTTP 403.'); return null; } });
   await assert.rejects(autoTagRelease(f.options), /HTTP 403/); assert.equal(f.writes.length, 1);
-  f = autoTagFixture({ onCall: ({ method, path }) => { if (method === 'POST' && path.endsWith('/dispatches')) throw new Error('GitHub POST falhou: HTTP 503.'); return null; } });
+  f = autoTagFixture({ onCall: ({ method, path }) => { if (method === 'POST' && path.endsWith('/dispatches')) throw new Error('GitHub POST failed: HTTP 503.'); return null; } });
   await assert.rejects(autoTagRelease(f.options), /HTTP 503/); assert.equal(f.writes.length, 2);
 });
 
-test("tag created in finished IC remains publicable if branch advances; tag moved prevents dismatch", async () => {
+test("a tag created after CI finished stays publishable if the branch advances; a moved tag blocks dispatch", async () => {
   const { autoTagRelease } = await import('../scripts/release/auto-tag.mjs');
   let branchReads = 0;
   let f = autoTagFixture({ onCall: ({ path }) => {
@@ -741,10 +742,10 @@ test("tag created in finished IC remains publicable if branch advances; tag move
   assert.deepEqual(f.writes.map(x => x.path), [`/repos/${repository}/git/refs`]);
 });
 
-test("real workflow creates tag only after IC completed and calls release without waiting for it", () => {
+test("the real workflow creates the tag only after CI completes and dispatches the release without waiting", () => {
   const workflow = readFileSync(join(root, '.github/workflows/auto-release.yml'), 'utf8');
   const job = workflow.split('\n  tag:\n')[1];
-  assert.ok(job, 'Job tag ausente');
+  assert.ok(job, 'tag job missing');
   assert.match(workflow, /workflow_run:/);
   assert.match(workflow, /workflows:\s*\[CI\]/);
   assert.match(workflow, /types:\s*\[completed\]/);
@@ -760,25 +761,25 @@ test("real workflow creates tag only after IC completed and calls release withou
   assert.doesNotMatch(job, /gh run watch|workflow.*wait/);
 });
 
-test("IC sends execution artifact by unique path and explicit option", () => {
+test("CI uploads the run artifact by its unique path and an explicit option", () => {
   const workflow=readFileSync(join(root,'.github/workflows/ci.yml'),'utf8');
   assert.match(workflow,/node scripts\/release\/pipeline\.mjs \$\{\{ matrix\.profile \}\} --github-output/);
   assert.match(workflow,/id: verify/);
   assert.match(workflow,/path: \$\{\{ steps\.verify\.outputs\.artifact_path \}\}/);
 });
 
-test('docs: âncoras dos links locais e estrutura das traduções', t => {
+test('docs: local link anchors and translation structure', t => {
   const directory = join(fixture(t), 'docs-check');
   const put = (path, text) => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); return join(directory, path); };
   const guide = (title, section, link = '') => `---\ndescription: Fixture.\n---\n\n# ${title}\n\n## ${section}\n\n\`\`\`console\nnpx kit init\n\`\`\`\n\n## ${section}\n${link}`;
-  const source = put('docs/guides/cli.md', guide('CLI', 'Opções `--json` e saída', '\n[topo](#cli) [repetido](#opções---json-e-saída-1)\n'));
-  const readme = put('README.md', '# Kit\n\n[opções](docs/guides/cli.md#opções---json-e-saída) [código](src/cli.mjs#L10) [fora](https://example.com/#x)\n');
+  const source = put('docs/guides/cli.md', guide('CLI', 'Café `--json` and naïve output', '\n[top](#cli) [repeated](#café---json-and-naïve-output-1)\n'));
+  const readme = put('README.md', '# Kit\n\n[options](docs/guides/cli.md#café---json-and-naïve-output) [code](src/cli.mjs#L10) [outside](https://example.com/#x)\n');
   const english = put('docs/en/guides/cli.md', guide('CLI', 'Options `--json` and output'));
   assert.deepEqual(outline(readFileSync(source, 'utf8')).map(item => item.label), ['h1', 'h2', 'code:console', 'h2']);
   assert.deepEqual(checkAnchors(directory, [source, readme, english]), { checked: 3, problems: [] });
-  const broken = put('docs/guides/broken.md', '# Quebrado\n\n[a](cli.md#não-existe) [b](#ausente)\n\n```md\n[c](#dentro-de-codigo)\n```\n');
+  const broken = put('docs/guides/broken.md', '# Broken\n\n[a](cli.md#naïve-missing) [b](#missing)\n\n```md\n[c](#inside-code)\n```\n');
   assert.deepEqual(checkAnchors(directory, [broken]).problems,
-    ['Âncora ausente: docs/guides/broken.md -> cli.md#não-existe', 'Âncora ausente: docs/guides/broken.md -> #ausente']);
+    ['Âncora ausente: docs/guides/broken.md -> cli.md#naïve-missing', 'Âncora ausente: docs/guides/broken.md -> #missing']);
   assert.deepEqual(checkTranslations(directory, [source, readme, english]), { compared: 1, problems: [] });
   const spanish = put('docs/es/guides/cli.md', '# CLI\n\n### Opciones\n\n```sh\nnpx kit init\n```\n');
   assert.match(checkTranslations(directory, [spanish]).problems[0], /^Estrutura diferente da fonte: docs\/es\/guides\/cli\.md x docs\/guides\/cli\.md; bloco 2: esperado h2, encontrado h3/);
@@ -786,26 +787,26 @@ test('docs: âncoras dos links locais e estrutura das traduções', t => {
   assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 3: esperado code:console, encontrado code:sh/);
   put('docs/es/guides/cli.md', '# CLI\n\n## Opciones\n\n```console\nnpx kit init\n```\n\n## Opciones\n\n## Extra\n');
   assert.match(checkTranslations(directory, [spanish]).problems[0], /bloco 5: esperado fim, encontrado h2/);
-  assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/en/guides/orphan.md', '# Órfão\n')]),
+  assert.deepEqual(checkTranslations(directory, [put('README.es.md', '# Kit\n'), put('docs/en/guides/orphan.md', '# Orphan\n')]),
     { compared: 1, problems: ['Tradução sem fonte: docs/en/guides/orphan.md -> docs/guides/orphan.md'] });
 });
 
 test('docs check reads the versioned sources even when the checkout has local kit state', t => {
   const directory = join(fixture(t), 'docs-state');
   const put = (path, text) => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); return join(directory, path); };
-  put('.pbai4devs/state/README.md', '# Estado\n');
+  put('.pbai4devs/state/README.md', '# State\n');
   // Left by `npm run agents:sync`; it must not narrow the collection to the hub.
   put('.pbai4devs/state/derived.json', JSON.stringify({ schemaVersion: 1, entries: {} }));
-  put('docs/guides/cli.md', '# CLI\n\n<a id="Topo"></a>\n\n[topo](#Topo) [a](#ausente)\n');
+  put('docs/guides/cli.md', '# CLI\n\n<a id="Top"></a>\n\n[top](#Top) [a](#missing)\n');
   put('docs/en/guides/cli.md', '# CLI\n\n## Extra\n');
   assert.throws(() => checkDocumentation(directory), error => {
     assert.deepEqual(error.message.split('\n'), [
-      'Âncora ausente: docs/guides/cli.md -> #ausente',
+      'Âncora ausente: docs/guides/cli.md -> #missing',
       'Estrutura diferente da fonte: docs/en/guides/cli.md x docs/guides/cli.md; bloco 2: esperado fim, encontrado h2 (títulos e blocos de código devem vir na mesma ordem).',
     ]);
     return true;
   });
-  put('docs/guides/cli.md', '# CLI\n\n<a id="Topo"></a>\n\n[topo](#Topo)\n');
+  put('docs/guides/cli.md', '# CLI\n\n<a id="Top"></a>\n\n[top](#Top)\n');
   put('docs/en/guides/cli.md', '# CLI\n');
   assert.equal(checkDocumentation(directory), 'ancoras=1; traducoes=1; documentacao=passed');
 });

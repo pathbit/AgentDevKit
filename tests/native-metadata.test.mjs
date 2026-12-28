@@ -47,27 +47,27 @@ for (const [name, sourceAttributes, copyAttributes, allowed] of [
   });
 }
 
-test("simultaneous writing and closing failures preserve the primary error code", { skip: !['darwin', 'linux'].includes(process.platform) && 'A escrita e o fechamento usam a implementação POSIX de macOS e Linux.' }, t => {
+test("simultaneous writing and closing failures preserve the primary error code", { skip: !['darwin', 'linux'].includes(process.platform) && 'Write and close use the POSIX implementation on macOS and Linux.' }, t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'adk-native-metadata-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const source = join(root, 'source'), staged = join(root, 'staged');
-  fs.writeFileSync(source, 'antes\n', { mode: 0o600 });
-  fs.writeFileSync(staged, 'temporario\n', { mode: 0o600 });
+  fs.writeFileSync(source, 'before\n', { mode: 0o600 });
+  fs.writeFileSync(staged, 'temporary\n', { mode: 0o600 });
 
   const originalWrite = fs.writeSync, originalClose = fs.closeSync;
   let failedFd;
   try {
     fs.writeSync = (fd, ...args) => {
       failedFd = fd;
-      throw Object.assign(new Error('falha sintética de escrita'), { code: 'EIO' });
+      throw Object.assign(new Error('synthetic write failure'), { code: 'EIO' });
     };
     fs.closeSync = (fd, ...args) => {
-      if (fd === failedFd) throw Object.assign(new Error('falha sintética de fechamento'), { code: 'ENOSPC' });
+      if (fd === failedFd) throw Object.assign(new Error('synthetic close failure'), { code: 'ENOSPC' });
       return originalClose(fd, ...args);
     };
     syncBuiltinESMExports();
     let caught;
-    try { stageReplacementWithNativeMetadata(source, staged, 'depois\n', 0o600); }
+    try { stageReplacementWithNativeMetadata(source, staged, 'after\n', 0o600); }
     catch (error) { caught = error; }
     assert.ok(caught instanceof AggregateError);
     assert.equal(caught.code, 'E_METADATA_COPY');
@@ -82,8 +82,8 @@ test("simultaneous writing and closing failures preserve the primary error code"
 });
 
 test("Linux checks the visible attributes of the copy even without getfattr and getfacl", {
-  skip: process.platform !== 'linux' ? 'A fixture lê e grava xattr nativo no Linux.'
-    : !fs.existsSync('/usr/bin/python3') && 'Python 3 em /usr/bin é necessário para ler e gravar xattr sem os utilitários attr.',
+  skip: process.platform !== 'linux' ? 'The fixture reads and writes native xattrs on Linux.'
+    : !fs.existsSync('/usr/bin/python3') && 'Python 3 in /usr/bin is required to read and write xattrs without the attr tools.',
 }, t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'adk-native-xattr-'));
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
@@ -92,11 +92,11 @@ test("Linux checks the visible attributes of the copy even without getfattr and 
   fs.writeFileSync(destination, '', { mode: 0o600 });
   const setAttr = childProcess.spawnSync('/usr/bin/python3', ['-I', '-S', '-c',
     'import os, sys; os.setxattr(sys.argv[1], b"user.agentdevkit.test", b"test-value")', source]);
-  assert.equal(setAttr.status, 0, 'a fixture precisa aceitar atributos estendidos');
+  assert.equal(setAttr.status, 0, 'the fixture must accept extended attributes');
   const exists = fs.existsSync;
   t.mock.method(fs, 'existsSync', path => !['/usr/bin/getfattr', '/usr/bin/getfacl'].includes(path) && exists(path));
   syncBuiltinESMExports();
-  assert.equal(inspectLinuxXattr(source), 'present', 'o preflight de remoção também precisa detectar o atributo');
+  assert.equal(inspectLinuxXattr(source), 'present', 'the removal preflight must also detect the attribute');
   copyFileWithNativeMetadata(source, destination);
 
   const spawn = childProcess.spawnSync;

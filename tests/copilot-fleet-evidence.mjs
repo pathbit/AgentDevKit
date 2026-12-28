@@ -15,11 +15,11 @@ function optional(root, file) {
 
 // Audits delegated reads of synthetic sources, not full agent workflows.
 export function assessFleetEvidence({ project, fixture, packageRoot, manifest, events, prompt, process, label = 'original' }) {
-  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string' || !['original', 'path'].includes(label)) throw Error('Evidência inválida.');
+  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string' || !['original', 'path'].includes(label)) throw Error('Invalid evidence.');
   for (const key of ['name', 'path', 'marker']) {
-    if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Campo duplicado: ${key}.`);
+    if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Duplicate field: ${key}.`);
   }
-  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || item.path !== `.pbai4devs/agents/${item.name}/AGENT.md` || !markerPattern.test(item.marker))) throw Error('Manifesto inválido.');
+  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || item.path !== `.pbai4devs/agents/${item.name}/AGENT.md` || !markerPattern.test(item.marker))) throw Error('Invalid manifest.');
   const indexed = events.map((event, index) => ({ event, index }));
   const starts = indexed.filter(x => x.event.type === 'tool.execution_start');
   const completions = indexed.filter(x => x.event.type === 'tool.execution_complete');
@@ -75,10 +75,11 @@ export function assessFleetEvidence({ project, fixture, packageRoot, manifest, e
     });
     const taskEnd = task.length === 1 ? completion(task[0]) : null;
     const original = originals[index], actual = safeRead(project, item.path, null), packed = safeRead(packageRoot, item.path, null);
-    const expected = Buffer.concat([original, Buffer.from(`\nMarcador sintético de teste: ${item.marker}.\n`)]);
+    const expected = Buffer.concat([original, Buffer.from(`\nSynthetic test marker: ${item.marker}.\n`)]);
     const wrapperPath = `.github/agents/${item.name}.agent.md`;
     const wrapper = safeRead(project, wrapperPath), originalWrapper = safeRead(fixture, wrapperPath);
-    const expectedWrapper = label === 'path' ? originalWrapper.replace('[origem](', `[${item.path}](`) : originalWrapper;
+    // Wrappers written by earlier versions label the link 'origem'.
+    const expectedWrapper = label === 'path' ? originalWrapper.replace(/\[(?:source|origem)\]\(/, () => `[${item.path}](`) : originalWrapper;
     const links = [...wrapper.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
     const link = links.length === 1 ? links[0] : null;
     const loaded = indexed.filter(x => x.event.type === 'session.custom_agents_updated' && x.index < (task[0]?.index ?? -1)).at(-1)?.event.data?.agents;
@@ -97,7 +98,7 @@ export function assessFleetEvidence({ project, fixture, packageRoot, manifest, e
       answerMatches: answers?.[item.name] === item.marker,
       fixtureOriginalUnchanged: hash(original) === item.originalSha256 && original.equals(packed),
       sourceUnchangedAfterSetup: hash(actual) === item.alteredSha256 && actual.equals(expected),
-      wrapperPointsToSource: wrapper === expectedWrapper && Boolean(link) && link[1] === (label === 'path' ? item.path : 'origem') && resolve(dirname(join(project, wrapperPath)), decodeURIComponent(link[2])) === resolve(project, item.path),
+      wrapperPointsToSource: wrapper === expectedWrapper && Boolean(link) && (label === 'path' ? link[1] === item.path : ['source', 'origem'].includes(link[1])) && resolve(dirname(join(project, wrapperPath)), decodeURIComponent(link[2])) === resolve(project, item.path),
     };
     return { name: item.name, path: item.path, attempts: attempts.length,
       failedAttempts: attempts.filter(attempt => completion(attempt)?.event.data?.success === false).length,
@@ -112,11 +113,11 @@ export function assessFleetEvidence({ project, fixture, packageRoot, manifest, e
   const passed = processPassed && uniqueCalls && unexpectedTools.length === 0 && unexpectedAgents.length === 0 && outsideUnverified === 0 && documentsPreserved && rows.every(row => row.status === 'passed');
   return { passed, processPassed, uniqueCalls, unexpectedTools, unexpectedAgents, outsideAttempts: outsideAttempts.length, outsideUnverified, documentsPreserved,
     total: rows.length, verified: rows.filter(row => row.status === 'passed').length, rows,
-    limitation: 'Delegação explícita e leitura da origem; não prova o fluxo completo dos perfis.' };
+    limitation: 'Explicit delegation and source reading; this does not prove the complete profile workflows.' };
 }
 
 function main(args) {
-  if (args.length !== 4 || !['original', 'path'].includes(args[3])) throw Error('Uso: node tests/copilot-fleet-evidence.mjs <pasta-da-prova> <fixture-original> <pacote> <original|path>');
+  if (args.length !== 4 || !['original', 'path'].includes(args[3])) throw Error('Usage: node tests/copilot-fleet-evidence.mjs <evidence-folder> <original-fixture> <package> <original|path>');
   const root = realpathSync(resolve(args[0])), fixture = realpathSync(resolve(args[1])), packageRoot = realpathSync(resolve(args[2]));
   const json = name => JSON.parse(readFileSync(join(root, name), 'utf8'));
   const text = name => readFileSync(join(root, name), 'utf8');

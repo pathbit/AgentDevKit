@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const bin = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
 const timeout = 120_000;
-const skip = Number(process.versions.node.split('.')[0]) < 24 && 'A prova de instalação requer Node.js 24 ou superior.';
+const skip = Number(process.versions.node.split('.')[0]) < 24 && 'The installation probe requires Node.js 24 or later.';
 
 function sandbox(t) {
   const directory = mkdtempSync(join(realpathSync(tmpdir()), 'adk-project-portability-'));
@@ -45,21 +45,21 @@ function snapshot(root, paths) {
 }
 
 const projects = [
-  ['pasta vazia', 'none', {}],
-  ['Python', 'codex', { 'pyproject.toml': '[project]\nname = "amostra"\nversion = "0.1.0"\n', 'src/python.py': 'print("amostra")\n' }],
+  ['empty folder', 'none', {}],
+  ['Python', 'codex', { 'pyproject.toml': '[project]\nname = "sample"\nversion = "0.1.0"\n', 'src/python.py': 'print("sample")\n' }],
   ['Java', 'claude', { 'build.gradle.kts': 'plugins { java }\n', 'src/main/java/Example.java': 'final class Example {}\n' }],
   ['.NET', 'copilot', { 'Example.csproj': '<Project Sdk="Microsoft.NET.Sdk" />\n', 'Program.cs': 'System.Console.WriteLine("example");\n' }],
   ['TypeScript', 'codex', { 'package.json': '{"name":"example","private":true}\n', 'src/index.ts': 'export const example: boolean = true;\n' }],
   ['Rust', 'opencode', { 'Cargo.toml': '[package]\nname = "example"\nversion = "0.1.0"\n', 'src/main.rs': 'fn main() {}\n' }],
   ['Go', 'none', { 'go.mod': 'module example.test/example\n', 'main.go': 'package main\n\nfunc main() {}\n' }],
   ['C++', 'none', { 'CMakeLists.txt': 'project(example LANGUAGES CXX)\n', 'example.cc': 'int main() { return 0; }\n' }],
-  ['documentação', 'none', { 'conteúdo/Primeiros passos.md': '# Primeiros passos\r\n', 'images/example.bin': Buffer.from([0, 128, 255]) }],
+  ['documentation', 'none', { 'résumé/Getting started.md': '# Getting started\r\n', 'images/example.bin': Buffer.from([0, 128, 255]) }],
 ];
 
 for (const [name, client, files] of projects) {
-  test(`CLI preserva projeto ${name} sem Git`, { skip, timeout }, t => {
+  test(`CLI preserves a project without Git: ${name}`, { skip, timeout }, t => {
     const parent = sandbox(t);
-    const target = join(parent, 'projeto de revisão local');
+    const target = join(parent, 'local review project');
     mkdirSync(target);
     writeFiles(target, files);
     const paths = Object.keys(files);
@@ -91,21 +91,21 @@ for (const [name, client, files] of projects) {
   });
 }
 
-test("CLI keeps the target declared in monorepo with staged content", { skip, timeout }, t => {
+test("CLI keeps the declared target in a monorepo with staged content", { skip, timeout }, t => {
   const root = sandbox(t);
-  const target = join('serviços', 'pagamentos local');
+  const target = join('café services', 'local payments');
   const source = join(target, 'main.go');
   const files = {
-    'AGENTS.md': '# Regras da equipe\n',
+    'AGENTS.md': '# Team rules\n',
     'package.json': '{"private":true,"workspaces":["apps/*"]}\n',
     'apps/web/src/index.ts': 'export const feature = true;\n',
     [join(target, 'go.mod')]: 'module example.test/payments\n',
-    [source]: 'package main\n// versão preparada\n',
+    [source]: 'package main\n// staged version\n',
   };
   writeFiles(root, files);
   run('git', ['init', '--quiet', '-b', 'main'], root);
   run('git', ['add', '--', source], root);
-  writeFileSync(join(root, source), `${files[source]}// edição local\n`);
+  writeFileSync(join(root, source), `${files[source]}// local edit\n`);
   const paths = [...Object.keys(files), '.git/index', '.git/config', '.git/info/exclude', '.git/HEAD'];
   const original = snapshot(root, paths);
 

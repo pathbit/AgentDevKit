@@ -17,6 +17,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 const bin = resolve('bin/agentdevkit.mjs');
 const cliTimeout = process.platform === 'win32' ? 240000 : 120000;
 const legacy = '.claude/rules/git/RULE.md';
+// The pointer in the words that earlier versions wrote.
 const pointer = '---\ntrigger: model_decision\ndescription: Git.\n---\n\n# Git\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/git/RULE.md).\n';
 const sha = data => createHash('sha256').update(data).digest('hex');
 const put = (root, file, data) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), data); };
@@ -31,7 +32,7 @@ function linkFile(t, target, path) {
     return true;
   } catch (error) {
     if (process.platform !== 'win32' || !['EPERM', 'EACCES'].includes(error.code)) throw error;
-    t.skip('O Windows não concedeu permissão para criar o symlink de arquivo da fixture.');
+    t.skip('Windows did not allow creating the fixture file symlink.');
     return false;
   }
 }
@@ -43,10 +44,10 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'adk-claude-cli-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '--quiet');
-  put(root, '.gitignore', '# Humano\nprivate/\n');
+  put(root, '.gitignore', '# Human\nprivate/\n');
   put(root, 'human.txt', 'staged\n'); git(root, 'add', '--', '.gitignore', 'human.txt');
   put(root, 'human.txt', 'staged\nunstaged\n');
-  put(root, '.git/info/exclude', '# Humano\nprivate-local/\n');
+  put(root, '.git/info/exclude', '# Human\nprivate-local/\n');
   return root;
 }
 function cli(root, ...args) {
@@ -62,14 +63,15 @@ function addOwnedLegacy(root, { tracked = false, edited = false } = {}) {
   const statePath = '.pbai4devs/state/agentdevkit.json', state = JSON.parse(read(root, statePath));
   put(root, legacy, pointer); state.files[legacy] = sha(Buffer.from(pointer)); put(root, statePath, JSON.stringify(state, null, 2) + '\n');
   if (tracked) git(root, 'add', '-f', '--', legacy);
-  if (edited) put(root, legacy, pointer + '\nAlteração humana.\n');
+  if (edited) put(root, legacy, pointer + '\nHuman change.\n');
 }
 
+// The exact pointer bytes that earlier versions published.
 const publishedReference = (name, trigger, description, title) => Buffer.from(
   `---\ntrigger: ${trigger}\ndescription: ${description}\n---\n\n# ${title}\n\n<!-- gerado: sincronizar-agentes -->\n`
   + `Leia e siga [origem](../../../.pbai4devs/rules/${name}/RULE.md).\n`);
 
-for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Claude comprovados e preserva o índice`, {
+for (const route of ['CLI', 'direct']) test(`sync ${route} migrates proven Claude pointers and preserves the index`, {
   timeout: process.platform === 'win32' ? 480000 : 120000,
 }, t => {
   const root = realpathSync.native(fixture(t)); init(root);
@@ -78,11 +80,11 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   const renamed = '.claude/rules/local-environment/RULE.md';
   const modern = '.claude/rules/quality/RULE.md';
   const gitSource = '.pbai4devs/rules/git/RULE.md';
-  const human = '.claude/rules/humano.md';
+  const human = '.claude/rules/human.md';
   const previous = new Map([
     [oldGlobal, publishedReference('ambiente-local', 'always_on', 'Estrutura mínima e ambiente local dos projetos com Docker Compose.', 'Ambiente local')],
     [legacy, publishedReference('git', 'model_decision', 'Aplique ao preparar, integrar ou publicar alterações Git.', 'Regras Git')],
-    [modern, Buffer.from(read(root, modern).toString().replace(/^description: .+$/m, 'description: "Descrição da versão anterior."'))],
+    [modern, Buffer.from(read(root, modern).toString().replace(/^description: .+$/m, 'description: "Description from the earlier version."'))],
   ]);
   // The pointer of the renamed rule leaves; the one with the current name stays as installed.
   const rendered = new Map([renamed, modern].map(path => [path, read(root, path)]));
@@ -90,7 +92,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   const state = JSON.parse(read(root, statePath));
   for (const [path, bytes] of previous) { put(root, path, bytes); state.files[path] = sha(bytes); }
   put(root, statePath, JSON.stringify(state, null, 2) + '\n');
-  put(root, human, '# Regra humana\n\nApontamento mantido no projeto.\n');
+  put(root, human, '# Human rule\n\nPointer kept in the project.\n');
   const originalHuman = read(root, human), originalSource = read(root, gitSource);
   const beforeRecovery = inspectProjectRecovery(root);
   assert.equal(beforeRecovery.status, 'ready');
@@ -98,7 +100,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
 
   // The two forms of index protection need to prevent effects on the
   // project: different staged content and still indexed input removal.
-  put(root, modern, Buffer.concat([previous.get(modern), Buffer.from('\nEdição staged.\n')]));
+  put(root, modern, Buffer.concat([previous.get(modern), Buffer.from('\nStaged edit.\n')]));
   git(root, 'add', '-f', '--', modern, legacy);
   put(root, modern, previous.get(modern));
   const indexed = protectedGit(root);
@@ -107,7 +109,7 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
     assert.equal(refused.status, 1, JSON.stringify(refused.body));
     assert.ok(refused.body.error?.code === 'E_STAGED' || refused.body.conflicts?.includes(legacy), JSON.stringify(refused.body));
   } else {
-    assert.throws(() => direct({ force: true }), /indice Git|rastread[oa]/i);
+    assert.throws(() => direct({ force: true }), /Git index|tracked/i);
   }
   assert.deepEqual(protectedGit(root), indexed);
   assert.deepEqual(inspectProjectRecovery(root), beforeRecovery);
@@ -157,16 +159,16 @@ for (const route of ['CLI', 'direto']) test(`sync ${route} migra apontamentos Cl
   }
 });
 
-test("init Claude informs omission without global activation and preserves human Git", t => {
+test("init reports the Claude omission without global activation and preserves human Git", t => {
   const root = fixture(t), before = protectedGit(root), result = init(root);
   assert.deepEqual(protectedGit(root), before);
   assert.ok(result.scopeOmissions.some(item => item.source === '.pbai4devs/rules/git/RULE.md' && item.status === 'explicit-reference-planned'));
-  assert.ok(result.warnings.some(warning => warning.includes('escopo equivalente comprovado')));
-  assert.ok(result.warnings.every(warning => !warning.includes('arquivos legados preservados')));
+  assert.ok(result.warnings.some(warning => warning.includes('no verified equivalent scope')));
+  assert.ok(result.warnings.every(warning => !warning.includes('preserved rules may still load globally')));
   assert.equal(existsSync(join(root, legacy)), false);
   assert.equal(cli(root, 'sync', '--check').status, 0);
   assert.equal(cli(root, 'doctor').status, 0);
-  for (const [language, fragment] of [['en', 'no verified equivalent scope'], ['es', 'alcance equivalente comprobado']]) {
+  for (const [language, fragment] of [['pt', 'escopo equivalente comprovado'], ['en', 'no verified equivalent scope'], ['es', 'alcance equivalente comprobado']]) {
     const check = cli(root, 'doctor', '--lang', language);
     assert.ok([0, 1].includes(check.status), JSON.stringify(check.body));
     assert.equal(check.body.error, undefined);
@@ -182,24 +184,24 @@ test("init Claude informs omission without global activation and preserves human
   assert.deepEqual(protectedGit(root), before);
 });
 
-test("rule migration Claude nested rejects origin and sidecar altered after planning", {
+test("a nested Claude rule migration rejects a source or sidecar changed after planning", {
   timeout: process.platform === 'win32' ? 480000 : 120000,
 }, t => {
   const root = realpathSync.native(fixture(t));
   init(root);
-  const source = '.pbai4devs/rules/equipe/revisao/RULE.md';
-  const sidecar = '.pbai4devs/rules/equipe/revisao/claude.yaml';
-  const target = '.claude/rules/equipe/revisao/RULE.md';
+  const source = '.pbai4devs/rules/team/review/RULE.md';
+  const sidecar = '.pbai4devs/rules/team/review/claude.yaml';
+  const target = '.claude/rules/team/review/RULE.md';
   const stateFile = '.pbai4devs/state/agentdevkit.json';
-  const sourceText = '---\ntrigger: glob\nglobs: "src/**/*.mjs"\ndescription: Regra de revisão.\n---\n\n# Revisão anterior\n';
+  const sourceText = '---\ntrigger: glob\nglobs: "src/**/*.mjs"\ndescription: Review rule.\n---\n\n# Previous review\n';
   const sidecarText = '---\npaths: ["src/**/*.mjs"]\n---\n';
   put(root, source, sourceText); put(root, sidecar, sidecarText);
   assert.equal(cli(root, 'sync').status, 0);
-  // The title updates the note and the description changes the catalogue, which
-  // do sync --force also prepare the compatibility backup.
-  put(root, source, sourceText.replace('anterior', 'atualizada').replace('Regra de revisão.', 'Regra de revisão atualizada.'));
+  // The title updates the pointer and the description changes the catalog, so
+  // sync --force also prepares the compatibility backup.
+  put(root, source, sourceText.replace('Previous', 'Updated').replace('Review rule.', 'Updated review rule.'));
   const originalTarget = read(root, target), originalState = read(root, stateFile), before = protectedGit(root);
-  const changes = [[source, sourceText.replace('anterior', 'edição humana')], [sidecar, sidecarText.replace('src/', 'test/')]];
+  const changes = [[source, sourceText.replace('Previous', 'Human edit of the')], [sidecar, sidecarText.replace('src/', 'test/')]];
   for (const [path, changed] of changes) {
     const plan = planInstallation({ target: root, mode: 'sync' });
     assert.ok(plan.changes.some(change => change.path === target && change.action === 'update'));
@@ -218,11 +220,11 @@ test("rule migration Claude nested rejects origin and sidecar altered after plan
   assert.throws(() => synchronize({
     root, force: true, generateEntrypoints: false, localIgnores: false,
     output(line) {
-      if (!line.startsWith('Backup local (integridade')) return;
+      if (!line.startsWith('Local backup (integrity')) return;
       injected = true;
       put(root, sidecar, changes[1][1]);
     },
-  }), /Arquivo mudou apos planejar: .*claude\.yaml/);
+  }), /File changed after planning: .*claude\.yaml/);
   assert.equal(injected, true);
   assert.equal(read(root, sidecar).toString(), changes[1][1]);
   assert.deepEqual(read(root, target), originalTarget);
@@ -237,22 +239,22 @@ test("sync blocks untraceable legacy when there is only content hash", t => {
     const result = cli(root, ...args);
     assert.equal(result.status, 1, JSON.stringify(result.body));
     assert.equal(result.body.ok, false); assert.ok(result.body.scopeOmissions.some(item => item.source === '.pbai4devs/rules/git/RULE.md' && item.status === 'activation-unverified')); assert.deepEqual(read(root, legacy), prior);
-    assert.ok(result.body.warnings.some(warning => warning.includes('podem continuar ativas globalmente')));
+    assert.ok(result.body.warnings.some(warning => warning.includes('may still load globally')));
     assert.deepEqual(read(root, '.pbai4devs/state/agentdevkit.json'), state);
     assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("preview keeps Claude motive specific and Git staged, with and without force", { timeout: 180000 }, t => {
+test("preview keeps the specific Claude reason and the staged Git, with and without force", { timeout: 180000 }, t => {
   const root = fixture(t); init(root); addOwnedLegacy(root, { tracked: true });
-  put(root, legacy, pointer + '\nEdição humana posterior.\n');
+  put(root, legacy, pointer + '\nLater human edit.\n');
   const before = protectedGit(root), prior = read(root, legacy), previews = [];
   const diagnosis = cli(root, 'doctor');
   assert.equal(diagnosis.status, 1, JSON.stringify(diagnosis.body));
   assert.ok(diagnosis.body.issues.some(item => item.code === 'conflict' && item.path === legacy && item.preservationReason === 'claude-metadata-unverified'));
   const humanDoctor = spawnSync(process.execPath, [bin, 'doctor', '--target', root], { encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
   assert.equal(humanDoctor.status, 1, humanDoctor.stderr);
-  assert.match(humanDoctor.stdout, /arquivo preservado; metadados não verificados/);
+  assert.match(humanDoctor.stdout, /file preserved; metadata not verified/);
   for (const args of [['update', '--dry-run'], ['update', '--dry-run', '--force']]) {
     const result = cli(root, ...args);
     assert.equal(result.status, 1, JSON.stringify(result.body));
@@ -271,7 +273,7 @@ test("preview keeps Claude motive specific and Git staged, with and without forc
   assert.deepEqual(read(root, legacy), prior);
 });
 
-for (const condition of ['unowned', 'tracked', 'edited']) test(`sync bloqueia legado ${condition} sem alterar Git ou arquivo`, t => {
+for (const condition of ['unowned', 'tracked', 'edited']) test(`sync blocks ${condition} legacy without changing Git or the file`, t => {
   const root = fixture(t); init(root);
   if (condition === 'unowned') put(root, legacy, pointer);
   else addOwnedLegacy(root, { tracked: condition === 'tracked', edited: condition === 'edited' });
@@ -285,33 +287,33 @@ for (const condition of ['unowned', 'tracked', 'edited']) test(`sync bloqueia le
   }
 });
 
-test("sync Creates Paths of claude.yaml explicit without treating another client's globe as equivalent", t => {
+test("sync creates paths from an explicit claude.yaml without treating another client's glob as equivalent", t => {
   const root = fixture(t); init(root);
   const source = '.pbai4devs/rules/custom/RULE.md';
-  put(root, source, '---\ntrigger: glob\nglobs: "origem/**/*.ts"\ndescription: Regra própria.\n---\n\n# Regra própria\n');
-  put(root, '.pbai4devs/rules/custom/claude.yaml', '---\npaths: ["destino/**/*.ts"]\n---\n');
+  put(root, source, '---\ntrigger: glob\nglobs: "source/**/*.ts"\ndescription: Own rule.\n---\n\n# Own rule\n');
+  put(root, '.pbai4devs/rules/custom/claude.yaml', '---\npaths: ["target/**/*.ts"]\n---\n');
   const before = protectedGit(root), result = cli(root, 'sync');
   assert.equal(result.status, 0, JSON.stringify(result.body));
-  assert.match(read(root, '.claude/rules/custom/RULE.md').toString(), /^paths: \["destino\/\*\*\/\*\.ts"\]$/m);
+  assert.match(read(root, '.claude/rules/custom/RULE.md').toString(), /^paths: \["target\/\*\*\/\*\.ts"\]$/m);
   assert.deepEqual(protectedGit(root), before);
   const update = cli(root, 'update');
   assert.equal(update.status, 0, JSON.stringify(update.body));
-  assert.match(read(root, '.claude/rules/custom/RULE.md').toString(), /^paths: \[\"destino\/\*\*\/\*\.ts\"\]$/m);
+  assert.match(read(root, '.claude/rules/custom/RULE.md').toString(), /^paths: \[\"target\/\*\*\/\*\.ts\"\]$/m);
   assert.deepEqual(protectedGit(root), before);
 });
 
-test("sync refusal human scope collision Claude in force mode", t => {
+test("sync refuses a human Claude scope collision in force mode", t => {
   const root = fixture(t); init(root);
-  put(root, '.pbai4devs/rules/custom/RULE.md', '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Regra.\n---\n\n# Regra\n');
+  put(root, '.pbai4devs/rules/custom/RULE.md', '---\ntrigger: glob\nglobs: "src/**/*.ts"\ndescription: Rule.\n---\n\n# Rule\n');
   put(root, '.pbai4devs/rules/custom/claude.yaml', '---\npaths: ["src/**/*.ts"]\n---\n');
-  const target = '.claude/rules/custom/RULE.md', human = '---\npaths: ["docs/**/*.md"]\n---\n\n# Humano\n';
+  const target = '.claude/rules/custom/RULE.md', human = '---\npaths: ["docs/**/*.md"]\n---\n\n# Human\n';
   put(root, target, human);
   const before = protectedGit(root), result = cli(root, 'sync', '--force');
   assert.equal(result.status, 1, JSON.stringify(result.body));
   assert.equal(read(root, target).toString(), human); assert.deepEqual(protectedGit(root), before);
 });
 
-test("historical alternative target with hash blocks sync and is preserved by unmarking Claude", t => {
+test("historical alternative target with hash blocks sync and is preserved when Claude is unselected", t => {
   const root = fixture(t); init(root);
   const alt = '.claude/rules/custom.md', statePath = '.pbai4devs/state/agentdevkit.json';
   const state = JSON.parse(read(root, statePath));
@@ -331,12 +333,12 @@ test("historical alternative target with hash blocks sync and is preserved by un
     const diagnostic = cli(root, ...args);
     assert.equal(diagnostic.status, 1, JSON.stringify(diagnostic.body));
     assert.ok(diagnostic.body.retainedClaudeRules.includes(alt));
-    assert.match(diagnostic.body.warnings.join(' '), /podem continuar ativas globalmente/);
+    assert.match(diagnostic.body.warnings.join(' '), /may still load globally/);
     assert.deepEqual(read(root, alt), prior); assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("alert conflict on risk of global activation in Portuguese, English and Spanish", t => {
+test("warns about the risk of global activation in Portuguese, English, and Spanish", t => {
   const root = fixture(t); init(root); addOwnedLegacy(root);
   const before = protectedGit(root);
   for (const [language, expression] of [['pt', /regras preservadas podem continuar ativas globalmente/], ['en', /preserved rules may still load globally/], ['es', /las reglas conservadas pueden seguir activas globalmente/]]) {
@@ -391,7 +393,7 @@ test("selecting Claude again recognises the rules kept while it was unselected",
     assert.equal(result.status, 0, JSON.stringify(result.body));
     assert.ok(rules.every(path => !installed().files[path] && installed().retained?.[path]), args.join(' '));
   }
-  const edited = rules[0], human = Buffer.concat([bytes[0], Buffer.from('\nAlteração humana.\n')]);
+  const edited = rules[0], human = Buffer.concat([bytes[0], Buffer.from('\nHuman change.\n')]);
   put(root, edited, human);
   const refused = cli(root, 'agents', 'claude');
   assert.equal(refused.status, 1, JSON.stringify(refused.body));
@@ -442,29 +444,29 @@ test("a link, file or folder over a retained rule does not stop the commands", {
   assert.equal(read(external, 'rules/security/RULE.md').toString(), read(external, 'RULE.md').toString());
 });
 
-test("selection detects preserved rule symlink preserving the target", t => {
+test("selection reports a preserved rule symlink and keeps its target", t => {
   const root = fixture(t); init(root);
   const external = mkdtempSync(join(tmpdir(), 'adk-claude-external-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
-  const sentinel = join(external, 'sentinel.md'); writeFileSync(sentinel, '# Conteúdo humano externo\n');
+  const sentinel = join(external, 'sentinel.md'); writeFileSync(sentinel, '# External human content\n');
   const alt = '.claude/rules/human-link.md';
   if (!linkFile(t, sentinel, join(root, alt))) return;
   const before = protectedGit(root), identity = lstatSync(join(root, alt), { bigint: true });
   const selection = cli(root, 'agents', 'codex');
   assert.equal(selection.status, 0, JSON.stringify(selection.body));
   assert.ok(selection.body.retainedClaudeRules.includes(alt));
-  assert.equal(readFileSync(sentinel, 'utf8'), '# Conteúdo humano externo\n');
+  assert.equal(readFileSync(sentinel, 'utf8'), '# External human content\n');
   assert.equal(lstatSync(join(root, alt), { bigint: true }).ino, identity.ino);
   assert.deepEqual(protectedGit(root), before);
   const diagnostic = cli(root, 'sync', '--check'); assert.equal(diagnostic.status, 1, JSON.stringify(diagnostic.body));
   assert.ok(diagnostic.body.retainedClaudeRules.includes(alt));
 });
 
-test("client unmarked with symbolic ancestor is considered not verified", t => {
+test("an unselected client with a symbolic link ancestor is reported as not verified", t => {
   const root = fixture(t), external = mkdtempSync(join(tmpdir(), 'adk-claude-external-root-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
   assert.equal(cli(root, 'init', '--agents', 'codex').status, 0);
-  writeFileSync(join(external, 'sentinel.md'), '# Externo\n');
+  writeFileSync(join(external, 'sentinel.md'), '# External\n');
   linkDirectory(external, join(root, '.claude'));
   const before = protectedGit(root), link = lstatSync(join(root, '.claude'), { bigint: true });
   const result = cli(root, 'sync', '--check');
@@ -472,36 +474,37 @@ test("client unmarked with symbolic ancestor is considered not verified", t => {
   assert.ok(result.body.retainedClaudeRules.includes('.claude'));
   const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const direct = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
-  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
-  assert.equal(readFileSync(join(external, 'sentinel.md'), 'utf8'), '# Externo\n');
+  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Claude scope not verified/);
+  assert.equal(readFileSync(join(external, 'sentinel.md'), 'utf8'), '# External\n');
   assert.equal(lstatSync(join(root, '.claude'), { bigint: true }).ino, link.ino);
   assert.deepEqual(protectedGit(root), before);
 });
 
-test("doctor keeps legacy alert with another issue and does not assume invalid status", t => {
+test("doctor keeps the legacy warning next to another issue and does not assume invalid state", t => {
   const root = fixture(t); init(root);
   const selected = cli(root, 'agents', 'codex');
   assert.equal(selected.status, 0, JSON.stringify(selected.body));
   assert.ok(selected.body.retainedClaudeRules.length > 0);
   const human = protectedGit(root);
-  put(root, '.pbai4devs/INSTRUCTIONS.md', '# Edição humana sintética\n');
+  put(root, '.pbai4devs/INSTRUCTIONS.md', '# Synthetic human edit\n');
   const doctor = cli(root, 'doctor');
   assert.equal(doctor.status, 1, JSON.stringify(doctor.body));
   assert.ok(doctor.body.issues.some(issue => issue.path === '.pbai4devs/INSTRUCTIONS.md'));
   assert.ok(doctor.body.retainedClaudeRules.length > 0);
-  assert.match(doctor.body.warnings.join(' '), /podem continuar ativas globalmente/);
+  assert.match(doctor.body.warnings.join(' '), /may still load globally/);
   assert.deepEqual(protectedGit(root), human);
-  put(root, '.pbai4devs/state/agentdevkit.json', '{ inválido\n');
+  put(root, '.pbai4devs/state/agentdevkit.json', '{ invalid\n');
   const invalid = cli(root, 'doctor');
   assert.equal(invalid.status, 1, JSON.stringify(invalid.body));
+  // An unreadable state records no language, so the existing hub falls back to Portuguese.
   assert.match(invalid.body.warnings.join(' '), /Não foi possível verificar as regras Claude/);
   assert.deepEqual(protectedGit(root), human);
 });
 
-test("rules in ignored folders continue with unchecked scope after unchecking Claude", t => {
+test("rules in ignored folders stay unverified after Claude is unselected", t => {
   const root = fixture(t); init(root);
   const selection = cli(root, 'agents', 'codex'); assert.equal(selection.status, 0, JSON.stringify(selection.body));
-  for (const folder of ['node_modules', '.local', '.cache', 'opencode-loop']) put(root, `.claude/rules/${folder}/human.md`, '# Regra humana\n');
+  for (const folder of ['node_modules', '.local', '.cache', 'opencode-loop']) put(root, `.claude/rules/${folder}/human.md`, '# Human rule\n');
   const before = protectedGit(root);
   for (const args of [['doctor'], ['sync', '--check']]) {
     const result = cli(root, ...args); assert.equal(result.status, 1, JSON.stringify(result.body));
@@ -510,7 +513,7 @@ test("rules in ignored folders continue with unchecked scope after unchecking Cl
   }
 });
 
-test("depth limit maintains Claude scope as not verified", t => {
+test("depth limit keeps the Claude scope unverified", t => {
   const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
   let folder = join(root, '.claude/rules');
   for (let i = 0; i < 66; i++) { folder = join(folder, 'd'); mkdirSync(folder, { recursive: true }); }
@@ -522,23 +525,23 @@ test("depth limit maintains Claude scope as not verified", t => {
   }
 });
 
-test("unreadable directory keeps Claude scope as not checked", t => {
-  if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('permissões Unix não aplicáveis');
+test("an unreadable folder keeps the Claude scope unverified", t => {
+  if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('Unix permissions do not apply');
   const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
   const blocked = join(root, '.claude/rules/unreadable'); mkdirSync(blocked, { recursive: true }); chmodSync(blocked, 0);
   try {
     const before = protectedGit(root);
     for (const args of [['doctor'], ['sync', '--check']]) {
       const result = cli(root, ...args); assert.equal(result.status, 1, JSON.stringify(result.body));
-      assert.ok(result.body.retainedClaudeRules?.includes('.claude/rules') || /Não foi possível verificar as regras Claude/.test((result.body.warnings || []).join(' ')), JSON.stringify(result.body));
+      assert.ok(result.body.retainedClaudeRules?.includes('.claude/rules') || /Could not inspect Claude rules/.test((result.body.warnings || []).join(' ')), JSON.stringify(result.body));
       assert.deepEqual(protectedGit(root), before);
     }
   } finally { chmodSync(blocked, 0o700); }
 });
 
-test("entry limit maintains Claude scope as not verified", t => {
+test("entry limit keeps the Claude scope unverified", t => {
   const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
-  const directory = join(root, '.claude/rules/muitas'); mkdirSync(directory, { recursive: true });
+  const directory = join(root, '.claude/rules/many'); mkdirSync(directory, { recursive: true });
   for (let i = 0; i < 10001; i++) writeFileSync(join(directory, `${i}.txt`), '');
   const before = protectedGit(root), result = cli(root, 'sync', '--check');
   assert.equal(result.status, 1, JSON.stringify(result.body));
@@ -546,47 +549,47 @@ test("entry limit maintains Claude scope as not verified", t => {
   assert.deepEqual(protectedGit(root), before);
 });
 
-test("direct sync --check detects Claude legacy after demarcation and preserves Git", t => {
+test("direct sync --check detects Claude legacy after Claude is unselected and preserves Git", t => {
   const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
   const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const result = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /Escopo Claude nao verificado/); assert.deepEqual(protectedGit(root), before);
+  assert.match(result.stdout, /Claude scope not verified/); assert.deepEqual(protectedGit(root), before);
 });
 
-test("direct sync --check approves lack of legacy Claude after installing only Codex", t => {
+test("direct sync --check passes with no Claude legacy after installing only Codex", t => {
   const root = fixture(t); assert.equal(cli(root, 'init', '--agents', 'codex').status, 0);
   const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const result = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.doesNotMatch(result.stdout, /Escopo Claude nao verificado/); assert.deepEqual(protectedGit(root), before);
+  assert.doesNotMatch(result.stdout, /Claude scope not verified/); assert.deepEqual(protectedGit(root), before);
 });
 
-test("init preserves rules link and checks signal unknown scope preserving target", t => {
+test("init preserves a linked rules folder; checks report unknown scope and keep the target", t => {
   const root = fixture(t), external = mkdtempSync(join(tmpdir(), 'adk-claude-rule-boundary-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
-  const sentinel = join(external, 'sentinel.md'); writeFileSync(sentinel, '# Externo\n');
+  const sentinel = join(external, 'sentinel.md'); writeFileSync(sentinel, '# External\n');
   mkdirSync(join(root, '.claude'), { recursive: true }); linkDirectory(external, join(root, '.claude/rules'));
   const before = protectedGit(root), link = lstatSync(join(root, '.claude/rules'), { bigint: true });
   const initial = cli(root, 'init', '--agents', 'claude'); assert.equal(initial.status, 0, JSON.stringify(initial.body));
   assert.ok(initial.body.retainedClaudeRules.length); assert.ok(initial.body.scopeOmissions.every(x => x.status === 'activation-unverified'));
   for (const args of [['doctor'], ['sync', '--check']]) {
     const result = cli(root, ...args); assert.equal(result.status, 1, JSON.stringify(result.body));
-    assert.ok(result.body.retainedClaudeRules.length); assert.match(result.body.warnings.join(' '), /globais|globalmente/);
+    assert.ok(result.body.retainedClaudeRules.length); assert.match(result.body.warnings.join(' '), /globally/);
   }
   const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const direct = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
-  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
-  assert.equal(readFileSync(sentinel, 'utf8'), '# Externo\n'); assert.equal(lstatSync(join(root, '.claude/rules'), { bigint: true }).ino, link.ino);
+  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Claude scope not verified/);
+  assert.equal(readFileSync(sentinel, 'utf8'), '# External\n'); assert.equal(lstatSync(join(root, '.claude/rules'), { bigint: true }).ino, link.ino);
   assert.deepEqual(protectedGit(root), before);
 });
 
-test("doctor and preview identify symbolic link as usually preserved without reading the destination", t => {
+test("doctor and preview report a symbolic link as preserved without reading its destination", t => {
   const root = fixture(t), external = mkdtempSync(join(tmpdir(), 'adk-claude-symlink-reason-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
   init(root);
   const sentinel = join(external, 'sentinel.md');
-  writeFileSync(sentinel, 'conteúdo externo\n');
+  writeFileSync(sentinel, 'external content\n');
   mkdirSync(dirname(join(root, legacy)), { recursive: true });
   if (!linkFile(t, sentinel, join(root, legacy))) return;
   const before = protectedGit(root), state = read(root, '.pbai4devs/state/agentdevkit.json');
@@ -597,16 +600,16 @@ test("doctor and preview identify symbolic link as usually preserved without rea
     assert.ok(result.body.preserved.some(item => item.path === legacy && item.reason === 'symbolic-link'), JSON.stringify(result.body.preserved));
     if (args[0] === 'doctor') assert.ok(result.body.issues.some(item => item.code === 'conflict' && item.path === legacy && item.preservationReason === 'symbolic-link'));
     if (args[0] === 'update') assert.ok(result.body.conflicts.includes(legacy), JSON.stringify(result.body.conflicts));
-    assert.equal(readFileSync(sentinel, 'utf8'), 'conteúdo externo\n');
+    assert.equal(readFileSync(sentinel, 'utf8'), 'external content\n');
     assert.equal(lstatSync(join(root, legacy), { bigint: true }).ino, link.ino);
     assert.deepEqual(read(root, '.pbai4devs/state/agentdevkit.json'), state);
     assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("update preserves human file that prevents Claude rule directory", t => {
+test("update preserves a human file that blocks the Claude rule folder", t => {
   const root = fixture(t); init(root);
-  const boundary = '.claude/rules/git', content = 'arquivo humano não é diretório\n';
+  const boundary = '.claude/rules/git', content = 'a human file, not a folder\n';
   put(root, boundary, content);
   const before = protectedGit(root), state = read(root, '.pbai4devs/state/agentdevkit.json');
   for (const args of [['doctor'], ['update', '--dry-run'], ['update', '--force']]) {
@@ -620,34 +623,34 @@ test("update preserves human file that prevents Claude rule directory", t => {
   }
 });
 
-test("update informs human directory in rule name Claude and preserves content", t => {
+test("update reports a human folder with a Claude rule name and preserves its content", t => {
   const root = fixture(t); init(root);
-  const directory = join(root, legacy), sentinel = join(directory, 'humano.txt');
-  mkdirSync(directory, { recursive: true }); writeFileSync(sentinel, 'conteúdo humano\n');
+  const directory = join(root, legacy), sentinel = join(directory, 'note.txt');
+  mkdirSync(directory, { recursive: true }); writeFileSync(sentinel, 'human content\n');
   const before = protectedGit(root), state = read(root, '.pbai4devs/state/agentdevkit.json');
   for (const args of [['doctor'], ['update', '--dry-run'], ['update', '--force']]) {
     const result = cli(root, ...args);
     assert.equal(result.status, 1, JSON.stringify(result.body));
     assert.ok(result.body.preserved?.some(item => item.path === legacy && item.reason === 'existing-directory'), JSON.stringify(result.body));
     if (args[0] === 'update') assert.ok(result.body.conflicts.includes(legacy));
-    assert.equal(readFileSync(sentinel, 'utf8'), 'conteúdo humano\n');
+    assert.equal(readFileSync(sentinel, 'utf8'), 'human content\n');
     assert.deepEqual(read(root, '.pbai4devs/state/agentdevkit.json'), state);
     assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("init preserves human directory in rule name Claude", t => {
-  const root = fixture(t), directory = join(root, legacy), sentinel = join(directory, 'humano.txt');
-  mkdirSync(directory, { recursive: true }); writeFileSync(sentinel, 'conteúdo humano\n');
+test("init preserves a human folder with a Claude rule name", t => {
+  const root = fixture(t), directory = join(root, legacy), sentinel = join(directory, 'note.txt');
+  mkdirSync(directory, { recursive: true }); writeFileSync(sentinel, 'human content\n');
   const before = protectedGit(root), result = cli(root, 'init', '--agents', 'claude');
   assert.equal(result.status, 0, JSON.stringify(result.body));
   assert.ok(result.body.preserved.some(item => item.path === legacy && item.reason === 'existing-directory'), JSON.stringify(result.body.preserved));
   assert.ok(result.body.scopeOmissions.every(item => item.status === 'activation-unverified'));
-  assert.equal(readFileSync(sentinel, 'utf8'), 'conteúdo humano\n');
+  assert.equal(readFileSync(sentinel, 'utf8'), 'human content\n');
   assert.deepEqual(protectedGit(root), before);
 });
 
-for (const record of ['files', 'blocks']) test(`regra Claude com registro ${record} recusa link simbólico sem alterar destino`, { timeout: 180000 }, t => {
+for (const record of ['files', 'blocks']) test(`a Claude rule with a ${record} record refuses a symbolic link without changing the destination`, { timeout: 180000 }, t => {
   const root = fixture(t), external = mkdtempSync(join(tmpdir(), 'adk-claude-claimed-link-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
   init(root); addOwnedLegacy(root);
@@ -655,71 +658,71 @@ for (const record of ['files', 'blocks']) test(`regra Claude com registro ${reco
   if (record === 'blocks') { state.blocks[legacy] = state.files[legacy]; delete state.files[legacy]; }
   put(root, statePath, JSON.stringify(state, null, 2) + '\n');
   const sentinel = join(external, 'sentinel.md'), target = join(root, legacy);
-  writeFileSync(sentinel, 'conteúdo externo\n'); rmSync(target);
+  writeFileSync(sentinel, 'external content\n'); rmSync(target);
   if (!linkFile(t, sentinel, target)) return;
   const before = protectedGit(root), stateBefore = read(root, statePath), link = lstatSync(target, { bigint: true });
   for (const args of [['doctor'], ['update', '--dry-run']]) {
     const result = cli(root, ...args);
     assert.equal(result.status, 1, JSON.stringify(result.body));
     assert.equal(result.body.error?.code, 'E_SYMLINK', JSON.stringify(result.body));
-    assert.equal(readFileSync(sentinel, 'utf8'), 'conteúdo externo\n');
+    assert.equal(readFileSync(sentinel, 'utf8'), 'external content\n');
     assert.equal(lstatSync(target, { bigint: true }).ino, link.ino);
     assert.deepEqual(read(root, statePath), stateBefore);
     assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("doctor preserves double error category without exposing fault content", async t => {
+test("doctor keeps both error categories without exposing the fault content", async t => {
   const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
-  const before = protectedGit(root); put(root, '.pbai4devs/INSTRUCTIONS.md', '# Alteração humana\n');
+  const before = protectedGit(root); put(root, '.pbai4devs/INSTRUCTIONS.md', '# Human change\n');
   const stagePrefix = join(fs.realpathSync(tmpdir()), 'agentdevkit-');
   const original = fs.writeFileSync; let output = '', code, injected = false;
   fs.writeFileSync = (file, ...args) => {
     if (typeof file === 'string' && file.startsWith(stagePrefix) && file.includes(`${sep}.pbai4devs${sep}`)) {
       injected = true;
-      throw Object.assign(new Error('segredo-sintetico-nao-expor'), { code: 'EIO' });
+      throw Object.assign(new Error('synthetic-secret-do-not-expose'), { code: 'EIO' });
     }
     return original(file, ...args);
   };
   syncBuiltinESMExports();
   try { code = await main(['doctor', '--target', root, '--json'], { stdout: { write: value => { output += value; } } }); }
   finally { fs.writeFileSync = original; syncBuiltinESMExports(); }
-  assert.ok(injected, 'a cópia para o estágio privado precisa falhar na fixture');
+  assert.ok(injected, 'the copy to the private stage must fail in the fixture');
   const result = JSON.parse(output); assert.equal(code, 1, output);
   assert.ok(result.issues.some(issue => issue.path === '.pbai4devs/INSTRUCTIONS.md'));
   const issue = result.issues.find(issue => issue.code === 'claude-inspection-unverified');
   assert.equal(issue?.causeCode, 'EIO', output);
-  assert.match(result.warnings.join(' '), /Não foi possível verificar as regras Claude/);
-  assert.doesNotMatch(output, /segredo-sintetico-nao-expor/);
+  assert.match(result.warnings.join(' '), /Could not inspect Claude rules/);
+  assert.doesNotMatch(output, /synthetic-secret-do-not-expose/);
   assert.deepEqual(protectedGit(root), before);
 });
 
-test("direct sync with only global rule signals symbolic cyclic, external or pending rules", t => {
+test("direct sync with only a global rule reports cyclic, external, or dangling rule links", t => {
   for (const kind of ['cycle', 'external', 'dangling']) {
     const root = fixture(t), outside = mkdtempSync(join(tmpdir(), 'adk-claude-only-global-'));
     t.after(() => rmSync(outside, { recursive: true, force: true }));
-    writeFileSync(join(outside, 'sentinel.md'), '# Exterior\n');
+    writeFileSync(join(outside, 'sentinel.md'), '# Outside\n');
     put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
     put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
-    put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n');
-    put(root, '.pbai4devs/rules/demo/RULE.md', '---\ntrigger: always_on\ndescription: Regra.\n---\n\n# Regra\n');
-    put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
+    put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n');
+    put(root, '.pbai4devs/rules/demo/RULE.md', '---\ntrigger: always_on\ndescription: Rule.\n---\n\n# Rule\n');
+    put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
     mkdirSync(join(root, '.claude'), { recursive: true });
     linkDirectory(kind === 'cycle' ? 'rules' : kind === 'external' ? outside : 'missing', join(root, '.claude/rules'));
     const before = protectedGit(root), link = lstatSync(join(root, '.claude/rules'), { bigint: true });
     let output = [];
     const applied = synchronize({ root, localIgnores: false, generateEntrypoints: false, output: line => output.push(line) });
-    assert.equal(applied.exitCode, 0); assert.match(output.join('\n'), /Escopo Claude nao verificado/);
+    assert.equal(applied.exitCode, 0); assert.match(output.join('\n'), /Claude scope not verified/);
     output = [];
     const check = synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output: line => output.push(line) });
-    assert.equal(check.exitCode, 1); assert.match(output.join('\n'), /Escopo Claude nao verificado/);
+    assert.equal(check.exitCode, 1); assert.match(output.join('\n'), /Claude scope not verified/);
     assert.deepEqual(check.scopeOmissions, []);
     assert.equal(lstatSync(join(root, '.claude/rules'), { bigint: true }).ino, link.ino);
-    assert.equal(readFileSync(join(outside, 'sentinel.md'), 'utf8'), '# Exterior\n'); assert.deepEqual(protectedGit(root), before);
+    assert.equal(readFileSync(join(outside, 'sentinel.md'), 'utf8'), '# Outside\n'); assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("only always_on or explicit glob detects internal or root link in init and checks", { timeout: 120000 }, t => {
+test("only always_on or an explicit glob: init and checks detect an internal or root link", { timeout: 120000 }, t => {
   const bundle = mkdtempSync(join(tmpdir(), 'adk-claude-only-always-package-'));
   t.after(() => rmSync(bundle, { recursive: true, force: true }));
   for (const folder of ['.pbai4devs', 'src', 'bin']) fs.cpSync(resolve(folder), join(bundle, folder), {
@@ -737,7 +740,7 @@ test("only always_on or explicit glob detects internal or root link in init and 
   };
   for (const kind of ['root-cycle', 'root-external', 'root-dangling', 'nested-global', 'nested-glob', 'root-file', 'nested-file']) {
     const root = fixture(t), outside = mkdtempSync(join(tmpdir(), 'adk-claude-always-external-'));
-    t.after(() => rmSync(outside, { recursive: true, force: true })); writeFileSync(join(outside, 'sentinel.md'), '# Externo\n');
+    t.after(() => rmSync(outside, { recursive: true, force: true })); writeFileSync(join(outside, 'sentinel.md'), '# External\n');
     mkdirSync(join(root, '.claude'), { recursive: true });
     const nested = kind.startsWith('nested-');
     if (nested) mkdirSync(join(root, '.claude/rules'), { recursive: true });
@@ -749,7 +752,7 @@ test("only always_on or explicit glob detects internal or root link in init and 
     const linkPath = nested ? '.claude/rules/security' : '.claude/rules';
     const target = kind === 'root-cycle' ? 'rules' : kind === 'root-dangling' ? 'missing' : outside;
     const fileBoundary = kind.endsWith('-file');
-    if (fileBoundary) put(root, linkPath, '# Arquivo humano\n');
+    if (fileBoundary) put(root, linkPath, '# Human file\n');
     else linkDirectory(target, join(root, linkPath));
     if (kind === 'root-file') git(root, 'add', '-f', '--', linkPath);
     const identity = lstatSync(join(root, linkPath), { bigint: true }), before = protectedGit(root);
@@ -761,17 +764,17 @@ test("only always_on or explicit glob detects internal or root link in init and 
       assert.ok(result.body.retainedClaudeRules.length); assert.match(result.body.warnings.join(' '), /global/i);
     }
     const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
-    assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
+    assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Claude scope not verified/);
     assert.equal(lstatSync(join(root, linkPath), { bigint: true }).ino, identity.ino);
-    if (fileBoundary) assert.equal(read(root, linkPath).toString(), '# Arquivo humano\n');
-    assert.equal(readFileSync(join(outside, 'sentinel.md'), 'utf8'), '# Externo\n'); assert.deepEqual(protectedGit(root), before);
+    if (fileBoundary) assert.equal(read(root, linkPath).toString(), '# Human file\n');
+    assert.equal(readFileSync(join(outside, 'sentinel.md'), 'utf8'), '# External\n'); assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test('pacote integral detecta link interno de regra Claude global em init e checks', t => {
+test('the full package detects an internal link of a global Claude rule in init and checks', t => {
   const root = fixture(t), outside = mkdtempSync(join(tmpdir(), 'adk-claude-stock-external-'));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
-  const sentinel = join(outside, 'sentinel.md'); writeFileSync(sentinel, '# Exterior\n');
+  const sentinel = join(outside, 'sentinel.md'); writeFileSync(sentinel, '# Outside\n');
   mkdirSync(join(root, '.claude/rules'), { recursive: true });
   const link = '.claude/rules/security'; linkDirectory(outside, join(root, link));
   const before = protectedGit(root), identity = lstatSync(join(root, link), { bigint: true });
@@ -782,9 +785,9 @@ test('pacote integral detecta link interno de regra Claude global em init e chec
     assert.ok(result.body.retainedClaudeRules.includes(link)); assert.match(result.body.warnings.join(' '), /global/i);
   }
   const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
-  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
+  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Claude scope not verified/);
   assert.equal(lstatSync(join(root, link), { bigint: true }).ino, identity.ino);
-  assert.equal(readFileSync(sentinel, 'utf8'), '# Exterior\n'); assert.deepEqual(protectedGit(root), before);
+  assert.equal(readFileSync(sentinel, 'utf8'), '# Outside\n'); assert.deepEqual(protectedGit(root), before);
 });
 
 test("direct sync distinguishes irrelevant directory from obstructions in Claude destination", t => {
@@ -792,28 +795,28 @@ test("direct sync distinguishes irrelevant directory from obstructions in Claude
     const root = fixture(t);
     put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
     put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
-    put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n');
-    put(root, '.pbai4devs/rules/demo/RULE.md', '---\ntrigger: always_on\ndescription: Regra.\n---\n\n# Regra\n');
-    put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
+    put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n');
+    put(root, '.pbai4devs/rules/demo/RULE.md', '---\ntrigger: always_on\ndescription: Rule.\n---\n\n# Rule\n');
+    put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
     if (kind === 'empty-unrelated') mkdirSync(join(root, '.claude/rules/empty'), { recursive: true });
     if (kind === 'empty-target') mkdirSync(join(root, '.claude/rules/demo/RULE.md'), { recursive: true });
-    if (kind === 'root-file' || kind === 'staged-root-file') put(root, '.claude/rules', '# Conteúdo humano\n');
-    if (kind === 'ancestor-file') put(root, '.claude/rules/demo', '# Conteúdo humano\n');
+    if (kind === 'root-file' || kind === 'staged-root-file') put(root, '.claude/rules', '# Human content\n');
+    if (kind === 'ancestor-file') put(root, '.claude/rules/demo', '# Human content\n');
     if (kind === 'staged-root-file') git(root, 'add', '-f', '--', '.claude/rules');
     const before = protectedGit(root), human = kind.includes('root-file') ? read(root, '.claude/rules') : kind === 'ancestor-file' ? read(root, '.claude/rules/demo') : null;
     const applied = synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} }); assert.equal(applied.exitCode, 0);
     let lines = [];
     const check = synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output: line => lines.push(line) });
     assert.equal(check.exitCode, kind === 'empty-unrelated' ? 0 : 1, `${kind}: ${lines.join('\n')}`);
-    if (kind === 'empty-unrelated') assert.doesNotMatch(lines.join('\n'), /Escopo Claude nao verificado/);
-    else assert.match(lines.join('\n'), /Escopo Claude nao verificado/);
+    if (kind === 'empty-unrelated') assert.doesNotMatch(lines.join('\n'), /Claude scope not verified/);
+    else assert.match(lines.join('\n'), /Claude scope not verified/);
     if (human) assert.deepEqual(read(root, kind.includes('root-file') ? '.claude/rules' : '.claude/rules/demo'), human);
     assert.deepEqual(protectedGit(root), before);
   }
 });
 
-test("integral package preserves human file staged at Claude root of rules and alert", t => {
-  const root = fixture(t), path = '.claude/rules'; put(root, path, '# Humano\n'); git(root, 'add', '-f', '--', path);
+test("the full package preserves a staged human file at the Claude rules root and warns", t => {
+  const root = fixture(t), path = '.claude/rules'; put(root, path, '# Human\n'); git(root, 'add', '-f', '--', path);
   const before = protectedGit(root), bytes = read(root, path);
   const initial = cli(root, 'init', '--agents', 'claude'); assert.equal(initial.status, 0, JSON.stringify(initial.body));
   assert.ok(initial.body.retainedClaudeRules.length); assert.match(initial.body.warnings.join(' '), /global/i);
@@ -824,36 +827,36 @@ test("integral package preserves human file staged at Claude root of rules and a
   assert.deepEqual(read(root, path), bytes); assert.deepEqual(protectedGit(root), before);
 });
 
-test("legacy Claude in ignored directories blocks sync without losing record, including force", t => {
+test("legacy Claude files in ignored folders block sync without losing the record, even with force", t => {
   for (const folder of ['.local', '.cache', 'node_modules', 'opencode-loop']) {
     const root = fixture(t), source = '.pbai4devs/rules/demo/RULE.md';
     const custom = `.claude/rules/${folder}/legacy.md`, normal = '.claude/rules/demo/RULE.md';
     put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
     put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
-    put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n');
-    const rule = trigger => `---\nname: Demo\ndescription: Sintético\ntrigger: ${trigger}\n---\n\n# Demo\n`;
+    put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n');
+    const rule = trigger => `---\nname: Demo\ndescription: Synthetic\ntrigger: ${trigger}\n---\n\n# Demo\n`;
     put(root, source, rule('always_on'));
-    put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${custom}|${source}\n`);
+    put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${custom}|${source}\n`);
     assert.equal(synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} }).exitCode, 0);
     const prior = read(root, custom), identity = lstatSync(join(root, custom), { bigint: true });
     const statePath = '.pbai4devs/state/derived.json';
     assert.ok(Object.hasOwn(JSON.parse(read(root, statePath)).files, custom));
-    rmSync(join(root, normal)); put(root, source, rule('manual')); put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
+    rmSync(join(root, normal)); put(root, source, rule('manual')); put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
     const derived = read(root, statePath), before = protectedGit(root);
     const check = synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output() {} });
     assert.equal(check.exitCode, 1); assert.ok(check.scopeOmissions.some(item => item.status === 'activation-unverified'));
     for (const force of [false, true]) {
-      assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preservad|conflito/i);
+      assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preserved|conflict/i);
       assert.deepEqual(read(root, statePath), derived); assert.deepEqual(read(root, custom), prior);
       assert.equal(lstatSync(join(root, custom), { bigint: true }).ino, identity.ino); assert.deepEqual(protectedGit(root), before);
     }
   }
 });
 
-test('CLI e sync direto detectam legado oculto mesmo quando exclude humano o ignora', t => {
+test('CLI and direct sync detect hidden legacy even when a human exclude ignores it', t => {
   const root = fixture(t); init(root);
   const source = '.pbai4devs/rules/demo/RULE.md', custom = '.claude/rules/.local/legacy.md', normal = '.claude/rules/demo/RULE.md';
-  const rule = trigger => `---\nname: Demo\ndescription: Sintético\ntrigger: ${trigger}\n---\n\n# Demo\n`;
+  const rule = trigger => `---\nname: Demo\ndescription: Synthetic\ntrigger: ${trigger}\n---\n\n# Demo\n`;
   put(root, source, rule('always_on'));
   const configPath = '.pbai4devs/mirrors.conf', original = read(root, configPath).toString();
   put(root, configPath, `${original}native|${custom}|${source}\n`);
@@ -864,7 +867,7 @@ test('CLI e sync direto detectam legado oculto mesmo quando exclude humano o ign
   rmSync(join(root, normal)); put(root, source, rule('manual')); put(root, configPath, original);
   const derived = read(root, statePath), before = protectedGit(root);
   for (const force of [false, true]) {
-    assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preservad|conflito/i);
+    assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preserved|conflict/i);
     assert.deepEqual(read(root, statePath), derived); assert.deepEqual(protectedGit(root), before);
   }
   const script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
@@ -880,7 +883,7 @@ test('CLI e sync direto detectam legado oculto mesmo quando exclude humano o ign
   assert.deepEqual(read(root, custom), prior); assert.equal(lstatSync(join(root, custom), { bigint: true }).ino, identity.ino);
 });
 
-test("legacy state Claude refuses invalid paths and ignored artifacts from other customers", t => {
+test("legacy Claude state refuses invalid paths and ignored artifacts of other clients", t => {
   const root = fixture(t); init(root);
   const statePath = '.pbai4devs/state/derived.json', original = { schemaVersion: 1, entries: {} };
   const paths = ['.CLAUDE/rules/.local/legacy.md', '.claude/rules/.git/config.md', '.claude/rules/.local/../escape.md', '.codex/rules/.local/legacy.md', '.claude/rules/.local/README.md', '.claude/rules/.local/INSTRUCTIONS.md', '.claude/rules/README.md', '.claude/rules/INSTRUCTIONS.md'];
@@ -894,14 +897,14 @@ test("legacy state Claude refuses invalid paths and ignored artifacts from other
   }
 });
 
-test("marker in surrounded example does not adopt or block human document", t => {
+test("a marker inside a fenced example neither adopts nor blocks a human document", t => {
   for (const folder of ['.local', '.cache', 'node_modules', 'opencode-loop']) {
     const root = fixture(t), source = '.pbai4devs/rules/demo/RULE.md', custom = `.claude/rules/${folder}/human.md`;
     put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
-    put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n'); put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n');
-    put(root, source, '---\ntrigger: manual\ndescription: Regra humana.\n---\n\n# Regra\n');
-    put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
-    const content = '# Manual humano\n\n```md\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).\n```\n\n- ```md\n  <!-- gerado: sincronizar-agentes -->\n  Leia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).\n  ```\n';
+    put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n'); put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n');
+    put(root, source, '---\ntrigger: manual\ndescription: Human rule.\n---\n\n# Rule\n');
+    put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
+    const content = '# Human manual\n\n```md\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).\n```\n\n- ```md\n  <!-- gerado: sincronizar-agentes -->\n  Leia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).\n  ```\n';
     put(root, custom, content); const before = protectedGit(root);
     for (const force of [false, true]) {
       const result = synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} });
@@ -909,7 +912,7 @@ test("marker in surrounded example does not adopt or block human document", t =>
     }
     const lines = [];
     const check = synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output: line => lines.push(line) });
-    assert.equal(check.exitCode, 1); assert.match(lines.join('\n'), /Escopo Claude nao verificado/);
+    assert.equal(check.exitCode, 1); assert.match(lines.join('\n'), /Claude scope not verified/);
     const derived = JSON.parse(read(root, '.pbai4devs/state/derived.json'));
     assert.equal(Object.hasOwn(derived.files || {}, custom), false); assert.equal(Object.hasOwn(derived.blocks || {}, custom), false);
   }
@@ -918,52 +921,52 @@ test("marker in surrounded example does not adopt or block human document", t =>
 test("real marker and pointer outside fence remain conflict without adoption", t => {
   const root = fixture(t), source = '.pbai4devs/rules/demo/RULE.md', custom = '.claude/rules/.local/legacy.md';
   put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
-  put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n'); put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n');
-  put(root, source, '---\ntrigger: manual\ndescription: Regra humana.\n---\n\n# Regra\n');
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
-  const content = '# Nota humana\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md). Uso manual.\n\nTexto adicional.\n';
+  put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n'); put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n');
+  put(root, source, '---\ntrigger: manual\ndescription: Human rule.\n---\n\n# Rule\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
+  const content = '# Human note\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md). Manual use.\n\nAdditional text.\n';
   put(root, custom, content); const before = protectedGit(root);
-  for (const force of [false, true]) assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preservad|conflito/i);
+  for (const force of [false, true]) assert.throws(() => synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} }), /preserved|conflict/i);
   assert.equal(synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output() {} }).exitCode, 1);
   assert.equal(read(root, custom).toString(), content); assert.deepEqual(protectedGit(root), before);
   assert.equal(existsSync(join(root, '.pbai4devs/state/derived.json')), false);
 });
 
-test("pointing detection distinguishes common feces, lists and edited reference", () => {
+test("pointer detection distinguishes common fences, lists, and an edited reference", () => {
   const target = '.claude/rules/.local/x.md', marker = '<!-- gerado: sincronizar-agentes -->';
   const pointer = 'Leia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).', body = marker + '\n' + pointer;
   const cases = [
     ['real', body, true], ['crlf', body.replaceAll('\n', '\r\n'), true],
     ['backticks', '```md\n' + body + '\n```', false], ['tildes', '~~~md\n' + body + '\n~~~', false],
-    ['abertura longa', '````\n' + body + '\n```\n' + body, false], ['fence fechado', '````\n' + body + '\n````\n' + body, true],
-    ['tilde sem fechamento', '~~~~\n' + body + '\n~~~\n' + body, false], ['aberto', '~~~\n' + body, false],
-    ['indentado três', '   ```\n' + body + '\n   ```', false], ['indentado quatro', '    ```\n    ' + marker + '\n    ' + pointer + '\n    ```', false],
+    ['long opening', '````\n' + body + '\n```\n' + body, false], ['closed fence', '````\n' + body + '\n````\n' + body, true],
+    ['unclosed tilde', '~~~~\n' + body + '\n~~~\n' + body, false], ['open', '~~~\n' + body, false],
+    ['indented three', '   ```\n' + body + '\n   ```', false], ['indented four', '    ```\n    ' + marker + '\n    ' + pointer + '\n    ```', false],
     ['crlf fenced', ('```\n' + body + '\n```').replaceAll('\n', '\r\n'), false],
-    ['lista', '- ```md\n  ' + marker + '\n  ' + pointer + '\n  ```', false],
-    ['lista ordenada', '1. ```md\n   ' + marker + '\n   ' + pointer + '\n   ```', false],
-    ['lista tilde', '- ~~~md\n  ' + marker + '\n  ' + pointer + '\n  ~~~', false],
-    ['editado', marker + '\n' + pointer + ' Uso manual.', true],
-    ['lista aninhada antes da regra', '- Lista\n  - ```md\n    exemplo\n    ```\n\n' + body, true],
-    ['lista aninhada com regra cercada', '- Lista\n  - ```md\n    ' + marker + '\n    ' + pointer + '\n    ```', false],
-    ['fence aberto', '```\nexample\n' + body, false],
-    ['marcador cercado', '```\n' + marker + '\n```\n' + pointer, false],
-    ['apontamento cercado', marker + '\n```\n' + pointer + '\n```', false],
+    ['list', '- ```md\n  ' + marker + '\n  ' + pointer + '\n  ```', false],
+    ['ordered list', '1. ```md\n   ' + marker + '\n   ' + pointer + '\n   ```', false],
+    ['tilde list', '- ~~~md\n  ' + marker + '\n  ' + pointer + '\n  ~~~', false],
+    ['edited', marker + '\n' + pointer + ' Manual use.', true],
+    ['nested list before the rule', '- List\n  - ```md\n    example\n    ```\n\n' + body, true],
+    ['nested list with a fenced rule', '- List\n  - ```md\n    ' + marker + '\n    ' + pointer + '\n    ```', false],
+    ['open fence', '```\nexample\n' + body, false],
+    ['fenced marker', '```\n' + marker + '\n```\n' + pointer, false],
+    ['fenced pointer', marker + '\n```\n' + pointer + '\n```', false],
   ];
   for (const [name, text, expected] of cases) assert.equal(resemblesClaudeReference(target, text), expected, name);
 });
 
-test("example YAML and alternative Markdown forms are uncertainty, no adoption or sync block", t => {
+test("a YAML example and other Markdown forms are uncertain: no adoption and no sync block", t => {
   for (const kind of ['yaml', 'label', 'angle', 'reference']) {
     const root = fixture(t), source = '.pbai4devs/rules/demo/RULE.md', custom = '.claude/rules/.local/human.md';
     put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
-    put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n'); put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n');
-    put(root, source, '---\ntrigger: manual\ndescription: Regra humana.\n---\n\n# Regra\n');
-    put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
+    put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n'); put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n');
+    put(root, source, '---\ntrigger: manual\ndescription: Human rule.\n---\n\n# Rule\n');
+    put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
     const marker = '<!-- gerado: sincronizar-agentes -->', target = '../../../.pbai4devs/rules/demo/RULE.md';
-    const body = kind === 'yaml' ? `---\ndescription: |\n  ${marker}\n  Leia e siga [origem](${target}).\n---\n\n# Humano\n`
-      : kind === 'label' ? `# Humano\n${marker}\nLeia e siga [Origem](${target}).\n`
-      : kind === 'angle' ? `# Humano\n${marker}\nLeia e siga [origem](<${target}>).\n`
-      : `# Humano\n${marker}\nLeia e siga [origem][demo].\n\n[demo]: ${target}\n`;
+    const body = kind === 'yaml' ? `---\ndescription: |\n  ${marker}\n  Leia e siga [origem](${target}).\n---\n\n# Human\n`
+      : kind === 'label' ? `# Human\n${marker}\nLeia e siga [Origem](${target}).\n`
+      : kind === 'angle' ? `# Human\n${marker}\nLeia e siga [origem](<${target}>).\n`
+      : `# Human\n${marker}\nLeia e siga [origem][demo].\n\n[demo]: ${target}\n`;
     put(root, custom, body); const before = protectedGit(root);
     for (const force of [false, true]) {
       const result = synchronize({ root, force, localIgnores: false, generateEntrypoints: false, output() {} });
@@ -971,8 +974,8 @@ test("example YAML and alternative Markdown forms are uncertainty, no adoption o
     }
     const lines = [], check = synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output: line => lines.push(line) });
     assert.equal(check.exitCode, 1); assert.equal(check.conflicts, 0);
-    const warning = lines.find(line => line.startsWith('Escopo Claude nao verificado'));
-    assert.ok(warning); assert.doesNotMatch(warning, /revise os conflitos/);
+    const warning = lines.find(line => line.startsWith('Claude scope not verified'));
+    assert.ok(warning); assert.doesNotMatch(warning, /conflicts/i);
     const derived = JSON.parse(read(root, '.pbai4devs/state/derived.json'));
     assert.equal(Object.hasOwn(derived.files || {}, custom), false); assert.equal(Object.hasOwn(derived.blocks || {}, custom), false);
   }

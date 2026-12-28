@@ -23,14 +23,14 @@ const request = async (_method, path) => path.includes('/actions/runs/')
 const npmRuntime = { npm_execpath: npmExecutable(), PATH: process.env.PATH };
 const env = { ...process.env, ...npmRuntime, GITHUB_ACTIONS: 'false', NPM_TOKEN: 'test-secret-do-not-log', GH_TOKEN: 'test-github-secret' };
 
-test('npm instalado oferece leitura de cache por digest', () => {
+test('the installed npm offers cache reads by digest', () => {
   const cacache = createRequire(npmExecutable())('cacache');
   assert.equal(typeof cacache?.get?.byDigest, 'function');
 });
 
 function fixture(t, archive = Buffer.from('exact approved archive bytes'), releaseVersion = version) {
   const base = join(root, '.agent-tests'); mkdirSync(base, { recursive: true });
-  const directory = mkdtempSync(join(base, 'github-packages com espaço-'));
+  const directory = mkdtempSync(join(base, 'github-packages with space é-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = `agentdevkit-${releaseVersion}.tgz`, path = join(directory, file), digest = sha256(archive);
   writeFileSync(path, archive);
@@ -97,7 +97,7 @@ function mock(fixture, options = {}) {
 const withoutVersionLists = calls => calls.filter(call => call.args[3] !== 'versions');
 const exactLookups = calls => calls.filter(call => call.args[1] === 'view' && call.args[3] === 'dist');
 
-test("publishes TGZ approved and proof installation by registry in new cache", async t => {
+test("publishes the approved TGZ and proves installation from the registry with a new cache", async t => {
   const f = fixture(t), m = mock(f);
   const result = await publishRegistryPackage(m.options);
   assert.equal(result.status, 'published'); assert.equal(result.integrity, f.integrity);
@@ -213,22 +213,22 @@ test("registry availability includes the current latest tag", async t => {
   assert.equal(m.calls.filter(call => call.args[1] === 'cache').length, 1);
 });
 
-test("Tarball downloaded divergent never runs", async t => {
-  const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], cachedArchive: Buffer.from('outros bytes') });
+test("a divergent downloaded tarball never runs", async t => {
+  const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], cachedArchive: Buffer.from('other bytes') });
   await assert.rejects(publishRegistryPackage(m.options), /diverge do artefato aprovado/);
   assert.ok(!m.calls.some(call => call.args[1] === 'exec'));
   assert.ok(!m.calls.some(call => call.args[1] === 'publish'));
 });
 
-test('seletor nominal exige o marcador esperado', async t => {
+test('the named selector requires the expected marker', async t => {
   const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], namedResult: success('v0.0.0\n') });
   await assert.rejects(publishRegistryPackage(m.options), /seletor npm/);
 });
 
-test("no cache reader is detected before publishing", async t => {
+test("a missing cache reader is detected before publishing", async t => {
   const f = fixture(t), m = mock(f);
-  m.options.readCache = undefined; m.options.cacheReaderFactory = () => { throw new Error('cacache indisponível'); };
-  await assert.rejects(publishRegistryPackage(m.options), /cacache indisponível/);
+  m.options.readCache = undefined; m.options.cacheReaderFactory = () => { throw new Error('cacache unavailable'); };
+  await assert.rejects(publishRegistryPackage(m.options), /cacache unavailable/);
   assert.equal(m.calls.length, 0);
 });
 
@@ -239,7 +239,7 @@ test("content conflict never publishes or executes", async t => {
   assert.ok(!existsSync(m.calls[0].config.cwd));
 });
 
-test("authentication and network are not confused with missing package and do not expose token", async t => {
+test("authentication and network errors are not taken for a missing package and do not expose the token", async t => {
   for (const code of ['E401', 'E403', 'ENETUNREACH', 'ETIMEDOUT']) await t.test(code, async subtest => {
     const f = fixture(subtest), m = mock(f, { views: [code] });
     await assert.rejects(publishRegistryPackage(m.options), error => {
@@ -266,7 +266,7 @@ test("changed artifact and different namespace fail without npm", async t => {
   assert.equal(m.calls.length, 0);
 });
 
-test("Repealed IC or moved tag prevent publication in registry", async t => {
+test("a revoked CI run or a moved tag prevents publication to the registry", async t => {
   for (const scenario of ['failed', 'moved']) {
     const f = fixture(t), m = mock(f);
     const invalidRequest = async (_method, path) => path.includes('/actions/runs/')
@@ -277,7 +277,7 @@ test("Repealed IC or moved tag prevent publication in registry", async t => {
   }
 });
 
-test("visibility after publication has limited retentions", async t => {
+test("visibility after publication gets a limited number of retries", async t => {
   const f = fixture(t), m = mock(f, { views: [null, null, null, { integrity: f.integrity }] });
   assert.equal((await publishRegistryPackage(m.options)).status, 'published');
   assert.deepEqual(m.sleeps, [1, 1]);
@@ -305,7 +305,7 @@ test("standard window tolerates twenty minutes of analysis with a single publica
   assert.equal(result.probe.anonymous, true);
 });
 
-test("expired default window informs pending and never tries to publish again", async t => {
+test("an expired default window reports pending and never publishes again", async t => {
   const f = fixture(t), m = mock(f, { views: [null] });
   delete m.options.maxAttempts; delete m.options.pollMs;
   let elapsed = 0; m.options.sleep = async milliseconds => { elapsed += milliseconds; };
@@ -356,7 +356,7 @@ test("existing version without tarball uses the same default window and recogniz
   assert.ok(!existsSync(m.calls[0].config.cwd));
 });
 
-test("Metadata and tarball delay shares attempts after a post", async t => {
+test("metadata and tarball delays share attempts after a publication", async t => {
   const f = fixture(t), m = mock(f, { views: [null, null, { integrity: f.integrity }], downloads: [false, true] });
   assert.equal((await publishRegistryPackage(m.options)).status, 'published');
   assert.deepEqual(m.sleeps, [1, 1]);
@@ -365,7 +365,7 @@ test("Metadata and tarball delay shares attempts after a post", async t => {
   assert.equal(m.calls.filter(call => call.args[1] === 'publish').length, 1);
 });
 
-test("ETARGET transient cache is repeated without republishing", async t => {
+test("a transient ETARGET from cache is retried without republishing", async t => {
   const f = fixture(t), m = mock(f, { views: [null, { integrity: f.integrity }], downloads: ['ETARGET', true] });
   assert.equal((await publishRegistryPackage(m.options)).status, 'published');
   assert.deepEqual(m.sleeps, [1]);
@@ -373,14 +373,14 @@ test("ETARGET transient cache is repeated without republishing", async t => {
   assert.equal(m.calls.filter(call => call.args[1] === 'publish').length, 1);
 });
 
-test("ETARGET out of download is not treated as propagation", async t => {
+test("ETARGET outside the download is not treated as propagation", async t => {
   const f = fixture(t), m = mock(f, { views: ['ETARGET'] });
   await assert.rejects(publishRegistryPackage(m.options), /npm view falhou \(ETARGET\)/);
   assert.deepEqual(m.sleeps, []);
   assert.ok(!m.calls.some(call => ['publish', 'cache', 'exec'].includes(call.args[1])));
 });
 
-test('erro textual diferente de E404 no download interrompe sem expor credenciais', async t => {
+test('a text error other than E404 during download stops without exposing credentials', async t => {
   const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], downloads: [{ status: 1, stdout: '', stderr: `npm ERR! code E403\n${env.NPM_TOKEN}` }] });
   await assert.rejects(publishRegistryPackage(m.options), error => {
     assert.match(error.message, /npm cache falhou \(E403\)/);
@@ -399,7 +399,7 @@ test("publication failure or post-publication integrity interrupts the proof of 
   assert.deepEqual(withoutVersionLists(mismatch.calls).map(call => call.args[1]), ['pack', 'view', 'dist-tag', 'publish', 'view']);
 });
 
-test("exec needs to inform success and the same version, even when already published", async t => {
+test("exec must report success and the same version, even when already published", async t => {
   for (const execResult of [failure('E401'), success({ ok: true, command: 'version', version: '9.0.0' }), success('not JSON')]) {
     const f = fixture(t), m = mock(f, { views: [{ integrity: f.integrity }], execResult });
     await assert.rejects(publishRegistryPackage(m.options), /npm exec/);
@@ -407,7 +407,7 @@ test("exec needs to inform success and the same version, even when already publi
   }
 });
 
-test("Each step requires JSON approved of the same version and to fail", async t => {
+test("each step requires approved JSON for the same version and stops on failure", async t => {
   const steps = ['version', 'init', 'doctor', 'sync --check'];
   for (const [index, label] of steps.entries()) await t.test(label, async subtest => {
     const command = label === 'sync --check' ? 'sync' : label;
@@ -448,7 +448,7 @@ test("readings and installation are anonymous; publication only receives its iso
   await publishRegistryPackage(m.options);
 });
 
-test("first publication requires NPM_TOKEN or OIDC valid and never use GITHUB_TOKEN as npm", async t => {
+test("the first publication requires a valid NPM_TOKEN or OIDC and never uses GITHUB_TOKEN for npm", async t => {
   for (const credentials of [{}, { GITHUB_TOKEN: 'github-only', NODE_AUTH_TOKEN: 'github-mapped-by-mistake' }, { NPM_TOKEN: 'bad\ntoken' }]) {
     const f = fixture(t), m = mock(f);
     m.options.env = { ...npmRuntime, ...credentials };
@@ -458,7 +458,7 @@ test("first publication requires NPM_TOKEN or OIDC valid and never use GITHUB_TO
   }
 });
 
-test("OIDC use npm 11.5.1+ only in the publication and keeps anonymous consumption", async t => {
+test("OIDC uses npm 11.5.1+ only for publication and keeps consumption anonymous", async t => {
   for (const npmVersion of ['11.5.1', '11.21.2', '12.2.0']) await t.test(npmVersion, async subtest => {
     const f = fixture(subtest), m = mock(f, { npmVersion });
     m.options.env = { ...npmRuntime, GITHUB_ACTIONS: 'true', ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'oidc-secret' };
@@ -480,7 +480,7 @@ test("OIDC use npm 11.5.1+ only in the publication and keeps anonymous consumpti
   }
 });
 
-test("configured token has priority and does not try OIDC", async t => {
+test("a configured token has priority and OIDC is not tried", async t => {
   for (const npmVersion of ['11.5.0', '11.21.2']) await t.test(npmVersion, async subtest => {
     const f = fixture(subtest), m = mock(f, { npmVersion });
     m.options.env = { ...env, GITHUB_ACTIONS: 'true',
@@ -497,7 +497,7 @@ test("configured token has priority and does not try OIDC", async t => {
   });
 });
 
-test("Real inspection preserves TGZ old and current without assuming the executable path", async t => {
+test("real inspection keeps old and current TGZ files without assuming the executable path", async t => {
   for (const release of [{ version: '0.0.3', bin: '.pbai4devs/bin/agentdevkit.mjs' }, { version, bin: 'bin/agentdevkit.mjs' }]) await t.test(release.version, async subtest => {
     const f = fixture(subtest), source = join(f.directory, 'source'); mkdirSync(source);
     writeFileSync(join(source, 'package.json'), JSON.stringify({ name: packageName, version: release.version, bin: { agentdevkit: release.bin },
@@ -580,7 +580,7 @@ test("registry is a validated profile without arbitrary hosts or extra arguments
   assert.equal(m.calls.length, 0);
 });
 
-test('GitHub publica os mesmos bytes e autentica consultas e consumo somente nesse host', async t => {
+test('GitHub publishes the same bytes and authenticates queries and consumption only on that host', async t => {
   const f = fixture(t), m = githubMock(f), delegate = m.options.execute, configs = [];
   m.options.execute = async (command, args, config) => {
     const npmrc = readFileSync(config.env.npm_config_userconfig, 'utf8'); configs.push(npmrc);
@@ -616,7 +616,7 @@ test('GitHub publica os mesmos bytes e autentica consultas e consumo somente nes
   assert.ok(!JSON.stringify(result).includes('secret'));
 });
 
-test("GitHub already published keeps version and tarball without another publication", async t => {
+test("an already published GitHub version keeps the version and tarball without publishing again", async t => {
   const f = fixture(t), m = githubMock(f, { views: [{ integrity: f.integrity }] });
   const result = await publishRegistryPackage(m.options);
   assert.equal(result.status, 'skipped'); assert.equal(result.authentication, 'github-token');
@@ -626,7 +626,7 @@ test("GitHub already published keeps version and tarball without another publica
   assert.deepEqual(readFileSync(f.path), f.archive);
 });
 
-test("GitHub requires token itself even for public package and does not use token npm or OIDC", async t => {
+test("GitHub requires its own token even for a public package and uses neither the npm token nor OIDC", async t => {
   for (const credentials of [{}, { NPM_TOKEN: 'npm-only' }, { GITHUB_TOKEN: 'wrong-name' },
     { GITHUB_ACTIONS: 'true', ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'oidc-only' },
     { GITHUB_PACKAGES_TOKEN: 'bad\ntoken' }]) {
@@ -646,7 +646,7 @@ test("GitHub does not treat denied authentication as a missing version and does 
   }
 });
 
-test("GitHub refuses different integrity and requires public visibility associated with the repo", async t => {
+test("GitHub refuses a different integrity and requires public visibility linked to the repository", async t => {
   const bad = fixture(t), mismatch = githubMock(bad, { views: [{ integrity: 'sha512-other' }] });
   await assert.rejects(publishRegistryPackage(mismatch.options), /tarball diferente/);
   assert.ok(!mismatch.calls.some(c => ['publish', 'exec'].includes(c.args[1])));
@@ -661,7 +661,7 @@ test("GitHub refuses different integrity and requires public visibility associat
   }
 });
 
-test('CLI registry GitHub prevalece sobre publishConfig npm sem reempacotar', async t => {
+test('the GitHub registry flag overrides the npm publishConfig without repacking', async t => {
   const f = fixture(t), source = join(f.directory, 'source'); mkdirSync(source);
   writeFileSync(join(source, 'package.json'), JSON.stringify({ name: packageName, version,
     publishConfig: { registry: 'https://registry.npmjs.org', access: 'public' }, bin: { agentdevkit: 'cli.mjs' } }));

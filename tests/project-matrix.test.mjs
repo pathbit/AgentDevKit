@@ -15,9 +15,9 @@ import { isGeneratedOutput } from '../.pbai4devs/scripts/lib/gitignore.mjs';
 import { assessCoverage, command, compareCursorSidecar, cursorMetadataFromPolicy, cursorSidecarSnapshot, expectedLegacyExclude, inspectCursorSidecarScope, inspectGeneratedRuleScope, matrixCases, options, outputParent, overallStatus, projectCase, provenanceComparison, provenanceSnapshot, verifiedLegacyPairs } from './project-matrix.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'project-matrix.mjs');
-// Isolated copies shall also accompany transitive imports of the runner.
+// Isolated copies also need the transitive imports of the runner.
 const runnerLibraries = ['managed-content.mjs', 'managed-toml.mjs', 'managed-toml-parser.mjs', 'extended.mjs', 'legacy021.mjs', 'smol-toml.cjs'];
-const runtimeSkip = Number(process.versions.node.split('.')[0]) < 24 && 'A matriz do kit requer Node.js 24 ou superior.';
+const runtimeSkip = Number(process.versions.node.split('.')[0]) < 24 && 'The kit matrix requires Node.js 24 or later.';
 const temp = t => { const root = mkdtempSync(join(tmpdir(), 'adk-matrix-test-')); t.after(() => rmSync(root, { recursive: true, force: true })); return root; };
 const put = (file, value) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, value); };
 function copiedPackage(root, source = resolve(dirname(fileURLToPath(import.meta.url)), '..')) {
@@ -40,7 +40,7 @@ function copiedPackage(root, source = resolve(dirname(fileURLToPath(import.meta.
   }
   return dest;
 }
-test("temporary copy includes README status and delete local data", t => {
+test("the temporary copy keeps the state README and leaves out local data", t => {
   const root = temp(t), pkg = copiedPackage(root);
   const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   assert.deepEqual(readFileSync(join(pkg, '.pbai4devs/state/README.md')), readFileSync(join(source, '.pbai4devs/state/README.md')));
@@ -49,47 +49,47 @@ test("temporary copy includes README status and delete local data", t => {
   assert.equal(existsSync(join(pkg, '.pbai4devs/tools/agent-browser/.local')), false);
 });
 
-test("temporary copy omits box variants and synthetic local data", t => {
+test("the temporary copy omits local data in any letter case", t => {
   const root = temp(t), source = join(root, 'source');
   for (const dir of ['src', 'bin', '.pbai4devs']) mkdirSync(join(source, dir), { recursive: true });
-  for (const path of ['package.json', 'LICENSE', '.pbai4devs/state/README.md', '.pbai4devs/rules/git/RULE.md', '.pbai4devs/tools/sample/TOOL.json']) put(join(source, path), 'conteúdo permitido\n');
-  const privatePaths = ['.pbai4devs/state/derived.json', '.pbai4devs/state/configuration/STATE.md', '.pbai4devs/tools/sample/.LOCAL/segredo', '.pbai4devs/skills/Node_Modules/segredo', '.pbai4devs/rules/.CaChE/segredo', '.pbai4devs/rules/AUTH.JSON', '.pbai4devs/rules/.ENV', '.pbai4devs/rules/.PLAYWRIGHT-MCP/segredo', '.pbai4devs/tools/sample/outro.json'];
-  for (const path of privatePaths) put(join(source, path), 'dado sintético privado\n');
+  for (const path of ['package.json', 'LICENSE', '.pbai4devs/state/README.md', '.pbai4devs/rules/git/RULE.md', '.pbai4devs/tools/sample/TOOL.json']) put(join(source, path), 'allowed content\n');
+  const privatePaths = ['.pbai4devs/state/derived.json', '.pbai4devs/state/configuration/STATE.md', '.pbai4devs/tools/sample/.LOCAL/secret', '.pbai4devs/skills/Node_Modules/secret', '.pbai4devs/rules/.CaChE/secret', '.pbai4devs/rules/AUTH.JSON', '.pbai4devs/rules/.ENV', '.pbai4devs/rules/.PLAYWRIGHT-MCP/secret', '.pbai4devs/tools/sample/other.json'];
+  for (const path of privatePaths) put(join(source, path), 'private synthetic data\n');
   const pkg = copiedPackage(root, source);
-  assert.equal(readFileSync(join(pkg, '.pbai4devs/state/README.md'), 'utf8'), 'conteúdo permitido\n');
-  assert.equal(readFileSync(join(pkg, '.pbai4devs/rules/git/RULE.md'), 'utf8'), 'conteúdo permitido\n');
+  assert.equal(readFileSync(join(pkg, '.pbai4devs/state/README.md'), 'utf8'), 'allowed content\n');
+  assert.equal(readFileSync(join(pkg, '.pbai4devs/rules/git/RULE.md'), 'utf8'), 'allowed content\n');
   for (const path of privatePaths) {
     assert.equal(existsSync(join(pkg, path)), false, path);
-    assert.equal(readFileSync(join(source, path), 'utf8'), 'dado sintético privado\n');
+    assert.equal(readFileSync(join(source, path), 'utf8'), 'private synthetic data\n');
   }
 });
 
-test("temporary copy does not include directory called README status", t => {
+test("the temporary copy leaves out a folder named like the state README", t => {
   const root = temp(t), source = join(root, 'source');
   for (const dir of ['src', 'bin', '.pbai4devs']) mkdirSync(join(source, dir), { recursive: true });
   put(join(source, 'package.json'), '{}'); put(join(source, 'LICENSE'), 'fixture');
-  put(join(source, '.pbai4devs/state/README.md/privado'), 'dado sintético privado');
+  put(join(source, '.pbai4devs/state/README.md/private'), 'private synthetic data');
   const pkg = copiedPackage(root, source);
   assert.equal(existsSync(join(pkg, '.pbai4devs/state/README.md')), false);
-  assert.equal(readFileSync(join(source, '.pbai4devs/state/README.md/privado'), 'utf8'), 'dado sintético privado');
+  assert.equal(readFileSync(join(source, '.pbai4devs/state/README.md/private'), 'utf8'), 'private synthetic data');
 });
 
-test("temporary copy does not follow links to external files or directories", t => {
+test("the temporary copy does not follow links to external files or folders", t => {
   const root = temp(t), source = join(root, 'source'), outside = join(root, 'outside');
   for (const dir of ['src', 'bin', '.pbai4devs/rules', 'outside']) mkdirSync(join(root, dir === 'outside' ? dir : join('source', dir)), { recursive: true });
   put(join(source, 'package.json'), '{}'); put(join(source, 'LICENSE'), 'fixture');
-  put(join(outside, 'sentinel'), 'dado sintético privado');
+  put(join(outside, 'sentinel'), 'private synthetic data');
   try {
     symlinkSync(join(outside, 'sentinel'), join(source, '.pbai4devs/rules/file-link'), 'file');
     symlinkSync(outside, join(source, '.pbai4devs/rules/dir-link'), process.platform === 'win32' ? 'junction' : 'dir');
   } catch (error) {
     if (!['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code) && !(process.platform === 'win32' && error.code === 'UNKNOWN')) throw error;
-    return t.skip('Sistema sem permissão para criar links simbólicos.');
+    return t.skip('The system does not allow creating symbolic links.');
   }
   const pkg = copiedPackage(root, source);
   assert.equal(existsSync(join(pkg, '.pbai4devs/rules/file-link')), false);
   assert.equal(existsSync(join(pkg, '.pbai4devs/rules/dir-link')), false);
-  assert.equal(readFileSync(join(outside, 'sentinel'), 'utf8'), 'dado sintético privado');
+  assert.equal(readFileSync(join(outside, 'sentinel'), 'utf8'), 'private synthetic data');
 });
 const fakePackage = (root, script, install = true, fault = null) => {
   const pkg = join(root, 'fake-package');
@@ -112,7 +112,7 @@ const fakePackage = (root, script, install = true, fault = null) => {
       for(const entries of Object.values(catalog))for(const e of entries)write(e.path,'synthetic '+e.path+'\\n');
       write('.pbai4devs/catalog.json',JSON.stringify(catalog));
       for(const p of ['skills','agents','rules'])write('.pbai4devs/'+p+'.json',JSON.stringify(${JSON.stringify(fault)}==='index'?{}:{entries:catalog[p].map(e=>({path:p==='skills'?path.posix.dirname(e.path):e.path}))}));
-      if(${JSON.stringify(fault)}!=='dest')for(const id of process.argv[process.argv.indexOf('--agents')+1].split(','))for(const entries of Object.values(catalog))for(const e of entries){const dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);const rel=path.relative(path.dirname(path.join(target,dest)),path.join(target,e.path)).split(path.sep).join('/');write(dest,'---\\nname: synthetic\\n---\\n\\n# Synthetic\\n\\n<!-- gerado: sincronizar-agentes -->\\nLeia e siga [origem]('+rel+').\\n');}
+      if(${JSON.stringify(fault)}!=='dest')for(const id of process.argv[process.argv.indexOf('--agents')+1].split(','))for(const entries of Object.values(catalog))for(const e of entries){const dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);const rel=path.relative(path.dirname(path.join(target,dest)),path.join(target,e.path)).split(path.sep).join('/');write(dest,'---\\nname: synthetic\\n---\\n\\n# Synthetic\\n\\n<!-- generated: sync-agents -->\\nRead and follow [source]('+rel+').\\n');}
       const state={schemaVersion:1,version:'9.9.9',clients:process.argv[process.argv.indexOf('--agents')+1].split(','),files,blocks:{}};
       fs.mkdirSync(path.join(target,'.pbai4devs/state'),{recursive:true});fs.writeFileSync(path.join(target,'.pbai4devs/state/agentdevkit.json'),JSON.stringify(state));
     }
@@ -121,7 +121,7 @@ const fakePackage = (root, script, install = true, fault = null) => {
   return pkg;
 };
 const controlled = root => ({ ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(root, 'no-global'), GIT_TERMINAL_PROMPT: '0' });
-// Corpos da fixture 0.0.21 autenticada; limitados ao teste, sem rede.
+// Bodies of the verified 0.0.21 fixture; used only by these tests, without network access.
 const legacyBodies = { new: gunzipSync(Buffer.from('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', 'base64')).toString('utf8'), existing: gunzipSync(Buffer.from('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', 'base64')).toString('utf8') };
 const fakeLegacyPackage = (...args) => {
   const pkg = fakePackage(...args);
@@ -137,11 +137,11 @@ const fakeLegacyPackage = (...args) => {
 };
 const fakeExcludeAppend = `const id=(await import('node:crypto')).createHash('sha256').update((await import('node:fs')).realpathSync(target)).digest('hex').slice(0,16);const body=(await import('node:fs')).existsSync(join(target,'.claude/settings.json'))?${JSON.stringify(legacyBodies.existing)}:${JSON.stringify(legacyBodies.new)};appendFileSync(join(target,'.git/info/exclude'),'# BEGIN AGENTDEVKIT LOCAL '+id+'\\n'+body+'# END AGENTDEVKIT LOCAL '+id+'\\n')`;
 
-test("provenance refusal entry changed or unavailable after initial reading", t => {
-  const root = temp(t), file = join(root, 'entrada'); put(file, 'original');
+test("provenance refuses an input that changed or vanished after the first read", t => {
+  const root = temp(t), file = join(root, 'input'); put(file, 'original');
   const before = provenanceSnapshot({ file });
   assert.equal(provenanceComparison(before, provenanceSnapshot({ file })), true);
-  put(file, 'alterado');
+  put(file, 'changed');
   assert.equal(provenanceComparison(before, provenanceSnapshot({ file })), false);
   unlinkSync(file);
   const after = provenanceSnapshot({ file });
@@ -154,14 +154,14 @@ test("provenance refusal entry changed or unavailable after initial reading", t 
   assert.equal(provenanceComparison(before, { other: before.file }), false);
 });
 
-test("Cursor policy requires a single entry with valid sidecar name", () => {
+test("the Cursor policy needs exactly one entry with a valid sidecar name", () => {
   assert.equal(cursorMetadataFromPolicy({ adapters: [{ id: 'cursor', ruleMetadata: 'cursor.yaml' }] }), 'cursor.yaml');
   for (const policy of [null, {}, { adapters: [] }, { adapters: [{ id: 'cursor' }] }, { adapters: [{ id: 'cursor', ruleMetadata: null }] }, { adapters: [{ id: 'cursor', ruleMetadata: '../outside.yaml' }] }, { adapters: [{ id: 'cursor', ruleMetadata: 'cursor.yaml' }, { id: 'cursor', ruleMetadata: 'cursor.yaml' }] }]) {
-    assert.throws(() => cursorMetadataFromPolicy(policy), /inválida/);
+    assert.throws(() => cursorMetadataFromPolicy(policy), /Invalid (?:adapter|Cursor metadata) policy/);
   }
 });
 
-test("CLI rejects link adapter policy before creating projects", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI rejects a linked adapter policy before creating projects", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -173,16 +173,16 @@ test("CLI rejects link adapter policy before creating projects", { skip: runtime
   try { symlinkSync(outside, policy, 'file'); }
   catch (error) {
     if (!['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code) && !(process.platform === 'win32' && error.code === 'UNKNOWN')) throw error;
-    return t.skip('Sistema sem permissão para criar link simbólico.');
+    return t.skip('The system does not allow creating a symbolic link.');
   }
   const run = spawnSync(process.execPath, [testRunner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '1'], { encoding: 'utf8', timeout: 25000 });
   assert.equal(run.status, 1, `${run.error?.message || ''}\n${run.stderr}`);
-  assert.match(run.stderr, /Proveniência inicial não verificável/);
+  assert.match(run.stderr, /initial provenance cannot be verified/);
   assert.deepEqual(readdirSync(output), []);
   assert.equal(readFileSync(outside, 'utf8'), '{"adapters":[]}');
 });
 
-test("CLI rejects policy without Cursor before creating projects", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI rejects a policy without Cursor before creating projects", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -193,11 +193,11 @@ test("CLI rejects policy without Cursor before creating projects", { skip: runti
   policy.adapters = policy.adapters.filter(adapter => adapter.id !== 'cursor'); writeFileSync(file, JSON.stringify(policy));
   const run = spawnSync(process.execPath, [testRunner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '1'], { encoding: 'utf8', timeout: 25000 });
   assert.equal(run.status, 1, `${run.error?.message || ''}\n${run.stderr}`);
-  assert.match(run.stderr, /Política de metadados Cursor inválida/);
+  assert.match(run.stderr, /Invalid Cursor metadata policy/);
   assert.deepEqual(readdirSync(output), []);
 });
 
-test("CLI interrupts before fixtures when initial sidecar is link", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI stops before the fixtures when an initial sidecar is a link", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -205,61 +205,61 @@ test("CLI interrupts before fixtures when initial sidecar is link", { skip: runt
   copyFileSync(runner, testRunner);
   const pkg = fakePackage(root, "console.log(JSON.stringify({ok:true,version:'9.9.9'}));");
   const sidecar = join(pkg, '.pbai4devs/rules/cursor.yaml'), outside = join(root, 'outside.yaml');
-  put(outside, 'dado sintético privado');
+  put(outside, 'private synthetic data');
   try { symlinkSync(outside, sidecar, 'file'); }
   catch (error) {
     if (!['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code) && !(process.platform === 'win32' && error.code === 'UNKNOWN')) throw error;
-    return t.skip('Sistema sem permissão para criar link simbólico.');
+    return t.skip('The system does not allow creating a symbolic link.');
   }
   const run = spawnSync(process.execPath, [testRunner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '1'], { encoding: 'utf8', timeout: 25000 });
   assert.equal(run.status, 1, `${run.error?.message || ''}\n${run.stderr}`);
-  assert.match(run.stderr, /Proveniência inicial dos sidecars não verificável/);
+  assert.match(run.stderr, /initial sidecar provenance cannot be verified/);
   assert.deepEqual(readdirSync(output), []);
-  assert.equal(readFileSync(outside, 'utf8'), 'dado sintético privado');
+  assert.equal(readFileSync(outside, 'utf8'), 'private synthetic data');
 });
 
-for (const placement of ['arquivo', 'ancestral']) test(`proveniência fixa recusa link em ${placement} sem abrir destino`, t => {
+for (const placement of ['file', 'ancestor']) test(`fixed provenance refuses a link at the ${placement} without opening the target`, t => {
   const root = temp(t), outside = join(root, 'outside'), inside = join(root, 'inside');
-  mkdirSync(outside); mkdirSync(inside); const sentinel = join(outside, 'secret'); put(sentinel, 'dado sintético privado');
-  const link = join(inside, 'link'), destination = placement === 'arquivo' ? sentinel : outside;
-  try { symlinkSync(destination, link, placement === 'arquivo' ? 'file' : process.platform === 'win32' ? 'junction' : 'dir'); }
+  mkdirSync(outside); mkdirSync(inside); const sentinel = join(outside, 'secret'); put(sentinel, 'private synthetic data');
+  const link = join(inside, 'link'), destination = placement === 'file' ? sentinel : outside;
+  try { symlinkSync(destination, link, placement === 'file' ? 'file' : process.platform === 'win32' ? 'junction' : 'dir'); }
   catch (error) {
     if (!['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code) && !(process.platform === 'win32' && error.code === 'UNKNOWN')) throw error;
-    return t.skip('Sistema sem permissão para criar link simbólico.');
+    return t.skip('The system does not allow creating a symbolic link.');
   }
-  const target = placement === 'arquivo' ? link : join(link, 'secret'), originalOpen = fs.openSync, realSentinel = realpathSync(sentinel);
+  const target = placement === 'file' ? link : join(link, 'secret'), originalOpen = fs.openSync, realSentinel = realpathSync(sentinel);
   let attempts = 0, result;
   try {
     fs.openSync = function (path, ...args) {
       if (typeof path === 'string') {
         let actual; try { actual = realpathSync(path); } catch { /* Another reading may not exist. */ }
-        if (actual === realSentinel) { attempts++; throw Error('Abertura externa bloqueada pela fixture.'); }
+        if (actual === realSentinel) { attempts++; throw Error('External open blocked by the fixture.'); }
       }
       return originalOpen.call(this, path, ...args);
     };
     syncBuiltinESMExports();
-    assert.throws(() => fs.openSync(sentinel, 'r'), /bloqueada pela fixture/); attempts = 0;
+    assert.throws(() => fs.openSync(sentinel, 'r'), /blocked by the fixture/); attempts = 0;
     result = provenanceSnapshot({ target });
   } finally { fs.openSync = originalOpen; syncBuiltinESMExports(); }
   assert.equal(result.target.error, 'E_SYMLINK');
   assert.equal(attempts, 0);
-  assert.equal(readFileSync(sentinel, 'utf8'), 'dado sintético privado');
+  assert.equal(readFileSync(sentinel, 'utf8'), 'private synthetic data');
 });
 
-test("provenance interrupts reading if ancestor changes after opening", t => {
+test("provenance stops reading when an ancestor changes after the open", t => {
   const root = temp(t), inside = join(root, 'inside'), parent = join(inside, 'folder'), moved = join(inside, 'moved');
-  mkdirSync(parent, { recursive: true }); const target = join(parent, 'file'); put(target, 'dado sintético');
+  mkdirSync(parent, { recursive: true }); const target = join(parent, 'file'); put(target, 'synthetic data');
   const probe = join(root, 'link-probe');
   try { symlinkSync(parent, probe, process.platform === 'win32' ? 'junction' : 'dir'); unlinkSync(probe); }
   catch (error) {
     if (!['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code) && !(process.platform === 'win32' && error.code === 'UNKNOWN')) throw error;
-    return t.skip('Sistema sem permissão para criar link simbólico.');
+    return t.skip('The system does not allow creating a symbolic link.');
   }
   const originalOpen = fs.openSync, originalRead = fs.readFileSync, realTarget = realpathSync(target);
   let injected = false, trackedFd = null, reads = 0, result;
   try {
     fs.openSync = function (path, ...args) {
-      let actual; try { if (typeof path === 'string') actual = realpathSync(path); } catch { /* Outro caminho. */ }
+      let actual; try { if (typeof path === 'string') actual = realpathSync(path); } catch { /* Another path. */ }
       if (!injected && actual === realTarget) {
         renameSync(parent, moved); symlinkSync(moved, parent, process.platform === 'win32' ? 'junction' : 'dir'); injected = true;
         trackedFd = originalOpen.call(this, path, ...args); return trackedFd;
@@ -272,17 +272,17 @@ test("provenance interrupts reading if ancestor changes after opening", t => {
   assert.equal(injected, true);
   assert.equal(result.target.error, 'E_CHANGED');
   assert.equal(reads, 0);
-  assert.equal(readFileSync(join(moved, 'file'), 'utf8'), 'dado sintético');
+  assert.equal(readFileSync(join(moved, 'file'), 'utf8'), 'synthetic data');
 });
 
-test("provenance of sidecars detects change, inclusion and removal", t => {
+test("sidecar provenance detects a change, an addition and a removal", t => {
   const root = temp(t), rules = join(root, '.pbai4devs/rules');
   const first = join(rules, 'first/cursor.yaml'), second = join(rules, 'second/cursor.yaml');
   put(first, '---\nalwaysApply: false\n---\n');
   const before = cursorSidecarSnapshot(root, 'cursor.yaml');
   assert.equal(provenanceComparison(before, cursorSidecarSnapshot(root, 'cursor.yaml')), true);
   assert.equal(provenanceComparison(before, cursorSidecarSnapshot(root, 'CURSOR.YAML')), true);
-  put(join(rules, 'first/other.txt'), 'ignorado');
+  put(join(rules, 'first/other.txt'), 'ignored');
   assert.equal(provenanceComparison(before, cursorSidecarSnapshot(root, 'cursor.yaml')), true);
   put(second, '---\nalwaysApply: true\n---\n');
   assert.equal(provenanceComparison(before, cursorSidecarSnapshot(root, 'cursor.yaml')), false);
@@ -292,27 +292,27 @@ test("provenance of sidecars detects change, inclusion and removal", t => {
   unlinkSync(first);
   assert.equal(provenanceComparison(before, cursorSidecarSnapshot(root, 'cursor.yaml')), false);
   assert.deepEqual(cursorSidecarSnapshot(root, null), {});
-  for (const name of ['../../fora.yaml', '/tmp/fora.yaml', '..\\fora.yaml', 'fora.json', '', 42]) {
-    assert.throws(() => cursorSidecarSnapshot(root, name), /inválido/);
+  for (const name of ['../../outside.yaml', '/tmp/outside.yaml', '..\\outside.yaml', 'outside.json', '', 42]) {
+    assert.throws(() => cursorSidecarSnapshot(root, name), /Invalid Cursor metadata name/);
   }
 });
 
-for (const placement of ['base', 'subdiretório', 'sidecar']) test(`proveniência recusa link em ${placement} sem ler destino pelas APIs monitoradas`, t => {
+for (const placement of ['base', 'subfolder', 'sidecar']) test(`provenance refuses a link at the ${placement} without reading the target through the watched APIs`, t => {
   const root = temp(t), parent = join(root, '.pbai4devs'), rules = join(parent, 'rules'); mkdirSync(parent, { recursive: true });
-  const outside = join(root, 'outside'); mkdirSync(outside); const sentinel = join(outside, 'cursor.yaml'); put(sentinel, 'dado sintético privado');
+  const outside = join(root, 'outside'); mkdirSync(outside); const sentinel = join(outside, 'cursor.yaml'); put(sentinel, 'private synthetic data');
   if (placement !== 'base') mkdirSync(rules);
-  const link = placement === 'base' ? rules : placement === 'subdiretório' ? join(rules, 'linked') : join(rules, 'cursor.yaml');
+  const link = placement === 'base' ? rules : placement === 'subfolder' ? join(rules, 'linked') : join(rules, 'cursor.yaml');
   const destination = placement === 'sidecar' ? sentinel : outside;
   try { symlinkSync(destination, link, placement === 'sidecar' ? 'file' : process.platform === 'win32' ? 'junction' : 'dir'); }
   catch (error) {
     if (!['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code) && !(process.platform === 'win32' && error.code === 'UNKNOWN')) throw error;
-    return t.skip('Sistema sem permissão para criar link simbólico.');
+    return t.skip('The system does not allow creating a symbolic link.');
   }
   const originalRead = fs.readFileSync, originalOpen = fs.openSync, realSentinel = realpathSync(sentinel); let attempts = 0, linked;
   const check = path => {
     if (typeof path !== 'string') return;
     let actual; try { actual = realpathSync(path); } catch { return; }
-    if (actual === realSentinel) { attempts++; throw Error('Leitura externa bloqueada pela fixture.'); }
+    if (actual === realSentinel) { attempts++; throw Error('External read blocked by the fixture.'); }
   };
   try {
     fs.readFileSync = function (path, ...args) {
@@ -321,17 +321,17 @@ for (const placement of ['base', 'subdiretório', 'sidecar']) test(`proveniênci
     };
     fs.openSync = function (path, ...args) { check(path); return originalOpen.call(this, path, ...args); };
     syncBuiltinESMExports();
-    assert.throws(() => fs.readFileSync(sentinel), /bloqueada pela fixture/);
-    assert.throws(() => fs.openSync(sentinel, 'r'), /bloqueada pela fixture/);
+    assert.throws(() => fs.readFileSync(sentinel), /blocked by the fixture/);
+    assert.throws(() => fs.openSync(sentinel, 'r'), /blocked by the fixture/);
     attempts = 0;
     linked = cursorSidecarSnapshot(root, 'cursor.yaml');
   } finally { fs.readFileSync = originalRead; fs.openSync = originalOpen; syncBuiltinESMExports(); }
   assert.equal(attempts, 0);
   assert.equal(linked['cursorSidecar:inventory'].error, 'E_SIDECAR_INVENTORY');
-  assert.equal(readFileSync(sentinel, 'utf8'), 'dado sintético privado');
+  assert.equal(readFileSync(sentinel, 'utf8'), 'private synthetic data');
 });
 
-test("global status prioritizes failures and keeps unverified cases different", () => {
+test("the overall status puts failures first and keeps unverified cases apart", () => {
   assert.equal(overallStatus(true, 0, 0), 'passed');
   assert.equal(overallStatus(true, 0, 1), 'not-verified');
   assert.equal(overallStatus(true, 1, 1), 'failed');
@@ -339,11 +339,11 @@ test("global status prioritizes failures and keeps unverified cases different", 
   assert.equal(overallStatus(false, 0, 1), 'failed');
 });
 
-test("scope generated requires exact frontmatter and leaves sidecars or unverified human origins", () => {
-  const rule = { trigger: 'glob', description: 'Regra de teste', globs: 'src/**/*.js' };
+test("generated scope needs exact front matter and leaves sidecars or user sources unverified", () => {
+  const rule = { trigger: 'glob', description: 'Test rule', globs: 'src/**/*.js' };
   const check = (path, entry, content, extra = {}) => inspectGeneratedRuleScope({ path, entry, content, sourceMatches: true, hasMetadata: false, ...extra });
-  const cursor = '---\ndescription: "Regra de teste"\nalwaysApply: false\nglobs: "src/**/*.js"\n---\n\n# Título\n';
-  const copilot = '---\napplyTo: "src/**/*.js"\n---\n\n# Título\n';
+  const cursor = '---\ndescription: "Test rule"\nalwaysApply: false\nglobs: "src/**/*.js"\n---\n\n# Title\n';
+  const copilot = '---\napplyTo: "src/**/*.js"\n---\n\n# Title\n';
   assert.equal(check('.cursor/rules/test.mdc', rule, cursor), 'verified');
   assert.equal(check('.github/instructions/test.instructions.md', rule, copilot), 'verified');
   assert.equal(check('.cursor/rules/test.mdc', rule, cursor.replace('alwaysApply: false', 'alwaysApply: true')), 'mismatch');
@@ -353,43 +353,43 @@ test("scope generated requires exact frontmatter and leaves sidecars or unverifi
   assert.equal(check('.github/instructions/test.instructions.md', { ...rule, trigger: 'always_on' }, '---\napplyTo: "**"\n---\n'), 'verified');
   assert.equal(check('.github/instructions/test.instructions.md', { ...rule, trigger: 'manual' }, copilot), 'not-verified');
   assert.equal(check('.cursor/rules/test.mdc', { ...rule, trigger: 'manual' }, '---\ndescription: ""\nalwaysApply: false\n---\n'), 'verified');
-  assert.equal(check('.cursor/rules/test.mdc', { ...rule, trigger: 'manual' }, '---\ndescription: "Regra de teste"\nalwaysApply: false\n---\n'), 'mismatch');
+  assert.equal(check('.cursor/rules/test.mdc', { ...rule, trigger: 'manual' }, '---\ndescription: "Test rule"\nalwaysApply: false\n---\n'), 'mismatch');
   assert.equal(check('.cursor/rules/test.mdc', rule, cursor, { hasMetadata: true }), 'not-verified');
   assert.equal(check('.cursor/rules/test.mdc', rule, cursor, { sourceMatches: false }), 'not-verified');
   assert.equal(check('.cursor/rules/test.mdc', { ...rule, globs: '' }, cursor), 'not-verified');
 });
 
-test("sidecar Cursor detects byte divergence without stating native scope", () => {
-  const metadata = Buffer.from('---\ndescription: Regra Git.\nalwaysApply: false\n---\n');
+test("the Cursor sidecar check finds byte differences without claiming native scope", () => {
+  const metadata = Buffer.from('---\ndescription: Git rule.\nalwaysApply: false\n---\n');
   const path = '.cursor/rules/git.mdc', content = `${metadata.toString()}\n# Git\n`;
   assert.equal(compareCursorSidecar({ path, metadata, content }), 'matches');
   assert.equal(compareCursorSidecar({ path, metadata, content: content.replace('alwaysApply: false', 'alwaysApply: true') }), 'mismatch');
-  assert.equal(compareCursorSidecar({ path, metadata, content: content.replace('Regra Git.', 'Outra regra.') }), 'mismatch');
-  assert.equal(compareCursorSidecar({ path, metadata: Buffer.from('---\ndescription: Regra\nglobs: "**"\n---\n'), content }), 'not-verified');
+  assert.equal(compareCursorSidecar({ path, metadata, content: content.replace('Git rule.', 'Another rule.') }), 'mismatch');
+  assert.equal(compareCursorSidecar({ path, metadata: Buffer.from('---\ndescription: Rule\nglobs: "**"\n---\n'), content }), 'not-verified');
   assert.equal(compareCursorSidecar({ path, metadata: Buffer.from([0xff]), content }), 'not-verified');
   assert.equal(compareCursorSidecar({ path: '.github/instructions/git.instructions.md', metadata, content }), 'not-verified');
-  assert.equal(inspectGeneratedRuleScope({ path, entry: { trigger: 'model_decision', description: 'Regra Git.' }, content, sourceMatches: true, hasMetadata: true }), 'not-verified');
+  assert.equal(inspectGeneratedRuleScope({ path, entry: { trigger: 'model_decision', description: 'Git rule.' }, content, sourceMatches: true, hasMetadata: true }), 'not-verified');
 });
 
-test("sidecar Cursor proves two documented modes and refuses YAML ambiguous", () => {
+test("the Cursor sidecar proves the two documented modes and refuses ambiguous YAML", () => {
   const path = '.cursor/rules/git.mdc';
   const check = (trigger, description, alwaysApply, source = `trigger: ${trigger}`) => {
     const metadata = Buffer.from(`---\ndescription: ${description}\nalwaysApply: ${alwaysApply}\n---\n`);
     const content = `${metadata.toString()}\n# Git\n`;
     return inspectCursorSidecarScope({ path, entry: { trigger }, source: Buffer.from(`---\n${source}\n---\n\n# Git\n`), metadata, content });
   };
-  assert.equal(check('always_on', 'Regra ativa.', 'true'), 'always-apply');
-  assert.equal(check('model_decision', 'Regra Git.', 'false'), 'apply-intelligently');
-  assert.equal(check('always_on', 'Regra Git.', 'false'), 'mismatch');
-  assert.equal(check('model_decision', 'Regra Git.', 'true'), 'mismatch');
-  assert.equal(check('model_decision', 'Regra Git.', 'false', 'trigger: model_decision\ntrigger: always_on'), 'not-verified');
-  for (const description of ['null', 'true', 'No', '2026-11-29', 'Regra # comentário', 'Regra: alternativa', '[Regra]', '&alias', "'Regra Git.'", 'Regra\u2028Git', 'Regra\u2029Git']) {
+  assert.equal(check('always_on', 'Active rule.', 'true'), 'always-apply');
+  assert.equal(check('model_decision', 'Git rule.', 'false'), 'apply-intelligently');
+  assert.equal(check('always_on', 'Git rule.', 'false'), 'mismatch');
+  assert.equal(check('model_decision', 'Git rule.', 'true'), 'mismatch');
+  assert.equal(check('model_decision', 'Git rule.', 'false', 'trigger: model_decision\ntrigger: always_on'), 'not-verified');
+  for (const description of ['null', 'true', 'No', '2026-11-29', 'Rule # comment', 'Rule: alternative', '[Rule]', '&alias', "'Git rule.'", 'Rule\u2028Git', 'Rule\u2029Git']) {
     assert.equal(check('model_decision', description, 'false'), 'not-verified', description);
   }
-  assert.equal(check('model_decision', 'Regra Git.', '"false"'), 'not-verified');
+  assert.equal(check('model_decision', 'Git rule.', '"false"'), 'not-verified');
 });
 
-test("matrix refuse frontmatter Cursor changed even with updated hash", { skip: runtimeSkip, timeout: 180_000 }, async t => {
+test("the matrix refuses changed Cursor front matter even with an updated hash", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root);
   const cli = join(pkg, 'bin/agentdevkit.mjs'), version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -408,11 +408,11 @@ test("matrix refuse frontmatter Cursor changed even with updated hash", { skip: 
   };
   const result = await projectCase({ number: 1, kind: 'new', selection: 'cursor' }, results, cli, version, controlled(root), run);
   assert.equal(result.status, 'failed');
-  assert.match(result.issue, /Frontmatter Cursor diverge do sidecar instalado/);
+  assert.match(result.issue, /Cursor front matter differs from the installed sidecar/);
   assert.ok(!result.operations.some(operation => operation.label === 'update'));
 });
 
-test('matriz recusa modo Cursor divergente mesmo quando o sidecar e o apontamento coincidem', { skip: runtimeSkip, timeout: 180_000 }, async t => {
+test("the matrix refuses a wrong Cursor mode even when the sidecar and the pointer agree", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -420,13 +420,13 @@ test('matriz recusa modo Cursor divergente mesmo quando o sidecar e o apontament
   writeFileSync(sidecar, readFileSync(sidecar, 'utf8').replace('alwaysApply: false', 'alwaysApply: true'));
   const result = await projectCase({ number: 1, kind: 'new', selection: 'cursor' }, results, cli, version, controlled(root));
   assert.equal(result.status, 'failed');
-  assert.match(result.issue, /Modo do sidecar Cursor diverge da regra de origem/);
+  assert.match(result.issue, /Cursor sidecar mode differs from the source rule/);
 });
 
 // Each operation can run native metadata checks in a separate process on Windows.
 const scopeProofTimeout = process.platform === 'win32' ? 240000 : 90000;
 
-test("matrix proves Claude omission and Cursor modes in the five operations", { skip: runtimeSkip, timeout: scopeProofTimeout }, async t => {
+test("the matrix proves the Claude omission and the Cursor modes in all five operations", { skip: runtimeSkip, timeout: scopeProofTimeout }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -444,7 +444,7 @@ test("matrix proves Claude omission and Cursor modes in the five operations", { 
   }
 });
 
-test("matrix refuses alias Claude managed for an explicit reading rule", { skip: runtimeSkip, timeout: 180_000 }, async t => {
+test("the matrix refuses a managed Claude alias for an explicit reading rule", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
@@ -461,14 +461,14 @@ test("matrix refuses alias Claude managed for an explicit reading rule", { skip:
   };
   const result = await projectCase({ number: 1, kind: 'new', selection: 'claude' }, results, cli, version, controlled(root), run);
   assert.equal(result.status, 'failed');
-  assert.match(result.issue, /Regra Claude de leitura explícita ainda tem rota nativa/);
+  assert.match(result.issue, /Claude rule for explicit reading still has a native route/);
 });
 
-test("sidecar Cursor in another valid syntax remains unchecked", { skip: runtimeSkip, timeout: 180_000 }, async t => {
+test("a Cursor sidecar in another valid syntax stays unverified", { skip: runtimeSkip, timeout: 180_000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
   const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
-  writeFileSync(join(pkg, '.pbai4devs/rules/git/cursor.yaml'), '---\nalwaysApply: false\ndescription: Regra Git.\n---\n');
+  writeFileSync(join(pkg, '.pbai4devs/rules/git/cursor.yaml'), '---\nalwaysApply: false\ndescription: Git rule.\n---\n');
   const result = await projectCase({ number: 1, kind: 'new', selection: 'cursor' }, results, cli, version, controlled(root));
   assert.equal(result.status, 'not-verified', result.issue);
   assert.equal(result.issue, null);
@@ -477,33 +477,33 @@ test("sidecar Cursor in another valid syntax remains unchecked", { skip: runtime
   assert.equal(result.preservation.unchanged, true);
 });
 
-test("matrix refuses metadata name that exits rule directory", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("the matrix refuses a metadata name that leaves the rule folder", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, "console.log(JSON.stringify({ok:true,version:'9.9.9'}));");
   const policyFile = join(pkg, '.pbai4devs/templates/clients/ADAPTERS.json');
   const policy = JSON.parse(readFileSync(policyFile, 'utf8'));
   policy.adapters.find(adapter => adapter.id === 'cursor').ruleMetadata = '../../outside.yaml';
   writeFileSync(policyFile, JSON.stringify(policy));
-  const outside = join(root, 'outside.yaml'); writeFileSync(outside, 'conteúdo humano\n');
+  const outside = join(root, 'outside.yaml'); writeFileSync(outside, 'user content\n');
   const result = await projectCase({ number: 1, kind: 'new', selection: 'cursor' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
   assert.equal(result.status, 'failed');
-  assert.match(result.issue, /Nome de metadado inválido/);
-  assert.equal(readFileSync(outside, 'utf8'), 'conteúdo humano\n');
+  assert.match(result.issue, /Invalid metadata name/);
+  assert.equal(readFileSync(outside, 'utf8'), 'user content\n');
 });
 
-test('cobertura exige dados coerentes em cada etapa', () => {
+test("coverage needs consistent data in every step", () => {
   const labels = ['init', 'update', 'update-force', 'doctor', 'sync-check'];
   const verified = () => ({ status: 'verified', notVerified: [], checked: { skills: 1, agents: 0, commands: 2, rules: 3 } });
   const operations = () => labels.map(label => ({ label, installation: { coverage: verified() } }));
   assert.deepEqual(assessCoverage(operations()), { status: 'verified', reasons: [] });
   for (const [description, mutate] of [
-    ['ausente', coverage => { delete coverage.status; }],
-    ['desconhecido', coverage => { coverage.status = 'other'; }],
-    ['inconsistente', coverage => { coverage.notVerified.push('destino não inspecionado'); }],
-    ['contagem ausente', coverage => { delete coverage.checked.skills; }],
-    ['contagem inválida', coverage => { coverage.checked.agents = -1; }],
-    ['motivos inválidos', coverage => { coverage.notVerified = [null]; }],
-    ['não verificado', coverage => { coverage.status = 'not-verified'; coverage.notVerified = ['destino não inspecionado']; }],
+    ['missing', coverage => { delete coverage.status; }],
+    ['unknown', coverage => { coverage.status = 'other'; }],
+    ['inconsistent', coverage => { coverage.notVerified.push('destination not inspected'); }],
+    ['missing count', coverage => { delete coverage.checked.skills; }],
+    ['invalid count', coverage => { coverage.checked.agents = -1; }],
+    ['invalid reasons', coverage => { coverage.notVerified = [null]; }],
+    ['not verified', coverage => { coverage.status = 'not-verified'; coverage.notVerified = ['destination not inspected']; }],
   ]) {
     const steps = operations(); mutate(steps[0].installation.coverage);
     const result = assessCoverage(steps);
@@ -511,13 +511,13 @@ test('cobertura exige dados coerentes em cada etapa', () => {
     assert.ok(result.reasons.some(reason => reason.startsWith('init:')), description);
   }
   const missingCoverage = operations(); delete missingCoverage[4].installation.coverage;
-  assert.match(assessCoverage(missingCoverage).reasons.join('\n'), /sync-check: cobertura ausente/);
-  assert.match(assessCoverage(operations().slice(1)).reasons.join('\n'), /init: etapa ausente/);
+  assert.match(assessCoverage(missingCoverage).reasons.join('\n'), /sync-check: coverage missing or invalid/);
+  assert.match(assessCoverage(operations().slice(1)).reasons.join('\n'), /init: step missing or duplicated/);
   const repeated = operations(); repeated.push(repeated[0]);
-  assert.match(assessCoverage(repeated).reasons.join('\n'), /init: etapa ausente ou duplicada/);
+  assert.match(assessCoverage(repeated).reasons.join('\n'), /init: step missing or duplicated/);
 });
 
-test("CLI does not approve absent coverage in previous step and failures prevail", { skip: runtimeSkip, timeout: 60000 }, t => {
+test("the CLI does not approve missing coverage in an earlier step, and failures win", { skip: runtimeSkip, timeout: 60000 }, t => {
   const root = temp(t), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -538,13 +538,13 @@ test("CLI does not approve absent coverage in previous step and failures prevail
     assert.equal(item.status, failure ? 'failed' : 'not-verified');
     assert.equal(report.status, item.status); assert.equal(summary.status, item.status);
     assert.equal(item.passed, false); assert.equal(report.passed, 0);
-    assert.match(item.coverageAssessment.reasons.join('\n'), /init: cobertura ausente/);
+    assert.match(item.coverageAssessment.reasons.join('\n'), /init: coverage missing or invalid/);
     if (!failure) { assert.equal(item.coverage.status, 'verified'); assert.equal(item.operations.filter(step => step.installation).length, 5); }
-    else assert.match(item.issue, /update falhou/);
+    else assert.match(item.issue, /update failed/);
   }
 });
 
-test("CLI records failure and exit 1 when the package changes during an approved scenario", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI records a failure and exit 1 when the package changes during a passing scenario", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -570,7 +570,7 @@ test("CLI records failure and exit 1 when the package changes during an approved
   for (const name of ['runner', 'managedContent', 'managedToml', 'packageCli']) assert.equal(report.provenance.before[name].sha256, report.provenance.after[name].sha256);
 });
 
-test("CLI fluency provenance when only one sidecar Cursor changes", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI fails provenance when only one Cursor sidecar changes", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -590,7 +590,7 @@ test("CLI fluency provenance when only one sidecar Cursor changes", { skip: runt
   assert.notEqual(report.provenance.before['cursorSidecar:.pbai4devs/rules/cursor.yaml'].sha256, report.provenance.after['cursorSidecar:.pbai4devs/rules/cursor.yaml'].sha256);
 });
 
-test("CLI communicates unchecked status when only coverage is incomplete", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI reports not-verified when only coverage is incomplete", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -607,7 +607,7 @@ test("CLI communicates unchecked status when only coverage is incomplete", { ski
   assert.equal(report.provenance.passed, true);
 });
 
-test("CLI records preparation exception as failure in case and aggregated report", { skip: runtimeSkip, timeout: 30000 }, t => {
+test("the CLI records a setup exception as a failure in the case and in the summary", { skip: runtimeSkip, timeout: 30000 }, t => {
   const root = temp(t), output = join(root, 'output'), testRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(output); mkdirSync(dirname(testRunner), { recursive: true });
   const lib = join(root, '.pbai4devs/scripts/lib'); mkdirSync(lib, { recursive: true });
@@ -627,7 +627,7 @@ test("CLI records preparation exception as failure in case and aggregated report
   assert.match(item.issue, /EEXIST/); assert.deepEqual(setup, item);
 });
 
-test("plans a thousand different and reproducible projects without creating projects", () => {
+test("plans a thousand different, reproducible projects without creating any", () => {
   const cases = matrixCases(25);
   assert.equal(cases.length, 1000);
   assert.deepEqual(cases, matrixCases(25));
@@ -645,7 +645,7 @@ test("plans a thousand different and reproducible projects without creating proj
   for (const rounds of [0, 101, 1.5, NaN]) assert.throws(() => matrixCases(rounds), /--rounds/);
 });
 
-test("lots reproduce exactly the integral matrix without gaps or repeated numbers", () => {
+test("batches reproduce the whole matrix with no gaps or repeated numbers", () => {
   const full = matrixCases(100);
   const batches = [matrixCases(17), matrixCases(33, 18), matrixCases(50, 51)];
   assert.deepEqual(batches.flat(), full);
@@ -655,7 +655,7 @@ test("lots reproduce exactly the integral matrix without gaps or repeated number
   assert.throws(() => matrixCases(2, 100), /--start-round/);
 });
 
-test("legacy oracle limits pairs to 25 rounds and maintains distinct formulas", () => {
+test("the legacy oracle limits pairs to 25 rounds and keeps the formulas distinct", () => {
   assert.ok(matrixCases(25, 1, 'with-gemini').every(item => /^[a-f0-9]{64}$/.test(expectedLegacyExclude(item, '0.0.21'))));
   for (const start of [26, 27, 28, 29]) assert.ok(matrixCases(1, start, 'with-gemini').every(item => expectedLegacyExclude(item, '0.0.21') === null));
   const value = (kind, selection) => expectedLegacyExclude({ kind, selection, fixture: 0 }, '0.0.21');
@@ -666,22 +666,22 @@ test("legacy oracle limits pairs to 25 rounds and maintains distinct formulas", 
   assert.equal(expectedLegacyExclude(matrixCases(1)[0], '9.9.9'), null);
 });
 
-test("oracle refuses the entire sample if the generator differs from the 500 confirmed pairs", () => {
+test("the oracle refuses the whole sample if the generator differs from the 500 confirmed pairs", () => {
   const original = matrixCases(25, 1, 'with-gemini');
   assert.equal(verifiedLegacyPairs(original).size, 500);
   assert.equal(verifiedLegacyPairs([...original].reverse()).size, 500);
   assert.equal(verifiedLegacyPairs(original.slice(1)).size, 0);
   const replacedPair = original.map(item => ({ ...item }));
   const oldPair = `${replacedPair[0].fixture}|${replacedPair[0].selection}`;
-  for (const item of replacedPair) if (`${item.fixture}|${item.selection}` === oldPair) item.selection = 'cliente-nao-comprovado';
+  for (const item of replacedPair) if (`${item.fixture}|${item.selection}` === oldPair) item.selection = 'unproven-client';
   assert.equal(verifiedLegacyPairs(replacedPair).size, 0);
   const duplicatedKind = original.map(item => ({ ...item })); duplicatedKind[1].kind = duplicatedKind[0].kind;
   assert.equal(verifiedLegacyPairs(duplicatedKind).size, 0);
-  const extra = [...original, { ...original[0], selection: 'cliente-nao-comprovado' }];
+  const extra = [...original, { ...original[0], selection: 'unproven-client' }];
   assert.equal(verifiedLegacyPairs(extra).size, 0);
 });
 
-test("exchange kimi/mimo in the generator does not authorize new or old pairs", async t => {
+test("swapping kimi and mimo in the generator authorizes no new or old pair", async t => {
   const root = temp(t), lib = join(root, '.pbai4devs/scripts/lib'), changedRunner = join(root, 'tests/project-matrix.mjs');
   mkdirSync(lib, { recursive: true }); mkdirSync(dirname(changedRunner), { recursive: true });
   const sourceLib = resolve(dirname(runner), '../.pbai4devs/scripts/lib');
@@ -692,14 +692,14 @@ test("exchange kimi/mimo in the generator does not authorize new or old pairs", 
   const mutated = await import(pathToFileURL(changedRunner).href);
   const expected = new Set(matrixCases(25, 1, 'with-gemini').map(item => `${item.fixture}|${item.selection}`));
   const rogue = mutated.matrixCases(25, 1, 'with-gemini').find(item => !expected.has(`${item.fixture}|${item.selection}`));
-  assert.ok(rogue, 'a troca deve produzir ao menos um par não observado');
+  assert.ok(rogue, 'the swap must produce at least one unobserved pair');
   assert.equal(mutated.verifiedLegacyPairs(mutated.matrixCases(25, 1, 'with-gemini')).size, 0);
   assert.equal(mutated.expectedLegacyExclude(rogue, '0.0.21'), null);
   assert.equal(mutated.expectedLegacyExclude({ fixture: 0, selection: 'codex', kind: 'new' }, '0.0.21'), null);
 });
 
-test("validates limits and repeat rounds before creating output", () => {
-  const required = ['--package', '/pacote', '--version', '9.9.9'];
+test("validates limits and rounds before creating any output", () => {
+  const required = ['--package', '/package', '--version', '9.9.9'];
   assert.equal(options([...required]).rounds, 1);
   assert.equal(options([...required, '--rounds', '25']).rounds, 25);
   for (const value of ['0', '101', '1.0', '-1', '01', '99999999999999999']) {
@@ -713,21 +713,21 @@ test("validates limits and repeat rounds before creating output", () => {
   assert.throws(() => options([...required, '--rounds', '2', '--start-round', '100']), /--start-round/);
   assert.equal(options([...required, '--diagnose-exclude']).diagnoseExclude, true);
   assert.equal(options([...required]).diagnoseExclude, undefined);
-  assert.throws(() => options([...required, '--diagnose-exclude', '--diagnose-exclude']), /repetida/);
+  assert.throws(() => options([...required, '--diagnose-exclude', '--diagnose-exclude']), /Repeated option/);
 });
 
-test("diagnosis continues only excludes additive and maintains original flaw and baseline", { skip: runtimeSkip, timeout: 20000 }, async t => {
+test("diagnosis continues only for an additive exclude and keeps the first failure and baseline", { skip: runtimeSkip, timeout: 20000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const script = `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${fakeExcludeAppend}}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`;
   const pkg = fakeLegacyPackage(root, script), cli = join(pkg, 'bin/agentdevkit.mjs');
   const item = { number: 1, kind: 'existing', selection: 'codex' };
   const standard = await projectCase(item, results, cli, '0.0.21', controlled(root));
   assert.equal(standard.status, 'failed'); assert.equal(standard.operations.at(-1).label, 'init');
-  assert.equal(standard.issue, 'init não preservou os arquivos ou não pôde ser verificado.');
+  assert.equal(standard.issue, 'init did not keep the files or could not be verified.');
   assert.equal(standard.diagnostic, undefined);
   const diagnostic = await projectCase({ ...item, number: 2 }, results, cli, '0.0.21', controlled(root), command, { diagnoseExclude: true });
   assert.equal(diagnostic.status, 'failed'); assert.equal(diagnostic.passed, false);
-  assert.equal(diagnostic.diagnostic.triggered, true); assert.match(diagnostic.diagnostic.initialIssue, /init não preservou/);
+  assert.equal(diagnostic.diagnostic.triggered, true); assert.match(diagnostic.diagnostic.initialIssue, /init did not keep/);
   assert.deepEqual(diagnostic.operations.slice(-5).map(op => op.label), ['init', 'update', 'update-force', 'doctor', 'sync-check']);
   assert.ok(diagnostic.operations.slice(-5).every(op => op.preservation.diagnosticExcludeAdditive === true));
   assert.equal(diagnostic.preservation.unchanged, false);
@@ -735,18 +735,18 @@ test("diagnosis continues only excludes additive and maintains original flaw and
   assert.equal(diagnostic.preservation.observedDocumentsPreserved, true);
 });
 
-test("diagnosis refuses non-additive exclusion and any additional human change", { skip: runtimeSkip, timeout: 20000 }, async t => {
+test("diagnosis refuses a non-additive exclude and any other user change", { skip: runtimeSkip, timeout: 20000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const variants = [
-    `writeFileSync(join(target,'.git/info/exclude'),'substituido\\n')`,
-    `${fakeExcludeAppend};appendFileSync(join(target,'HUMAN-STAGED.txt'),'mudou')`,
-    `${fakeExcludeAppend};appendFileSync(join(target,'.git/index'),'mudou')`,
+    `writeFileSync(join(target,'.git/info/exclude'),'replaced\\n')`,
+    `${fakeExcludeAppend};appendFileSync(join(target,'HUMAN-STAGED.txt'),'changed')`,
+    `${fakeExcludeAppend};appendFileSync(join(target,'.git/index'),'changed')`,
     `${fakeExcludeAppend};writeFileSync(join(target,'.git/refs/heads/extra'),'0000000000000000000000000000000000000000\\n')`,
     `appendFileSync(join(target,'.git/info/exclude'),'# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\\n/.claude/\\n# END AGENTDEVKIT LOCAL 0123456789abcdef\\n')`,
-    `${fakeExcludeAppend};appendFileSync(join(target,'.git/info/exclude'),'sufixo arbitrario\\n')`,
+    `${fakeExcludeAppend};appendFileSync(join(target,'.git/info/exclude'),'arbitrary suffix\\n')`,
     `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/*'))`,
-    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/regra-humana/\\n/.claude/'))`,
-    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','# comentário humano\\n/.claude/'))`,
+    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/human-rule/\\n/.claude/'))`,
+    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','# human comment\\n/.claude/'))`,
     `{${fakeExcludeAppend}};{${fakeExcludeAppend}}`,
   ];
   for (const [i, mutation] of variants.entries()) {
@@ -754,21 +754,21 @@ test("diagnosis refuses non-additive exclusion and any additional human change",
     const pkg = fakeLegacyPackage(dir, `import {appendFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${mutation}}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
     const result = await projectCase({ number: i + 1, kind: 'existing', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
     assert.equal(result.status, 'failed'); assert.equal(result.diagnostic.triggered, false);
-    if ([1, 2, 3].includes(i)) assert.equal(result.diagnostic.stopReason, 'init não preservou os arquivos ou não pôde ser verificado.');
+    if ([1, 2, 3].includes(i)) assert.equal(result.diagnostic.stopReason, 'init did not keep the files or could not be verified.');
     assert.equal(result.operations.at(-1).label, 'init'); assert.ok(!result.operations.some(op => op.label === 'update'));
   }
 });
 
-test("diagnosis refuses posterior body change even with intact markers", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("diagnosis refuses a later body change even with intact markers", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakeLegacyPackage(root, `import {appendFileSync,readFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1],f=join(target,'.git/info/exclude');if(process.argv[2]==='init'){${fakeExcludeAppend}}if(process.argv[2]==='update')writeFileSync(f,readFileSync(f,'utf8').replace('/.claude/','/*'));console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
   assert.equal(result.status, 'failed'); assert.equal(result.diagnostic.triggered, true);
-  assert.match(result.diagnostic.initialIssue, /init não preservou/); assert.match(result.diagnostic.stopReason, /Exceção legada desconhecida ou alterada/);
+  assert.match(result.diagnostic.initialIssue, /init did not keep/); assert.match(result.diagnostic.stopReason, /Unknown or changed legacy exception/);
   assert.equal(result.operations.at(-1).label, 'update'); assert.ok(!result.operations.some(op => op.label === 'doctor'));
 });
 
-test("diagnosis block refusal known in version or fixture not proven", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("diagnosis refuses a known block in an unproven version or fixture", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${fakeExcludeAppend}}console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root), command, { diagnoseExclude: true });
@@ -785,16 +785,16 @@ test("diagnosis block refusal known in version or fixture not proven", { skip: r
   }
 });
 
-test("diagnosis interrupts update that alters human content and preserves init failure", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("diagnosis stops an update that changes user content and keeps the init failure", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakeLegacyPackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${fakeExcludeAppend}}if(process.argv[2]==='update')appendFileSync(join(target,'HUMAN-STAGED.txt'),'mudou');console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
+  const pkg = fakeLegacyPackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${fakeExcludeAppend}}if(process.argv[2]==='update')appendFileSync(join(target,'HUMAN-STAGED.txt'),'changed');console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
   assert.equal(result.status, 'failed'); assert.equal(result.diagnostic.triggered, true);
-  assert.match(result.diagnostic.initialIssue, /init não preservou/); assert.match(result.diagnostic.stopReason, /update não preservou/);
+  assert.match(result.diagnostic.initialIssue, /init did not keep/); assert.match(result.diagnostic.stopReason, /update did not keep/);
   assert.equal(result.operations.at(-1).label, 'update'); assert.ok(!result.operations.some(op => op.label === 'doctor'));
 });
 
-test("diagnosis does not proceed after timeout; missing mapping remains unverified", { skip: runtimeSkip, timeout: 15000 }, async t => {
+test("diagnosis stops after a timeout; a missing mapping stays unverified", { skip: runtimeSkip, timeout: 15000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const script = `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${fakeExcludeAppend}}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`;
   const pkg = fakeLegacyPackage(root, script), cli = join(pkg, 'bin/agentdevkit.mjs');
@@ -812,22 +812,22 @@ test("diagnosis does not proceed after timeout; missing mapping remains unverifi
   assert.equal(unverified.status, 'failed'); assert.equal(unverified.operations.at(-1).label, 'sync-check');
   assert.equal(unverified.diagnostic.continuedWithUnverifiedMapping, true);
   assert.equal(unverified.coverage.status, 'not-verified');
-  assert.ok(unverified.coverage.notVerified.every(reason => /função de destino não disponível$/.test(reason)));
+  assert.ok(unverified.coverage.notVerified.every(reason => /destination function not available$/.test(reason)));
   assert.equal(unverified.preservation.unchanged, false);
 });
 
-test("diagnosis rejects exclusion replaced by symbolic link", { skip: runtimeSkip, timeout: 10000 }, async t => {
-  const root = temp(t), target = join(root, 'sentinela'), probe = join(root, 'probe'); put(target, 'não alterar\n');
+test("diagnosis rejects an exclude file replaced by a symbolic link", { skip: runtimeSkip, timeout: 10000 }, async t => {
+  const root = temp(t), target = join(root, 'sentinel'), probe = join(root, 'probe'); put(target, 'do not change\n');
   try { symlinkSync(target, probe, 'file'); unlinkSync(probe); }
-  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('Sem permissão para criar symlink no Windows.'); return; } throw error; }
+  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('No permission to create a symlink on Windows.'); return; } throw error; }
   const results = join(root, 'results'); mkdirSync(results);
   const pkg = fakeLegacyPackage(root, `import {unlinkSync,symlinkSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){const f=join(target,'.git/info/exclude');unlinkSync(f);symlinkSync(${JSON.stringify(target)},f,'file')}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
   assert.equal(result.status, 'failed'); assert.equal(result.diagnostic.triggered, false); assert.equal(result.operations.at(-1).label, 'init');
-  assert.match(result.preservation.after['.git/info/exclude'].error, /Link simbólico/); assert.equal(readFileSync(target, 'utf8'), 'não alterar\n');
+  assert.match(result.preservation.after['.git/info/exclude'].error, /Symbolic link/); assert.equal(readFileSync(target, 'utf8'), 'do not change\n');
 });
 
-test("CLI diagnosis preserves failure status in round summary", { skip: runtimeSkip, timeout: 120000 }, t => {
+test("CLI diagnosis keeps the failure status in the round summary", { skip: runtimeSkip, timeout: 120000 }, t => {
   const root = temp(t), output = join(root, 'output'); mkdirSync(output);
   const pkg = fakeLegacyPackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${fakeExcludeAppend}}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
   const run = spawnSync(process.execPath, [runner, '--package', pkg, '--version', '0.0.21', '--output', output, '--jobs', '4', '--diagnose-exclude'], { encoding: 'utf8', timeout: 110000 });
@@ -841,7 +841,7 @@ test("CLI diagnosis preserves failure status in round summary", { skip: runtimeS
   assert.ok(report.results.some(item => item.diagnostic.triggered && item.diagnostic.initialIssue));
 });
 
-test("performs two full rounds with different reports and paths", { skip: runtimeSkip, timeout: 120000 }, t => {
+test("runs two full rounds with different reports and paths", { skip: runtimeSkip, timeout: 120000 }, t => {
   const root = temp(t), output = join(root, 'output'); mkdirSync(output);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const run = spawnSync(process.execPath, [runner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '4', '--rounds', '2', '--start-round', '2'], { encoding: 'utf8', timeout: 110000 });
@@ -859,18 +859,18 @@ test("performs two full rounds with different reports and paths", { skip: runtim
   }
 });
 
-test("rejects forged indexes and absence of notes for the client", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("rejects forged indexes and missing client pointers", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   for (const [i, fault] of ['index', 'dest'].entries()) {
     const folder = join(root, fault); mkdirSync(folder);
     const pkg = fakePackage(folder, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, true, fault);
     const result = await projectCase({ number: i + 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
     assert.equal(result.passed, false, fault);
-    assert.match(result.issue, fault === 'index' ? /Índice inválido/ : /instalação não verificada/);
+    assert.match(result.issue, fault === 'index' ? /Invalid index/ : /installation not verified/);
   }
 });
 
-test("destination format without mapping is explicitly not verified", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("a destination format without a mapping is explicitly not verified", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, true, 'not-verified');
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
@@ -880,7 +880,7 @@ test("destination format without mapping is explicitly not verified", { skip: ru
   assert.equal(result.operations.at(-1).label, 'sync-check');
 });
 
-for (const [client, extension] of [['cursor', '.mdc'], ['copilot', '.instructions.md']]) test(`apontamento ${client} não certifica escopo sem validar metadados`, { skip: runtimeSkip, timeout: 10000 }, async t => {
+for (const [client, extension] of [['cursor', '.mdc'], ['copilot', '.instructions.md']]) test(`a ${client} pointer does not certify scope without validating the metadata`, { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const mapper = join(pkg, '.pbai4devs/scripts/lib/resource-path.mjs');
@@ -891,16 +891,16 @@ for (const [client, extension] of [['cursor', '.mdc'], ['copilot', '.instruction
   assert.ok(body.includes(before)); writeFileSync(cli, body.replace(before, after));
   const result = await projectCase({ number: 1, kind: 'new', selection: client }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.status, 'not-verified', result.issue);
-  assert.ok(result.coverage.notVerified.some(reason => reason.includes('metadados de escopo não verificados')));
+  assert.ok(result.coverage.notVerified.some(reason => reason.includes('scope metadata not verified')));
   assert.equal(result.operations.at(-1).label, 'sync-check');
 });
 
-test("matrix refusal scope generated divergent even with valid link and hash", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("the matrix refuses a different generated scope even with a valid link and hash", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const catalogFile = join(pkg, '.pbai4devs/scripts/lib/catalog.mjs'), catalogSource = readFileSync(catalogFile, 'utf8');
   const match = catalogSource.match(/return \{catalog:(.+)\}\}/); assert.ok(match);
-  const catalog = JSON.parse(match[1]); catalog.rules[0].trigger = 'always_on'; catalog.rules[0].description = 'Teste';
+  const catalog = JSON.parse(match[1]); catalog.rules[0].trigger = 'always_on'; catalog.rules[0].description = 'Test';
   writeFileSync(catalogFile, catalogSource.replace(match[1], JSON.stringify(catalog)));
   writeFileSync(join(pkg, '.pbai4devs/scripts/lib/resource-path.mjs'), "export function clientResourcePath(source,kind){const p=source.slice('.pbai4devs/'.length);return kind==='rules'?p.replace(/\\.txt$/,'.instructions.md'):p}\n");
   const cli = join(pkg, 'bin/agentdevkit.mjs'), body = readFileSync(cli, 'utf8');
@@ -910,51 +910,65 @@ test("matrix refusal scope generated divergent even with valid link and hash", {
   writeFileSync(cli, body.replace(before, after).replace(match[1], JSON.stringify(catalog)));
   const result = await projectCase({ number: 1, kind: 'new', selection: 'copilot' }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.status, 'failed');
-  assert.match(result.issue, /Metadados de escopo divergentes/);
+  assert.match(result.issue, /Scope metadata differs/);
   assert.ok(!result.operations.some(operation => operation.label === 'update'));
 });
 
-test("CLI that only responds success does not prove installation", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("a CLI that only reports success does not prove an installation", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, false);
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
-  assert.equal(result.passed, false); assert.match(result.issue, /instalação não verificada/);
+  assert.equal(result.passed, false); assert.match(result.issue, /installation not verified/);
   assert.ok(!result.operations.some(op => op.label === 'update'));
 });
 
-test('aceita somente bloco gerenciado esperado na skill humana', { skip: runtimeSkip, timeout: 10000 }, async t => {
-  const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'\\n<!-- BEGIN AGENTDEVKIT -->\\nLeia e siga [origem](../../../../.pbai4devs/skills/project/create-skill/SKILL.md).\\n<!-- END AGENTDEVKIT -->\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
-  const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
-  assert.equal(result.passed, true, result.issue);
-  assert.equal(result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'].allowedContent, true);
+test("accepts only the expected managed block in the user skill", { skip: runtimeSkip, timeout: 20000 }, async t => {
+  const root = temp(t);
+  // The current line and the one earlier releases wrote.
+  for (const [index, line] of ['Read and follow [source]', 'Leia e siga [origem]'].entries()) {
+    const folder = join(root, `case-${index}`), results = join(folder, 'results'); mkdirSync(results, { recursive: true });
+    const pkg = fakePackage(folder, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'\\n<!-- BEGIN AGENTDEVKIT -->\\n${line}(../../../../.pbai4devs/skills/project/create-skill/SKILL.md).\\n<!-- END AGENTDEVKIT -->\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+    const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
+    assert.equal(result.passed, true, result.issue);
+    assert.equal(result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'].allowedContent, true);
+  }
 });
 
-test("detects modified origin in update and pending plan in sync", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("a package of an earlier release with Portuguese pointers still passes", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='update')appendFileSync(join(target,'.pbai4devs/skills/synthetic.txt'),'alteração');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`), cli = join(pkg, 'bin/agentdevkit.mjs');
+  const current = '<!-- generated: sync-agents -->\\nRead and follow [source]', earlier = '<!-- gerado: sincronizar-agentes -->\\nLeia e siga [origem]';
+  const body = readFileSync(cli, 'utf8');
+  assert.ok(body.includes(current)); writeFileSync(cli, body.replace(current, earlier));
+  const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
+  assert.equal(result.passed, true, result.issue);
+});
+
+test("detects a source changed by update and a pending plan in sync", { skip: runtimeSkip, timeout: 10000 }, async t => {
+  const root = temp(t), results = join(root, 'results'); mkdirSync(results);
+  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='update')appendFileSync(join(target,'.pbai4devs/skills/synthetic.txt'),'change');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const corrupted = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
-  assert.equal(corrupted.passed, false); assert.match(corrupted.issue, /Origem instalada divergente/);
+  assert.equal(corrupted.passed, false); assert.match(corrupted.issue, /installed source differs/);
   assert.ok(!corrupted.operations.some(op => op.label === 'doctor'));
   const another = join(root, 'second'); mkdirSync(another);
   const pkg2 = fakePackage(another, `console.log(JSON.stringify({ok:true,version:'9.9.9',...(process.argv[2]==='sync'?{plan:[{action:'create'}]}:{})}));`);
   const pending = await projectCase({ number: 2, kind: 'new', selection: 'codex' }, results, join(pkg2, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
-  assert.equal(pending.passed, false); assert.match(pending.issue, /sync-check não confirmou/);
+  assert.equal(pending.passed, false); assert.match(pending.issue, /sync-check did not confirm/);
 });
 
-test("rejects arbitrary addition even with human prefix intact", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("rejects an arbitrary addition even with the user prefix intact", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'texto invasivo\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  const pkg = fakePackage(root, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'intrusive text\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
   const doc = result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'];
   assert.equal(result.passed, false); assert.equal(doc.originalPrefixPreserved, true); assert.equal(doc.allowedContent, false);
   assert.ok(!result.operations.some(op => op.label === 'update'));
 });
 
-test("variants record human files, native configuration and collision", { skip: runtimeSkip, timeout: 30000 }, async t => {
+test("the variants record user files, native configuration and the collision", { skip: runtimeSkip, timeout: 30000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`), cli = join(pkg, 'bin/agentdevkit.mjs');
-  const paths = ['.cursor/rules/equipe.mdc', '.gemini/commands/equipe.toml', '.agents/skills/project/create-skill/SKILL.md'];
+  const paths = ['.cursor/rules/team.mdc', '.gemini/commands/team.toml', '.agents/skills/project/create-skill/SKILL.md'];
   for (let fixture = 1; fixture <= 3; fixture++) {
     const item = { number: fixture, round: fixture + 1, kind: 'existing', selection: 'codex,claude', fixture };
     const result = await projectCase(item, results, cli, '9.9.9', controlled(root));
@@ -972,7 +986,7 @@ test("variants record human files, native configuration and collision", { skip: 
   }
 });
 
-test("new design with fixture 3 includes human collision not yet tracked", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("a new project with fixture 3 includes a user collision that is not tracked yet", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'new', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
@@ -983,9 +997,9 @@ test("new design with fixture 3 includes human collision not yet tracked", { ski
   assert.equal(status.status, 0); assert.match(status.stdout, /^\?\? /);
 });
 
-test("detects change in human collision and interrupts the following steps", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("detects a change in the user collision and stops the following steps", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), cli = join(root, 'collision.cjs'), results = join(root, 'results'); mkdirSync(results);
-  put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'substituído');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'replaced');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.passed, false);
   assert.equal(result.preservation.documentsPreserved, false);
@@ -993,29 +1007,29 @@ test("detects change in human collision and interrupts the following steps", { s
   assert.ok(!result.operations.some(op => op.label === 'update'));
 });
 
-test('aceita o alias /tmp do macOS e recusa link humano', { skip: process.platform !== 'darwin' && 'O alias físico /tmp → /private/tmp é específico do macOS.' }, t => {
-  const root = temp(t), link = join(root, 'link-humano'); symlinkSync(realpathSync(tmpdir()), link, 'dir');
+test("accepts the macOS /tmp alias and refuses a user link", { skip: process.platform !== 'darwin' && 'The physical /tmp -> /private/tmp alias exists only on macOS.' }, t => {
+  const root = temp(t), link = join(root, 'user-link'); symlinkSync(realpathSync(tmpdir()), link, 'dir');
   assert.equal(outputParent('/tmp'), realpathSync('/tmp'));
-  assert.throws(() => outputParent(link), /sem link simbólico/);
-  const child = join(root, 'diretorio'); mkdirSync(child); const alias = join(root, 'alias'); symlinkSync(child, alias, 'dir');
-  mkdirSync(join(child, 'interno'));
-  assert.throws(() => outputParent(join(alias, 'interno')), /sem link simbólico/);
+  assert.throws(() => outputParent(link), /without a user symbolic link/);
+  const child = join(root, 'folder'); mkdirSync(child); const alias = join(root, 'alias'); symlinkSync(child, alias, 'dir');
+  mkdirSync(join(child, 'inner'));
+  assert.throws(() => outputParent(join(alias, 'inner')), /without a user symbolic link/);
 });
 
-test("repository output refusal even when fictitious pattern would be ignored", { skip: runtimeSkip }, t => {
+test("refuses output inside a repository even when the folder would be ignored", { skip: runtimeSkip }, t => {
   const root = temp(t), pkg = fakePackage(root, 'process.exitCode=99;');
   const repo = join(root, 'repo'); mkdirSync(repo);
   const init = spawnSync('git', ['init', '--quiet', repo], { encoding: 'utf8', env: controlled(root), timeout: 30000 });
   assert.equal(init.status, 0, init.stderr);
   put(join(repo, '.gitignore'), '*\n!adk-project-matrix-*/\n');
-  put(join(repo, 'sentinela'), 'preservado\n');
+  put(join(repo, 'sentinel'), 'kept\n');
   const before = readdirSync(repo).sort();
   const result = spawnSync(process.execPath, [runner, '--package', pkg, '--version', '9.9.9', '--output', repo], { encoding: 'utf8', timeout: 30000 });
-  assert.equal(result.status, 1, result.stderr); assert.match(result.stderr, /fora de repositórios Git/);
-  assert.deepEqual(readdirSync(repo).sort(), before); assert.equal(readFileSync(join(repo, 'sentinela'), 'utf8'), 'preservado\n');
+  assert.equal(result.status, 1, result.stderr); assert.match(result.stderr, /outside Git repositories/);
+  assert.deepEqual(readdirSync(repo).sort(), before); assert.equal(readFileSync(join(repo, 'sentinel'), 'utf8'), 'kept\n');
 });
 
-test("detects mode change in all three human documents even with intact prefixes", { skip: runtimeSkip, timeout: 180000 }, t => {
+test("detects a mode change in the three user documents even with intact prefixes", { skip: runtimeSkip, timeout: 180000 }, t => {
   const root = temp(t);
   const pkg = fakePackage(root, `import {chmodSync,existsSync,statSync} from 'node:fs';\nimport {join} from 'node:path';\nconst target=process.argv[process.argv.indexOf('--target')+1];\nif(process.argv[2]==='init')for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md']){const f=join(target,p);if(existsSync(f))chmodSync(f,(statSync(f).mode&0o777)^0o200)}\nconsole.log(JSON.stringify({ok:true,version:'9.9.9'}));\n`);
   const output = join(root, 'output'); mkdirSync(output);
@@ -1035,31 +1049,31 @@ test("detects mode change in all three human documents even with intact prefixes
   assert.equal(report.modeMask, process.platform === 'win32' ? '0o200' : '0o777');
 });
 
-test("interrupts after undue change, before another step reverses it", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("stops after an unexpected change, before another step can revert it", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), cli = join(root, 'transient.cjs'), results = join(root, 'results'); mkdirSync(results);
-  put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.gitignore'),'adulterado\\n');if(process.argv[2]==='update')writeFileSync(join(target,'.gitignore'),'# regra humana\\nprivate-data/\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.gitignore'),'tampered\\n');if(process.argv[2]==='update')writeFileSync(join(target,'.gitignore'),'# human rule\\nprivate-data/\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.passed, false); assert.equal(result.preservation.unchanged, false);
   assert.deepEqual(result.operations.map(operation => operation.label), ['git-init', 'git-add-base', 'git-commit-base', 'git-add', 'init']);
   assert.equal(result.operations.at(-1).preservation.unchanged, false);
   assert.ok(existsSync(join(results, '01-existing', 'init.snapshot.json')));
-  assert.equal(readFileSync(join(result.root, '.gitignore'), 'utf8'), 'adulterado\n');
+  assert.equal(readFileSync(join(result.root, '.gitignore'), 'utf8'), 'tampered\n');
 });
 
-test("refuses to exchange human paste for symbolic link even if content looks the same", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("refuses a user folder swapped for a symbolic link even if the content looks the same", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), probeTarget = join(root, 'probe-target'), probeLink = join(root, 'probe-link'); mkdirSync(probeTarget);
   try { symlinkSync(probeTarget, probeLink, 'dir'); unlinkSync(probeLink); }
-  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('Sem permissão para criar symlink no Windows.'); return; } throw error; }
+  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('No permission to create a symlink on Windows.'); return; } throw error; }
   const cli = join(root, 'replace.cjs'), results = join(root, 'results'); mkdirSync(results);
-  put(cli, `const {renameSync,symlinkSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){const a=join(target,'.claude');const b=join(target,'.claude-movida');renameSync(a,b);symlinkSync(b,a,'dir')}console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(cli, `const {renameSync,symlinkSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){const a=join(target,'.claude');const b=join(target,'.claude-moved');renameSync(a,b);symlinkSync(b,a,'dir')}console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.passed, false); assert.equal(result.preservation.unchanged, false);
-  assert.match(result.preservation.after['.claude/settings.json'].error, /Link simbólico/);
+  assert.match(result.preservation.after['.claude/settings.json'].error, /Symbolic link/);
   assert.equal(result.preservation.documents['.claude/skills/create-skill/SKILL.md'].originalPrefixPreserved, false);
   assert.ok(!result.operations.some(operation => operation.label === 'update'));
 });
 
-test("detects any change in Git config and local exclude", { skip: runtimeSkip, timeout: 15000 }, async t => {
+test("detects any change in the Git config and the local exclude", { skip: runtimeSkip, timeout: 15000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   const config = join(root, 'config.cjs');
   put(config, `const {appendFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.git/config'),'\\n[fixture]\\nflag=true\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
@@ -1067,19 +1081,19 @@ test("detects any change in Git config and local exclude", { skip: runtimeSkip, 
   assert.equal(changedConfig.passed, false); assert.equal(changedConfig.preservation.unchanged, false);
   assert.notEqual(changedConfig.preservation.after['.git/config'].sha256, changedConfig.preservation.baseline.unchanged['.git/config'].sha256);
   const exclude = join(root, 'exclude.cjs');
-  put(exclude, `const {appendFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.git/info/exclude'),'# bloco gerenciado\\nfixture-generated/\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(exclude, `const {appendFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.git/info/exclude'),'# managed block\\nfixture-generated/\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const additive = await projectCase({ number: 2, kind: 'existing', selection: 'codex' }, results, exclude, '9.9.9', controlled(root));
   assert.equal(additive.passed, false); assert.equal(additive.preservation.unchanged, false);
   assert.notEqual(additive.preservation.after['.git/info/exclude'].sha256, additive.preservation.baseline.unchanged['.git/info/exclude'].sha256);
   assert.ok(!additive.operations.some(operation => operation.label === 'update'));
   const invalid = join(root, 'exclude-invalid.cjs');
-  put(invalid, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.git/info/exclude'),'# perdeu regra humana\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(invalid, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.git/info/exclude'),'# lost the human rule\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const deletedRule = await projectCase({ number: 3, kind: 'existing', selection: 'codex' }, results, invalid, '9.9.9', controlled(root));
   assert.equal(deletedRule.passed, false); assert.equal(deletedRule.preservation.unchanged, false);
   assert.notEqual(deletedRule.preservation.after['.git/info/exclude'].sha256, deletedRule.preservation.baseline.unchanged['.git/info/exclude'].sha256);
 });
 
-test("detects ref change pointed by HEAD even without editing .git/HEAD", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("detects a change to the ref that HEAD points to even without editing .git/HEAD", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'), cli = join(root, 'head-ref.cjs'); mkdirSync(results);
   put(cli, `const {readFileSync,writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){const h=readFileSync(join(target,'.git/HEAD'),'utf8').trim().slice(5);writeFileSync(join(target,'.git',h),'0000000000000000000000000000000000000000\\n')}console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
@@ -1088,7 +1102,7 @@ test("detects ref change pointed by HEAD even without editing .git/HEAD", { skip
   assert.ok(!result.operations.some(operation => operation.label === 'update'));
 });
 
-test("detects creating another ref and change in packaged-refs", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("detects a new ref and a change in packed-refs", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'), cli = join(root, 'other-ref.cjs'); mkdirSync(results);
   put(cli, `const {writeFileSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')writeFileSync(join(target,'.git/refs/heads/extra'),'0000000000000000000000000000000000000000\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const added = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
@@ -1100,17 +1114,17 @@ test("detects creating another ref and change in packaged-refs", { skip: runtime
   assert.equal(changedPacked.passed, false); assert.equal(changedPacked.preservation.observedOptionalUnchanged, false);
 });
 
-test("symbolic link refusal within the refs", { skip: runtimeSkip, timeout: 10000 }, async t => {
+test("refuses a symbolic link inside refs", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), probe = join(root, 'probe'), link = join(root, 'probe-link'); put(probe, 'ref\n');
   try { symlinkSync(probe, link, 'file'); unlinkSync(link); }
-  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('Sem permissão para criar symlink no Windows.'); return; } throw error; }
+  catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('No permission to create a symlink on Windows.'); return; } throw error; }
   const results = join(root, 'results'), cli = join(root, 'ref-link.cjs'); mkdirSync(results);
   put(cli, `const {symlinkSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')symlinkSync(${JSON.stringify(probe)},join(target,'.git/refs/heads/extra'),'file');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
-  assert.equal(result.passed, false); assert.match(result.preservation.refs.error, /Link simbólico em ref/);
+  assert.equal(result.passed, false); assert.match(result.preservation.refs.error, /Symbolic link in a ref/);
 });
 
-test("does not wait indefinitely pipe inherited from descendant confirmed by IPC", { timeout: 20000 }, async t => {
+test("does not wait forever on a pipe inherited by a descendant confirmed over IPC", { timeout: 20000 }, async t => {
   const root = temp(t), script = join(root, 'pipes.cjs'), descendant = join(root, 'descendant.cjs');
   const stop = join(root, 'stop'), ack = join(root, 'ack');
   const parentExiting = join(root, 'parent-exiting'), descendantObserved = join(root, 'descendant-observed');
@@ -1141,7 +1155,7 @@ c.once('message',m=>{
     const observationEnd = Date.now() + 1500;
     while (!existsSync(descendantObserved) && Date.now() < observationEnd) await new Promise(resolvePromise => setTimeout(resolvePromise, 30));
   } finally {
-    // The grandson himself closes after this file; we do not signal PID reusable.
+    // The grandchild exits on its own after this file; a reusable PID is never signaled.
     writeFileSync(stop, 'stop');
     const end = Date.now() + 6500;
     while (!existsSync(ack) && Date.now() < end && !(process.platform !== 'win32' && result?.timedOut && result.signal === 'SIGKILL')) await new Promise(resolvePromise => setTimeout(resolvePromise, 30));
@@ -1149,17 +1163,17 @@ c.once('message',m=>{
   const killedGroup = process.platform !== 'win32' && result.timedOut && result.signal === 'SIGKILL';
   if (existsSync(ack)) assert.equal(readFileSync(ack, 'utf8'), 'stopped');
   else if (process.platform === 'win32') {
-    // No Windows testado, o neto encerrou abruptamente por causa desconhecida.
-    // This branch doesn't prove that his grandson lived after his father left.
+    // On the tested Windows, the grandchild ended abruptly for an unknown reason.
+    // This branch does not prove that the grandchild outlived its parent.
     assert.equal(result.timedOut, false); assert.equal(result.status, 0); assert.equal(result.signal, null);
     assert.equal(readFileSync(disconnected, 'utf8'), 'disconnect');
     const pid = Number(readFileSync(descendantPid, 'utf8'));
     assert.ok(Number.isSafeInteger(pid) && pid > 0);
     let probeError;
     try { process.kill(pid, 0); } catch (error) { probeError = error; }
-    assert.equal(probeError?.code, 'ESRCH', 'o neto deve ter encerrado; nenhum sinal é enviado');
-  } else assert.equal(killedGroup, true, 'o descendente não confirmou encerramento');
-  // Callback runs on the father and precedes effective closure in the OS.
+    assert.equal(probeError?.code, 'ESRCH', 'the grandchild must have ended; no signal is sent');
+  } else assert.equal(killedGroup, true, 'the descendant did not confirm that it ended');
+  // The callback runs in the parent, before the OS really closes it.
   assert.equal(readFileSync(parentExiting, 'utf8'), 'parent-exit-callback');
   if (process.platform !== 'win32' || existsSync(ack)) assert.equal(readFileSync(descendantObserved, 'utf8'), 'observed');
   assert.equal(result.exceeded, false); assert.equal(result.error, null);
@@ -1167,18 +1181,18 @@ c.once('message',m=>{
   if (!result.timedOut) {
     assert.equal(result.status, 0); assert.equal(result.signal, null);
   }
-  assert.ok(elapsed < 6000, 'o pipe herdado não pode bloquear o runner');
+  assert.ok(elapsed < 6000, 'the inherited pipe must not block the runner');
 });
 
-test("Live process hits timeout and is not treated as success", { timeout: 15000 }, async t => {
+test("a live process hits the timeout and is not treated as success", { timeout: 15000 }, async t => {
   const root = temp(t), script = join(root, 'alive.cjs');
-  put(script, `process.stdout.write('ALVO_VIVO\\n');process.on('SIGTERM',()=>{});setInterval(()=>{},1000);`);
+  put(script, `process.stdout.write('TARGET_ALIVE\\n');process.on('SIGTERM',()=>{});setInterval(()=>{},1000);`);
   const start = Date.now(), result = await command(process.execPath, [script], root, process.env, 1500);
   assert.equal(result.timedOut, true); assert.equal(result.exceeded, false);
-  assert.match(result.stdout, /ALVO_VIVO\r?\n/); assert.ok(Date.now() - start < 5000);
+  assert.match(result.stdout, /TARGET_ALIVE\r?\n/); assert.ok(Date.now() - start < 5000);
 });
 
-test("timeout closes own group without signaling independent process", { skip: process.platform === 'win32' && 'O teste exige sinais para um grupo de processos POSIX.', timeout: 10000 }, async t => {
+test("the timeout ends its own group without signaling an unrelated process", { skip: process.platform === 'win32' && 'The test needs signals to a POSIX process group.', timeout: 10000 }, async t => {
   const root = temp(t), script = join(root, 'group.cjs'), marker = join(root, 'escaped');
   put(script, `const {spawn}=require('node:child_process');const {tmpdir}=require('node:os');const payload="process.on('SIGTERM',()=>{});process.stdout.write('DESC_READY\\\\n');setTimeout(()=>require('node:fs').writeFileSync(process.argv[1],'alive'),3000);setTimeout(()=>{},4000);";spawn(process.execPath,['-e',payload,process.argv[2]],{stdio:'inherit',cwd:tmpdir()});process.on('SIGTERM',()=>{});setInterval(()=>{},1000);`);
   const sibling = spawn(process.execPath, ['-e', 'setTimeout(()=>{},8000)'], { stdio: 'ignore' });
@@ -1186,11 +1200,11 @@ test("timeout closes own group without signaling independent process", { skip: p
   const result = await command(process.execPath, [script, marker], root, process.env, 1200);
   assert.equal(result.timedOut, true); assert.match(result.stdout, /DESC_READY/);
   await new Promise(resolvePromise => setTimeout(resolvePromise, 3500));
-  assert.equal(existsSync(marker), false, 'descendente do grupo não deve continuar');
+  assert.equal(existsSync(marker), false, 'the descendant in the group must not keep running');
   assert.equal(sibling.exitCode, null); assert.equal(sibling.signalCode, null);
 });
 
-test("limits excessive output and does not signal independent process", { timeout: 10000 }, async t => {
+test("limits excessive output and does not signal an unrelated process", { timeout: 10000 }, async t => {
   const root = temp(t), script = join(root, 'flood.cjs');
   put(script, `process.on('SIGTERM',()=>{});const b=Buffer.alloc(65536,65);function send(){while(process.stdout.write(b)){}process.stdout.once('drain',send)}send();`);
   const sibling = spawn(process.execPath, ['-e', 'setTimeout(()=>{},8000)'], { stdio: 'ignore' });
@@ -1201,15 +1215,15 @@ test("limits excessive output and does not signal independent process", { timeou
   assert.equal(sibling.exitCode, null); assert.equal(sibling.signalCode, null);
 });
 
-test("Target timeout does not certify preservation even when snapshots match", { skip: runtimeSkip, timeout: 30000 }, async t => {
+test("a target timeout does not certify preservation even when the snapshots match", { skip: runtimeSkip, timeout: 30000 }, async t => {
   const root = temp(t), cli = join(root, 'hang.cjs');
-  put(cli, `process.stdout.write('ALVO_VIVO\\n');process.on('SIGTERM',()=>{});setInterval(()=>{},1000);`);
+  put(cli, `process.stdout.write('TARGET_ALIVE\\n');process.on('SIGTERM',()=>{});setInterval(()=>{},1000);`);
   const results = join(root, 'results'); mkdirSync(results);
   const env = controlled(root);
   const timed = (file, args, cwd, environment) => command(file, args, cwd, environment, file === process.execPath ? 1500 : 30000);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', env, timed);
   assert.equal(result.passed, false); assert.equal(result.operations.at(-1).timedOut, true);
-  assert.match(readFileSync(result.operations.at(-1).stdout, 'utf8'), /ALVO_VIVO/);
+  assert.match(readFileSync(result.operations.at(-1).stdout, 'utf8'), /TARGET_ALIVE/);
   assert.equal(result.preservation.status, 'not-verified');
   assert.equal(result.preservation.unchanged, null); assert.equal(result.preservation.documentsPreserved, null);
   assert.equal(result.preservation.observedUnchanged, true); assert.equal(result.preservation.observedDocumentsPreserved, true);

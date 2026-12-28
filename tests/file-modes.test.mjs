@@ -21,7 +21,7 @@ import { createPrivateRecoveryDirectory } from '../.pbai4devs/scripts/lib/recove
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const windowsAcl = {
-  skip: process.platform !== 'win32' ? 'A DACL requer Windows e NTFS.' : false,
+  skip: process.platform !== 'win32' ? 'The DACL requires Windows and NTFS.' : false,
   timeout: 180000,
 };
 
@@ -37,7 +37,7 @@ function ntfsDacl(file, addReadRule = false) {
     "$ErrorActionPreference = 'Stop'",
     '$file = $env:ADK_TEST_ACL_FILE',
     '$drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($file))',
-    "if ($drive.DriveFormat -ne 'NTFS') { throw 'A prova da DACL exige um volume NTFS.' }",
+    "if ($drive.DriveFormat -ne 'NTFS') { throw 'The DACL check requires an NTFS volume.' }",
     '$section = [Security.AccessControl.AccessControlSections]::Access',
   ];
   if (addReadRule) script.push(
@@ -49,7 +49,7 @@ function ntfsDacl(file, addReadRule = false) {
     '[IO.File]::SetAccessControl($file, $acl)',
   );
   script.push('$descriptor = ([IO.File]::GetAccessControl($file, $section)).GetSecurityDescriptorSddlForm($section)');
-  if (addReadRule) script.push("if ($descriptor -eq $original) { throw 'A regra explícita da fixture não foi adicionada.' }");
+  if (addReadRule) script.push("if ($descriptor -eq $original) { throw 'The explicit fixture rule was not added.' }");
   script.push('$descriptor');
   const powershell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script.join('\n')], {
@@ -68,13 +68,13 @@ function initCodex(root) {
   assert.equal(JSON.parse(result.stdout).ok, true);
 }
 
-test("Windows: init incorporates instructions and preserves the DACL the explicit AGENTS.md", windowsAcl, t => {
+test("Windows: init incorporates instructions and preserves the explicit DACL of AGENTS.md", windowsAcl, t => {
   const root = ntfsProject(t);
   const file = join(root, 'AGENTS.md');
-  const human = '# Instruções da equipe\n';
+  const human = '# Team instructions\n';
   const stream = file + ':fixture';
   writeFileSync(file, human);
-  writeFileSync(stream, 'fluxo que deve permanecer');
+  writeFileSync(stream, 'stream that must remain');
   const original = ntfsDacl(file, true);
   const identity = fs.statSync(file, { bigint: true });
   initCodex(root);
@@ -82,17 +82,17 @@ test("Windows: init incorporates instructions and preserves the DACL the explici
   assert.ok(updated.startsWith(human));
   assert.match(updated, /<!-- BEGIN AGENTDEVKIT -->/);
   assert.equal(ntfsDacl(file), original);
-  assert.equal(readFileSync(stream, 'utf8'), 'fluxo que deve permanecer');
+  assert.equal(readFileSync(stream, 'utf8'), 'stream that must remain');
   assert.equal(fs.statSync(file, { bigint: true }).ino, identity.ino);
 });
 
-test("Windows: direct sync updates the note and preserves your DACL explicit", windowsAcl, t => {
+test("Windows: direct sync updates the pointer and preserves its explicit DACL", windowsAcl, t => {
   const root = ntfsProject(t);
   initCodex(root);
   const skill = 'skills/security/review-security/SKILL.md';
   const pointer = join(root, '.agents', skill);
   const source = join(root, '.pbai4devs', skill);
-  const description = 'description: Descrição da fixture NTFS.';
+  const description = 'description: NTFS fixture description.';
   assert.ok(!readFileSync(pointer, 'utf8').includes(description));
   const body = readFileSync(source, 'utf8');
   assert.match(body, /^description: .+$/m);
@@ -105,15 +105,15 @@ test("Windows: direct sync updates the note and preserves your DACL explicit", w
   assert.equal(ntfsDacl(pointer), original);
 });
 
-test("Windows: Removing preserves file with a stream NTFS additional", windowsAcl, t => {
-  const root = ntfsProject(t), path = 'gerenciado.txt', file = join(root, path);
-  const original = Buffer.from('arquivo gerenciado\n');
-  const stream = file + ':fixture', extra = 'conteúdo adicional';
+test("Windows: removal preserves a file with an additional NTFS stream", windowsAcl, t => {
+  const root = ntfsProject(t), path = 'managed.txt', file = join(root, path);
+  const original = Buffer.from('managed file\n');
+  const stream = file + ':fixture', extra = 'additional content';
   writeFileSync(file, original);
   ntfsDacl(file);
   assert.doesNotThrow(() => checkWindowsFileChanges([{ path: file, displayPath: path, update: false }]));
   writeFileSync(stream, extra);
-  const plan = { target: root, canApply: true, language: 'pt', localIgnore: { edits: [] }, retiredRoots: [],
+  const plan = { target: root, canApply: true, language: 'en', localIgnore: { edits: [] }, retiredRoots: [],
     changes: [{ path, action: 'remove', content: null, beforeHash: digest(original) }] };
   assert.throws(() => applyPlan(plan), { code: 'E_PROTECTED_METADATA', path });
   assert.deepEqual(readFileSync(file), original);
@@ -121,17 +121,17 @@ test("Windows: Removing preserves file with a stream NTFS additional", windowsAc
   assert.equal(inspectProjectRecovery(root).status, 'ready');
 });
 
-test('Windows: recusa hashes divergentes mantendo o original e a proposta', windowsAcl, t => {
-  const root = ntfsProject(t), target = join(root, 'alvo.txt');
-  const stage = join(root, 'stage'), proposed = join(stage, 'proposta.txt');
+test('Windows: refuses mismatched hashes and keeps the original and the proposal', windowsAcl, t => {
+  const root = ntfsProject(t), target = join(root, 'target.txt');
+  const stage = join(root, 'stage'), proposed = join(stage, 'proposal.txt');
   createPrivateRecoveryDirectory(stage);
-  const original = Buffer.from('original'), updated = Buffer.from('proposta');
+  const original = Buffer.from('original'), updated = Buffer.from('proposal');
   writeFileSync(target, original);
   writeFileSync(proposed, updated);
   const correct = { before: digest(original), after: digest(updated) };
   for (const field of ['before', 'after']) {
-    const hashes = { ...correct, [field]: digest('divergente') };
-    assert.throws(() => publishFileReplacement(proposed, target, 'alvo.txt', hashes), { code: 'E_CHANGED', path: 'alvo.txt' });
+    const hashes = { ...correct, [field]: digest('mismatched') };
+    assert.throws(() => publishFileReplacement(proposed, target, 'target.txt', hashes), { code: 'E_CHANGED', path: 'target.txt' });
     assert.deepEqual(readFileSync(target), original);
     assert.deepEqual(readFileSync(proposed), updated);
   }
@@ -139,7 +139,7 @@ test('Windows: recusa hashes divergentes mantendo o original e a proposta', wind
 
 test("Windows: Pre-flight scans multiple targets and identifies the protected file", windowsAcl, t => {
   const root = ntfsProject(t);
-  const entries = ['primeiro.txt', 'segundo.txt'].map(displayPath => ({ path: join(root, displayPath), displayPath, update: true }));
+  const entries = ['first.txt', 'second.txt'].map(displayPath => ({ path: join(root, displayPath), displayPath, update: true }));
   for (const entry of entries) writeFileSync(entry.path, entry.displayPath);
   assert.doesNotThrow(() => checkWindowsFileChanges(entries));
   const protectedFile = entries[1];
@@ -153,10 +153,10 @@ test("Windows: Pre-flight scans multiple targets and identifies the protected fi
 });
 
 test("Windows: Pre-flight repeats only timeout and maintains explicit refusal", () => {
-  const entries = ['primeiro.txt', 'segundo.txt'].map(displayPath => ({
+  const entries = ['first.txt', 'second.txt'].map(displayPath => ({
     path: join(tmpdir(), displayPath), displayPath, update: true,
   }));
-  const timedOut = { status: null, error: Object.assign(new Error('detalhe interno'), { code: 'ETIMEDOUT' }), stdout: '' };
+  const timedOut = { status: null, error: Object.assign(new Error('internal detail'), { code: 'ETIMEDOUT' }), stdout: '' };
   let attempts = 0;
   assert.doesNotThrow(() => verifyWindowsFileChangeProbe(entries, () => ++attempts === 1 ? timedOut : { status: 0 }));
   assert.equal(attempts, 2);
@@ -177,7 +177,7 @@ test("Windows: Pre-flight repeats only timeout and maintains explicit refusal", 
   assert.throws(() => verifyWindowsFileChangeProbe(entries, () => {
     attempts++;
     return { status: 2, stdout: '1' };
-  }), { code: 'E_PROTECTED_METADATA', path: 'segundo.txt' });
+  }), { code: 'E_PROTECTED_METADATA', path: 'second.txt' });
   assert.equal(attempts, 1);
 });
 
@@ -192,17 +192,17 @@ test("classifies owner and read without assuming support on Windows", () => {
 
 test("CLI preserves file from another owner before installing", {
   timeout: 120000,
-  skip: process.platform !== 'linux' || process.getuid?.() !== 0 ? 'fixture requer Linux com troca de usuário' : false,
+  skip: process.platform !== 'linux' || process.getuid?.() !== 0 ? 'the fixture requires Linux with user switching' : false,
 }, t => {
   const root = fs.realpathSync(mkdtempSync(join(tmpdir(), 'adk-owner-cli-'))), uid = 65534, gid = 65534;
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-  writeFileSync(join(root, '.gitignore'), '# humano\n');
-  writeFileSync(join(root, 'AGENTS.md'), '# Documento humano\n');
+  writeFileSync(join(root, '.gitignore'), '# human\n');
+  writeFileSync(join(root, 'AGENTS.md'), '# Human document\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
   const index = readFileSync(join(root, '.git/index'));
   function chownTree(path) {
-    const info = fs.lstatSync(path); if (info.isSymbolicLink()) throw new Error('fixture inesperada');
+    const info = fs.lstatSync(path); if (info.isSymbolicLink()) throw new Error('unexpected fixture');
     if (info.isDirectory()) for (const name of fs.readdirSync(path)) chownTree(join(path, name));
     fs.chownSync(path, uid, gid);
   }
@@ -210,12 +210,12 @@ test("CLI preserves file from another owner before installing", {
   for (const extra of [[], ['--force']]) {
     const child = spawnSync(process.execPath, [join(repository, 'bin/agentdevkit.mjs'), 'init', '--agents', 'codex', '--target', root, '--json', ...extra], { uid, gid, encoding: 'utf8', timeout: 120000 });
     assert.equal(child.status, 1, child.error?.message || child.stderr);
-    assert.ok(child.stdout.trim(), child.stderr || 'A CLI não escreveu o diagnóstico JSON.');
+    assert.ok(child.stdout.trim(), child.stderr || 'The CLI did not write the JSON diagnostic.');
     const result = JSON.parse(child.stdout);
     assert.equal(result.error?.code, 'E_PROTECTED_METADATA');
     assert.equal(result.error?.metadataReason, 'file-owner-different');
     assert.equal(result.error?.path, 'AGENTS.md');
-    assert.equal(readFileSync(join(root, 'AGENTS.md'), 'utf8'), '# Documento humano\n');
+    assert.equal(readFileSync(join(root, 'AGENTS.md'), 'utf8'), '# Human document\n');
     assert.equal(fs.statSync(join(root, 'AGENTS.md')).uid, 0);
     assert.equal(fs.statSync(join(root, 'AGENTS.md')).mode & 0o777, 0o040);
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
@@ -274,7 +274,8 @@ function fixture(t) {
   const root = mkdtempSync(join(repository, 'tmp/file-modes-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(spawnSync('git', ['init', '--quiet', root]).status, 0);
-  applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
+  // Installed in Portuguese on purpose: switching to English then rewrites managed files.
+  applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'], language: 'pt' }));
   return root;
 }
 
@@ -298,7 +299,7 @@ test("application refuses change of owner after planning", { skip: posixOnly }, 
   assert.deepEqual(readFileSync(join(root, '.pbai4devs/state/agentdevkit.json')), state);
 });
 
-test("atomic writing and backups preserve permissions even with a restrictive", { skip: posixOnly }, t => {
+test("atomic writes and backups preserve permissions even with a restrictive umask", { skip: posixOnly }, t => {
   const root = fixture(t), agents = join(root, 'AGENTS.md'), state = join(root, '.pbai4devs/state/agentdevkit.json');
   chmodSync(agents, 0o600); chmodSync(state, 0o640);
   const before = readFileSync(agents);
@@ -316,23 +317,23 @@ test("atomic writing and backups preserve permissions even with a restrictive", 
   assert.equal(mode(join(root, applied.backup, '.pbai4devs/state/agentdevkit.json')), 0o640);
 });
 
-for (const mask of [0o000, 0o022, 0o077]) test(`raiz do backup preserva proteção da pasta original com umask ${mask.toString(8)}`, { skip: posixOnly }, t => {
+for (const mask of [0o000, 0o022, 0o077]) test(`the backup root keeps the protection of the original folder with umask ${mask.toString(8)}`, { skip: posixOnly }, t => {
   const root = fixture(t), state = join(root, '.pbai4devs/state/agentdevkit.json');
   const privateParent = dirname(state), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   chmodSync(privateParent, 0o700); chmodSync(state, 0o640);
-  mkdirSync(join(parent, 'humano'), { recursive: true });
-  chmodSync(parent, 0o755); writeFileSync(join(parent, 'humano', 'conteudo'), 'dados humanos');
+  mkdirSync(join(parent, 'human'), { recursive: true });
+  chmodSync(parent, 0o755); writeFileSync(join(parent, 'human', 'content'), 'human data');
   const original = readFileSync(state), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
   const previous = process.umask(mask); let result;
   try { result = applyPlan(plan); } finally { process.umask(previous); }
   assert.ok(result.backup);
   const backupRoot = join(root, result.backup), copy = join(backupRoot, '.pbai4devs/state/agentdevkit.json');
-  assert.equal(mode(backupRoot) & 0o077, 0, 'raiz de backup não deve permitir acesso a grupo ou outros');
+  assert.equal(mode(backupRoot) & 0o077, 0, 'the backup root must not allow group or other access');
   assert.equal(mode(join(backupRoot, '.pbai4devs')) & 0o077, 0);
   assert.equal(mode(join(backupRoot, '.pbai4devs/state')) & 0o077, 0);
   assert.equal(mode(copy), 0o640); assert.deepEqual(readFileSync(copy), original);
   assert.equal(mode(privateParent), 0o700); assert.equal(mode(parent), 0o755);
-  assert.equal(readFileSync(join(parent, 'humano', 'conteudo'), 'utf8'), 'dados humanos');
+  assert.equal(readFileSync(join(parent, 'human', 'content'), 'utf8'), 'human data');
 });
 
 test("New backup ancestors are private with permissive umask", { skip: posixOnly }, t => {
@@ -362,8 +363,8 @@ test("failure to create private root prevents changes in planned files", t => {
   const root = fixture(t), agents = join(root, 'AGENTS.md');
   const before = readFileSync(agents), ignorePath = join(root, '.gitignore');
   const ignore = existsSync(ignorePath) ? readFileSync(ignorePath) : null;
-  writeFileSync(join(root, 'humano-staged.txt'), 'conteúdo humano preparado\n');
-  assert.equal(spawnSync('git', ['-C', root, 'add', 'humano-staged.txt']).status, 0);
+  writeFileSync(join(root, 'human-staged.txt'), 'staged human content\n');
+  assert.equal(spawnSync('git', ['-C', root, 'add', 'human-staged.txt']).status, 0);
   const indexPath = join(root, '.git/index');
   const index = existsSync(indexPath) ? readFileSync(indexPath) : null;
   const config = readFileSync(join(root, '.git/config'));
@@ -387,7 +388,7 @@ test("failure to create private root prevents changes in planned files", t => {
     t.mock.method(fs, 'mkdtempSync', (prefix, ...args) => {
       if (String(prefix).startsWith(backupRoot + sep)) {
         intercepted = true;
-        throw Object.assign(new Error('falha sintética no backup'), { code: 'EACCES' });
+        throw Object.assign(new Error('synthetic backup failure'), { code: 'EACCES' });
       }
       return original(prefix, ...args);
     });
@@ -408,11 +409,11 @@ test("failed to create ancestor does not apply planned files", t => {
   const before = plannedSnapshot(root, plan), blocked = join(root, '.pbai4devs/.local/agentdevkit');
   const original = fs.mkdirSync; let intercepted = false;
   t.mock.method(fs, 'mkdirSync', (path, ...args) => {
-    if (String(path) === blocked) { intercepted = true; throw Object.assign(new Error('falha sintética no ancestral'), { code: 'ENOSPC' }); }
+    if (String(path) === blocked) { intercepted = true; throw Object.assign(new Error('synthetic ancestor failure'), { code: 'ENOSPC' }); }
     return original(path, ...args);
   });
   syncBuiltinESMExports();
-  try { assert.throws(() => applyPlan(plan), /falha sintética no ancestral/); }
+  try { assert.throws(() => applyPlan(plan), /synthetic ancestor failure/); }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.equal(intercepted, true); assert.deepEqual(plannedSnapshot(root, plan), before);
 });
@@ -436,7 +437,7 @@ test("backup root refusal with unexpectedly wide mode before copying", { skip: p
 test("copy failure preserves project and partial backup for inspection", { skip: posixOnly }, t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
   const before = plannedSnapshot(root, plan), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
-  const original = fs.writeFileSync, cause = Object.freeze(Object.assign(new Error('falha sintética na cópia'), { code: 'EIO' })); let copies = 0, failure;
+  const original = fs.writeFileSync, cause = Object.freeze(Object.assign(new Error('synthetic copy failure'), { code: 'EIO' })); let copies = 0, failure;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
     if (String(path).startsWith(`${parent}/`) && ++copies === 2) throw cause;
     return original(path, ...args);
@@ -453,9 +454,9 @@ test("copy failure preserves project and partial backup for inspection", { skip:
   assert.ok(fs.readdirSync(join(parent, directories[0])).length > 0);
 });
 
-test("failure after posting change informs backup without asserting its integrity", t => {
+test("a failure after publishing a change reports the backup without claiming its integrity", t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  const cause = Object.freeze(Object.assign(new Error('falha após publicação'), { code: 'EIO' }));
+  const cause = Object.freeze(Object.assign(new Error('failure after publication'), { code: 'EIO' }));
   const parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   let injected = false, failure;
   afterReplacement(t, join(root, 'AGENTS.md'), () => { if (!injected) { injected = true; throw cause; } });
@@ -467,13 +468,13 @@ test("failure after posting change informs backup without asserting its integrit
   assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes(`.pbai4devs/.local/agentdevkit/backups/${directories[0]}`));
 });
 
-for (const shape of ['erro', 'agregado']) test(`CLI JSON encaminha caminho de backup parcial e pede revisão (${shape})`, { timeout: 120000 }, async t => {
+for (const shape of ['error', 'aggregate']) test(`CLI JSON passes on the partial backup path and asks for review (${shape})`, { timeout: 120000 }, async t => {
   const root = fixture(t), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
-  writeFileSync(join(root, 'sentinela.txt'), 'arquivo humano preparado\n');
-  assert.equal(spawnSync('git', ['-C', root, 'add', '--', 'sentinela.txt']).status, 0);
+  writeFileSync(join(root, 'sentinel.txt'), 'staged human file\n');
+  assert.equal(spawnSync('git', ['-C', root, 'add', '--', 'sentinel.txt']).status, 0);
   const index = readFileSync(join(root, '.git/index')), config = readFileSync(join(root, '.git/config'));
-  const original = fs.writeFileSync, primary = Object.freeze(Object.assign(new Error('falha sintética na cópia'), { code: 'EIO' }));
-  const cause = shape === 'agregado' ? Object.freeze(new AggregateError([primary], 'falha agrupada sintética')) : primary;
+  const original = fs.writeFileSync, primary = Object.freeze(Object.assign(new Error('synthetic copy failure'), { code: 'EIO' }));
+  const cause = shape === 'aggregate' ? Object.freeze(new AggregateError([primary], 'synthetic aggregate failure')) : primary;
   let injected = false, text = '', exit;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
     if (!injected && String(path).startsWith(`${parent}${process.platform === 'win32' ? '\\' : '/'}`)) { injected = true; throw cause; }
@@ -492,13 +493,13 @@ for (const shape of ['erro', 'agregado']) test(`CLI JSON encaminha caminho de ba
   assert.deepEqual(readFileSync(join(root, '.git/config')), config);
 });
 
-for (const format of ['json', 'humano']) test(`CLI não promete ausência de alterações após erro Git agrupado (${format})`, { timeout: 120000 }, async t => {
+for (const format of ['json', 'human']) test(`CLI does not promise that nothing changed after an aggregate Git error (${format})`, { timeout: 120000 }, async t => {
   const root = fixture(t);
-  writeFileSync(join(root, 'sentinela.txt'), 'arquivo humano preparado\n');
-  assert.equal(spawnSync('git', ['-C', root, 'add', '--', 'sentinela.txt']).status, 0);
+  writeFileSync(join(root, 'sentinel.txt'), 'staged human file\n');
+  assert.equal(spawnSync('git', ['-C', root, 'add', '--', 'sentinel.txt']).status, 0);
   const index = readFileSync(join(root, '.git/index'));
-  const primary = Object.freeze(Object.assign(new Error('falha Git sintética'), { code: 'E_GIT' }));
-  const cause = Object.freeze(new AggregateError([primary], 'falha agrupada sintética'));
+  const primary = Object.freeze(Object.assign(new Error('synthetic Git failure'), { code: 'E_GIT' }));
+  const cause = Object.freeze(new AggregateError([primary], 'synthetic aggregate failure'));
   let injected = false, output = '', exit;
   afterReplacement(t, join(root, 'AGENTS.md'), () => { if (!injected) { injected = true; throw cause; } });
   try { exit = await cliMain(['lang', 'en', '--target', root, ...(format === 'json' ? ['--json'] : [])], { cwd: root, stdout: { write: value => { output += value; } } }); }
@@ -511,36 +512,36 @@ for (const format of ['json', 'humano']) test(`CLI não promete ausência de alt
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("crash on backup copy is refused without replacing existing content", t => {
+test("a collision on a backup copy is refused without replacing existing content", t => {
   const root = fixture(t), plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
   const before = plannedSnapshot(root, plan), parent = join(root, '.pbai4devs/.local/agentdevkit/backups');
   const original = fs.writeFileSync; let collision;
   t.mock.method(fs, 'writeFileSync', (path, ...args) => {
     if (!collision && String(path).startsWith(`${parent}${process.platform === 'win32' ? '\\' : '/'}`)) {
-      collision = path; original(path, 'conteúdo sintético concorrente', { flag: 'wx' });
+      collision = path; original(path, 'concurrent synthetic content', { flag: 'wx' });
     }
     return original(path, ...args);
   });
   syncBuiltinESMExports();
   try { assert.throws(() => applyPlan(plan), error => error.code === 'EEXIST'); }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-  assert.ok(collision); assert.equal(readFileSync(collision, 'utf8'), 'conteúdo sintético concorrente');
+  assert.ok(collision); assert.equal(readFileSync(collision, 'utf8'), 'concurrent synthetic content');
   assert.deepEqual(plannedSnapshot(root, plan), before);
 });
 
 test("backup preserves empty files and binary bytes not UTF-8", t => {
   const root = fixture(t), originals = new Map([
-    ['vazio.bin', Buffer.alloc(0)], ['binario.bin', Buffer.from([0, 0xff, 0xfe, 0x80, 0x0a])],
+    ['empty.bin', Buffer.alloc(0)], ['binary.bin', Buffer.from([0, 0xff, 0xfe, 0x80, 0x0a])],
   ]);
   for (const [path, bytes] of originals) writeFileSync(join(root, path), bytes);
   const plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
-  for (const [path, bytes] of originals) plan.changes.push({ path, action: 'update', beforeHash: digest(bytes), content: Buffer.from('novo conteúdo') });
+  for (const [path, bytes] of originals) plan.changes.push({ path, action: 'update', beforeHash: digest(bytes), content: Buffer.from('new content') });
   const result = applyPlan(plan);
   assert.ok(result.backup);
   for (const [path, bytes] of originals) assert.deepEqual(readFileSync(join(root, result.backup, path)), bytes);
 });
 
-test("failure after change and removal saves partial design and backup with bytes and original mode", { skip: posixOnly }, t => {
+test("a failure after a change and a removal keeps the partial state and a backup with the original bytes and modes", { skip: posixOnly }, t => {
   const root = fixture(t), agents = join(root, 'AGENTS.md');
   chmodSync(agents, 0o600);
   const obsoletePath = '.pbai4devs/rules/obsolete/RULE.md', obsolete = join(root, obsoletePath);
@@ -563,9 +564,9 @@ test("failure after change and removal saves partial design and backup with byte
 });
 
 // Exercise the public creation API and the regular-file states visible at failure.
-for (const scenario of ['abertura indisponível', 'permissão negada', 'colisão existente', 'falha antes dos bytes',
-  'escrita parcial', 'falha após escrita', 'edição humana', 'falha ao fechar']) {
-  test(`criação pública interrompida preserva bytes e identidade para revisão: ${scenario}`, t => {
+for (const scenario of ['unavailable open', 'permission denied', 'existing collision', 'failure before bytes',
+  'partial write', 'failure after write', 'human edit', 'failure on close']) {
+  test(`an interrupted public creation keeps bytes and identity for review: ${scenario}`, t => {
     mkdirSync(join(repository, 'tmp'), { recursive: true });
     const root = mkdtempSync(join(repository, 'tmp/public-create-'));
     const existing = join(root, 'existing.txt'), target = join(root, 'new.txt');
@@ -576,8 +577,8 @@ for (const scenario of ['abertura indisponível', 'permissão negada', 'colisão
       { path: 'existing.txt', action: 'update', beforeHash: digest(original), content: published },
       { path: 'new.txt', action: 'create', beforeHash: null, content: published, mode: 0o600 },
     ] };
-    const code = scenario === 'permissão negada' ? 'EACCES' : scenario === 'colisão existente' ? 'EEXIST' : 'EIO';
-    const failure = Object.assign(new Error('falha de criação sintética'), { code });
+    const code = scenario === 'permission denied' ? 'EACCES' : scenario === 'existing collision' ? 'EEXIST' : 'EIO';
+    const failure = Object.assign(new Error('synthetic creation failure'), { code });
     const open = fs.openSync, write = fs.writeFileSync, close = fs.closeSync;
     let publicFd, observed;
     function stop() {
@@ -587,34 +588,34 @@ for (const scenario of ['abertura indisponível', 'permissão negada', 'colisão
     }
     t.mock.method(fs, 'openSync', (path, flags, ...rest) => {
       if (path !== target || flags !== 'wx') return open(path, flags, ...rest);
-      if (scenario === 'colisão existente') {
+      if (scenario === 'existing collision') {
         const fd = open(target, 'wx', 0o600);
         try { write(fd, human); } finally { close(fd); }
         assert.throws(() => open(target, flags, ...rest), error => error.code === 'EEXIST');
         stop();
       }
-      if (scenario === 'abertura indisponível' || scenario === 'permissão negada') stop();
+      if (scenario === 'unavailable open' || scenario === 'permission denied') stop();
       publicFd = open(path, flags, ...rest);
       return publicFd;
     });
     t.mock.method(fs, 'writeFileSync', (path, data, ...rest) => {
       if (publicFd === undefined || path !== publicFd) return write(path, data, ...rest);
-      if (scenario === 'falha antes dos bytes') stop();
-      write(path, scenario === 'escrita parcial' ? data.subarray(0, 2) : data, ...rest);
-      if (scenario === 'edição humana') write(target, human);
-      if (scenario !== 'falha ao fechar') stop();
+      if (scenario === 'failure before bytes') stop();
+      write(path, scenario === 'partial write' ? data.subarray(0, 2) : data, ...rest);
+      if (scenario === 'human edit') write(target, human);
+      if (scenario !== 'failure on close') stop();
     });
     t.mock.method(fs, 'closeSync', fd => {
       close(fd);
       if (fd === publicFd) {
         publicFd = undefined;
-        if (scenario === 'falha ao fechar') stop();
+        if (scenario === 'failure on close') stop();
       }
     });
     syncBuiltinESMExports();
     try { assert.throws(() => applyPlan(plan), error => error === failure); }
     finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-    assert.ok(observed, 'a falha deve ocorrer na criação pública selecionada');
+    assert.ok(observed, 'the failure must happen at the selected public creation');
     const backup = checkPendingBackup(root, plan, failure);
     checkOriginal(backup, 'existing.txt', original, originalMode);
     assert.equal(backup.entries.get('new.txt').type, 'absent');
@@ -624,8 +625,8 @@ for (const scenario of ['abertura indisponível', 'permissão negada', 'colisão
     assert.ok(collectErrorDiagnostics(failure).preservedPaths.includes('new.txt'));
     if (observed.identity === null) assert.equal(existsSync(target), false);
     else {
-      const expected = scenario === 'falha antes dos bytes' ? Buffer.alloc(0) : scenario === 'escrita parcial' ? published.subarray(0, 2)
-        : ['edição humana', 'colisão existente'].includes(scenario) ? human : published;
+      const expected = scenario === 'failure before bytes' ? Buffer.alloc(0) : scenario === 'partial write' ? published.subarray(0, 2)
+        : ['human edit', 'existing collision'].includes(scenario) ? human : published;
       assert.deepEqual(observed.bytes, expected);
       assert.deepEqual(readFileSync(target), expected);
       const current = statSync(target, { bigint: true });
@@ -635,13 +636,13 @@ for (const scenario of ['abertura indisponível', 'permissão negada', 'colisão
   });
 }
 
-for (const remove of [false, true]) test(`falha após ${remove ? 'remoção' : 'substituição'} de 0444 mantém estado parcial e modo original no backup`, { skip: posixOnly }, t => {
+for (const remove of [false, true]) test(`a failure after a 0444 ${remove ? 'removal' : 'replacement'} keeps the partial state and the original mode in the backup`, { skip: posixOnly }, t => {
   const root = fixture(t), agents = join(root, 'AGENTS.md');
   const bytes = readFileSync(agents);
   chmodSync(agents, 0o444);
   const plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
   const change = plan.changes.find(item => item.path === 'AGENTS.md');
-  assert.ok(change, 'A alteração deve exercitar o arquivo somente leitura.');
+  assert.ok(change, 'The change must exercise the read-only file.');
   if (remove) {
     change.action = 'remove'; change.content = null;
   }
@@ -657,7 +658,7 @@ for (const remove of [false, true]) test(`falha após ${remove ? 'remoção' : '
   }
 });
 
-for (const changed of ['content-and-mode', 'mode-only', 'removed', 'recreated']) test(`recuperação preserva a edição observada no momento da falha: ${changed}`, { skip: posixOnly }, t => {
+for (const changed of ['content-and-mode', 'mode-only', 'removed', 'recreated']) test(`recovery keeps the edit observed at the time of the failure: ${changed}`, { skip: posixOnly }, t => {
   const root = fixture(t), agents = join(root, 'AGENTS.md');
   const state = join(root, '.pbai4devs/state/agentdevkit.json');
   const beforeState = readFileSync(state), stateMode = mode(state);
@@ -692,10 +693,10 @@ for (const changed of ['content-and-mode', 'mode-only', 'removed', 'recreated'])
     assert.equal(mode(agents), 0o640);
     assert.equal(statSync(agents, { bigint: true }).ino, changedIdentity.ino);
   }
-  assert.deepEqual(readFileSync(state), observedState, 'A falha deve preservar o estado observado.');
+  assert.deepEqual(readFileSync(state), observedState, 'The failure must keep the observed state.');
 });
 
-for (const humanChange of [false, true]) test(`erro ambíguo após rename preserva ${humanChange ? 'edição humana' : 'gravação publicada'}`, { skip: posixOnly }, t => {
+for (const humanChange of [false, true]) test(`an ambiguous error after a rename keeps the ${humanChange ? 'human edit' : 'published write'}`, { skip: posixOnly }, t => {
   const root = fixture(t), agents = join(root, 'AGENTS.md');
   const originalBytes = readFileSync(agents);
   chmodSync(agents, 0o444);
@@ -718,7 +719,7 @@ for (const humanChange of [false, true]) test(`erro ambíguo após rename preser
   syncBuiltinESMExports();
   try { assert.throws(() => applyPlan(plan), error => error === failure); }
   finally { fs.renameSync = originalRename; syncBuiltinESMExports(); }
-  assert.equal(thrown, true, 'A falha deve ocorrer depois do rename.');
+  assert.equal(thrown, true, 'The failure must happen after the rename.');
   const backup = checkPendingBackup(root, plan, failure);
   checkOriginal(backup, 'AGENTS.md', originalBytes, 0o444);
   assert.deepEqual(readFileSync(agents), humanChange ? human : plan.changes.find(change => change.path === 'AGENTS.md').content);
@@ -730,7 +731,7 @@ for (const humanChange of [false, true]) test(`erro ambíguo após rename preser
   assert.equal(existsSync(temporary), false);
 });
 
-for (const recreated of [false, true]) test(`recuperação de ancestrais removidos ${recreated ? 'preserva modos da recriação humana' : 'mantém a remoção observada'}`, { skip: posixOnly }, t => {
+for (const recreated of [false, true]) test(`recovery of removed ancestors ${recreated ? 'keeps the modes of the human recreation' : 'keeps the observed removal'}`, { skip: posixOnly }, t => {
   const root = fixture(t), parent = join(root, '.pbai4devs/rules/private-group');
   const nested = join(parent, 'obsolete'), relative = '.pbai4devs/rules/private-group/obsolete/RULE.md';
   const file = join(root, relative);

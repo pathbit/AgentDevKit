@@ -13,7 +13,7 @@ function overlayFixture(t) {
   const root = fixture(t), agent = '.claude/agents/implementer.md';
   const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   const state = '.pbai4devs/state/agentdevkit.json', derived = '.pbai4devs/state/derived.json';
-  put(root, '.gitignore', '# regra humana\n'); put(root, 'human.txt', 'staged\n');
+  put(root, '.gitignore', '# human rule\n'); put(root, 'human.txt', 'staged\n');
   const git = spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt'], { encoding: 'utf8' });
   assert.equal(git.status, 0, git.stderr);
   put(root, 'human.txt', 'staged\nunstaged\n');
@@ -27,26 +27,26 @@ function overlayFixture(t) {
   const overlay = JSON.parse(readFileSync(join(root, derived), 'utf8'));
   assert.ok(base.files[agent]); assert.ok(overlay.files[agent]);
   assert.notEqual(base.files[agent], overlay.files[agent]);
-  const plan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
+  const plan = planInstallation({ target: root, mode: 'sync' });
   assert.ok(plan.canApply);
   assert.ok(!plan.changes.some(change => change.path === agent));
-  assert.ok(plan.changes.some(change => [state, derived].includes(change.path)), 'a fixture deve planejar atualização de estado');
+  assert.ok(plan.changes.some(change => [state, derived].includes(change.path)), 'the fixture must plan a state update');
   return { root, agent, metadata, state, derived, plan };
 }
 
-test("plan does not apply status after change of observed reference", { timeout: 180000 }, t => {
+test("plan does not apply state after the observed reference changes", { timeout: 180000 }, t => {
   const { root, agent, metadata, state, derived, plan } = overlayFixture(t);
-  writeFileSync(join(root, agent), `${readFileSync(join(root, agent), 'utf8')}\nAlteração humana posterior ao plano.\n`);
+  writeFileSync(join(root, agent), `${readFileSync(join(root, agent), 'utf8')}\nHuman edit made after the plan.\n`);
   const paths = [agent, state, derived, metadata, '.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt'];
   const before = new Map(paths.map(path => [path, readFileSync(join(root, path))]));
-  assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED', 'a mudança após o plano precisa bloquear a aplicação');
+  assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED', 'a change after the plan must block the apply');
   for (const [path, content] of before) assert.deepEqual(readFileSync(join(root, path)), content, path);
 });
 
-test("change during backup blocks state publication", { timeout: 180000 }, t => {
+test("a change during backup blocks state publication", { timeout: 180000 }, t => {
   const { root, agent, metadata, state, derived, plan } = overlayFixture(t);
   const target = join(root, agent), originalWrite = fs.writeFileSync;
-  const content = `${readFileSync(target, 'utf8')}\nAlteração humana durante o backup.\n`;
+  const content = `${readFileSync(target, 'utf8')}\nHuman edit during the backup.\n`;
   const paths = [state, derived, metadata, '.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt'];
   const before = new Map(paths.map(path => [path, readFileSync(join(root, path))]));
   let changed = false, failure;
@@ -60,11 +60,11 @@ test("change during backup blocks state publication", { timeout: 180000 }, t => 
   syncBuiltinESMExports();
   try { applyPlan(plan); } catch (error) { failure = error; }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-  assert.ok(changed, 'a fixture precisa chegar ao backup');
+  assert.ok(changed, 'the fixture must reach the backup');
   assert.equal(failure?.code, 'E_CHANGED');
   const backup = failure?.uncertainPaths?.find(path => path.includes('.pbai4devs/.local/agentdevkit/backups/'));
-  assert.ok(backup, 'o erro deve indicar o backup preservado');
-  assert.ok(existsSync(join(root, backup)), 'o backup indicado deve existir');
+  assert.ok(backup, 'the error must point to the preserved backup');
+  assert.ok(existsSync(join(root, backup)), 'the reported backup must exist');
   const backedState = plan.changes.find(change => [state, derived].includes(change.path) && change.beforeHash);
   assert.ok(backedState);
   assert.deepEqual(readFileSync(join(root, backup, backedState.path)), before.get(backedState.path));

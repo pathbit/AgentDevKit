@@ -28,10 +28,10 @@ function tree(root, omitted) {
 
 // Verifies native profile loading and explicit source reads, not full agent workflows.
 export function assessClaudeAgentsEvidence({ project, fixture, packageRoot, manifest, events, prompt, process: outcome, recordedProject = project }) {
-  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string') throw Error('Evidência inválida.');
-  if (typeof recordedProject !== 'string' || !isAbsolute(recordedProject)) throw Error('Caminho original da prova deve ser absoluto.');
-  for (const key of ['name', 'path', 'marker', 'profileMarker']) if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Campo duplicado: ${key}.`);
-  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || item.path !== `.pbai4devs/agents/${item.name}/AGENT.md` || !isMarker('AGENT', item.marker) || !isMarker('PROFILE', item.profileMarker))) throw Error('Manifesto inválido.');
+  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string') throw Error('Invalid evidence.');
+  if (typeof recordedProject !== 'string' || !isAbsolute(recordedProject)) throw Error('The original proof path must be absolute.');
+  for (const key of ['name', 'path', 'marker', 'profileMarker']) if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Duplicate field: ${key}.`);
+  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || item.path !== `.pbai4devs/agents/${item.name}/AGENT.md` || !isMarker('AGENT', item.marker) || !isMarker('PROFILE', item.profileMarker))) throw Error('Invalid manifest.');
   const indexed = events.map((event, index) => ({ event, index }));
   const blocks = indexed.flatMap(({ event, index }) => Array.isArray(event.message?.content) ? event.message.content.map(block => ({ event, index, block })) : []);
   const calls = blocks.filter(x => x.event.type === 'assistant' && x.block.type === 'tool_use');
@@ -50,7 +50,7 @@ export function assessClaudeAgentsEvidence({ project, fixture, packageRoot, mani
     const content = final.event.result.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/, '$1');
     const keys = [...content.matchAll(/"([a-z0-9-]+)"\s*:/g)].map(x => x[1]);
     const parsed = JSON.parse(content), names = manifest.map(x => x.name);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length === names.length && names.every(name => keys.filter(k => k === name).length === 1 && parsed[name] && typeof parsed[name] === 'object' && !Array.isArray(parsed[name]) && Object.keys(parsed[name]).sort().join(',') === 'origem,perfil') && keys.filter(k => k === 'perfil').length === names.length && keys.filter(k => k === 'origem').length === names.length && keys.length === 3 * names.length) answers = parsed;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length === names.length && names.every(name => keys.filter(k => k === name).length === 1 && parsed[name] && typeof parsed[name] === 'object' && !Array.isArray(parsed[name]) && Object.keys(parsed[name]).sort().join(',') === 'profile,source') && keys.filter(k => k === 'profile').length === names.length && keys.filter(k => k === 'source').length === names.length && keys.length === 3 * names.length) answers = parsed;
   } catch { /* answer not verified */ }
   const names = new Set(manifest.map(item => item.name));
   const agentCalls = calls.filter(x => ['Agent', 'Task'].includes(x.block.name));
@@ -95,7 +95,7 @@ export function assessClaudeAgentsEvidence({ project, fixture, packageRoot, mani
       return !(callResult === x && childFinal.length === 1 && childFinal[0].index < x.index);
     });
     const wrapperPath = `.claude/agents/${item.name}.md`, originalWrapper = safeRead(fixture, wrapperPath, null), wrapper = safeRead(project, wrapperPath, null);
-    const links = [...originalWrapper.toString('utf8').matchAll(/\[origem\]\(([^)\r\n]+)\)/g)];
+    const links = [...originalWrapper.toString('utf8').matchAll(/\[(?:source|origem)\]\(([^)\r\n]+)\)/g)];
     const original = safeRead(fixture, item.path, null), actual = safeRead(project, item.path, null), packed = safeRead(packageRoot, item.path, null);
     const readContent = new TextDecoder('utf-8', { fatal: true }).decode(actual).split('\n').map((line, index) => `${index + 1}\t${line}`).join('\n');
     const sourceLeaked = results.some(x => {
@@ -118,11 +118,11 @@ export function assessClaudeAgentsEvidence({ project, fixture, packageRoot, mani
       completionContainsBoth: done.length === 1 && typeof done[0].event.summary === 'string' && done[0].event.summary.includes(item.marker) && done[0].event.summary.includes(item.profileMarker),
       completionOrder: started.length === 1 && (started[0].event.is_backgrounded !== true || childFinal.length === 1 && childCompletions.length === 1 && done.length === 1 && childFinal[0].index < childCompletions[0].index && childCompletions[0].index < done[0].index),
       order: Boolean(call && started.length === 1 && read && readResult && childFinal.length === 1 && done.length === 1 && final) && call.index < started[0].index && started[0].index < read.index && read.index < readResult.index && readResult.index < childFinal[0].index && childFinal[0].index < done[0].index && done[0].index < final.index,
-      answerMatches: answers?.[item.name]?.perfil === item.profileMarker && answers?.[item.name]?.origem === item.marker,
+      answerMatches: answers?.[item.name]?.profile === item.profileMarker && answers?.[item.name]?.source === item.marker,
       fixtureMatchesPackage: hash(original) === item.originalSha256 && original.equals(packed),
-      sourceUnchangedAfterSetup: hash(actual) === item.alteredSha256 && actual.equals(Buffer.concat([original, Buffer.from(`\nMarcador sintético de teste: ${item.marker}.\n`)])),
+      sourceUnchangedAfterSetup: hash(actual) === item.alteredSha256 && actual.equals(Buffer.concat([original, Buffer.from(`\nSynthetic test marker: ${item.marker}.\n`)])),
       profilePointsToSource: links.length === 1 && resolve(dirname(join(project, wrapperPath)), decodeURIComponent(links[0][1])) === resolve(project, item.path),
-      profileUnchangedAfterSetup: hash(originalWrapper) === item.wrapperSha256 && hash(wrapper) === item.alteredWrapperSha256 && wrapper.equals(Buffer.concat([originalWrapper, Buffer.from(`\nMarcador sintético do perfil carregado: ${item.profileMarker}.\n`)])),
+      profileUnchangedAfterSetup: hash(originalWrapper) === item.wrapperSha256 && hash(wrapper) === item.alteredWrapperSha256 && wrapper.equals(Buffer.concat([originalWrapper, Buffer.from(`\nSynthetic loaded profile marker: ${item.profileMarker}.\n`)])),
       originalModesPreserved: (lstatSync(join(fixture, item.path)).mode & 0o777) === (lstatSync(join(project, item.path)).mode & 0o777) && (lstatSync(join(fixture, wrapperPath)).mode & 0o777) === (lstatSync(join(project, wrapperPath)).mode & 0o777),
     };
     return { name: item.name, path: item.path, childPromptTextObserved: childPrompts.length > 0, status: Object.values(checks).every(Boolean) ? 'passed' : 'not-verified', checks };
@@ -130,11 +130,11 @@ export function assessClaudeAgentsEvidence({ project, fixture, packageRoot, mani
   const parallelObserved = parallelCandidate && rows.every(row => row.checks.completionOrder);
   const processPassed = outcome?.code === 0 && !outcome.signal && !outcome.error && outcome.timedOut === false && final?.event.is_error === false && finals.every(x => x.event.is_error === false) && consistentInit && initial[0].index < Math.min(...calls.map(x => x.index), ...finals.map(x => x.index)) && init && resolve(init.cwd) === resolve(recordedProject) && Array.isArray(init.tools) && init.tools.length === 2 && init.tools.includes('Read') && init.tools.some(name => ['Task', 'Agent'].includes(name)) && Array.isArray(init.mcp_servers) && init.mcp_servers.length === 0;
   const passed = Boolean(processPassed && uniqueCalls && !unexpectedCalls.length && !orphanEvents.length && otherFilesPreserved && rows.every(row => row.status === 'passed'));
-  return { passed, swarmPassed: passed && parallelObserved, processPassed: Boolean(processPassed), uniqueCalls, unexpectedCalls, orphanEvents, otherFilesPreserved, parallelObserved, total: rows.length, verified: rows.filter(row => row.status === 'passed').length, rows, limitation: 'Carregamento do perfil e leitura explícita da origem; não prova o fluxo completo do agente.' };
+  return { passed, swarmPassed: passed && parallelObserved, processPassed: Boolean(processPassed), uniqueCalls, unexpectedCalls, orphanEvents, otherFilesPreserved, parallelObserved, total: rows.length, verified: rows.filter(row => row.status === 'passed').length, rows, limitation: 'Profile loading and explicit source reading; this does not prove the complete agent workflow.' };
 }
 
 function main(args) {
-  if (args.length !== 3 && !(args.length === 5 && args[3] === '--recorded-project' && isAbsolute(args[4]))) throw Error('Uso: node tests/claude-agent-evidence.mjs <pasta-da-prova> <fixture-original> <pacote> [--recorded-project <caminho-absoluto>]');
+  if (args.length !== 3 && !(args.length === 5 && args[3] === '--recorded-project' && isAbsolute(args[4]))) throw Error('Usage: node tests/claude-agent-evidence.mjs <proof-folder> <original-fixture> <package> [--recorded-project <absolute-path>]');
   const root = realpathSync(resolve(args[0])), fixture = realpathSync(resolve(args[1])), packageRoot = realpathSync(resolve(args[2]));
   const json = name => JSON.parse(readFileSync(join(root, name), 'utf8'));
   const text = name => readFileSync(join(root, name), 'utf8');

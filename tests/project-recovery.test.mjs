@@ -19,19 +19,19 @@ function fixture(t) {
   return root;
 }
 
-test("missing root preserves the reserve and the history after the project is created", t => {
-  const parent = fixture(t), target = join(parent, 'apps', 'novo');
+test("a missing root keeps the reservation and the history after the project is created", t => {
+  const parent = fixture(t), target = join(parent, 'apps', 'new');
   assert.deepEqual(inspectProjectRecovery(target), noHistory);
   assert.deepEqual(readdirSync(parent), []);
   const tx = startProjectRecovery(target, [absentReadme]);
   assert.equal(dirname(tx.store), parent);
   assert.equal(existsSync(target), false);
-  assert.deepEqual(tx.originalRoot.missing, ['apps', 'novo']);
+  assert.deepEqual(tx.originalRoot.missing, ['apps', 'new']);
   assert.equal(tx.originalRoot.anchor, parent);
   assert.deepEqual(readdirSync(tx.stage), []);
   assert.deepEqual(readdirSync(tx.backup).sort(), ['blobs', 'manifest.json']);
   mkdirSync(target, { recursive: true });
-  writeFileSync(join(target, 'README.md'), 'criado pelo operador');
+  writeFileSync(join(target, 'README.md'), 'created by the operator');
   const pending = inspectProjectRecovery(target);
   assert.equal(pending.status, 'pending');
   assert.equal(pending.stage, tx.stage);
@@ -45,26 +45,26 @@ test("missing root preserves the reserve and the history after the project is cr
   assert.deepEqual(inspectProjectRecovery(target).originalRoot.missing, []);
   assert.equal(resolveProjectRecovery(target, next.generation, next.id).phase, 'resolved');
   assert.equal(existsSync(join(target, '.agent-tests')), false);
-  assert.equal(readFileSync(join(target, 'README.md'), 'utf8'), 'criado pelo operador');
+  assert.equal(readFileSync(join(target, 'README.md'), 'utf8'), 'created by the operator');
 });
 
 test("each generation records which root components are still missing", t => {
-  const parent = fixture(t), intermediate = join(parent, 'apps'), target = join(intermediate, 'novo');
+  const parent = fixture(t), intermediate = join(parent, 'apps'), target = join(intermediate, 'new');
   const first = startProjectRecovery(target, []);
   mkdirSync(intermediate);
   resolveProjectRecovery(target, first.generation, first.id);
   const second = startProjectRecovery(target, []);
   assert.equal(second.store, first.store);
-  assert.deepEqual(inspectProjectRecovery(target).originalRoot.missing, ['novo']);
+  assert.deepEqual(inspectProjectRecovery(target).originalRoot.missing, ['new']);
   assert.equal(second.originalRoot.anchor, intermediate);
   assert.notEqual(second.manifest, first.manifest);
   assert.equal(second.backupManifest, first.backupManifest);
   resolveProjectRecovery(target, second.generation, second.id);
 });
 
-test("existing project binds bytes prior to start and keeps changes after resolution", t => {
+test("an existing project binds the bytes from before the start and keeps later changes after resolution", t => {
   const target = fixture(t);
-  const original = Buffer.from('versão anterior');
+  const original = Buffer.from('earlier version');
   const document = join(target, 'README.md');
   writeFileSync(document, original);
   assert.deepEqual(inspectProjectRecovery(target), noHistory);
@@ -74,11 +74,11 @@ test("existing project binds bytes prior to start and keeps changes after resolu
   const begin = JSON.parse(readFileSync(join(tx.journal, 'records', '000000000001.begin.json'), 'utf8'));
   assert.equal(begin.manifest, tx.manifest);
   assert.deepEqual(readFileSync(join(tx.backup, 'blobs', '00000001.bin')), original);
-  writeFileSync(document, 'edição atual');
+  writeFileSync(document, 'current edit');
   assert.throws(() => resolveProjectRecovery(target, tx.generation + 1, tx.id), { code: 'E_RECOVERY_STATE' });
   assert.equal(resolveProjectRecovery(target, tx.generation, tx.id).phase, 'resolved');
   assert.equal(inspectProjectRecovery(target).resolvedCount, 1);
-  assert.equal(readFileSync(document, 'utf8'), 'edição atual');
+  assert.equal(readFileSync(document, 'utf8'), 'current edit');
   assert.throws(() => completeProjectRecovery(tx), { code: 'E_RECOVERY_STATE' });
 });
 
@@ -96,7 +96,7 @@ test("failure to prepare the copy keeps the reservation pending until explicit r
   assert.equal(readFileSync(document, 'utf8'), 'original');
 });
 
-test("incomplete origin prevents new reservation and is available for review", t => {
+test("an incomplete origin record blocks a new reservation and stays available for review", t => {
   const target = fixture(t);
   const tx = startProjectRecovery(target, []);
   completeProjectRecovery(tx);
@@ -109,15 +109,15 @@ test("incomplete origin prevents new reservation and is available for review", t
 
 const recordedTarget = root => JSON.parse(readFileSync(join(root, '.pbai4devs/.local/agentdevkit/recovery/origin.json'), 'utf8')).target;
 
-test('pasta movida ou copiada com diário ocioso é aceita e reancorada na operação seguinte', t => {
-  const parent = fixture(t), target = join(parent, 'projeto'), copy = join(parent, 'copia'), moved = join(parent, 'movido');
+test('a moved or copied folder with an idle journal is accepted and re-anchored by the next operation', t => {
+  const parent = fixture(t), target = join(parent, 'project'), copy = join(parent, 'copy'), moved = join(parent, 'moved');
   mkdirSync(target);
   completeProjectRecovery(startProjectRecovery(target, []));
   assert.equal(recordedTarget(target), target);
   cpSync(target, copy, { recursive: true });
   const copied = inspectProjectRecovery(copy);
   assert.equal(copied.status, 'ready'); assert.equal(copied.generation, 1); assert.equal(copied.movedFrom, target);
-  assert.equal(recordedTarget(copy), target, 'a consulta não grava');
+  assert.equal(recordedTarget(copy), target, 'the query writes nothing');
   const tx = startProjectRecovery(copy, []);
   assert.equal(tx.generation, 2); assert.equal(tx.originalRoot.target, copy);
   assert.equal(recordedTarget(copy), copy);
@@ -125,7 +125,7 @@ test('pasta movida ou copiada com diário ocioso é aceita e reancorada na opera
   completeProjectRecovery(tx);
   assert.equal(inspectProjectRecovery(copy).movedFrom, undefined);
   assert.deepEqual(readdirSync(join(copy, '.pbai4devs/.local/agentdevkit/recovery')).sort(), ['backups', 'journal', 'origin.json']);
-  assert.equal(inspectProjectRecovery(target).generation, 1, 'o projeto original não muda');
+  assert.equal(inspectProjectRecovery(target).generation, 1, 'the original project does not change');
   assert.equal(recordedTarget(target), target);
   renameSync(target, moved);
   assert.equal(inspectProjectRecovery(moved).movedFrom, target);
@@ -134,15 +134,15 @@ test('pasta movida ou copiada com diário ocioso é aceita e reancorada na opera
   assert.equal(inspectProjectRecovery(moved).movedFrom, undefined);
 });
 
-test('pasta movida com operação pendente continua recusada até voltar ao caminho registrado', t => {
-  const parent = fixture(t), target = join(parent, 'projeto'), moved = join(parent, 'movido');
+test('a moved folder with a pending operation stays refused until it returns to the recorded path', t => {
+  const parent = fixture(t), target = join(parent, 'project'), moved = join(parent, 'moved');
   mkdirSync(target);
   const tx = startProjectRecovery(target, []);
   renameSync(target, moved);
   const refused = inspectProjectRecovery(moved);
   assert.equal(refused.status, 'invalid'); assert.equal(refused.movedFrom, target);
   assert.throws(() => startProjectRecovery(moved, []), { code: 'E_RECOVERY_STORE' });
-  assert.equal(recordedTarget(moved), target, 'a recusa não regrava a origem');
+  assert.equal(recordedTarget(moved), target, 'the refusal does not rewrite the origin record');
   renameSync(moved, target);
   assert.equal(inspectProjectRecovery(target).status, 'pending');
   assert.equal(resolveProjectRecovery(target, tx.generation, tx.id).phase, 'resolved');
@@ -151,7 +151,7 @@ test('pasta movida com operação pendente continua recusada até voltar ao cami
   assert.equal(idle.status, 'ready'); assert.equal(idle.movedFrom, target);
 });
 
-test("manifest of the divergent copy prevents completion and resolution of the beginning", t => {
+test("a diverging backup manifest blocks completion and resolution of the start", t => {
   const target = fixture(t);
   const tx = startProjectRecovery(target, [absentReadme]);
   const manifest = join(tx.backup, 'manifest.json');
@@ -163,7 +163,7 @@ test("manifest of the divergent copy prevents completion and resolution of the b
 });
 
 test("two competing installers get a single reservation", async t => {
-  const parent = fixture(t), target = join(parent, 'projeto');
+  const parent = fixture(t), target = join(parent, 'project');
   const source = new URL('../.pbai4devs/scripts/lib/project-recovery.mjs', import.meta.url).href;
   const child = `
     const { startProjectRecovery } = await import(process.argv[1]);

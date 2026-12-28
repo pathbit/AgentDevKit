@@ -15,53 +15,53 @@ function put(root, path, content) {
   fs.writeFileSync(target, content);
 }
 
-for (const oldAtime of [false, true]) test(`sync --force guarda cópia anterior sem alterar Git nem arquivo humano (acesso antigo=${oldAtime})`, {
+for (const oldAtime of [false, true]) test(`sync --force keeps the previous copy without changing Git or the human file (old access time=${oldAtime})`, {
   timeout: 120000,
 }, t => {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-sync-backup-success-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-  put(root, '.gitignore', '# humano\n'); put(root, 'humano.txt', 'staged\n');
-  assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'humano.txt']).status, 0);
-  fs.appendFileSync(join(root, 'humano.txt'), 'unstaged\n');
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put(root, '.gitignore', '# human\n'); put(root, 'human.txt', 'staged\n');
+  assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
+  fs.appendFileSync(join(root, 'human.txt'), 'unstaged\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   for (const file of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(root, `.pbai4devs/templates/gitignore/${file}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${file}`, import.meta.url)));
   }
   const source = '.pbai4devs/skills/demo/SKILL.md', catalog = '.pbai4devs/catalog.json';
-  put(root, source, '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: Before.\n---\n\n# Demo\n');
   const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
   synchronize(options);
   const before = fs.readFileSync(join(root, catalog));
   if (oldAtime) fs.utimesSync(join(root, catalog), 1000000000, 1000000001);
   const sourceTimes = fs.statSync(join(root, catalog));
-  const protectedPaths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'humano.txt'];
+  const protectedPaths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt'];
   const protectedBefore = new Map(protectedPaths.map(path => [path, fs.readFileSync(join(root, path))]));
-  put(root, source, '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: After.\n---\n\n# Demo\n');
   const result = synchronize(options);
-  assert.ok(result.backupRoot, 'sync deve informar o diretório de backup');
+  assert.ok(result.backupRoot, 'sync must report the backup directory');
   assert.ok(relative(root, result.backupRoot).startsWith(`.pbai4devs${sep}.local${sep}`));
   const backup = join(result.backupRoot, catalog), backupTimes = fs.statSync(backup);
-  assert.ok(Math.abs(backupTimes.atimeMs - sourceTimes.atimeMs) < 1, 'cópia deve preservar horário de acesso observado');
-  assert.ok(Math.abs(backupTimes.mtimeMs - sourceTimes.mtimeMs) < 1, 'cópia deve preservar horário de modificação observado');
+  assert.ok(Math.abs(backupTimes.atimeMs - sourceTimes.atimeMs) < 1, 'the copy must keep the observed access time');
+  assert.ok(Math.abs(backupTimes.mtimeMs - sourceTimes.mtimeMs) < 1, 'the copy must keep the observed modification time');
   assert.deepEqual(fs.readFileSync(backup), before);
   assert.notDeepEqual(fs.readFileSync(join(root, catalog)), before);
   for (const [path, bytes] of protectedBefore) assert.deepEqual(fs.readFileSync(join(root, path)), bytes, path);
 });
 
-test("sync interrupts when rereading changes backup time", { timeout: 120000 }, t => {
+test("sync stops when a reread changes the backup time", { timeout: 120000 }, t => {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-sync-backup-atime-')));
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   for (const file of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(root, `.pbai4devs/templates/gitignore/${file}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${file}`, import.meta.url)));
   }
   const source = '.pbai4devs/skills/demo/SKILL.md', catalog = join(root, '.pbai4devs/catalog.json');
-  put(root, source, '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: Before.\n---\n\n# Demo\n');
   const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
   synchronize(options); const before = fs.readFileSync(catalog);
-  put(root, source, '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: After.\n---\n\n# Demo\n');
   const open = fs.openSync, read = fs.readSync, times = fs.futimesSync, fstat = fs.fstatSync;
   let backupFd, verificationFd, backup, restored = false, readAfterRestore = false, injected = false;
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
@@ -89,26 +89,26 @@ test("sync interrupts when rereading changes backup time", { timeout: 120000 }, 
   syncBuiltinESMExports();
   let failure;
   try { synchronize(options); } catch (error) { failure = error; }
-  assert.ok(injected && backup && failure, 'mudança de horário deve interromper a operação');
-  assert.match(failure.message, /Backup mudou/);
+  assert.ok(injected && backup && failure, 'a time change must interrupt the operation');
+  assert.match(failure.message, /The backup changed/);
   assert.ok(fs.existsSync(backup));
   assert.deepEqual(fs.readFileSync(catalog), before);
   assert.ok(collectErrorDiagnostics(failure).preservedPaths.some(path => path.includes('sync-backup.')));
 });
 
-for (const denial of ['EACCES', 'EPERM']) test(`sync preserva backup se Linux negar leitura sem alterar horário (${denial})`, { timeout: 120000, skip: process.platform !== 'linux' ? 'requer O_NOATIME Linux' : false }, t => {
+for (const denial of ['EACCES', 'EPERM']) test(`sync keeps the backup if Linux denies reading without changing the time (${denial})`, { timeout: 120000, skip: process.platform !== 'linux' ? 'requires Linux O_NOATIME' : false }, t => {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-sync-backup-noatime-')));
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   for (const file of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(root, `.pbai4devs/templates/gitignore/${file}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${file}`, import.meta.url)));
   }
   const source = '.pbai4devs/skills/demo/SKILL.md', catalog = join(root, '.pbai4devs/catalog.json');
-  put(root, source, '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: Before.\n---\n\n# Demo\n');
   const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
   synchronize(options); const before = fs.readFileSync(catalog);
-  put(root, source, '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: After.\n---\n\n# Demo\n');
   const open = fs.openSync, fstat = fs.fstatSync, close = fs.closeSync; let backupFd, backup, injected = false;
   t.mock.method(fs, 'openSync', (path, flags, ...args) => {
     if (typeof path === 'string' && flags === 'wx+' && !backupFd) {
@@ -117,7 +117,7 @@ for (const denial of ['EACCES', 'EPERM']) test(`sync preserva backup se Linux ne
     if (typeof flags === 'number' && (flags & fs.constants.O_NOATIME) && backupFd) {
       const fd = open(path, flags, ...args), opened = fstat(fd, { bigint: true }), saved = fstat(backupFd, { bigint: true });
       if (opened.dev === saved.dev && opened.ino === saved.ino) {
-        close(fd); injected = true; throw Object.assign(new Error('leitura sintética negada'), { code: denial });
+        close(fd); injected = true; throw Object.assign(new Error('synthetic read denied'), { code: denial });
       }
       return fd;
     }
@@ -126,7 +126,7 @@ for (const denial of ['EACCES', 'EPERM']) test(`sync preserva backup se Linux ne
   syncBuiltinESMExports();
   let failure;
   try { synchronize(options); } catch (error) { failure = error; }
-  assert.ok(injected && backup && failure, 'recusa da verificação deve interromper a operação');
+  assert.ok(injected && backup && failure, 'a refused verification must interrupt the operation');
   assert.equal(failure.code, denial);
   assert.ok(fs.existsSync(backup));
   assert.deepEqual(fs.readFileSync(catalog), before);
@@ -134,30 +134,30 @@ for (const denial of ['EACCES', 'EPERM']) test(`sync preserva backup se Linux ne
 });
 
 for (const { name, owner, mode } of [
-  { name: 'sync Linux recusa arquivo de outro proprietário legível pelo grupo', owner: 0, mode: 0o040 },
-  { name: 'sync Linux preserva o modo de leitura do próprio arquivo no backup', owner: 65534, mode: 0o440 },
+  { name: 'sync on Linux refuses a group-readable file of another owner', owner: 0, mode: 0o040 },
+  { name: 'sync on Linux keeps the read mode of its own file in the backup', owner: 65534, mode: 0o440 },
 ]) test(name, {
   timeout: 120000,
-  skip: process.platform !== 'linux' || process.getuid?.() !== 0 ? 'fixture requer Linux com troca de usuário' : false,
+  skip: process.platform !== 'linux' || process.getuid?.() !== 0 ? 'the fixture requires Linux with user switching' : false,
 }, t => {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-sync-group-readable-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-  put(root, '.gitignore', '# humano\n');
+  put(root, '.gitignore', '# human\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
   const index = fs.readFileSync(join(root, '.git/index'));
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   for (const file of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(root, `.pbai4devs/templates/gitignore/${file}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${file}`, import.meta.url)));
   }
   const source = '.pbai4devs/skills/demo/SKILL.md', catalog = join(root, '.pbai4devs/catalog.json');
-  put(root, source, '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: Before.\n---\n\n# Demo\n');
   const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
   synchronize(options); const before = fs.readFileSync(catalog);
-  put(root, source, '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
+  put(root, source, '---\nname: demo\ndescription: After.\n---\n\n# Demo\n');
   const uid = 65534, gid = 65534;
   function chownTree(path) {
-    const info = fs.lstatSync(path); if (info.isSymbolicLink()) throw new Error('fixture inesperada');
+    const info = fs.lstatSync(path); if (info.isSymbolicLink()) throw new Error('unexpected fixture');
     if (info.isDirectory()) for (const name of fs.readdirSync(path)) chownTree(join(path, name));
     fs.chownSync(path, uid, gid);
   }
@@ -198,25 +198,25 @@ for (const { name, owner, mode } of [
 
 for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false', false], ['zero', 0], ['empty', ''], ['nan', NaN], ['bigint', 0n]]) {
   for (const closeFails of [false, true]) for (const partial of [false, true]) {
-    test(`sync interrompe backup após falha ${name}, close falha=${closeFails}, escrita parcial=${partial}`, { timeout: 120000 }, t => {
+    test(`sync stops the backup after a ${name} failure, close fails=${closeFails}, partial write=${partial}`, { timeout: 120000 }, t => {
       const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-sync-backup-failure-')));
       t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
       assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-      put(root, '.gitignore', '# humano\n'); put(root, 'humano.txt', 'staged\n');
-      assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'humano.txt']).status, 0);
-      fs.appendFileSync(join(root, 'humano.txt'), 'unstaged\n');
-      put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+      put(root, '.gitignore', '# human\n'); put(root, 'human.txt', 'staged\n');
+      assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
+      fs.appendFileSync(join(root, 'human.txt'), 'unstaged\n');
+      put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
       for (const file of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
         put(root, `.pbai4devs/templates/gitignore/${file}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${file}`, import.meta.url)));
       }
       const source = '.pbai4devs/skills/demo/SKILL.md';
-      put(root, source, '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n');
+      put(root, source, '---\nname: demo\ndescription: Before.\n---\n\n# Demo\n');
       const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
       synchronize(options);
-      put(root, source, '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
+      put(root, source, '---\nname: demo\ndescription: After.\n---\n\n# Demo\n');
       const pointer = join(root, '.claude/skills/demo/SKILL.md');
       const before = fs.readFileSync(pointer), index = fs.readFileSync(join(root, '.git/index'));
-      const human = fs.readFileSync(join(root, 'humano.txt')), ignore = fs.readFileSync(join(root, '.gitignore'));
+      const human = fs.readFileSync(join(root, 'human.txt')), ignore = fs.readFileSync(join(root, '.gitignore'));
       const open = fs.openSync, write = fs.writeSync, close = fs.closeSync;
       let fd, backup, backupSource, injected = false, closed = false, closeInjected = false, wrotePartial = false;
       t.mock.method(fs, 'openSync', (path, ...args) => {
@@ -239,27 +239,27 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
       });
       t.mock.method(fs, 'closeSync', file => {
         const result = close(file);
-        if (file === fd && !closed) { closed = true; if (closeFails) { closeInjected = true; throw Object.assign(new Error('falha sintética ao fechar'), { code: 'EIO' }); } }
+        if (file === fd && !closed) { closed = true; if (closeFails) { closeInjected = true; throw Object.assign(new Error('synthetic close failure'), { code: 'EIO' }); } }
         return result;
       });
       syncBuiltinESMExports();
       let failure, failed = false;
       try { synchronize(options); } catch (error) { failed = true; failure = error; }
       t.mock.restoreAll(); syncBuiltinESMExports();
-      assert.ok(injected && closed && backup, 'fixture deve alcançar e fechar o backup');
+      assert.ok(injected && closed && backup, 'the fixture must reach and close the backup');
       assert.equal(closeInjected, closeFails);
       assert.equal(wrotePartial, partial);
-      assert.equal(fs.statSync(backup).size > 0, partial, 'backup parcial deve permanecer disponível para revisão');
+      assert.equal(fs.statSync(backup).size > 0, partial, 'a partial backup must stay available for review');
       if (partial) {
         const saved = fs.readFileSync(backup);
         assert.ok(saved.length < backupSource.length);
         assert.deepEqual(saved, backupSource.subarray(0, saved.length));
       }
       assert.deepEqual(fs.readFileSync(join(root, ...relative(join(root, '.pbai4devs/.local'), backup).split(sep).slice(1))), backupSource);
-      assert.equal(failed, true, 'uma falha no backup deve interromper o sync');
-      assert.deepEqual(fs.readFileSync(pointer), before, 'apontamento não deve ser atualizado');
+      assert.equal(failed, true, 'a backup failure must stop sync');
+      assert.deepEqual(fs.readFileSync(pointer), before, 'the pointer must not be updated');
       assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
-      assert.deepEqual(fs.readFileSync(join(root, 'humano.txt')), human);
+      assert.deepEqual(fs.readFileSync(join(root, 'human.txt')), human);
       assert.deepEqual(fs.readFileSync(join(root, '.gitignore')), ignore);
       const diagnostics = collectErrorDiagnostics(failure);
       assert.ok(diagnostics.preservedPaths.some(path => path.includes('sync-backup.')));
@@ -276,7 +276,7 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
         current = current.cause;
         if (Object.is(current, thrown)) { found = true; break; }
       }
-      assert.equal(found, true, 'causa original deve ser preservada');
+      assert.equal(found, true, 'the original cause must be preserved');
     });
   }
 }

@@ -13,7 +13,7 @@ import { prepareRecoveryBackup, verifyRecoveryBackup } from '../.pbai4devs/scrip
 import { captureRecoverySnapshot, inspectRecoveryTarget } from './fixtures/recovery-capture.mjs';
 
 function test(name, options, run) {
-  const skip = process.platform === 'win32' ? 'As fixtures legadas observam efeitos no POSIX e ainda precisam de instrumentação para as operações nativas do Windows.' : false;
+  const skip = process.platform === 'win32' ? 'The legacy fixtures observe effects on POSIX and still need instrumentation for the native Windows operations.' : false;
   if (typeof options === 'function') return nodeTest(name, { skip }, options);
   return nodeTest(name, { ...options, skip: options.skip || skip }, run);
 }
@@ -36,56 +36,56 @@ function safeStat(path) {
   try { return fs.lstatSync(path); } catch (error) { if (['ENOENT', 'ENOTDIR'].includes(error.code)) return null; throw error; }
 }
 
-for (const scenario of ['update-sem-conteudo', 'remove-com-conteudo', 'conteudo-invalido', 'acao-desconhecida',
-  'create-existente', 'update-ausente', 'remove-ausente', 'hash-invalido']) {
-  nodeTest(`plano inconsistente (${scenario}) é recusado sem alterar o projeto`, { timeout: 120000 }, t => {
-    const root = fixture(t), human = '# Instruções humanas\n';
-    put(root, 'AGENTS.md', human); put(root, '.gitignore', '# regra humana\n');
+for (const scenario of ['update-without-content', 'remove-with-content', 'invalid-content', 'unknown-action',
+  'create-existing', 'update-missing', 'remove-missing', 'invalid-hash']) {
+  nodeTest(`an inconsistent plan (${scenario}) is refused without changing the project`, { timeout: 120000 }, t => {
+    const root = fixture(t), human = '# Human instructions\n';
+    put(root, 'AGENTS.md', human); put(root, '.gitignore', '# human rule\n');
     git(root, 'add', '--', 'AGENTS.md', '.gitignore');
     const index = fs.readFileSync(join(root, '.git/index'));
     const exclude = fs.readFileSync(join(root, '.git/info/exclude'));
     const before = fs.lstatSync(join(root, 'AGENTS.md'), { bigint: true });
     const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
-    const change = plan.changes.find(item => scenario.endsWith('-ausente')
+    const change = plan.changes.find(item => scenario.endsWith('-missing')
       ? item.action === 'create' : item.path === 'AGENTS.md' && item.action === 'update');
     assert.ok(change);
-    if (scenario === 'update-sem-conteudo') change.content = null;
-    if (scenario === 'remove-com-conteudo') change.action = 'remove';
-    if (scenario === 'conteudo-invalido') change.content = 'texto';
-    if (scenario === 'acao-desconhecida') change.action = 'unknown';
-    if (scenario === 'create-existente') change.action = 'create';
-    if (scenario === 'update-ausente') change.action = 'update';
-    if (scenario === 'remove-ausente') { change.action = 'remove'; change.content = null; }
-    if (scenario === 'hash-invalido') change.beforeHash = 'inválido';
+    if (scenario === 'update-without-content') change.content = null;
+    if (scenario === 'remove-with-content') change.action = 'remove';
+    if (scenario === 'invalid-content') change.content = 'text';
+    if (scenario === 'unknown-action') change.action = 'unknown';
+    if (scenario === 'create-existing') change.action = 'create';
+    if (scenario === 'update-missing') change.action = 'update';
+    if (scenario === 'remove-missing') { change.action = 'remove'; change.content = null; }
+    if (scenario === 'invalid-hash') change.beforeHash = 'invalid';
     assert.throws(() => applyPlan(plan), error => error.code === 'E_PLAN');
     const after = fs.lstatSync(join(root, 'AGENTS.md'), { bigint: true });
     assert.equal(fs.readFileSync(join(root, 'AGENTS.md'), 'utf8'), human);
     assert.equal(after.dev, before.dev); assert.equal(after.ino, before.ino);
     assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
     assert.deepEqual(fs.readFileSync(join(root, '.git/info/exclude')), exclude);
-    assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
+    assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# human rule\n');
     assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false);
   });
 }
 
-nodeTest('plano aceita conteúdo binário vazio e não UTF-8 em criações válidas', { timeout: 120000 }, t => {
+nodeTest('a plan accepts empty and non-UTF-8 binary content in valid creations', { timeout: 120000 }, t => {
   const root = fixture(t);
-  put(root, '.gitignore', '# regra humana\n');
+  put(root, '.gitignore', '# human rule\n');
   git(root, 'add', '--', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index'));
   const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
-  plan.changes.push({ path: 'vazio.bin', action: 'create', beforeHash: null, content: Buffer.alloc(0) });
-  plan.changes.push({ path: 'binario.bin', action: 'create', beforeHash: null, content: Buffer.from([0, 255, 128]) });
+  plan.changes.push({ path: 'empty.bin', action: 'create', beforeHash: null, content: Buffer.alloc(0) });
+  plan.changes.push({ path: 'binary.bin', action: 'create', beforeHash: null, content: Buffer.from([0, 255, 128]) });
   applyPlan(plan);
-  assert.deepEqual(fs.readFileSync(join(root, 'vazio.bin')), Buffer.alloc(0));
-  assert.deepEqual(fs.readFileSync(join(root, 'binario.bin')), Buffer.from([0, 255, 128]));
+  assert.deepEqual(fs.readFileSync(join(root, 'empty.bin')), Buffer.alloc(0));
+  assert.deepEqual(fs.readFileSync(join(root, 'binary.bin')), Buffer.from([0, 255, 128]));
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
-  assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
+  assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# human rule\n');
 });
 
-for (const action of ['update', 'create', 'remove', 'mixed']) nodeTest(`plano com caminho ${action} duplicado é recusado antes de gravar`, { timeout: 120000 }, t => {
-  const root = fixture(t), human = '# Instruções humanas\n';
-  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# regra humana\n');
+for (const action of ['update', 'create', 'remove', 'mixed']) nodeTest(`a plan with a duplicate ${action} path is refused before writing`, { timeout: 120000 }, t => {
+  const root = fixture(t), human = '# Human instructions\n';
+  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# human rule\n');
   git(root, 'add', '--', 'AGENTS.md', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index'));
   const exclude = fs.readFileSync(join(root, '.git/info/exclude'));
@@ -94,7 +94,7 @@ for (const action of ['update', 'create', 'remove', 'mixed']) nodeTest(`plano co
   const offset = plan.changes.findIndex(change => action === 'remove' || action === 'mixed'
     ? change.action === 'update' && change.path === 'AGENTS.md'
     : change.action === action && (action !== 'update' || change.path === 'AGENTS.md'));
-  assert.ok(offset >= 0, `fixture sem ação ${action}`);
+  assert.ok(offset >= 0, `fixture has no ${action} action`);
   if (action === 'remove') plan.changes[offset] = { ...plan.changes[offset], action, content: null };
   const duplicate = { ...plan.changes[offset] };
   if (action === 'mixed') { duplicate.action = 'remove'; duplicate.content = null; }
@@ -105,13 +105,13 @@ for (const action of ['update', 'create', 'remove', 'mixed']) nodeTest(`plano co
   assert.equal(after.dev, before.dev); assert.equal(after.ino, before.ino);
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(fs.readFileSync(join(root, '.git/info/exclude')), exclude);
-  assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
-  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false, 'plano inválido não deve criar backup');
+  assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# human rule\n');
+  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false, 'an invalid plan must not create a backup');
 });
 
-test("change of actions during backup is refused before public changes", { timeout: 120000 }, t => {
-  const root = fixture(t), human = '# Instruções humanas\n';
-  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# regra humana\n');
+test("changing the actions during the backup is refused before public changes", { timeout: 120000 }, t => {
+  const root = fixture(t), human = '# Human instructions\n';
+  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# human rule\n');
   git(root, 'add', '--', 'AGENTS.md', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index'));
   const exclude = fs.readFileSync(join(root, '.git/info/exclude'));
@@ -136,31 +136,31 @@ test("change of actions during backup is refused before public changes", { timeo
   assert.equal(after.dev, before.dev); assert.equal(after.ino, before.ino);
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(fs.readFileSync(join(root, '.git/info/exclude')), exclude);
-  assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# regra humana\n');
+  assert.equal(fs.readFileSync(join(root, '.gitignore'), 'utf8'), '# human rule\n');
 });
 
-nodeTest('candidatos de poda respeitam limites e incluem diretórios legados condicionais', () => {
+nodeTest('pruning candidates respect the limits and include conditional legacy directories', () => {
   const plan = {
     changes: [
       { action: 'remove', path: '.claude/skills/demo/SKILL.md' },
       { action: 'remove', path: '.pbai4devs/adapters/README.md' },
-      { action: 'remove', path: 'notas/arquivo-humano.md' },
-      { action: 'update', path: '.claude/skills/mantida/SKILL.md' },
+      { action: 'remove', path: 'notes/human-file.md' },
+      { action: 'update', path: '.claude/skills/kept/SKILL.md' },
     ],
-    retiredRoots: ['.claude', 'notas'],
+    retiredRoots: ['.claude', 'notes'],
   };
   const effects = derivePruneCandidates(plan), paths = effects.chains.flat();
   assert.ok(effects.chains.some(chain => chain.join(',') === '.claude/skills/demo,.claude/skills'));
   assert.ok(paths.includes('.pbai4devs/adapters/antigravity/agents'));
   assert.ok(paths.includes('.pbai4devs/adapters/antigravity'));
   assert.ok(!paths.includes('.pbai4devs') && !paths.includes('.claude'));
-  assert.ok(!paths.some(path => path.startsWith('notas') || path.includes('mantida')));
+  assert.ok(!paths.some(path => path.startsWith('notes') || path.includes('kept')));
   assert.deepEqual(effects.retiredRoots, ['.claude']);
 });
 
-test("plan change during backup blocks pruning before public changes", { timeout: 120000 }, t => {
-  const root = fixture(t), human = Buffer.from('# Instruções da equipe\n');
-  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# regra humana\n');
+test("changing the plan during the backup blocks pruning before public changes", { timeout: 120000 }, t => {
+  const root = fixture(t), human = Buffer.from('# Team instructions\n');
+  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# human rule\n');
   git(root, 'add', '--', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index'));
   const ignore = fs.readFileSync(join(root, '.gitignore'));
@@ -184,9 +184,9 @@ test("plan change during backup blocks pruning before public changes", { timeout
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
 });
 
-test("Single-use iterator is refused before creating backup or changing the project", { timeout: 120000 }, t => {
-  const root = fixture(t), human = Buffer.from('# Instruções da equipe\n');
-  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# regra humana\n');
+test("a single-use iterator is refused before creating a backup or changing the project", { timeout: 120000 }, t => {
+  const root = fixture(t), human = Buffer.from('# Team instructions\n');
+  put(root, 'AGENTS.md', human); put(root, '.gitignore', '# human rule\n');
   git(root, 'add', '--', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index'));
   const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
@@ -201,7 +201,7 @@ test("Single-use iterator is refused before creating backup or changing the proj
   assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false);
 });
 
-test("root change during pruning prevents removing unmarked root", { timeout: 120000 }, t => {
+test("changing the retired roots during pruning prevents removing that root", { timeout: 120000 }, t => {
   const root = fixture(t);
   applyPlan(planInstallation({ target: root, mode: 'init', clients: ['claude'] }));
   const plan = planInstallation({ target: root, mode: 'agents', clients: ['codex'] });
@@ -221,9 +221,9 @@ test("root change during pruning prevents removing unmarked root", { timeout: 12
   assert.equal(fs.statSync(join(root, '.claude')).isDirectory(), true);
 });
 
-test("change between roots removed prevents pruning the next root", { timeout: 120000 }, t => {
+test("a change between two root removals prevents pruning the next root", { timeout: 120000 }, t => {
   const root = fixture(t);
-  // Claude maintains rules for revision; use two effectively removable roots.
+  // Claude keeps its rules for review. Use two roots that can really be removed.
   applyPlan(planInstallation({ target: root, mode: 'init', clients: ['cursor', 'opencode'] }));
   const plan = planInstallation({ target: root, mode: 'agents', clients: ['codex'] });
   assert.ok(plan.retiredRoots.includes('.cursor') && plan.retiredRoots.includes('.opencode'));
@@ -265,11 +265,11 @@ function candidate(root, plan) {
   return [...paths].sort().map(path => {
     const file = join(root, path), info = safeStat(file), planned = changes.get(path);
     if (!info) return { path, action: 'create', type: 'absent', mode: null };
-    assert.equal(info.isSymbolicLink(), false, `fixture inesperada: ${path}`);
+    assert.equal(info.isSymbolicLink(), false, `unexpected fixture: ${path}`);
     if (info.isDirectory()) return { path, action: possibleRemoval.has(path) ? 'remove' : 'retain', type: 'directory', mode: info.mode & 0o777 };
-    assert.equal(info.isFile(), true, `fixture inesperada: ${path}`);
+    assert.equal(info.isFile(), true, `unexpected fixture: ${path}`);
     const data = fs.readFileSync(file);
-    if (planned) assert.equal(sha(data), planned.beforeHash, `arquivo mudou após plano: ${path}`);
+    if (planned) assert.equal(sha(data), planned.beforeHash, `file changed after planning: ${path}`);
     return { path, action: planned?.action || 'retain', type: 'file', mode: info.mode & 0o777, data };
   });
 }
@@ -343,13 +343,13 @@ function assertSyncLogicalOperations(events, operations) {
 
 function assertCoverage(events, entries, { allowRoot = false } = {}) {
   const paths = new Set(entries.map(entry => entry.path));
-  assert.ok(events.length > 0, 'instrumentação não observou chamadas');
+  assert.ok(events.length > 0, 'instrumentation observed no calls');
   const relevant = events.filter(event => event.path !== '.pbai4devs/.local' && !event.path.startsWith('.pbai4devs/.local/') && !(allowRoot && event.path === ''));
   const missing = relevant.filter(event => {
     const logical = event.path.replace(/\.agentdevkit-[0-9a-f-]{36}$/i, '');
     return !paths.has(event.path) && !paths.has(logical);
   });
-  assert.deepEqual(missing.slice(0, 15), [], `chamadas observadas fora do candidato: ${JSON.stringify(missing.slice(0, 15))}`);
+  assert.deepEqual(missing.slice(0, 15), [], `calls observed outside the candidate: ${JSON.stringify(missing.slice(0, 15))}`);
   return relevant;
 }
 
@@ -373,11 +373,11 @@ function verifyCandidate(t, root, plan, { missingRoot = false } = {}) {
   return { entries, backup, data, result };
 }
 
-test("real init: candidate covers observed calls and conserves previous content and index", { timeout: 120000 }, t => {
+test("real init: the candidate covers the observed calls and keeps previous content and the index", { timeout: 120000 }, t => {
   const root = fixture(t);
-  put(root, '.gitignore', '# humano\nsegredos/\n'); put(root, 'AGENTS.md', '# Orientações da equipe\n');
-  put(root, '.claude/settings.json', '{"humano":true}\n'); git(root, 'add', '--', '.gitignore', 'AGENTS.md', '.claude/settings.json');
-  put(root, 'AGENTS.md', '# Orientações editadas após stage\n');
+  put(root, '.gitignore', '# human\nsecrets/\n'); put(root, 'AGENTS.md', '# Team guidance\n');
+  put(root, '.claude/settings.json', '{"human":true}\n'); git(root, 'add', '--', '.gitignore', 'AGENTS.md', '.claude/settings.json');
+  put(root, 'AGENTS.md', '# Guidance edited after staging\n');
   const index = fs.readFileSync(join(root, '.git/index')), config = fs.readFileSync(join(root, '.git/config'));
   const ignore = fs.readFileSync(join(root, '.gitignore')), human = fs.readFileSync(join(root, 'AGENTS.md'));
   const plan = planInstallation({ target: root, mode: 'init', clients: ['claude'] });
@@ -387,19 +387,19 @@ test("real init: candidate covers observed calls and conserves previous content 
   const observed = traceRun(t, root, () => applyPlan(plan));
   assert.ok(observed.filter(event => event.path === '').every(event => event.operation === 'mkdirSync'));
   const events = assertCoverage(observed, snapshot.entries, { allowRoot: true });
-  assert.throws(() => assertCoverage(events, snapshot.entries.filter(entry => plan.changes.some(change => change.path === entry.path))), /chamadas observadas fora do candidato/);
-  assert.ok(events.some(event => event.operation === 'mkdirSync' && !plan.changes.some(change => change.path === event.path)), 'o plano de arquivos não cobre todos os diretórios observados');
+  assert.throws(() => assertCoverage(events, snapshot.entries.filter(entry => plan.changes.some(change => change.path === entry.path))), /calls observed outside the candidate/);
+  assert.ok(events.some(event => event.operation === 'mkdirSync' && !plan.changes.some(change => change.path === event.path)), 'the file plan does not cover every observed directory');
   assert.ok(events.some(event => event.operation === 'mkdirSync'));
   assert.ok(events.some(event => event.operation === 'linkSync' || event.operation === 'renameSync'));
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(fs.readFileSync(join(root, '.git/config')), config);
   assert.deepEqual(fs.readFileSync(join(root, '.gitignore')), ignore);
   assert.ok(fs.readFileSync(join(root, 'AGENTS.md'), 'utf8').includes(human.toString('utf8').trim()));
-  assert.equal(fs.readFileSync(join(root, '.claude/settings.json'), 'utf8'), '{"humano":true}\n');
+  assert.equal(fs.readFileSync(join(root, '.claude/settings.json'), 'utf8'), '{"human":true}\n');
 });
 
 test("real migration: candidate covers files, old directories and observed destinations", { timeout: 120000 }, t => {
-  const root = fixture(t); put(root, '.gitignore', '# humano\n');
+  const root = fixture(t); put(root, '.gitignore', '# human\n');
   applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
   const state = join(root, '.pbai4devs/state/agentdevkit.json'), value = JSON.parse(fs.readFileSync(state));
   value.version = '0.0.16';
@@ -407,49 +407,49 @@ test("real migration: candidate covers files, old directories and observed desti
     value.files[key.replace('.pbai4devs/state/', '.pbai4devs/estado/')] = value.files[key]; delete value.files[key];
   }
   fs.writeFileSync(state, `${JSON.stringify(value, null, 2)}\n`);
-  put(root, '.pbai4devs/state/equipe/notas.txt', 'dados da equipe\n');
+  put(root, '.pbai4devs/state/team/notes.txt', 'team data\n');
   fs.renameSync(join(root, '.pbai4devs/state'), join(root, '.pbai4devs/estado'));
-  git(root, 'add', '--', '.gitignore', '.pbai4devs/estado/equipe/notas.txt');
+  git(root, 'add', '--', '.gitignore', '.pbai4devs/estado/team/notes.txt');
   const index = fs.readFileSync(join(root, '.git/index')), plan = planInstallation({ target: root, mode: 'update' });
   assert.ok(plan.migration?.directories.length); assert.ok(plan.migration.files.length);
   const snapshot = verifyCandidate(t, root, plan);
-  assert.ok(snapshot.entries.some(entry => entry.path === '.pbai4devs/estado/equipe/notas.txt' && entry.type === 'file'));
-  assert.ok(snapshot.entries.some(entry => entry.path === '.pbai4devs/state/equipe' && entry.type === 'absent'));
+  assert.ok(snapshot.entries.some(entry => entry.path === '.pbai4devs/estado/team/notes.txt' && entry.type === 'file'));
+  assert.ok(snapshot.entries.some(entry => entry.path === '.pbai4devs/state/team' && entry.type === 'absent'));
   const observed = traceRun(t, root, () => applyPlan(plan));
   assert.ok(observed.filter(event => event.path === '').every(event => event.operation === 'mkdirSync'));
   const events = assertCoverage(observed, snapshot.entries, { allowRoot: true });
   assert.ok(events.some(event => event.operation === 'rmdirSync' && (event.path === '.pbai4devs/estado' || event.path.startsWith('.pbai4devs/estado/'))));
-  assert.equal(fs.readFileSync(join(root, '.pbai4devs/state/equipe/notas.txt'), 'utf8'), 'dados da equipe\n');
+  assert.equal(fs.readFileSync(join(root, '.pbai4devs/state/team/notes.txt'), 'utf8'), 'team data\n');
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
 });
 
-test("actual obsolete removal: candidate includes directories possibly removed", { timeout: 120000 }, t => {
+test("real obsolete removal: the candidate includes directories that may be removed", { timeout: 120000 }, t => {
   const root = fixture(t); applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
-  const obsolete = '.pbai4devs/skills/equipe/obsoleta/SKILL.md';
-  const content = '---\nname: obsoleta\ndescription: Recurso antigo.\n---\n\n# Obsoleta\n'; put(root, obsolete, content);
+  const obsolete = '.pbai4devs/skills/team/obsolete/SKILL.md';
+  const content = '---\nname: obsolete\ndescription: Old resource.\n---\n\n# Obsolete\n'; put(root, obsolete, content);
   const state = join(root, '.pbai4devs/state/agentdevkit.json'), value = JSON.parse(fs.readFileSync(state));
   value.files[obsolete] = sha(Buffer.from(content)); fs.writeFileSync(state, `${JSON.stringify(value, null, 2)}\n`);
   const plan = planInstallation({ target: root, mode: 'update', force: true });
   assert.ok(plan.changes.some(change => change.path === obsolete && change.action === 'remove'));
   const prunePaths = new Set(derivePruneCandidates(plan).chains.flat());
   const snapshot = verifyCandidate(t, root, plan);
-  assert.ok(snapshot.entries.some(entry => entry.path === '.pbai4devs/skills/equipe/obsoleta' && entry.type === 'directory'));
+  assert.ok(snapshot.entries.some(entry => entry.path === '.pbai4devs/skills/team/obsolete' && entry.type === 'directory'));
   const saved = snapshot.data.entries.find(entry => entry.path === obsolete);
   assert.ok(saved);
   const observed = traceRun(t, root, () => applyPlan(plan));
   assert.ok(observed.filter(event => event.path === '').every(event => event.operation === 'mkdirSync'));
   const events = assertCoverage(observed, snapshot.entries, { allowRoot: true });
-  assert.ok(events.some(event => event.operation === 'rmdirSync' && event.path === '.pbai4devs/skills/equipe/obsoleta'));
-  assert.ok(events.filter(event => event.operation === 'rmdirSync').every(event => prunePaths.has(event.path)), 'poda observada deve estar entre os candidatos');
+  assert.ok(events.some(event => event.operation === 'rmdirSync' && event.path === '.pbai4devs/skills/team/obsolete'));
+  assert.ok(events.filter(event => event.operation === 'rmdirSync').every(event => prunePaths.has(event.path)), 'observed pruning must be among the candidates');
   assert.equal(fs.readFileSync(join(snapshot.backup, 'blobs', saved.blob), 'utf8'), content);
   assert.deepEqual(verifyRecoveryBackup(snapshot.backup, snapshot.result.manifest), snapshot.result);
 });
 
-test("obsolete removal preserves human file in the same directory", { timeout: 120000 }, t => {
+test("obsolete removal keeps a human file in the same directory", { timeout: 120000 }, t => {
   const root = fixture(t); applyPlan(planInstallation({ target: root, mode: 'init', clients: ['codex'] }));
-  const obsolete = '.pbai4devs/skills/equipe/obsoleta/SKILL.md', human = '.pbai4devs/skills/equipe/obsoleta/nota-humana.txt';
-  const content = '---\nname: obsoleta\ndescription: Fixture.\n---\n\n# Obsoleta\n';
-  put(root, obsolete, content); put(root, human, 'preservar\n');
+  const obsolete = '.pbai4devs/skills/team/obsolete/SKILL.md', human = '.pbai4devs/skills/team/obsolete/human-note.txt';
+  const content = '---\nname: obsolete\ndescription: Fixture.\n---\n\n# Obsolete\n';
+  put(root, obsolete, content); put(root, human, 'keep\n');
   const state = join(root, '.pbai4devs/state/agentdevkit.json'), value = JSON.parse(fs.readFileSync(state));
   value.files[obsolete] = sha(Buffer.from(content)); fs.writeFileSync(state, `${JSON.stringify(value, null, 2)}\n`);
   const plan = planInstallation({ target: root, mode: 'update', force: true });
@@ -458,14 +458,14 @@ test("obsolete removal preserves human file in the same directory", { timeout: 1
   assert.ok(observed.filter(event => event.path === '').every(event => event.operation === 'mkdirSync'));
   assertCoverage(observed, snapshot.entries, { allowRoot: true });
   assert.equal(fs.existsSync(join(root, obsolete)), false);
-  assert.equal(fs.readFileSync(join(root, human), 'utf8'), 'preservar\n');
+  assert.equal(fs.readFileSync(join(root, human), 'utf8'), 'keep\n');
 });
 
-test("nonexistent project: Plan files do not represent root creation", { timeout: 120000 }, t => {
-  const parent = fixture(t), root = join(parent, 'projeto-novo');
+test("missing project: the planned files do not represent creating the root", { timeout: 120000 }, t => {
+  const parent = fixture(t), root = join(parent, 'new-project');
   assert.equal(fs.existsSync(root), false);
   const targetBefore = inspectRecoveryTarget(root);
-  assert.equal(targetBefore.status, 'missing'); assert.deepEqual(targetBefore.missing, ['projeto-novo']);
+  assert.equal(targetBefore.status, 'missing'); assert.deepEqual(targetBefore.missing, ['new-project']);
   const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
   assert.deepEqual(inspectRecoveryTarget(root), targetBefore);
   const snapshot = verifyCandidate(t, root, plan, { missingRoot: true });
@@ -473,90 +473,90 @@ test("nonexistent project: Plan files do not represent root creation", { timeout
   assert.ok(snapshot.entries.every(entry => entry.type === 'absent'));
   assert.ok(!snapshot.entries.some(entry => entry.path === '.' || entry.path === ''));
   const events = traceRun(t, root, () => applyPlan(plan));
-  assert.ok(events.some(event => event.path === '' && event.operation === 'mkdirSync'), 'a criação da raiz deve ser observada');
+  assert.ok(events.some(event => event.path === '' && event.operation === 'mkdirSync'), 'creating the root must be observed');
   assertCoverage(events, snapshot.entries, { allowRoot: true });
   assert.equal(fs.statSync(root).isDirectory(), true);
   assert.equal(inspectRecoveryTarget(root).status, 'existing');
 });
 
-test("direct sync: new observed outputs require plan available before writing", { timeout: 120000 }, t => {
+test("direct sync: new observed outputs need the plan before writing", { timeout: 120000 }, t => {
   const root = fixture(t);
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     const source = new URL(`../.pbai4devs/templates/gitignore/${name}`, import.meta.url);
     put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(source));
   }
   put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Fixture.\n---\n\n# Demo\n');
-  put(root, '.claude/settings.json', '{"equipe":true}\n'); put(root, '.gitignore', '# humano\n');
+  put(root, '.claude/settings.json', '{"team":true}\n'); put(root, '.gitignore', '# human\n');
   git(root, 'add', '--', '.claude/settings.json', '.gitignore');
   synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} });
-  put(root, '.pbai4devs/skills/novo/SKILL.md', '---\nname: novo\ndescription: Outro recurso.\n---\n\n# Novo\n');
+  put(root, '.pbai4devs/skills/added/SKILL.md', '---\nname: added\ndescription: Another resource.\n---\n\n# Added\n');
   const index = fs.readFileSync(join(root, '.git/index')), settings = fs.readFileSync(join(root, '.claude/settings.json'));
-  const expected = join(root, '.claude/skills/novo/SKILL.md');
+  const expected = join(root, '.claude/skills/added/SKILL.md');
   assert.equal(fs.existsSync(expected), false);
   let preview;
   const checkEvents = traceRun(t, root, () => { preview = synchronize({ root, check: true, localIgnores: false, generateEntrypoints: false, output() {} }); });
-  assert.deepEqual(checkEvents, [], 'check não deve escrever pelas APIs instrumentadas');
+  assert.deepEqual(checkEvents, [], 'check must not write through the instrumented APIs');
   assert.equal(preview.exitCode, 1);
-  assert.equal(Object.hasOwn(preview, 'plan'), false, 'a consulta atual retorna resumo, não o plano de ações');
-  assert.equal(Object.hasOwn(preview, 'logicalEffects'), false, 'a saída existente não deve mudar');
+  assert.equal(Object.hasOwn(preview, 'plan'), false, 'the current query returns a summary, not the action plan');
+  assert.equal(Object.hasOwn(preview, 'logicalEffects'), false, 'the existing output must not change');
   let described;
   const descriptionEvents = traceRun(t, root, () => { described = inspectSyncEffects({ root, localIgnores: false, generateEntrypoints: false, output() {} }); });
-  assert.deepEqual(descriptionEvents, [], 'a inspeção de efeitos deve ser somente leitura');
+  assert.deepEqual(descriptionEvents, [], 'effect inspection must be read-only');
   assert.equal(described.logicalEffects.completeness, 'incomplete');
   assert.equal(described.logicalEffects.mutationAuthorized, false);
   assert.ok(described.logicalEffects.exclusions.includes('temporary-files'));
   assert.ok(described.logicalEffects.exclusions.includes('backups'));
   assert.ok(described.logicalEffects.exclusions.includes('rollback'));
   const actions = described.logicalEffects.operations;
-  assert.ok(actions.some(item => item.path === '.claude/skills/novo/SKILL.md' && item.action === 'write'));
+  assert.ok(actions.some(item => item.path === '.claude/skills/added/SKILL.md' && item.action === 'write'));
   assert.ok(actions.every(item => !Object.hasOwn(item, 'content')));
-  assert.ok(!JSON.stringify(described.logicalEffects).includes('Outro recurso.'));
+  assert.ok(!JSON.stringify(described.logicalEffects).includes('Another resource.'));
   assert.equal(fs.existsSync(expected), false);
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   const events = traceRun(t, root, () => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} }));
   const publicEvents = syncPublicEvents(events);
   assert.ok(events.some(event => event.operation === 'linkSync' && event.argument === 1
-    && event.path.startsWith('.pbai4devs/.local/agentdevkit/recovery/journal/records/')), 'a fixture deve observar o diário excluído');
-  assert.ok(publicEvents.some(event => event.operation === 'openSync' && event.flags === 'wx' && event.path === '.claude/skills/novo/SKILL.md'));
-  assert.ok(publicEvents.some(event => event.operation === 'writeFileSync' && event.path === '.claude/skills/novo/SKILL.md'));
+    && event.path.startsWith('.pbai4devs/.local/agentdevkit/recovery/journal/records/')), 'the fixture must observe the excluded journal');
+  assert.ok(publicEvents.some(event => event.operation === 'openSync' && event.flags === 'wx' && event.path === '.claude/skills/added/SKILL.md'));
+  assert.ok(publicEvents.some(event => event.operation === 'writeFileSync' && event.path === '.claude/skills/added/SKILL.md'));
   const allowed = new Set(actions.flatMap(item => [item.path, ...(item.parents || [])]));
-  assert.deepEqual(publicEvents.filter(event => !allowed.has(event.path)), [], 'a fixture observada tem efeitos fora da lista e dos pais');
-  const omitted = actions.filter(item => item.path !== '.claude/skills/novo/SKILL.md');
+  assert.deepEqual(publicEvents.filter(event => !allowed.has(event.path)), [], 'the observed fixture has effects outside the list and the parents');
+  const omitted = actions.filter(item => item.path !== '.claude/skills/added/SKILL.md');
   const omittedPaths = new Set(omitted.flatMap(item => [item.path, ...(item.parents || [])]));
-  assert.throws(() => assert.deepEqual(publicEvents.filter(event => !omittedPaths.has(event.path)), []), 'controle negativo deve detectar ação omitida');
+  assert.throws(() => assert.deepEqual(publicEvents.filter(event => !omittedPaths.has(event.path)), []), 'the negative control must detect an omitted action');
   assertSyncLogicalOperations(publicEvents, actions);
-  assert.throws(() => assertSyncLogicalOperations(publicEvents, actions.filter(item => item.path !== '.claude/skills/novo/SKILL.md')));
+  assert.throws(() => assertSyncLogicalOperations(publicEvents, actions.filter(item => item.path !== '.claude/skills/added/SKILL.md')));
   assert.equal(fs.existsSync(expected), true);
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(fs.readFileSync(join(root, '.claude/settings.json')), settings);
 });
 
-test("effect inspection cannot be activated in changeable mode", t => {
-  const root = fixture(t); put(root, 'README.md', '# Equipe\n'); git(root, 'add', '--', 'README.md');
+test("effect inspection cannot be enabled in write mode", t => {
+  const root = fixture(t); put(root, 'README.md', '# Team\n'); git(root, 'add', '--', 'README.md');
   const index = fs.readFileSync(join(root, '.git/index'));
   const before = fs.readdirSync(root).sort();
-  assert.throws(() => synchronize({ root, inspectEffects: true, output() {} }), /modo de consulta/);
+  assert.throws(() => synchronize({ root, inspectEffects: true, output() {} }), /Effect inspection requires check mode/);
   assert.deepEqual(fs.readdirSync(root).sort(), before);
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
 });
 
-test("description of sync effects covers creation, update and removal observed", t => {
+test("the sync effect description covers the observed creation, update and removal", t => {
   const root = fixture(t);
   const trickyParent = '.claude/skills/hub.sync.123e4567-e89b-42d3-a456-426614174000';
-  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\nnative|.claude/skills/demo.sync.aprovado/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\nnative|.claude/skills/demo.sync.approved/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${name}`, import.meta.url)));
   }
-  for (const name of ['antigo', 'demo']) put(root, `.pbai4devs/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Original.\n---\n\n# ${name}\n`);
+  for (const name of ['old', 'demo']) put(root, `.pbai4devs/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Original.\n---\n\n# ${name}\n`);
   const options = { root, localIgnores: false, generateEntrypoints: false, output() {} };
   synchronize(options);
-  fs.rmSync(join(root, '.pbai4devs/skills/antigo'), { recursive: true });
-  put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Atualizada.\n---\n\n# Demo\n');
-  put(root, '.pbai4devs/skills/novo/SKILL.md', '---\nname: novo\ndescription: Criada.\n---\n\n# Novo\n');
+  fs.rmSync(join(root, '.pbai4devs/skills/old'), { recursive: true });
+  put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Updated.\n---\n\n# Demo\n');
+  put(root, '.pbai4devs/skills/added/SKILL.md', '---\nname: added\ndescription: Created.\n---\n\n# Added\n');
   const configFile = join(root, '.pbai4devs/mirrors.conf');
   fs.appendFileSync(configFile, `native|${trickyParent}/SKILL.md|.pbai4devs/skills/demo/SKILL.md\n`);
-  put(root, '.claude/settings.json', '{"equipe":true}\n'); put(root, '.gitignore', '# humano\n');
+  put(root, '.claude/settings.json', '{"team":true}\n'); put(root, '.gitignore', '# human\n');
   git(root, 'add', '--', '.claude/settings.json', '.gitignore');
   const index = fs.readFileSync(join(root, '.git/index')), config = fs.readFileSync(join(root, '.git/config'));
   const effects = inspectSyncEffects(options).logicalEffects, operations = effects.operations;
@@ -566,22 +566,22 @@ test("description of sync effects covers creation, update and removal observed",
     beforeHash: item.beforeHash }));
   const captured = captureRecoverySnapshot(root, recoveryOperations);
   const updatedBefore = captured.find(item => item.path === '.claude/skills/demo/SKILL.md');
-  const removedBefore = captured.find(item => item.path === '.claude/skills/antigo/SKILL.md');
+  const removedBefore = captured.find(item => item.path === '.claude/skills/old/SKILL.md');
   assert.equal(updatedBefore?.action, 'update'); assert.equal(removedBefore?.action, 'remove');
-  assert.ok(captured.some(item => item.path === '.claude/skills/novo/SKILL.md' && item.type === 'absent'));
+  assert.ok(captured.some(item => item.path === '.claude/skills/added/SKILL.md' && item.type === 'absent'));
   assert.equal(sha(updatedBefore.data), operations.find(item => item.path === updatedBefore.path).beforeHash);
   const stale = recoveryOperations.map(item => item.path === updatedBefore.path ? { ...item, beforeHash: '0'.repeat(64) } : item);
   assert.throws(() => captureRecoverySnapshot(root, stale), { code: 'E_RECOVERY_CAPTURE_CHANGED' });
   const updatedPath = join(root, updatedBefore.path), originalBytes = fs.readFileSync(updatedPath);
-  fs.writeFileSync(updatedPath, 'Edição entre planejamento e captura.\n');
+  fs.writeFileSync(updatedPath, 'Edited between planning and capture.\n');
   assert.throws(() => captureRecoverySnapshot(root, recoveryOperations), { code: 'E_RECOVERY_CAPTURE_CHANGED' });
-  assert.equal(fs.readFileSync(updatedPath, 'utf8'), 'Edição entre planejamento e captura.\n');
+  assert.equal(fs.readFileSync(updatedPath, 'utf8'), 'Edited between planning and capture.\n');
   fs.writeFileSync(updatedPath, originalBytes);
   const expected = [
-    ['.claude/skills/antigo/SKILL.md', 'remove'],
+    ['.claude/skills/old/SKILL.md', 'remove'],
     ['.claude/skills/demo/SKILL.md', 'write'],
-    ['.claude/skills/novo/SKILL.md', 'write'],
-    ['.claude/skills/demo.sync.aprovado/SKILL.md', 'write'],
+    ['.claude/skills/added/SKILL.md', 'write'],
+    ['.claude/skills/demo.sync.approved/SKILL.md', 'write'],
   ];
   for (const [path, action] of expected) assert.ok(operations.some(item => item.path === path && item.action === action));
   const observed = traceRun(t, root, () => synchronize(options));
@@ -594,16 +594,16 @@ test("description of sync effects covers creation, update and removal observed",
   assert.ok(observed.some(event => event.operation === 'mkdirSync' && event.path === trickyParent));
   const missingParent = new Set([...allowed].filter(path => path !== trickyParent));
   assert.throws(() => assert.deepEqual(publicEvents.filter(event => !missingParent.has(event.path)), []));
-  assert.ok(publicEvents.some(event => event.operation === 'openSync' && event.flags === 'wx' && event.path === '.claude/skills/novo/SKILL.md'));
+  assert.ok(publicEvents.some(event => event.operation === 'openSync' && event.flags === 'wx' && event.path === '.claude/skills/added/SKILL.md'));
   assert.ok(observed.some(event => event.operation === 'renameSync' && event.argument === 1 && event.path === '.claude/skills/demo/SKILL.md'));
   assertSyncLogicalOperations(publicEvents, operations);
-  assert.throws(() => assertSyncLogicalOperations(publicEvents, operations.filter(item => item.path !== '.claude/skills/demo.sync.aprovado/SKILL.md')));
+  assert.throws(() => assertSyncLogicalOperations(publicEvents, operations.filter(item => item.path !== '.claude/skills/demo.sync.approved/SKILL.md')));
   const changedAction = operations.map(item => item.path === '.claude/skills/demo/SKILL.md' ? { ...item, action: 'remove' } : item);
   assert.throws(() => assertSyncLogicalOperations(publicEvents, changedAction));
   assert.throws(() => assertSyncLogicalOperations(publicEvents, [...operations].reverse()));
   assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(fs.readFileSync(join(root, '.git/config')), config);
-  assert.equal(fs.readFileSync(join(root, '.claude/settings.json'), 'utf8'), '{"equipe":true}\n');
+  assert.equal(fs.readFileSync(join(root, '.claude/settings.json'), 'utf8'), '{"team":true}\n');
 });
 
 // Laboratory description only: candidates do not prove a complete snapshot,
@@ -623,9 +623,9 @@ function describeCandidate(root, plan) {
 
 test("init Codex: candidate covers observed directories and explicit exclusions", { timeout: 120000 }, t => {
   const root = fixture(t);
-  put(root, '.gitignore', '# equipe\n');
+  put(root, '.gitignore', '# team\n');
   put(root, 'HUMAN.txt', 'staged\n');
-  put(root, 'AGENTS.md', '# instruções humanas\n');
+  put(root, 'AGENTS.md', '# human instructions\n');
   const agentsBefore = fs.readFileSync(join(root, 'AGENTS.md'));
   git(root, 'add', '--', '.gitignore', 'HUMAN.txt');
   fs.appendFileSync(join(root, 'HUMAN.txt'), 'unstaged\n');
@@ -644,29 +644,29 @@ test("init Codex: candidate covers observed directories and explicit exclusions"
   const missing = mkdirs.filter(path => !paths.has(path));
   assert.deepEqual(missing, []);
   const newlyCreated = mkdirs.filter(path => paths.get(path)?.type === 'absent' && fs.lstatSync(join(root, path)).isDirectory());
-  assert.ok(newlyCreated.length > 0, 'a fixture deve criar diretórios fora dos arquivos planejados');
+  assert.ok(newlyCreated.length > 0, 'the fixture must create directories outside the planned files');
   assert.ok(newlyCreated.some(path => !plan.changes.some(change => change.path === path)));
   const omitted = new Set([...paths.keys()].filter(path => path !== newlyCreated[0]));
-  assert.ok(mkdirs.some(path => !omitted.has(path)), 'controle negativo deve detectar diretório omitido');
+  assert.ok(mkdirs.some(path => !omitted.has(path)), 'the negative control must detect an omitted directory');
   const temporaries = [...new Set(events.filter(event => /\.agentdevkit-[0-9a-f-]{36}$/i.test(event.path)).map(event => event.path))];
-  assert.ok(temporaries.length > 0, 'a fixture deve observar nomes temporários físicos');
-  assert.ok(temporaries.every(path => !paths.has(path)), 'o candidato não deve fingir que um nome temporário é o destino final');
-  assert.equal(typeof applied.backup, 'string', 'a aplicação deve informar o backup criado');
+  assert.ok(temporaries.length > 0, 'the fixture must observe physical temporary names');
+  assert.ok(temporaries.every(path => !paths.has(path)), 'the candidate must not pretend that a temporary name is the final destination');
+  assert.equal(typeof applied.backup, 'string', 'apply must report the backup it created');
   assert.match(applied.backup, /^\.pbai4devs\/\.local\/agentdevkit\/backups\/[^/]+$/);
   const backupFile = `${applied.backup}/AGENTS.md`;
-  assert.ok(events.some(event => event.path === backupFile && event.operation === 'writeFileSync'), 'a instrumentação deve observar a gravação do backup específico');
+  assert.ok(events.some(event => event.path === backupFile && event.operation === 'writeFileSync'), 'the instrumentation must observe the write of that specific backup');
   assert.deepEqual(fs.readFileSync(join(root, ...backupFile.split('/'))), agentsBefore);
   for (const exclusion of ['temporary-files', 'backup-and-journal', 'target-root', 'rollback', 'conditional-directory-outcomes', 'local-ignore', 'external-callbacks', 'git-subprocesses', 'acl-xattr-and-flags', 'absent-kind']) assert.ok(report.exclusions.includes(exclusion));
   assert.deepEqual(protectedFiles.map(path => fs.readFileSync(join(root, path))), protectedBefore);
   const agentsAfter = fs.readFileSync(join(root, 'AGENTS.md'));
   assert.ok(agentsAfter.includes(agentsBefore));
-  assert.notDeepEqual(agentsAfter, agentsBefore, 'a fixture deve acrescentar o bloco gerenciado');
+  assert.notDeepEqual(agentsAfter, agentsBefore, 'the fixture must append the managed block');
   t.diagnostic(JSON.stringify({ candidateEntries: report.entries.length, newlyCreatedDirectories: newlyCreated.length, physicalTemporaries: temporaries.length, backupBytesMatch: true, agentsUpdated: true, completeness: report.completeness }));
 });
 
-test("Missing root remains excluded from incomplete description", { timeout: 120000 }, t => {
-  const parent = fixture(t), root = join(parent, 'projeto-novo');
-  put(parent, '.gitignore', '# equipe\n');
+test("a missing root stays excluded from the incomplete description", { timeout: 120000 }, t => {
+  const parent = fixture(t), root = join(parent, 'new-project');
+  put(parent, '.gitignore', '# team\n');
   put(parent, 'HUMAN.txt', 'staged\n');
   git(parent, 'add', '--', '.gitignore', 'HUMAN.txt');
   fs.appendFileSync(join(parent, 'HUMAN.txt'), 'unstaged\n');
@@ -685,7 +685,7 @@ test("Missing root remains excluded from incomplete description", { timeout: 120
   assert.deepEqual(paths.map(path => fs.readFileSync(join(parent, path))), before);
 });
 
-test("installer can read external target if an ancestor turns symlink between validation and reading", { timeout: 120000 }, t => {
+test("the installer can read an external target if an ancestor becomes a symlink between validation and read", { timeout: 120000 }, t => {
   const root = fs.realpathSync(fs.mkdtempSync(join('/tmp', 'adk-install-ancestor-race-')));
   const outside = fs.realpathSync(fs.mkdtempSync(join('/tmp', 'adk-install-ancestor-outside-')));
   t.after(() => {
@@ -696,13 +696,13 @@ test("installer can read external target if an ancestor turns symlink between va
   git(root, 'init', '-q');
   const parent = join(root, 'swap'), moved = join(root, 'swap-original');
   const path = join(parent, 'secret.txt'), external = join(outside, 'secret.txt');
-  const internalBytes = Buffer.from('conteudo interno sintetico\n');
-  const externalBytes = Buffer.from('sentinela externa sintetica\n');
+  const internalBytes = Buffer.from('synthetic internal content\n');
+  const externalBytes = Buffer.from('synthetic external sentinel\n');
   fs.mkdirSync(parent); fs.writeFileSync(path, internalBytes); fs.writeFileSync(external, externalBytes);
 
   const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
   assert.equal(plan.canApply, true);
-  plan.changes.push({ path: 'swap/secret.txt', action: 'update', beforeHash: sha(internalBytes), content: Buffer.from('novo conteudo\n') });
+  plan.changes.push({ path: 'swap/secret.txt', action: 'update', beforeHash: sha(internalBytes), content: Buffer.from('new content\n') });
 
   const readFile = fs.readFileSync;
   let swapped = false, externalRead = false;
@@ -721,9 +721,9 @@ test("installer can read external target if an ancestor turns symlink between va
   syncBuiltinESMExports();
 
   assert.throws(() => applyPlan(plan));
-  assert.equal(swapped, true, 'a fixture deve trocar o ancestral imediatamente antes da leitura');
-  assert.equal(externalRead, true, 'a leitura por caminho deve alcançar o arquivo externo sintético');
-  assert.deepEqual(readFile(external), externalBytes, 'o arquivo externo permanece intacto');
-  assert.deepEqual(readFile(join(moved, 'secret.txt')), internalBytes, 'o arquivo original permanece intacto');
-  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false, 'a aplicação deve falhar antes de criar o backup');
+  assert.equal(swapped, true, 'the fixture must swap the ancestor right before the read');
+  assert.equal(externalRead, true, 'the read by path must reach the synthetic external file');
+  assert.deepEqual(readFile(external), externalBytes, 'the external file stays intact');
+  assert.deepEqual(readFile(join(moved, 'secret.txt')), internalBytes, 'the original file stays intact');
+  assert.equal(fs.existsSync(join(root, '.pbai4devs/.local')), false, 'apply must fail before creating the backup');
 });

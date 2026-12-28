@@ -16,11 +16,11 @@ function optional(root, file) {
 
 // This audits explicit invocation and source reads, not complete skill workflows.
 export function assessCopilotEvidence({ project, fixture, packageRoot, manifest, events, prompt, process }) {
-  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string') throw Error('Evidência inválida.');
+  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string') throw Error('Invalid evidence.');
   for (const key of ['name', 'path', 'marker']) {
-    if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Campo duplicado: ${key}.`);
+    if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Duplicate field: ${key}.`);
   }
-  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || !sourcePattern.test(item.path) || !markerPattern.test(item.marker))) throw Error('Manifesto inválido.');
+  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || !sourcePattern.test(item.path) || !markerPattern.test(item.marker))) throw Error('Invalid manifest.');
   const indexed = events.map((event, index) => ({ event, index }));
   const starts = indexed.filter(x => x.event.type === 'tool.execution_start');
   const completions = indexed.filter(x => x.event.type === 'tool.execution_complete');
@@ -56,11 +56,11 @@ export function assessCopilotEvidence({ project, fixture, packageRoot, manifest,
     const skill = skills.length === 1 ? completion(skills[0]) : null;
     const view = views.length === 1 ? completion(views[0]) : null;
     const original = originals[index], actual = safeRead(project, item.path, null);
-    const expected = Buffer.concat([original, Buffer.from(`\nMarcador sintético de teste: ${item.marker}.\n`)]);
+    const expected = Buffer.concat([original, Buffer.from(`\nSynthetic test marker: ${item.marker}.\n`)]);
     const wrapperPath = `.github/skills/${item.name}/SKILL.md`;
     const wrapper = safeRead(project, wrapperPath);
     const originalWrapper = safeRead(fixture, wrapperPath);
-    const link = wrapper.match(/^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- gerado: sincronizar-agentes -->\r?\nLeia e siga \[origem\]\(([^)\r\n]+)\)\.\r?\n?$/);
+    const link = wrapper.match(/^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- (?:generated: sync-agents|gerado: sincronizar-agentes) -->\r?\n(?:Read and follow \[source\]|Leia e siga \[origem\])\(([^)\r\n]+)\)\.\r?\n?$/);
     const loaded = skills.length === 1 ? events.slice(0, skills[0].index).filter(event => event.type === 'session.skills_loaded').at(-1)?.data?.skills : null;
     const loadedMatches = Array.isArray(loaded) ? loaded.filter(row => row?.name === item.name) : [];
     const checks = {
@@ -88,11 +88,11 @@ export function assessCopilotEvidence({ project, fixture, packageRoot, manifest,
   const passed = processPassed && uniqueCalls && unexpectedTools.length === 0 && documentsPreserved && rows.every(row => row.status === 'passed');
   return { passed, processPassed, uniqueCalls, unexpectedTools, documentsPreserved,
     total: rows.length, verified: rows.filter(row => row.status === 'passed').length, rows,
-    limitation: 'Invocação explícita e leitura da origem; não prova o fluxo completo da skill.' };
+    limitation: 'Explicit invocation and source reading; this does not prove the complete skill workflow.' };
 }
 
 function main(args) {
-  if (args.length !== 3) throw Error('Uso: node tests/copilot-evidence.mjs <pasta-da-prova> <fixture-original> <pacote>');
+  if (args.length !== 3) throw Error('Usage: node tests/copilot-evidence.mjs <evidence-folder> <original-fixture> <package>');
   const root = realpathSync(resolve(args[0])), fixture = realpathSync(resolve(args[1])), packageRoot = realpathSync(resolve(args[2]));
   const json = name => JSON.parse(readFileSync(join(root, name), 'utf8'));
   const text = name => readFileSync(join(root, name), 'utf8');

@@ -21,61 +21,61 @@ function selectionPool(selections) {
   for(let size=1;size<=4;size++)choose([],0,size);
   return all;
 }
-// Independently recalculate the reasons published by the runner.
-// contract require explicit revision of this function; no matter the runner.
+// Recalculate the reasons published by the runner on our own.
+// Changing this contract requires an explicit change here, whatever the runner does.
 function coverageAssessment(operations) {
   const reasons=[];
   for(const label of expected) {
     const matches=operations.filter(op=>op.label===label);
-    if(matches.length!==1){reasons.push(`${label}: etapa ausente ou duplicada`);continue;}
+    if(matches.length!==1){reasons.push(`${label}: step missing or duplicated`);continue;}
     const c=matches[0].installation?.coverage;
-    if(!isObject(c)){reasons.push(`${label}: cobertura ausente ou inválida`);continue;}
+    if(!isObject(c)){reasons.push(`${label}: coverage missing or invalid`);continue;}
     const counts=c.checked;
-    if(!isObject(counts)||!['skills','agents','commands','rules'].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||!Array.isArray(c.notVerified)||!c.notVerified.every(x=>typeof x==='string'&&x.trim())){reasons.push(`${label}: dados de cobertura incompletos ou inválidos`);continue;}
-    if(!['verified','not-verified'].includes(c.status)){reasons.push(`${label}: status de cobertura desconhecido`);continue;}
-    if(c.status==='not-verified'||c.notVerified.length)reasons.push(`${label}: cobertura não verificada${c.notVerified.length?`: ${c.notVerified.join('; ')}`:''}`);
+    if(!isObject(counts)||!['skills','agents','commands','rules'].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||!Array.isArray(c.notVerified)||!c.notVerified.every(x=>typeof x==='string'&&x.trim())){reasons.push(`${label}: coverage data incomplete or invalid`);continue;}
+    if(!['verified','not-verified'].includes(c.status)){reasons.push(`${label}: unknown coverage status`);continue;}
+    if(c.status==='not-verified'||c.notVerified.length)reasons.push(`${label}: coverage not verified${c.notVerified.length?`: ${c.notVerified.join('; ')}`:''}`);
   }
   return {status:reasons.length?'not-verified':'verified',reasons};
 }
 const json = bytes => JSON.parse(bytes.toString('utf8'));
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
-// Do not follow links in internal components in the observed check. It is not openat:
-// Simultaneous substitutions between check and opening are out of contract.
+// Do not follow links in inner path components at the time of the check. This is not openat:
+// substitutions made between the check and the open are outside this contract.
 function regularFile(root, parts) {
   let current = root, before;
-  if (lstatSync(root).isSymbolicLink()) fail('Raiz da auditoria é link simbólico.');
+  if (lstatSync(root).isSymbolicLink()) fail('The audit root is a symbolic link.');
   for (let i = 0; i < parts.length; i++) {
     current = path.join(current, parts[i]);
     before = lstatSync(current);
-    if (before.isSymbolicLink()) fail('Link simbólico em caminho de evidência.');
-    if (i < parts.length - 1 && !before.isDirectory()) fail('Ancestral não é diretório.');
+    if (before.isSymbolicLink()) fail('Symbolic link in an evidence path.');
+    if (i < parts.length - 1 && !before.isDirectory()) fail('An ancestor is not a directory.');
   }
-  if (!before?.isFile()) fail('Evidência não é arquivo regular.');
+  if (!before?.isFile()) fail('The evidence is not a regular file.');
   const sameFile = stats => stats.isFile() && stats.dev === before.dev && stats.ino === before.ino
     && stats.size === before.size && stats.mtimeMs === before.mtimeMs && stats.ctimeMs === before.ctimeMs;
   const fd = openSync(current, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
   try {
-    if (!sameFile(fstatSync(fd))) fail('Evidência mudou antes da leitura.');
+    if (!sameFile(fstatSync(fd))) fail('The evidence changed before it was read.');
     const bytes = readFileSync(fd);
-    if (!sameFile(fstatSync(fd)) || !sameFile(lstatSync(current))) fail('Evidência mudou durante a leitura.');
+    if (!sameFile(fstatSync(fd)) || !sameFile(lstatSync(current))) fail('The evidence changed while it was read.');
     return bytes;
   } finally { closeSync(fd); }
 }
 function recordedMapping(origin, output) {
-  if (typeof origin !== 'string' || !origin) fail('Origem obrigatória.');
+  if (typeof origin !== 'string' || !origin) fail('The origin is required.');
   const flavor = /^[A-Za-z]:[\\/]/.test(origin) || /^\\\\/.test(origin) ? path.win32 : path.posix;
-  if (!flavor.isAbsolute(origin)) fail('Origem deve ser absoluta.');
+  if (!flavor.isAbsolute(origin)) fail('The origin must be absolute.');
   const base = flavor.resolve(origin);
-  if (lstatSync(path.resolve(output)).isSymbolicLink()) fail('Raiz da auditoria é link simbólico.');
+  if (lstatSync(path.resolve(output)).isSymbolicLink()) fail('The audit root is a symbolic link.');
   const realRoot = realpathSync(output);
-  if (!lstatSync(realRoot).isDirectory()) fail('Saída deve ser diretório.');
+  if (!lstatSync(realRoot).isDirectory()) fail('The output must be a directory.');
   return p => {
-    if (typeof p !== 'string' || !flavor.isAbsolute(p)) fail('Caminho registrado inválido.');
+    if (typeof p !== 'string' || !flavor.isAbsolute(p)) fail('Invalid recorded path.');
     const r = flavor.relative(base, flavor.resolve(p));
-    if (!r || r === '..' || r.startsWith(`..${flavor.sep}`) || flavor.isAbsolute(r)) fail('Caminho fora da saída registrada.');
+    if (!r || r === '..' || r.startsWith(`..${flavor.sep}`) || flavor.isAbsolute(r)) fail('Path outside the recorded output.');
     const parts = r.split(flavor.sep);
-    if (parts.some(part => !part || part === '.' || part === '..' || part.includes('/') || part.includes('\\'))) fail('Componente inválido.');
+    if (parts.some(part => !part || part === '.' || part === '..' || part.includes('/') || part.includes('\\'))) fail('Invalid path component.');
     return regularFile(realRoot, parts);
   };
 }
@@ -99,11 +99,11 @@ const metadataNamePattern = /^[a-z0-9][a-z0-9._-]*\.ya?ml$/i;
 
 function checkProvenanceEntry(entry, recordedPath, initial) {
   if (!isObject(entry) || typeof recordedPath !== 'string' || !recordedPath || entry.path !== recordedPath) {
-    fail('Caminho de proveniência inválido.');
+    fail('Invalid provenance path.');
   }
   if (isDigest(entry.sha256) && Object.keys(entry).length === 2) return;
   if (!initial && typeof entry.error === 'string' && entry.error.trim() && Object.keys(entry).length === 2) return;
-  fail('Hash ou erro de proveniência inválido.');
+  fail('Invalid provenance hash or error.');
 }
 
 function checkProvenanceSnapshot(entries, fixedPaths, packageRoot, flavor, initial) {
@@ -111,7 +111,7 @@ function checkProvenanceSnapshot(entries, fixedPaths, packageRoot, flavor, initi
   const sidecars = Object.keys(entries).filter(key => !Object.hasOwn(fixedPaths, key));
   if (sidecars.includes(inventoryError)) {
     const entry = entries[inventoryError];
-    if (initial || sidecars.length !== 1 || entry?.error !== 'E_SIDECAR_INVENTORY') fail('Inventário de proveniência Cursor inválido.');
+    if (initial || sidecars.length !== 1 || entry?.error !== 'E_SIDECAR_INVENTORY') fail('Invalid Cursor provenance inventory.');
     checkProvenanceEntry(entry, flavor.join(packageRoot, ...rulesPath.split('/')), false);
     return;
   }
@@ -122,33 +122,33 @@ function checkProvenanceSnapshot(entries, fixedPaths, packageRoot, flavor, initi
     const filename = parts.at(-1);
     if (!key.startsWith(sidecarPrefix) || !relative.startsWith(`${rulesPath}/`)
       || parts.some(part => !part || part === '.' || part === '..' || /[:\\\x00-\x1f]/.test(part))
-      || !metadataNamePattern.test(filename)) fail('Chave de proveniência Cursor inválida.');
+      || !metadataNamePattern.test(filename)) fail('Invalid Cursor provenance key.');
     filenames.add(filename.toLowerCase());
     checkProvenanceEntry(entries[key], flavor.join(packageRoot, ...parts), true);
   }
-  if (filenames.size > 1) fail('Nomes de sidecars de proveniência Cursor divergentes.');
+  if (filenames.size > 1) fail('Cursor provenance sidecar names differ.');
 }
 
 function provenanceRoot(directory) {
   const absolute = path.resolve(directory);
-  if (!lstatSync(absolute).isDirectory()) fail('Raiz de proveniência deve ser diretório regular.');
+  if (!lstatSync(absolute).isDirectory()) fail('The provenance root must be a regular directory.');
   return realpathSync(absolute);
 }
 
 function readSidecars(packageRoot, metadataName) {
   const result = new Map();
-  if (!lstatSync(path.join(packageRoot, '.pbai4devs')).isDirectory()) fail('Diretório de proveniência do pacote inválido.');
+  if (!lstatSync(path.join(packageRoot, '.pbai4devs')).isDirectory()) fail('Invalid package provenance directory.');
   function visit(relative) {
     const parts = relative.split('/');
     const absolute = path.join(packageRoot, ...parts);
     const info = lstatSync(absolute);
     const namedSidecar = parts.at(-1).toLowerCase() === metadataName.toLowerCase();
-    if (info.isSymbolicLink()) fail('Link simbólico em inventário de proveniência Cursor.');
+    if (info.isSymbolicLink()) fail('Symbolic link in the Cursor provenance inventory.');
     if (info.isDirectory() && !namedSidecar) {
       for (const name of readdirSync(absolute)) visit(`${relative}/${name}`);
     } else if (namedSidecar) {
       result.set(`${sidecarPrefix}${relative}`, regularFile(packageRoot, parts));
-    } else if (relative === rulesPath) fail('Diretório de proveniência Cursor inválido.');
+    } else if (relative === rulesPath) fail('Invalid Cursor provenance directory.');
   }
   visit(rulesPath);
   return result;
@@ -160,17 +160,17 @@ function verifyProvenanceSources(report, sources) {
   const packageRoot = provenanceRoot(sources.packageRoot);
   function checkedRead(root, key, relative) {
     const bytes = regularFile(root, relative.split('/'));
-    if (sha(bytes) !== before[key].sha256) fail(`Hash da fonte de proveniência divergente: ${key}.`);
+    if (sha(bytes) !== before[key].sha256) fail(`Provenance source hash mismatch: ${key}.`);
     return bytes;
   }
   for (const [key, relative] of Object.entries(runnerFiles)) checkedRead(runnerRoot, key, relative);
   const packageBytes = new Map(Object.entries(packageFiles).map(([key, relative]) => [key, checkedRead(packageRoot, key, relative)]));
   const meta = json(packageBytes.get('packageManifest'));
-  if (meta?.name !== '@pathbit/agentdevkit' || meta.version !== report.version) fail('Nome ou versão da fonte do pacote diverge do relatório.');
+  if (meta?.name !== '@pathbit/agentdevkit' || meta.version !== report.version) fail('The package source name or version differs from the report.');
   const policy = json(packageBytes.get('packageAdapterPolicy'));
   const cursor = Array.isArray(policy?.adapters) ? policy.adapters.filter(adapter => adapter?.id === 'cursor') : [];
   if (cursor.length !== 1 || typeof cursor[0].ruleMetadata !== 'string' || !metadataNamePattern.test(cursor[0].ruleMetadata)) {
-    fail('Política de proveniência Cursor inválida.');
+    fail('Invalid Cursor provenance policy.');
   }
   const recorded = new Map(Object.entries(before).filter(([key]) => key.startsWith(sidecarPrefix))
     .map(([key, entry]) => [key, entry.sha256]));
@@ -178,7 +178,7 @@ function verifyProvenanceSources(report, sources) {
   const sidecars = readSidecars(packageRoot, metadataName);
   const hashes = new Map([...sidecars].map(([key, bytes]) => [key, sha(bytes)]));
   if (!isDeepStrictEqual(recorded, hashes)) {
-    fail('Inventário ou hash de sidecars de proveniência Cursor divergente.');
+    fail('Cursor provenance sidecar inventory or hash mismatch.');
   }
   const matrixPlan = policy.adapters.some(adapter => adapter.id === 'gemini') ? 'with-gemini' : 'current';
   return { metadataName, sidecars, matrixPlan };
@@ -186,10 +186,10 @@ function verifyProvenanceSources(report, sources) {
 
 function verifyProvenance(report, flavor, sources) {
   const p = report.provenance;
-  if (!isObject(p) || p.algorithm !== 'sha256' || !isObject(p.before) || !isObject(p.after)) fail('Proveniência inválida.');
+  if (!isObject(p) || p.algorithm !== 'sha256' || !isObject(p.before) || !isObject(p.after)) fail('Invalid provenance.');
   const legacy = [p.before, p.after].every(entries => isDeepStrictEqual(Object.keys(entries).sort(), legacyProvenanceKeys));
   if (legacy) {
-    if (sources.packageRoot !== undefined || sources.runnerRoot !== undefined) fail('Formato legado de proveniência contém apenas cinco registros.');
+    if (sources.packageRoot !== undefined || sources.runnerRoot !== undefined) fail('The legacy provenance format contains only five records.');
     for (const key of legacyProvenanceKeys) {
       checkProvenanceEntry(p.before[key], p.before[key]?.path, true);
       checkProvenanceEntry(p.after[key], p.before[key].path, false);
@@ -198,11 +198,11 @@ function verifyProvenance(report, flavor, sources) {
     const absolute = value => typeof value === 'string' && flavor.isAbsolute(value) && flavor.normalize(value) === value;
     const runner = p.before.runner?.path;
     if (!Object.keys({ ...runnerFiles, ...packageFiles }).every(key => Object.hasOwn(p.before, key) && Object.hasOwn(p.after, key))) {
-      fail('Campos de proveniência inválidos.');
+      fail('Invalid provenance fields.');
     }
     if (!absolute(runner) || !absolute(report.package) || typeof p.platform !== 'string' || !p.platform
       || (p.platform === 'win32') !== (flavor === path.win32) || typeof p.arch !== 'string' || !p.arch) {
-      fail('Raízes, plataforma ou arquitetura de proveniência inválidas.');
+      fail('Invalid provenance roots, platform, or architecture.');
     }
     const recordedRunnerRoot = flavor.dirname(flavor.dirname(runner));
     const paths = (root, entries) => Object.entries(entries).map(([key, relative]) => [key, flavor.join(root, ...relative.split('/'))]);
@@ -210,30 +210,30 @@ function verifyProvenance(report, flavor, sources) {
     checkProvenanceSnapshot(p.before, fixed, report.package, flavor, true);
     checkProvenanceSnapshot(p.after, fixed, report.package, flavor, false);
     if (typeof sources.packageRoot !== 'string' || !sources.packageRoot || typeof sources.runnerRoot !== 'string' || !sources.runnerRoot) {
-      fail('Proveniência atual exige as raízes confiáveis --package e --runner-root.');
+      fail('Current provenance requires the trusted roots --package and --runner-root.');
     }
   }
   const passed = isDeepStrictEqual(p.before, p.after);
-  if (p.passed !== passed) fail('Proveniência inconsistente.');
+  if (p.passed !== passed) fail('Inconsistent provenance.');
   const sourcesVerified = !legacy && passed;
   const sourceDetails = sourcesVerified ? verifyProvenanceSources(report, sources) : null;
   return { passed, sourcesVerified, sourceDetails, legacy };
 }
 
 function checkRuleScopes(scopes, selection, reply, provenance, sourceDetails) {
-  if (!Array.isArray(scopes) || !scopes.length || !isObject(reply)) fail('Escopos de regra inválidos.');
+  if (!Array.isArray(scopes) || !scopes.length || !isObject(reply)) fail('Invalid rule scopes.');
   const selected = new Set(selection.split(','));
   const seen = new Set();
   for (const scope of scopes) {
     const { client, source, target, mode, metadata } = isObject(scope) ? scope : {};
     const relative = typeof source === 'string' && /^\.pbai4devs\/rules\/((?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*)\/RULE\.md$/i.exec(source)?.[1];
-    if (!relative || source !== `${rulesPath}/${relative}/RULE.md` || !selected.has(client)) fail('Origem ou cliente do escopo de regra inválido.');
+    if (!relative || source !== `${rulesPath}/${relative}/RULE.md` || !selected.has(client)) fail('Invalid rule scope source or client.');
     const key = `${client}:${source.toLowerCase()}`;
-    if (seen.has(key)) fail('Escopo de regra duplicado.');
+    if (seen.has(key)) fail('Duplicate rule scope.');
     seen.add(key);
     if (client === 'claude') {
       if (mode !== 'explicit-source-only' || target !== `.claude/rules/${relative}/RULE.md` || Object.keys(scope).length !== 4) {
-        fail('Escopo de regra Claude inválido.');
+        fail('Invalid Claude rule scope.');
       }
       const matching = Array.isArray(reply.scopeOmissions)
         ? reply.scopeOmissions.filter(item => item?.source === source || item?.target === target) : [];
@@ -241,27 +241,27 @@ function checkRuleScopes(scopes, selection, reply, provenance, sourceDetails) {
       if (matching.length !== 1 || !['manual', 'model_decision', 'glob'].includes(trigger)
         || !isDeepStrictEqual(matching[0], { source, target, trigger, status: 'explicit-reference-planned' })
         || (reply.retainedClaudeRules !== undefined && !isDeepStrictEqual(reply.retainedClaudeRules, []))) {
-        fail('Omissão de escopo Claude diverge do stdout.');
+        fail('The Claude scope omission differs from stdout.');
       }
     } else if (client === 'cursor') {
       const metadataName = typeof metadata === 'string' ? path.posix.basename(metadata) : '';
       if (!['always-apply', 'apply-intelligently'].includes(mode) || target !== `.cursor/rules/${relative}.mdc`
         || !metadataNamePattern.test(metadataName) || metadata !== `${rulesPath}/${relative}/${metadataName}`
         || (sourceDetails && metadataName !== sourceDetails.metadataName) || Object.keys(scope).length !== 5) {
-        fail('Escopo de regra Cursor inválido.');
+        fail('Invalid Cursor rule scope.');
       }
       const sidecarKey = `${sidecarPrefix}${metadata}`;
       // Inventory preserves the actual name box, while the record uses the name of the policy.
       const keys = Object.hasOwn(provenance, sidecarKey) ? [sidecarKey]
         : Object.keys(provenance).filter(key => path.posix.dirname(key) === path.posix.dirname(sidecarKey)
           && path.posix.basename(key).toLowerCase() === metadataName.toLowerCase());
-      if (keys.length !== 1 || !isDigest(provenance[keys[0]].sha256)) fail('Sidecar do escopo Cursor ausente no inventário de proveniência.');
+      if (keys.length !== 1 || !isDigest(provenance[keys[0]].sha256)) fail('The Cursor scope sidecar is missing from the provenance inventory.');
       if (sourceDetails) {
         const text = sourceDetails.sidecars.get(keys[0]).toString('utf8');
         const flag = /^---\ndescription: [^\r\n]+\nalwaysApply: (true|false)\n---\n$/.exec(text)?.[1];
-        if (flag !== (mode === 'always-apply' ? 'true' : 'false')) fail('Modo de escopo Cursor diverge do sidecar verificado.');
+        if (flag !== (mode === 'always-apply' ? 'true' : 'false')) fail('The Cursor scope mode differs from the verified sidecar.');
       }
-    } else fail('Cliente do escopo de regra não suportado.');
+    } else fail('Unsupported rule scope client.');
   }
 }
 export function audit(output, origin, sources = {}) {
@@ -269,72 +269,72 @@ export function audit(output, origin, sources = {}) {
   const flavor = /^[A-Za-z]:[\\/]/.test(origin) || /^\\\\/.test(origin) ? path.win32 : path.posix;
   const summaryBytes = read(flavor.join(origin, 'RESULT.json'));
   const report = json(summaryBytes);
-  if (!isObject(report) || !Array.isArray(report.results) || !Number.isInteger(report.rounds) || report.rounds < 1 || report.rounds > 100 || !Number.isInteger(report.startRound) || report.startRound < 1 || report.startRound + report.rounds - 1 > 100 || report.results.length !== report.rounds * 40 || typeof report.version !== 'string' || !report.version) fail('Rodadas, cardinalidade ou versão inválidas.');
+  if (!isObject(report) || !Array.isArray(report.results) || !Number.isInteger(report.rounds) || report.rounds < 1 || report.rounds > 100 || !Number.isInteger(report.startRound) || report.startRound < 1 || report.startRound + report.rounds - 1 > 100 || report.results.length !== report.rounds * 40 || typeof report.version !== 'string' || !report.version) fail('Invalid rounds, cardinality, or version.');
   const { passed: provenance, sourcesVerified, sourceDetails, legacy } = verifyProvenance(report, flavor, sources);
   const matrixPlan = report.matrixPlan === undefined ? 'with-gemini' : report.matrixPlan;
   if (!['with-gemini', 'current'].includes(matrixPlan)
-    || (sourceDetails && sourceDetails.matrixPlan !== matrixPlan)) fail('Plano de seleções da matriz inválido.');
+    || (sourceDetails && sourceDetails.matrixPlan !== matrixPlan)) fail('Invalid matrix selection plan.');
   const pool = selectionPool(matrixPlan === 'with-gemini' ? geminiSelections : initial);
   const counts = { passed: 0, failed: 0, 'not-verified': 0 }, seen = new Set(), selectionPairs = new Set();
   for (const [index, result] of report.results.entries()) {
-    if (!isObject(result) || !Number.isSafeInteger(result.number) || result.number < 1 || seen.has(result.number) || !Object.hasOwn(counts, result.status) || result.passed !== (result.status === 'passed')) fail('Caso inválido.');
+    if (!isObject(result) || !Number.isSafeInteger(result.number) || result.number < 1 || seen.has(result.number) || !Object.hasOwn(counts, result.status) || result.passed !== (result.status === 'passed')) fail('Invalid case.');
     const round = report.startRound + Math.floor(index / 40);
-    if (result.number !== (report.startRound - 1) * 40 + index + 1 || result.round !== round || result.fixture !== (round - 1) % 4 || result.kind !== (index % 2 ? 'existing' : 'new') || typeof result.selection !== 'string' || !result.selection || (index % 2 && result.selection !== report.results[index - 1].selection)) fail('IDs, rodada ou par de seleção inválidos.');
+    if (result.number !== (report.startRound - 1) * 40 + index + 1 || result.round !== round || result.fixture !== (round - 1) % 4 || result.kind !== (index % 2 ? 'existing' : 'new') || typeof result.selection !== 'string' || !result.selection || (index % 2 && result.selection !== report.results[index - 1].selection)) fail('Invalid IDs, round, or selection pair.');
     const planned = pool[Math.floor((round - 1) / 4) * 20 + Math.floor((index % 40) / 2)];
-    if (result.selection !== planned) fail('Seleção não corresponde à matriz planejada.');
-    if (index % 2 === 0) { const key = `${round}:${result.selection}`; if (selectionPairs.has(key)) fail('Seleção duplicada na rodada.'); selectionPairs.add(key); }
+    if (result.selection !== planned) fail('The selection does not match the planned matrix.');
+    if (index % 2 === 0) { const key = `${round}:${result.selection}`; if (selectionPairs.has(key)) fail('Duplicate selection in the round.'); selectionPairs.add(key); }
     seen.add(result.number); counts[result.status]++;
     const hasOperations = Array.isArray(result.operations);
     const caseDirectory = flavor.join(origin, `${String(result.number).padStart(2, '0')}-${result.kind}`);
     const caseReport = hasOperations ? flavor.join(caseDirectory, 'RESULT.json') : flavor.join(origin, `case-${result.number}-setup-error.json`);
-    if (result.report !== caseReport) fail('Caminho do relatório individual diverge do caso.');
+    if (result.report !== caseReport) fail('The individual report path differs from the case.');
     const entry = json(read(result.report));
-    if (!isDeepStrictEqual(entry, result)) fail('Relatório individual divergente.');
+    if (!isDeepStrictEqual(entry, result)) fail('The individual report differs.');
     if (!hasOperations) {
-      if (result.status !== 'failed' || result.coverage?.ruleScopes !== undefined) fail('Caso sem operações não está marcado failed ou declara escopo de regra.');
+      if (result.status !== 'failed' || result.coverage?.ruleScopes !== undefined) fail('A case without operations is not marked failed or declares a rule scope.');
       continue;
     }
     const stepStdout = new Map();
     for (const op of result.operations) {
-      if (!isObject(op) || typeof op.label !== 'string' || !/^[a-z][a-z0-9-]*$/.test(op.label)) fail('Operação inválida.');
+      if (!isObject(op) || typeof op.label !== 'string' || !/^[a-z][a-z0-9-]*$/.test(op.label)) fail('Invalid operation.');
       let stdout;
       for (const field of ['stdout', 'stderr']) {
         const hash = op[`${field}Sha256`];
-        if (op[field] !== flavor.join(caseDirectory, `${op.label}.${field}.log`)) fail(`Caminho de ${field} fora do caso ou da operação registrada.`);
+        if (op[field] !== flavor.join(caseDirectory, `${op.label}.${field}.log`)) fail(`The ${field} path is outside the case or the recorded operation.`);
         const bytes = read(op[field]);
-        if (!isDigest(hash) || sha(bytes) !== hash) fail(`Hash de ${field} divergente.`);
+        if (!isDigest(hash) || sha(bytes) !== hash) fail(`Hash mismatch for ${field}.`);
         if (field === 'stdout') stdout = bytes;
       }
       if (expected.includes(op.label)) stepStdout.set(op, stdout);
       const coverage = op.installation?.coverage;
       if (isObject(coverage) && Object.hasOwn(coverage, 'ruleScopes')) {
-        if (legacy || !expected.includes(op.label)) fail('Escopo de regra requer proveniência atual e operação de instalação.');
+        if (legacy || !expected.includes(op.label)) fail('A rule scope requires current provenance and an installation operation.');
         checkRuleScopes(coverage.ruleScopes, result.selection, json(stdout), report.provenance.before, sourceDetails);
       }
     }
-    if (!isDeepStrictEqual(result.coverage?.ruleScopes, result.operations.at(-1)?.installation?.coverage?.ruleScopes)) fail('Escopos de regra da cobertura final divergentes.');
+    if (!isDeepStrictEqual(result.coverage?.ruleScopes, result.operations.at(-1)?.installation?.coverage?.ruleScopes)) fail('The final coverage rule scopes differ.');
     const steps = result.operations.filter(op => expected.includes(op.label));
     const complete = !result.issue && steps.length === 5 && result.preservation?.unchanged === true && result.preservation?.documentsPreserved === true;
     const calculated = coverageAssessment(result.operations);
     const hasAssessment = Object.hasOwn(result, 'coverageAssessment');
-    if (hasAssessment && !isDeepStrictEqual(result.coverageAssessment, calculated)) fail('Motivos de coverageAssessment divergentes.');
+    if (hasAssessment && !isDeepStrictEqual(result.coverageAssessment, calculated)) fail('The coverageAssessment reasons differ.');
     const status = !complete ? 'failed' : calculated.status === 'not-verified' ? 'not-verified' : 'passed';
-    if (result.status !== status) fail('Status individual inconsistente.');
+    if (result.status !== status) fail('Inconsistent individual status.');
     if (result.status !== 'failed') {
       function coverageOK(c) { return isObject(c) && ['verified','not-verified'].includes(c.status) && Array.isArray(c.notVerified) && c.notVerified.every(x => typeof x === 'string' && x.length > 0) && (c.status === 'verified' ? c.notVerified.length === 0 : c.notVerified.length > 0) && isObject(c.checked) && ['skills','agents','commands','rules'].every(k => Number.isSafeInteger(c.checked[k]) && c.checked[k] >= 0); }
-      if (!hasAssessment && !coverageOK(result.coverage)) fail('Coverage ausente ou contraditória em relatório legado.');
+      if (!hasAssessment && !coverageOK(result.coverage)) fail('Coverage is missing or contradictory in a legacy report.');
       const preparation = result.kind === 'existing' ? ['git-init','git-add-base','git-commit-base','git-add'] : ['git-init','git-add'];
-      if (!isDeepStrictEqual(result.operations.map(op=>op.label),[...preparation,...expected]) || result.operations.some(op => op.status !== 0 || op.signal !== null || op.error !== null || op.timedOut !== false || op.exceeded !== false)) fail('Preparação Git ou operações de caso completo inconsistentes.');
+      if (!isDeepStrictEqual(result.operations.map(op=>op.label),[...preparation,...expected]) || result.operations.some(op => op.status !== 0 || op.signal !== null || op.error !== null || op.timedOut !== false || op.exceeded !== false)) fail('Inconsistent Git preparation or operations in a complete case.');
       const expectedRoot=flavor.join(flavor.dirname(result.report),'project');
-      if(result.root!==expectedRoot)fail('Raiz registrada da fixture divergente.');
+      if(result.root!==expectedRoot)fail('The recorded fixture root differs.');
       const human=result.fixture>0?`human/round-${result.round}/case-${result.number}.txt`:null;
-      const native=[null,'.cursor/rules/equipe.mdc','.gemini/commands/equipe.toml','.agents/skills/project/create-skill/SKILL.md'][result.fixture];
+      const native=[null,'.cursor/rules/team.mdc','.gemini/commands/team.toml','.agents/skills/project/create-skill/SKILL.md'][result.fixture];
       const extras=human?[human,...(result.kind==='existing'||result.fixture===3?[native]:[])]:[];
       const cli=report.provenance.before.packageCli.path;
       const wanted={
         'git-init':['init','--quiet'],
         'git-add-base':['add','--','.gitignore','AGENTS.md','CLAUDE.md','.claude','.pbai4devs/skills','src/main.js',...extras],
-        'git-commit-base':['-c','user.name=Fixture Developer','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','--quiet','-m','test: criar fixture sintética'],
+        'git-commit-base':['-c','user.name=Fixture Developer','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','--quiet','-m','test: create synthetic fixture'],
         'git-add':['add','--','.gitignore','HUMAN-STAGED.txt',...(human?[human]:[])],
         init:[cli,'init','--agents',result.selection,'--target',result.root,'--json'],
         update:[cli,'update','--target',result.root,'--json'],
@@ -342,18 +342,18 @@ export function audit(output, origin, sources = {}) {
         doctor:[cli,'doctor','--target',result.root,'--json'],
         'sync-check':[cli,'sync','--check','--target',result.root,'--json'],
       };
-      if(result.operations.some(op=>!isDeepStrictEqual(op.args,wanted[op.label])))fail('Argumentos registrados da operação divergentes.');
+      if(result.operations.some(op=>!isDeepStrictEqual(op.args,wanted[op.label])))fail('The recorded operation arguments differ.');
       const baseline = json(read(flavor.join(flavor.dirname(result.report), 'BEFORE.json')));
       const requiredFiles=['.git/index','.git/HEAD','.git/config','.git/info/exclude','.gitignore','HUMAN-STAGED.txt','HUMAN-UNTRACKED.txt'];
       const requiredDocs=[];
       if(result.kind==='existing') {
-        requiredFiles.push('.pbai4devs/skills/equipe/skill-propria/SKILL.md','.pbai4devs/skills/project/create-skill/SKILL.md','.claude/settings.json','.claude/skills/equipe/SKILL.md','src/main.js');
+        requiredFiles.push('.pbai4devs/skills/team/own-skill/SKILL.md','.pbai4devs/skills/project/create-skill/SKILL.md','.claude/settings.json','.claude/skills/team/SKILL.md','src/main.js');
         requiredDocs.push('AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md');
       }
       if(result.fixture>0) {
         requiredFiles.push(`human/round-${result.round}/case-${result.number}.txt`);
-        if(result.kind==='existing' && result.fixture===1)requiredFiles.push('.cursor/rules/equipe.mdc');
-        if(result.kind==='existing' && result.fixture===2)requiredFiles.push('.gemini/commands/equipe.toml');
+        if(result.kind==='existing' && result.fixture===1)requiredFiles.push('.cursor/rules/team.mdc');
+        if(result.kind==='existing' && result.fixture===2)requiredFiles.push('.gemini/commands/team.toml');
         if(result.fixture===3)requiredDocs.push('.agents/skills/project/create-skill/SKILL.md');
       }
       const validFile=(x,p)=>{
@@ -362,47 +362,47 @@ export function audit(output, origin, sources = {}) {
         for(let i=1;i<parts.length;i++)parents.push(parts.slice(0,i).join('/'));
         return isDeepStrictEqual(Object.keys(x.directories).sort(),parents.sort())&&parents.every(k=>x.directories[k]?.type==='directory'&&Number.isSafeInteger(x.directories[k].mode));
       };
-      if(!isObject(baseline.unchanged)||requiredFiles.some(k=>!validFile(baseline.unchanged[k],k))||Object.entries(baseline.unchanged).some(([k,v])=>!validFile(v,k)))fail('Arquivos mínimos do snapshot ausentes ou inválidos.');
-      if(!isObject(baseline.documents)||requiredDocs.some(k=>!validFile(baseline.documents[k],k))||Object.entries(baseline.documents).some(([k,v])=>!validFile(v,k)))fail('Documentos humanos obrigatórios ausentes ou inválidos.');
-      if(!isObject(baseline.refs)||['.git/refs','.git/refs/heads','.git/refs/tags'].some(k=>baseline.refs[k]?.type!=='directory'||!Number.isSafeInteger(baseline.refs[k].mode)))fail('Diretórios de refs ausentes ou inválidos.');
-      if(!isObject(baseline.optional)||!Object.hasOwn(baseline.optional,'.git/packed-refs'))fail('Refs opcionais ausentes.');
+      if(!isObject(baseline.unchanged)||requiredFiles.some(k=>!validFile(baseline.unchanged[k],k))||Object.entries(baseline.unchanged).some(([k,v])=>!validFile(v,k)))fail('The minimum snapshot files are missing or invalid.');
+      if(!isObject(baseline.documents)||requiredDocs.some(k=>!validFile(baseline.documents[k],k))||Object.entries(baseline.documents).some(([k,v])=>!validFile(v,k)))fail('Required human documents are missing or invalid.');
+      if(!isObject(baseline.refs)||['.git/refs','.git/refs/heads','.git/refs/tags'].some(k=>baseline.refs[k]?.type!=='directory'||!Number.isSafeInteger(baseline.refs[k].mode)))fail('Refs directories are missing or invalid.');
+      if(!isObject(baseline.optional)||!Object.hasOwn(baseline.optional,'.git/packed-refs'))fail('Optional refs are missing.');
       const branches=Object.keys(baseline.optional).filter(k=>/^\.git\/refs\/heads\/[A-Za-z0-9._/-]+$/.test(k)&&k.split('/').every(part=>part!=='.'&&part!=='..'&&part));
-      if(branches.length!==1)fail('Ref de HEAD ausente ou inválida.');
+      if(branches.length!==1)fail('The HEAD ref is missing or invalid.');
       const branch=branches[0], branchSnapshot=baseline.optional[branch], packed=baseline.optional['.git/packed-refs'];
-      if(baseline.unchanged['.git/HEAD'].sha256!==sha(Buffer.from(`ref: ${branch.slice(5)}\n`)))fail('HEAD não corresponde à ref registrada.');
-      if((branchSnapshot!==null&&!validFile(branchSnapshot,branch))||(packed!==null&&!validFile(packed,'.git/packed-refs')))fail('Snapshot de refs opcionais inválido.');
-      if(result.kind==='existing'&&branchSnapshot===null)fail('Ref do projeto existente ausente.');
-      if(branchSnapshot===null ? Object.hasOwn(baseline.refs,branch) : !isDeepStrictEqual(baseline.refs[branch],{type:'file',...branchSnapshot}))fail('Ref de HEAD divergente da árvore de refs.');
+      if(baseline.unchanged['.git/HEAD'].sha256!==sha(Buffer.from(`ref: ${branch.slice(5)}\n`)))fail('HEAD does not match the recorded ref.');
+      if((branchSnapshot!==null&&!validFile(branchSnapshot,branch))||(packed!==null&&!validFile(packed,'.git/packed-refs')))fail('Invalid optional refs snapshot.');
+      if(result.kind==='existing'&&branchSnapshot===null)fail('The existing project ref is missing.');
+      if(branchSnapshot===null ? Object.hasOwn(baseline.refs,branch) : !isDeepStrictEqual(baseline.refs[branch],{type:'file',...branchSnapshot}))fail('The HEAD ref differs from the refs tree.');
       let fingerprint, lastSnapshot;
       for (const op of steps) {
-        if (op.ok !== true || op.version !== report.version || (!hasAssessment && !coverageOK(op.installation?.coverage))) fail('Resposta ou coverage de operação inconsistente.');
+        if (op.ok !== true || op.version !== report.version || (!hasAssessment && !coverageOK(op.installation?.coverage))) fail('Inconsistent operation reply or coverage.');
         const reply = json(stepStdout.get(op));
         const command = op.label === 'sync-check' ? 'sync' : op.label === 'update-force' ? 'update' : op.label;
-        if (reply.ok !== true || reply.version !== report.version || reply.command !== command || (op.label.startsWith('update') && reply.changed !== false) || (op.label === 'doctor' && (!Array.isArray(reply.issues) || reply.issues.length)) || (op.label === 'sync-check' && (!Array.isArray(reply.plan) || reply.plan.length || !Array.isArray(reply.conflicts) || reply.conflicts.length))) fail('JSON de operação inconsistente.');
-        if (Object.hasOwn(reply, 'target') && reply.target !== result.root) fail('Alvo do JSON de operação diverge do caso.');
+        if (reply.ok !== true || reply.version !== report.version || reply.command !== command || (op.label.startsWith('update') && reply.changed !== false) || (op.label === 'doctor' && (!Array.isArray(reply.issues) || reply.issues.length)) || (op.label === 'sync-check' && (!Array.isArray(reply.plan) || reply.plan.length || !Array.isArray(reply.conflicts) || reply.conflicts.length))) fail('Inconsistent operation JSON.');
+        if (Object.hasOwn(reply, 'target') && reply.target !== result.root) fail('The operation JSON target differs from the case.');
         const snapshot = json(read(op.preservation?.snapshot));
         lastSnapshot = snapshot;
-        if (op.preservation?.status !== 'verified' || op.preservation.unchanged !== true || op.preservation.documentsPreserved !== true || snapshot.status !== op.preservation.status || snapshot.unchanged !== op.preservation.unchanged || snapshot.documentsPreserved !== op.preservation.documentsPreserved) fail('Snapshot intermediário inconsistente.');
-        if (!isDeepStrictEqual(snapshot.baseline, baseline) || !isObject(baseline.unchanged) || !isObject(baseline.documents) || !isObject(baseline.optional) || !isObject(baseline.refs) || !isObject(snapshot.after) || !isObject(snapshot.optional) || !isObject(snapshot.refs) || !isObject(snapshot.documents)) fail('Estrutura do snapshot inválida.');
+        if (op.preservation?.status !== 'verified' || op.preservation.unchanged !== true || op.preservation.documentsPreserved !== true || snapshot.status !== op.preservation.status || snapshot.unchanged !== op.preservation.unchanged || snapshot.documentsPreserved !== op.preservation.documentsPreserved) fail('Inconsistent intermediate snapshot.');
+        if (!isDeepStrictEqual(snapshot.baseline, baseline) || !isObject(baseline.unchanged) || !isObject(baseline.documents) || !isObject(baseline.optional) || !isObject(baseline.refs) || !isObject(snapshot.after) || !isObject(snapshot.optional) || !isObject(snapshot.refs) || !isObject(snapshot.documents)) fail('Invalid snapshot structure.');
         const same = (a,b) => isDeepStrictEqual(a,b);
         const unchanged = same(baseline.unchanged,snapshot.after) && same(baseline.optional,snapshot.optional) && same(baseline.refs,snapshot.refs);
         const docs = same(Object.keys(baseline.documents).sort(),Object.keys(snapshot.documents).sort()) && Object.entries(snapshot.documents).every(([k,d]) => d.originalPrefixPreserved === true && d.allowedContent === true && d.modePreserved === true && d.directoriesPreserved === true && validFile(d.after,k) && d.after.mode === baseline.documents[k].mode && same(d.after.directories,baseline.documents[k].directories));
-        if (!unchanged || !docs || snapshot.observedUnchanged !== true || snapshot.observedOptionalUnchanged !== true || snapshot.observedRefsUnchanged !== true || snapshot.observedDocumentsPreserved !== true) fail('Dados do snapshot contradizem preservação.');
-        if (!isObject(op.installation) || !digestPattern.test(op.installation.fingerprint || '') || (fingerprint && fingerprint !== op.installation.fingerprint)) fail('Inventário ausente ou inconsistente.');
+        if (!unchanged || !docs || snapshot.observedUnchanged !== true || snapshot.observedOptionalUnchanged !== true || snapshot.observedRefsUnchanged !== true || snapshot.observedDocumentsPreserved !== true) fail('The snapshot data contradicts preservation.');
+        if (!isObject(op.installation) || !digestPattern.test(op.installation.fingerprint || '') || (fingerprint && fingerprint !== op.installation.fingerprint)) fail('The inventory is missing or inconsistent.');
         fingerprint = op.installation.fingerprint;
       }
-      if (!isDeepStrictEqual(result.coverage ?? null, steps.at(-1).installation?.coverage ?? null)) fail('Coverage final divergente.');
+      if (!isDeepStrictEqual(result.coverage ?? null, steps.at(-1).installation?.coverage ?? null)) fail('The final coverage differs.');
       const finalSnapshot = json(read(flavor.join(flavor.dirname(result.report), 'AFTER.json')));
-      if (!isDeepStrictEqual(finalSnapshot, result.preservation) || !isDeepStrictEqual(finalSnapshot, lastSnapshot)) fail('Snapshot final divergente.');
+      if (!isDeepStrictEqual(finalSnapshot, result.preservation) || !isDeepStrictEqual(finalSnapshot, lastSnapshot)) fail('The final snapshot differs.');
     }
   }
-  if (report.projects !== report.results.length || report.passed !== counts.passed || report.failed !== counts.failed || report.notVerified !== counts['not-verified']) fail('Contagens inconsistentes.');
+  if (report.projects !== report.results.length || report.passed !== counts.passed || report.failed !== counts.failed || report.notVerified !== counts['not-verified']) fail('Inconsistent counts.');
   const status = !provenance || counts.failed ? 'failed' : counts['not-verified'] ? 'not-verified' : 'passed';
-  if (report.status !== status) fail('Status global inconsistente.');
+  if (report.status !== status) fail('Inconsistent global status.');
   return { audit: 'consistent', matrixStatus: status, projects: report.projects, passed: counts.passed, failed: counts.failed, notVerified: counts['not-verified'], reportSha256: sha(summaryBytes), provenanceRecorded: provenance, provenanceSourcesVerified: sourcesVerified,
-    limitations: ['A coerência não autentica o relatório nem comprova execução, preservação, descoberta nativa ou integridade de todo o pacote.',
-      sourcesVerified ? 'A proveniência confere os arquivos indicados nas raízes fornecidas no momento da auditoria e não cobre alterações transitórias.' : 'A auditoria verificou apenas os registros de proveniência.',
-      'A comparação começa em BEFORE, após a preparação Git; SETUP.json e a preservação durante a preparação não são auditados.', 'O confinamento usa lstat e O_NOFOLLOW quando disponível, sem proteção completa contra mudanças concorrentes em ancestrais.'] };
+    limitations: ['Coherence does not authenticate the report, and it does not prove execution, preservation, native discovery, or the integrity of the whole package.',
+      sourcesVerified ? 'Provenance checks the listed files under the given roots at audit time and does not cover transient changes.' : 'The audit checked only the provenance records.',
+      'The comparison starts at BEFORE, after the Git preparation; SETUP.json and preservation during the preparation are not audited.', 'Confinement uses lstat and O_NOFOLLOW when available, without full protection against concurrent changes in ancestors.'] };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
@@ -410,7 +410,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       options: { package: { type: 'string' }, 'runner-root': { type: 'string' } },
       allowPositionals: true,
     });
-    if (positionals.length !== 2) fail('Uso: node matrix-audit.mjs <saída> <origem registrada> [--package <pacote> --runner-root <checkout do runner>]');
+    if (positionals.length !== 2) fail('Usage: node matrix-audit.mjs <output> <recorded origin> [--package <package> --runner-root <runner checkout>]');
     console.log(JSON.stringify(audit(...positionals, { packageRoot: values.package, runnerRoot: values['runner-root'] })));
-  } catch (error) { console.error(`Auditoria recusada: ${error.message}`); process.exitCode = 2; }
+  } catch (error) { console.error(`Audit refused: ${error.message}`); process.exitCode = 2; }
 }

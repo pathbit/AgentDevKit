@@ -83,10 +83,10 @@ test("parser and classifier restrict the purpose and formats to the correspondin
   ]) assert.equal(classifyRecoveryEffects(options), 'unsupported', JSON.stringify(options));
 });
 
-test("unknown options, accessors and proxies are not rated reliable", () => {
+test("unknown options, accessors and proxies are not classified as reliable", () => {
   const valid = () => parseArgs(['sync', '--check']);
-  assert.equal(classifyRecoveryEffects({ ...valid(), command: 'comando-futuro' }), 'unsupported');
-  assert.equal(classifyRecoveryEffects({ ...valid(), futuro: true }), 'unsupported');
+  assert.equal(classifyRecoveryEffects({ ...valid(), command: 'future-command' }), 'unsupported');
+  assert.equal(classifyRecoveryEffects({ ...valid(), future: true }), 'unsupported');
   assert.equal(classifyRecoveryEffects({ ...valid(), target: 42 }), 'unsupported');
   assert.equal(classifyRecoveryEffects({ ...valid(), dryRun: 'true' }), 'unsupported');
   assert.equal(classifyRecoveryEffects({ ...valid(), command: 'doctor', check: true }), 'unsupported');
@@ -106,7 +106,7 @@ test("unknown options, accessors and proxies are not rated reliable", () => {
   assert.equal(called, false);
 });
 
-test("no query optional properties inherited when rating", () => {
+test("classification does not read inherited optional properties", () => {
   const options = parseArgs(['doctor']);
   const old = Object.getOwnPropertyDescriptor(Object.prototype, 'intent');
   let called = false;
@@ -138,5 +138,5 @@ test("combinations accepted by parser remain classifiable", () => {
     accepted++;
     assert.notEqual(classifyRecoveryEffects(options), 'unsupported', JSON.stringify(args));
   }
-  assert.ok(accepted > 1000, `combinações aceitas: ${accepted}`);
+  assert.ok(accepted > 1000, `accepted combinations: ${accepted}`);
 });

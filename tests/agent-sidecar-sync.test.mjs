@@ -9,11 +9,11 @@ import { fileURLToPath } from 'node:url';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cli = join(repository, 'bin/agentdevkit.mjs');
-const source = '.pbai4devs/agents/inventariar-docs/AGENT.md';
-const sidecar = '.pbai4devs/agents/inventariar-docs/claude.yaml';
-const target = '.claude/agents/inventariar-docs.md';
+const source = '.pbai4devs/agents/inventory-docs/AGENT.md';
+const sidecar = '.pbai4devs/agents/inventory-docs/claude.yaml';
+const target = '.claude/agents/inventory-docs.md';
 
-test("CLI and direct sync converge after adding metadata to own agent", { timeout: 300000 }, t => {
+test("CLI and direct sync converge after metadata is added to an agent of the project", { timeout: 300000 }, t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-agent-sidecar-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const put = (path, value) => { const file = join(root, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, value); };
@@ -27,21 +27,21 @@ test("CLI and direct sync converge after adding metadata to own agent", { timeou
   const command = (...args) => JSON.parse(run(process.execPath, [cli, ...args, '--target', root, '--json']));
   const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args]);
   git('init', '--quiet');
-  put('.gitignore', '# ignore humano\n');
+  put('.gitignore', '# human ignore\n');
   put('human.txt', 'staged\n');
   git('add', '--', '.gitignore', 'human.txt');
   put('human.txt', 'staged\nunstaged\n');
   command('init', '--agents', 'claude', '--yes');
-  put('.claude/agents/humano.md', '# Agente humano\n\nNão substitua.\n');
-  put(source, '---\nname: inventariar-docs\ndescription: Lista documentos sintéticos.\n---\n\n# Inventariar docs\n');
-  git('add', '-f', '--', '.claude/agents/humano.md', source);
+  put('.claude/agents/human.md', '# Human agent\n\nDo not replace.\n');
+  put(source, '---\nname: inventory-docs\ndescription: Lists synthetic documents.\n---\n\n# Inventory docs\n');
+  git('add', '-f', '--', '.claude/agents/human.md', source);
   direct();
   assert.ok(existsSync(join(root, target)));
   const first = readFileSync(join(root, target));
   assert.doesNotMatch(first.toString('utf8'), /^tools:/m);
-  put(sidecar, '---\nname: inventariar-docs\ndescription: Lista documentos sintéticos.\ntools: Read, Grep, Glob\n---\n');
+  put(sidecar, '---\nname: inventory-docs\ndescription: Lists synthetic documents.\ntools: Read, Grep, Glob\n---\n');
   git('add', '-f', '--', sidecar);
-  const protectedPaths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt', '.claude/agents/humano.md', source, sidecar];
+  const protectedPaths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt', '.claude/agents/human.md', source, sidecar];
   const before = new Map(protectedPaths.map(path => [path, readFileSync(join(root, path))]));
   const unchanged = () => { for (const [path, bytes] of before) assert.deepEqual(readFileSync(join(root, path)), bytes, path); };
   assert.equal(command('sync').ok, true); unchanged();

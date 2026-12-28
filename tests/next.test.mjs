@@ -18,8 +18,8 @@ import { testGitConfig } from '../.pbai4devs/scripts/lib/test-git-environment.mj
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-test("possibly partial failure orients backup review in all three languages", () => {
-  for (const [language, incomplete] of [['pt', /incompletos/i], ['en', /incomplete/i], ['es', /incompletos/i]]) {
+test("a possibly partial failure asks for a backup review in all three languages", () => {
+  for (const [language, incomplete] of Object.entries({ pt: /incompletos/i, en: /incomplete/i, es: /incompletos/i })) {
     const steps = getNextSteps({ command: 'error', target: tmpdir(), language, possiblePartial: true });
     assert.equal(steps.length, 1); assert.equal(steps[0].stage, 'review');
     assert.equal(steps[0].command, undefined); assert.match(steps[0].instruction, incomplete);
@@ -27,7 +27,7 @@ test("possibly partial failure orients backup review in all three languages", ()
 });
 
 function fixture(t, { withInspector = true } = {}) {
-  const target = realpathSync(mkdtempSync(join(tmpdir(), "agentdevkit próximos $() ' -")));
+  const target = realpathSync(mkdtempSync(join(tmpdir(), "agentdevkit café next $() ' -")));
   t.after(() => rmSync(target, { recursive: true, force: true }));
   const write = (file, content) => { const full = join(target, file); mkdirSync(dirname(full), { recursive: true }); writeFileSync(full, content); };
   if (withInspector) {
@@ -36,22 +36,25 @@ function fixture(t, { withInspector = true } = {}) {
   }
   return { target, write };
 }
-function state(write, { preparation = 'done', technical = 'pending', prd = 'approved', ux = 'not-applicable', design = 'approved', roadmap = 'docs/planos/ROADMAP.md', specs = 'docs/incrementos' } = {}) {
-  write('.pbai4devs/state/configuration/STATE.md', `---\npreparation: ${preparation}\ntechnical_setup: ${technical}\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: ${roadmap}\n  specs: ${specs}\n---\n\n# Estado\n`);
+function state(write, { preparation = 'done', technical = 'pending', prd = 'approved', ux = 'not-applicable', design = 'approved', roadmap = 'docs/plans/ROADMAP.md', specs = 'docs/increments' } = {}) {
+  write('.pbai4devs/state/configuration/STATE.md', `---\npreparation: ${preparation}\ntechnical_setup: ${technical}\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: ${roadmap}\n  specs: ${specs}\n---\n\n# State\n`);
   for (const [name, status] of [['prd', prd], ['ux', ux], ['design', design]]) write(`docs/${name}.md`, `---\nstatus: ${status}\n---\n\n# ${name}\n`);
 }
 
-test("exported inspection is read-only and does not maintain exclusions between projects", t => {
-  const first = fixture(t), second = fixture(t);
-  first.write('.pbai4devs/espelhos.conf', 'agente|.custom|plano\n');
+test("the exported inspection is read-only and carries no exclusions between projects", t => {
+  const first = fixture(t), second = fixture(t), earlier = fixture(t);
+  first.write('.pbai4devs/mirrors.conf', 'agent|.custom|flat\n');
+  // The manifest name and row words of earlier versions are still read.
+  earlier.write('.pbai4devs/espelhos.conf', 'agente|.custom|plano\n');
   second.write('.custom/code.js', 'export const source = true;\n');
   assert.equal(inspectProject(first.target).mode, 'agents-without-application');
   assert.equal(inspectProject(second.target).mode, 'application-detected');
+  assert.equal(inspectProject(earlier.target).mode, 'agents-without-application');
 });
 
-test("execution indicates the README and the Compose configuration in codeless design", t => {
+test("the run intent points to the README and Compose files in a project without code", t => {
   const { target, write } = fixture(t);
-  write('README.md', '# Serviços locais\n');
+  write('README.md', '# Local services\n');
   write('infra/compose.yaml', 'services: {}\n');
   write('docker-compose.egress-test.yml', 'services: {}\n');
   const before = intentTree(target);
@@ -62,7 +65,7 @@ test("execution indicates the README and the Compose configuration in codeless d
   assert.deepEqual(intentTree(target), before);
 });
 
-test("execution in unknown stack query documentation instead of starting planning", t => {
+test("the run intent on an unknown stack consults the documentation instead of starting planning", t => {
   const { target, write } = fixture(t);
   write('Readme.rst', 'Build with the team launcher.\n');
   write('app.custom-dialect', 'Source in a language unknown to the scanner.\n');
@@ -70,13 +73,13 @@ test("execution in unknown stack query documentation instead of starting plannin
   const initial = next();
   assert.equal(initial.skill, null);
   assert.deepEqual(initial.references, ['Readme.rst']);
-  assert.match(initial.instruction, /comando usado pela equipe/);
+  assert.match(initial.instruction, /command the team uses/);
   state(write, { prd: 'draft' });
   assert.equal(next().skill, null);
   assert.deepEqual(next().references, initial.references);
 });
 
-test("inventory recognizes new .NET solutions, additional languages and scripts", t => {
+test("the inventory recognizes new .NET solutions, more languages and scripts", t => {
   const { target, write } = fixture(t);
   for (const file of ['Suite.slnx', 'pkg/build.zig.zon', 'notebooks/analysis.ipynb', 'scripts/Run.ps1', 'math/solver.f90', 'lang/solver.clj']) {
     write(file, 'fixture\n');
@@ -89,7 +92,7 @@ test("inventory recognizes new .NET solutions, additional languages and scripts"
   assert.ok(report.sources.includes('notebooks/analysis.ipynb'));
 });
 
-test("new project receives preparation and existing project preserves discovery", t => {
+test("a new project gets the preparation step and an existing one keeps its discovery", t => {
   const { target, write } = fixture(t);
   assert.equal(getNextSteps({ command: 'next', target, installed: false })[0].stage, 'installation');
   assert.equal(getNextSteps({ command: 'next', target, installed: true })[0].skill, 'configure-project');
@@ -97,27 +100,27 @@ test("new project receives preparation and existing project preserves discovery"
   for (const language of ['pt', 'en', 'es']) {
     const [next] = getNextSteps({ command: 'next', target, language, installed: true });
     assert.equal(next.skill, 'prepare-dev'); assert.ok(next.instruction);
-    assert.doesNotMatch(next.instruction, /status registrado|recorded status|estado registrado/i);
+    for (const claim of Object.values({ pt: /status registrado/i, en: /recorded status/i, es: /estado registrado/i })) assert.doesNotMatch(next.instruction, claim);
     const escapedTarget = target.replaceAll("'", process.platform === 'win32' ? "''" : "'\\''");
     assert.ok(next.command.includes(escapedTarget));
     assert.doesNotMatch(next.command, /'next'/);
   }
 });
 
-test("recorded approvals determine the step without inventing approval", t => {
+test("recorded approvals set the step without inventing approval", t => {
   const { target, write } = fixture(t);
   const next = () => getNextSteps({ command: 'doctor', target, installed: true })[0];
   state(write, { prd: 'draft' }); assert.equal(next().skill, 'create-prd');
   state(write, { ux: 'pending' }); assert.equal(next().skill, 'create-ux-ui');
   state(write, { design: 'draft' }); assert.equal(next().skill, 'create-design-doc');
   state(write); assert.equal(next().skill, 'manage-roadmap');
-  write('docs/planos/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
+  write('docs/plans/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
   assert.equal(next().skill, 'create-spec');
   state(write, { technical: 'done' }); assert.equal(next().skill, 'create-spec');
   assert.doesNotMatch(next().command, /'next'/);
 });
 
-test("product steps require evidence in standard and product flows", t => {
+test("product steps require evidence in the default and product flows", t => {
   const { target, write } = fixture(t);
   for (const [options, expected] of [
     [{ prd: 'draft' }, 'create-prd'],
@@ -129,7 +132,7 @@ test("product steps require evidence in standard and product flows", t => {
     for (const intent of [undefined, 'product']) {
       const [step] = getNextSteps({ command: 'next', target, installed: true, intent });
       assert.equal(step.skill, expected);
-      assert.match(step.instruction, /status registrado, por si só, não comprova aprovação/i);
+      assert.match(step.instruction, /recorded status alone does not establish approval/i);
     }
   }
 });
@@ -147,30 +150,30 @@ test("a project that still writes the keys and values of earlier versions follow
   assert.equal(next().skill, 'implement-spec');
 });
 
-test("frontmatter CRLF legitimate maintains approval and selection of spec", t => {
+test("legitimate CRLF front matter keeps the approval and the spec selection", t => {
   const { target, write } = fixture(t);
   state(write);
-  write('docs/planos/ROADMAP.md', '---\r\nstatus: approved\r\n---\r\n# Roadmap\r\n- [ ] [Spec](../incrementos/primeiro/SPEC.md)\r\n');
-  write('docs/incrementos/primeiro/SPEC.md', '---\r\nstatus: approved\r\n---\r\n# Spec\r\n');
+  write('docs/plans/ROADMAP.md', '---\r\nstatus: approved\r\n---\r\n# Roadmap\r\n- [ ] [Spec](../increments/first/SPEC.md)\r\n');
+  write('docs/increments/first/SPEC.md', '---\r\nstatus: approved\r\n---\r\n# Spec\r\n');
   for (const file of ['.pbai4devs/state/configuration/STATE.md', 'docs/prd.md', 'docs/ux.md', 'docs/design.md']) {
     write(file, readFileSync(join(target, file), 'utf8').replaceAll('\n', '\r\n'));
   }
   assert.equal(getNextSteps({ command: 'next', target, installed: true })[0].skill, 'implement-spec');
 });
 
-test("respect roadmap, declared spec and configuration before suggesting implementation", t => {
+test("the roadmap, the declared spec and the configuration come before suggesting implementation", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
   state(write);
-  const roadmap = (status, link = '') => write('docs/planos/ROADMAP.md', `${status ? `---\nstatus: ${status}\n---\n` : ''}# Roadmap\n${link}\n`);
-  const spec = status => write('docs/incrementos/primeiro/SPEC.md', `${status ? `---\nstatus: ${status}\n---\n` : ''}# Spec\n`);
+  const roadmap = (status, link = '') => write('docs/plans/ROADMAP.md', `${status ? `---\nstatus: ${status}\n---\n` : ''}# Roadmap\n${link}\n`);
+  const spec = status => write('docs/increments/first/SPEC.md', `${status ? `---\nstatus: ${status}\n---\n` : ''}# Spec\n`);
   assert.equal(next().skill, 'manage-roadmap');
   roadmap(null); assert.equal(next().skill, 'manage-roadmap');
   roadmap('draft'); assert.equal(next().skill, 'manage-roadmap');
   roadmap('approved'); assert.equal(next().skill, 'create-spec');
-  mkdirSync(join(target, 'docs/incrementos'), { recursive: true });
+  mkdirSync(join(target, 'docs/increments'), { recursive: true });
   assert.equal(next().skill, 'create-spec');
   spec('draft'); assert.equal(next().skill, 'manage-roadmap');
-  roadmap('planned', '- [ ] [Incremento](../incrementos/primeiro/SPEC.md)');
+  roadmap('planned', '- [ ] [Increment](../increments/first/SPEC.md)');
   assert.equal(next().skill, 'create-spec');
   spec(null); assert.equal(next().skill, 'manage-roadmap');
   spec('approved');
@@ -178,84 +181,88 @@ test("respect roadmap, declared spec and configuration before suggesting impleme
   assert.equal(report.specs.items[0].status, 'approved');
   assert.equal(report.specs.items[0].linked, true);
   assert.equal(report.specs.items[0].roadmapState, 'open');
-  assert.match(inspectProject(target).maturity.limits[0], /nao substitui aprovacao/);
+  assert.match(inspectProject(target).maturity.limits[0], /does not replace approval/);
   assert.equal(next().skill, 'implement-spec');
-  assert.match(next().instruction, /confirme as decisões ainda pendentes/);
-  for (const [language, warning] of [
-    ['pt', /status registrado, por si só, não comprova aprovação/i],
-    ['en', /recorded status alone does not establish approval/i],
-    ['es', /estado registrado no demuestra por sí solo la aprobación/i],
-  ]) {
+  assert.match(next().instruction, /confirm outstanding decisions/);
+  for (const [language, warning] of Object.entries({
+    pt: /status registrado, por si só, não comprova aprovação/i,
+    en: /recorded status alone does not establish approval/i,
+    es: /estado registrado no demuestra por sí solo la aprobación/i,
+  })) {
     const [step] = getNextSteps({ command: 'next', target, language, installed: true });
     assert.equal(step.skill, 'implement-spec');
     assert.match(step.instruction, warning);
   }
-  write('docs/planos/PLANO.md', '---\nstatus: approved\n---\n# Plano existente\n');
+  write('docs/plans/PLAN.md', '---\nstatus: approved\n---\n# Existing plan\n');
   assert.equal(next().skill, 'implement-spec');
   state(write, { technical: 'done' });
   assert.equal(next().skill, 'implement-spec');
-  write('docs/incrementos/segundo/SPEC.md', '---\nstatus: draft\n---\n# Outro\n');
+  write('docs/increments/second/SPEC.md', '---\nstatus: draft\n---\n# Other\n');
   assert.equal(next().skill, 'manage-roadmap');
 });
 
-test("only explicit local links identify the spec on the agreed path", t => {
+test("only explicit local links identify the spec in the agreed path", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
-  state(write, { specs: 'docs/incrementos com espaços' });
-  write('docs/incrementos com espaços/primeiro/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
-  const roadmap = link => write('docs/planos/ROADMAP.md', `---\nstatus: planned\n---\n# Roadmap\n- [ ] ${link}\n`);
+  state(write, { specs: 'docs/increments café' });
+  write('docs/increments café/first/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
+  const roadmap = link => write('docs/plans/ROADMAP.md', `---\nstatus: planned\n---\n# Roadmap\n- [ ] ${link}\n`);
   for (const link of [
-    '[externo](https://example.com/docs/incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md)',
-    '[incorreto](../incrementos%20com%20espa%C3%A7os/outro/SPEC.md)',
-    '[inválido](../incrementos%ZZ/primeiro/SPEC.md)',
-    '[barra](..%5Cincrementos%20com%20espa%C3%A7os%5Cprimeiro%5CSPEC.md)',
-    '[fora](../../../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md)',
-    '[incompleto](../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md',
-    '![imagem](../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md)',
-    '<!-- [comentário](../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md) -->',
-    '`[exemplo](../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md)`',
-    '```markdown\n[exemplo](../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md)\n```',
-    '[spec]: <../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md>',
-    '[uso][spec]\n\n[spec]: https://example.com/outro\n[spec]: <../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md>',
+    '[external](https://example.com/docs/increments%20caf%C3%A9/first/SPEC.md)',
+    '[wrong](../increments%20caf%C3%A9/other/SPEC.md)',
+    '[invalid](../increments%ZZ/first/SPEC.md)',
+    '[backslash](..%5Cincrements%20caf%C3%A9%5Cfirst%5CSPEC.md)',
+    '[outside](../../../increments%20caf%C3%A9/first/SPEC.md)',
+    '[incomplete](../increments%20caf%C3%A9/first/SPEC.md',
+    '![image](../increments%20caf%C3%A9/first/SPEC.md)',
+    '<!-- [comment](../increments%20caf%C3%A9/first/SPEC.md) -->',
+    '`[example](../increments%20caf%C3%A9/first/SPEC.md)`',
+    '```markdown\n[example](../increments%20caf%C3%A9/first/SPEC.md)\n```',
+    '[spec]: <../increments%20caf%C3%A9/first/SPEC.md>',
+    '[use][spec]\n\n[spec]: https://example.com/other\n[spec]: <../increments%20caf%C3%A9/first/SPEC.md>',
   ]) { roadmap(link); assert.equal(next().skill, 'manage-roadmap', link); }
-  roadmap('[correto](../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md#aceite)');
+  roadmap('[correct](../increments%20caf%C3%A9/first/SPEC.md#acceptance)');
   assert.equal(next().skill, 'implement-spec');
-  roadmap('[correto](<../incrementos com espaços/primeiro/SPEC.md>)');
+  roadmap('[correct](<../increments café/first/SPEC.md>)');
   assert.equal(next().skill, 'implement-spec');
-  roadmap('[correto][spec]\n\n[spec]: <../incrementos%20com%20espa%C3%A7os/primeiro/SPEC.md>');
+  roadmap('[correct][spec]\n\n[spec]: <../increments%20caf%C3%A9/first/SPEC.md>');
   assert.equal(next().skill, 'implement-spec');
 });
 
-test("do not reopen completed, cancelled, published or ambiguous delivery", t => {
+test("a completed, cancelled, published or ambiguous delivery is not reopened", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
   state(write, { technical: 'done' });
-  write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
-  const link = '[Incremento](../incrementos/primeiro/SPEC.md)';
-  const roadmap = body => write('docs/planos/ROADMAP.md', `---\nstatus: planned\n---\n# Roadmap\n${body}\n`);
+  write('docs/increments/first/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
+  const link = '[Increment](../increments/first/SPEC.md)';
+  const roadmap = body => write('docs/plans/ROADMAP.md', `---\nstatus: planned\n---\n# Roadmap\n${body}\n`);
   for (const body of [
-    `- [x] ${link}`, `- [X] ${link}`, `- [ ] ${link} — cancelada`,
-    `- [ ] ${link} — publicada`, `- [ ] ${link} — concluída`, link,
+    `- [x] ${link}`, `- [X] ${link}`, `- [ ] ${link} — cancelled`,
+    `- [ ] ${link} — published`, `- [ ] ${link} — completed`, link,
+    // Closing words written by earlier versions are still read.
+    ...['cancelada', 'publicada', 'concluída'].map(closed => `- [ ] ${link} — ${closed}`),
     `- [ ] ${link}\n- [x] ${link}`, `- [ ] ${link}\n- [ ] ${link}`,
-    `- [x] Release\n  - [ ] ${link}`, `- [ ] Release cancelada\n  - [ ] ${link}`,
-    `- Release sem estado\n  - [ ] ${link}`,
+    `- [x] Release\n  - [ ] ${link}`, `- [ ] Release cancelled\n  - [ ] ${link}`,
+    `- [ ] Release cancelada\n  - [ ] ${link}`, `- Release with no state\n  - [ ] ${link}`,
   ]) { roadmap(body); assert.equal(next().skill, 'manage-roadmap', body); }
   for (const body of [`- [ ] ${link}`, `- [-] ${link}`, `- [ ] Release\n  - [ ] ${link}`]) {
     roadmap(body); assert.equal(next().skill, 'implement-spec', body);
   }
-  write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: cancelado\n---\n# Spec\n');
-  assert.equal(next().skill, 'manage-roadmap');
-  write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: published\n---\n# Spec\n');
+  for (const cancelled of ['cancelled', 'cancelado']) {
+    write('docs/increments/first/SPEC.md', `---\nstatus: ${cancelled}\n---\n# Spec\n`);
+    assert.equal(next().skill, 'manage-roadmap', cancelled);
+  }
+  write('docs/increments/first/SPEC.md', '---\nstatus: published\n---\n# Spec\n');
   assert.equal(next().skill, 'manage-roadmap');
 });
 
-test("duplicate status or syntax YAML relevant unknown does not create approval", t => {
+test("a duplicate status or unknown relevant YAML syntax does not create approval", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
-  const link = '- [ ] [Incremento](../incrementos/primeiro/SPEC.md)';
+  const link = '- [ ] [Increment](../increments/first/SPEC.md)';
   const files = [
     ['docs/prd.md', 'create-prd', 'approved'],
     ['docs/ux.md', 'create-ux-ui', 'not-applicable'],
     ['docs/design.md', 'create-design-doc', 'approved'],
-    ['docs/planos/ROADMAP.md', 'manage-roadmap', 'approved'],
-    ['docs/incrementos/primeiro/SPEC.md', 'manage-roadmap', 'approved'],
+    ['docs/plans/ROADMAP.md', 'manage-roadmap', 'approved'],
+    ['docs/increments/first/SPEC.md', 'manage-roadmap', 'approved'],
   ];
   for (const [file, expected, status] of files) {
     for (const header of [
@@ -265,53 +272,53 @@ test("duplicate status or syntax YAML relevant unknown does not create approval"
       `!!str status: draft\nstatus: ${status}`,
       `!!str "status": draft\nstatus: ${status}`,
       `status: ${status}\n  draft`,
-      `status: ${status}\n  draft\ntitulo: Documento`,
+      `status: ${status}\n  draft\ntitle: Document`,
       `status: "${status.slice(0, 4)}\r${status.slice(4)}"`,
       `status: '${status.slice(0, 4)}\r${status.slice(4)}'`,
     ]) {
       state(write);
-      write('docs/planos/ROADMAP.md', `---\nstatus: approved\n---\n# Roadmap\n${link}\n`);
-      write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
-      write(file, `---\n${header}\n---\n# Documento\n${file.endsWith('ROADMAP.md') ? link : ''}\n`);
+      write('docs/plans/ROADMAP.md', `---\nstatus: approved\n---\n# Roadmap\n${link}\n`);
+      write('docs/increments/first/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
+      write(file, `---\n${header}\n---\n# Document\n${file.endsWith('ROADMAP.md') ? link : ''}\n`);
       assert.equal(next().skill, expected, `${file}: ${header}`);
     }
   }
   state(write);
-  write('docs/planos/ROADMAP.md', `---\nstatus: approved\n---\n# Roadmap\n${link}\n`);
-  write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
+  write('docs/plans/ROADMAP.md', `---\nstatus: approved\n---\n# Roadmap\n${link}\n`);
+  write('docs/increments/first/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
   const stateFile = '.pbai4devs/state/configuration/STATE.md';
-  write(stateFile, readFileSync(join(target, stateFile), 'utf8').replace('  specs: docs/incrementos', '  specs: docs/incrementos\n  "specs": docs/outro'));
+  write(stateFile, readFileSync(join(target, stateFile), 'utf8').replace('  specs: docs/increments', '  specs: docs/increments\n  "specs": docs/other'));
   assert.equal(next().skill, 'manage-roadmap');
 });
 
-test("do not assume missing, invalid paths or directory with ambiguous content", t => {
+test("missing or invalid paths and folders with ambiguous content are not assumed", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
-  write('docs/planos/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
-  for (const configured of ['null', '../fora', '/etc', 'docs/.GiT/specs', 'docs/incrementos\\externos', 'docs/incrementos:outros']) {
+  write('docs/plans/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
+  for (const configured of ['null', '../outside', '/etc', 'docs/.GiT/specs', 'docs/increments\\external', 'docs/increments:others']) {
     state(write, { specs: configured });
     assert.equal(next().skill, 'manage-roadmap', configured);
   }
   state(write);
-  write('docs/incrementos/observacoes.md', '# Arquivo próprio\n');
+  write('docs/increments/notes.md', '# Own file\n');
   assert.equal(next().skill, 'manage-roadmap');
 });
 
-test("reserved subtrees are not interpreted as project specs", t => {
+test("reserved subtrees are not read as project specs", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
   state(write);
-  write('docs/planos/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n[Spec](../incrementos/.GiT/SPEC.md)\n');
-  write('docs/incrementos/.GiT/SPEC.md', '---\nstatus: approved\n---\n# Conteúdo protegido\n');
+  write('docs/plans/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n[Spec](../increments/.GiT/SPEC.md)\n');
+  write('docs/increments/.GiT/SPEC.md', '---\nstatus: approved\n---\n# Protected content\n');
   assert.equal(next().skill, 'manage-roadmap');
   assert.equal(inspectProject(target).maturity.planning.specs.complete, false);
 });
 
-test("enumeration of specs and their children is limited and does not return partial selection", t => {
+test("listing specs and their children is bounded and returns no partial selection", t => {
   for (const mode of ['root', 'child']) {
     const { target, write } = fixture(t);
     state(write);
-    write('docs/planos/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
-    const folder = mode === 'root' ? 'docs/incrementos' : 'docs/incrementos/primeiro';
-    for (let index = 0; index < 205; index++) write(`${folder}/nota-${index}.md`, '# Nota\n');
+    write('docs/plans/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
+    const folder = mode === 'root' ? 'docs/increments' : 'docs/increments/first';
+    for (let index = 0; index < 205; index++) write(`${folder}/note-${index}.md`, '# Note\n');
     if (mode === 'child') write(`${folder}/SPEC.md`, '---\nstatus: approved\n---\n# Spec\n');
     const original = fs.opendirSync; const openings = [];
     fs.opendirSync = (...args) => {
@@ -333,7 +340,7 @@ test("enumeration of specs and their children is limited and does not return par
   }
 });
 
-test("limited generic inventory asks manual inspection without assuming empty design", t => {
+test("a truncated inventory asks for manual inspection without assuming an empty project", t => {
   const { target, write } = fixture(t), large = join(target, 'huge');
   mkdirSync(large);
   write('src/existing.mjs', 'export const existing = true;\n');
@@ -347,65 +354,65 @@ test("limited generic inventory asks manual inspection without assuming empty de
   let report, next;
   try {
     report = inspectProject(target);
-    next = ['pt', 'en', 'es'].map(language => getNextSteps({ command: 'next', target, installed: true, language })[0]);
+    next = Object.fromEntries(['pt', 'en', 'es'].map(language => [language, getNextSteps({ command: 'next', target, installed: true, language })[0]]));
   } finally { fs.opendirSync = original; }
   assert.equal(report.scan.truncated, true);
   assert.equal(report.documentation.scan.truncated, true);
-  assert.match(next[0].instruction, /Inspecione manualmente/);
-  assert.match(next[1].instruction, /Inspect .* manually/);
-  assert.match(next[2].instruction, /Inspeccione manualmente/);
-  assert.ok(next.every(item => !item.skill && !item.command && !Object.hasOwn(item, 'stage')));
+  for (const [language, wording] of Object.entries({ pt: /Inspecione manualmente/, en: /Inspect .* manually/, es: /Inspeccione manualmente/ })) {
+    assert.match(next[language].instruction, wording);
+  }
+  assert.ok(Object.values(next).every(item => !item.skill && !item.command && !Object.hasOwn(item, 'stage')));
   assert.ok(openings.length >= 2);
   assert.ok(openings.every(item => item.closed && item.reads <= 25001));
 });
 
-test("does not follow roadmap or specs links, including in ancestors", t => {
+test("roadmap and spec links are not followed, including in ancestor folders", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
   state(write);
-  write('outro/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
-  mkdirSync(join(target, 'docs/planos'), { recursive: true });
-  try { symlinkSync(join(target, 'outro/ROADMAP.md'), join(target, 'docs/planos/ROADMAP.md'), 'file'); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('Sem permissão para links simbólicos.'); return; } throw error; }
+  write('other/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
+  mkdirSync(join(target, 'docs/plans'), { recursive: true });
+  try { symlinkSync(join(target, 'other/ROADMAP.md'), join(target, 'docs/plans/ROADMAP.md'), 'file'); }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('No permission to create symbolic links.'); return; } throw error; }
   assert.equal(next().skill, 'manage-roadmap');
-  rmSync(join(target, 'docs/planos/ROADMAP.md'));
-  write('docs/planos/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
-  mkdirSync(join(target, 'outro/specs'), { recursive: true });
-  symlinkSync(join(target, 'outro/specs'), join(target, 'docs/incrementos'), process.platform === 'win32' ? 'junction' : 'dir');
+  rmSync(join(target, 'docs/plans/ROADMAP.md'));
+  write('docs/plans/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n');
+  mkdirSync(join(target, 'other/specs'), { recursive: true });
+  symlinkSync(join(target, 'other/specs'), join(target, 'docs/increments'), process.platform === 'win32' ? 'junction' : 'dir');
   assert.equal(next().skill, 'manage-roadmap');
 });
 
-test("spec and human metadata with links are not followed or interpreted as approval", t => {
+test("linked specs and user metadata are not followed or read as approval", t => {
   const { target, write } = fixture(t); const next = () => getNextSteps({ command: 'next', target, installed: true })[0];
   state(write);
-  write('docs/planos/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n[Spec](../incrementos/primeiro/SPEC.md)\n');
-  mkdirSync(join(target, 'docs/incrementos/primeiro'), { recursive: true });
-  write('externo/spec.md', '---\nstatus: approved\n---\n# Fora\n');
-  try { symlinkSync(join(target, 'externo/spec.md'), join(target, 'docs/incrementos/primeiro/SPEC.md'), 'file'); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('Sem permissão para links simbólicos.'); return; } throw error; }
+  write('docs/plans/ROADMAP.md', '---\nstatus: approved\n---\n# Roadmap\n[Spec](../increments/first/SPEC.md)\n');
+  mkdirSync(join(target, 'docs/increments/first'), { recursive: true });
+  write('external/spec.md', '---\nstatus: approved\n---\n# Outside\n');
+  try { symlinkSync(join(target, 'external/spec.md'), join(target, 'docs/increments/first/SPEC.md'), 'file'); }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('No permission to create symbolic links.'); return; } throw error; }
   assert.equal(next().skill, 'manage-roadmap');
   const planning = inspectProject(target).maturity.planning;
   assert.equal(planning.specs.complete, false);
   assert.deepEqual(planning.specs.items, []);
-  assert.equal(readFileSync(join(target, 'externo/spec.md'), 'utf8'), '---\nstatus: approved\n---\n# Fora\n');
+  assert.equal(readFileSync(join(target, 'external/spec.md'), 'utf8'), '---\nstatus: approved\n---\n# Outside\n');
 });
 
-test("ancestor exchange during inspection does not use external metadata", t => {
+test("swapping an ancestor during inspection does not use external metadata", t => {
   const { target, write } = fixture(t);
   const outside = realpathSync(mkdtempSync(join(tmpdir(), 'adk-next-outside-')));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
   const probe = join(target, 'link-probe');
   try { symlinkSync(outside, probe, process.platform === 'win32' ? 'junction' : 'dir'); unlinkSync(probe); }
-  catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('Sem permissão para links simbólicos.'); return; } throw error; }
+  catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('No permission to create symbolic links.'); return; } throw error; }
   state(write);
-  write('docs/planos/ROADMAP.md', '---\nstatus: draft\n---\n# Local\n');
-  writeFileSync(join(outside, 'ROADMAP.md'), '---\nstatus: approved\n---\n# Externo\n');
-  const file = join(target, 'docs/planos/ROADMAP.md');
+  write('docs/plans/ROADMAP.md', '---\nstatus: draft\n---\n# Local\n');
+  writeFileSync(join(outside, 'ROADMAP.md'), '---\nstatus: approved\n---\n# External\n');
+  const file = join(target, 'docs/plans/ROADMAP.md');
   const originalLstat = fs.lstatSync, originalOpen = fs.openSync;
   let hits = 0, swapped = false, openedExternal = false;
   fs.lstatSync = (value, ...args) => {
     if (String(value) === file && ++hits === 3) {
-      renameSync(join(target, 'docs/planos'), join(target, 'docs/planos-original'));
-      symlinkSync(outside, join(target, 'docs/planos'), process.platform === 'win32' ? 'junction' : 'dir');
+      renameSync(join(target, 'docs/plans'), join(target, 'docs/plans-original'));
+      symlinkSync(outside, join(target, 'docs/plans'), process.platform === 'win32' ? 'junction' : 'dir');
       swapped = true;
     }
     return originalLstat(value, ...args);
@@ -420,17 +427,17 @@ test("ancestor exchange during inspection does not use external metadata", t => 
   assert.equal(openedExternal, false);
   assert.equal(report.maturity.planning.roadmap.status, null);
   assert.equal(getNextSteps({ command: 'next', target, installed: true })[0].skill, 'manage-roadmap');
-  assert.equal(readFileSync(join(outside, 'ROADMAP.md'), 'utf8'), '---\nstatus: approved\n---\n# Externo\n');
+  assert.equal(readFileSync(join(outside, 'ROADMAP.md'), 'utf8'), '---\nstatus: approved\n---\n# External\n');
 });
 
-test("directory change after listing does not enumerate external content", t => {
+test("swapping a folder after it is listed does not enumerate external content", t => {
   for (const mode of ['project', 'documentation']) {
     const { target, write } = fixture(t);
     const outside = realpathSync(mkdtempSync(join(tmpdir(), 'adk-next-dir-outside-')));
     t.after(() => rmSync(outside, { recursive: true, force: true }));
     const probe = join(target, 'link-probe');
     try { symlinkSync(outside, probe, process.platform === 'win32' ? 'junction' : 'dir'); unlinkSync(probe); }
-    catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('Sem permissão para links simbólicos.'); return; } throw error; }
+    catch (error) { if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) { t.skip('No permission to create symbolic links.'); return; } throw error; }
     write('docs/safe/README.md', '# Local\n');
     writeFileSync(join(outside, 'package.json'), '{"scripts":{"outside":"echo outside"}}\n');
     const folder = join(target, 'docs/safe'), original = fs.opendirSync;
@@ -457,7 +464,7 @@ test("directory change after listing does not enumerate external content", t => 
   }
 });
 
-test("inspection preserves destination with spaces and metacharacters without shell", t => {
+test("the inspection keeps a target with spaces and metacharacters, without a shell", t => {
   const { target } = fixture(t);
   const [next] = getNextSteps({ command: 'next', target, language: 'en', installed: true });
   assert.ok(next.command.includes('inspect-project'));
@@ -466,7 +473,7 @@ test("inspection preserves destination with spaces and metacharacters without sh
   assert.equal(JSON.parse(result.stdout).maturity.level, 'preparation');
 });
 
-test("maintenance guides roadmap and does not create a loop next", t => {
+test("maintenance points to the roadmap and does not loop back to next", t => {
   const { target, write } = fixture(t);
   state(write, { technical: 'done' });
   const file = join(target, '.pbai4devs/state/configuration/STATE.md');
@@ -480,7 +487,7 @@ test("maintenance guides roadmap and does not create a loop next", t => {
   assert.doesNotMatch(next.command, /'next'/);
 });
 
-test("installation uses registry package in macOS and Windows with literal destination", t => {
+test("installation uses the registry package on macOS and Windows with a literal target", t => {
   const { target } = fixture(t);
   for (const platform of ['darwin', 'win32']) {
     const [next] = getNextSteps({ command: 'next', target, language: 'es', installed: false, platform });
@@ -500,7 +507,7 @@ test("installation uses registry package in macOS and Windows with literal desti
   assert.doesNotMatch(command, /releases\/download|\.tgz|--package=https/);
 });
 
-test("command respects package metadata and uses npmjs when registry is missing", async t => {
+test("the command follows the package metadata and uses npmjs when no registry is set", async t => {
   const { target } = fixture(t);
   const source = readFileSync(join(root, 'src/config.mjs'));
   for (const [id, registry] of [['custom', 'https://registry.example.test'], ['github', 'https://npm.pkg.github.com'], ['npmjs', 'https://registry.npmjs.org/'], ['default', undefined]]) {
@@ -513,7 +520,7 @@ test("command respects package metadata and uses npmjs when registry is missing"
   }
 });
 
-test("repo uses public npm and overrides legacy mapping of user without editing credentials", t => {
+test("the repository uses public npm and overrides an old user mapping without editing credentials", t => {
   const { target } = fixture(t), userConfig = join(target, 'user.npmrc');
   writeFileSync(userConfig, '@pathbit:registry=https://npm.pkg.github.com\n');
   assert.equal(packageInfo.publishConfig.registry, 'https://registry.npmjs.org');
@@ -536,7 +543,7 @@ function intentTree(root) {
       for (const name of fs.readdirSync(absolute).sort()) visit(join(relative, name));
       return;
     }
-    assert.ok(info.isFile(), `Tipo inesperado na fixture: ${relative}`);
+    assert.ok(info.isFile(), `Unexpected type in the fixture: ${relative}`);
     rows.push([relative, 'file', info.mode & 0o777, hash(fs.readFileSync(absolute))]);
   }
   visit(); return rows;
@@ -559,7 +566,7 @@ function guidanceFixture(t) {
     git: (...args) => invoke('git', args).stdout };
 }
 
-test("document would inventory legacy application and export only evidence of a draft", {
+test("document inventories an existing application and exports only evidence in a draft", {
   timeout: process.platform === 'win32' ? 480000 : 180000,
 }, t => {
   const { target, write, json, cli, git } = guidanceFixture(t);
@@ -576,10 +583,10 @@ test("document would inventory legacy application and export only evidence of a 
   write('infra/compose/compose.local.yml', 'services:\n  web:\n    image: ADK_PRIVATE_IMAGE\n');
   write('Dockerfile', 'FROM ADK_PRIVATE_IMAGE\n');
   write('.env', 'TOKEN=ADK_PRIVATE_ENV\n');
-  write('README.md', '# Projeto humano\n');
+  write('README.md', '# Human project\n');
   write('docs/PRD.md', '---\nstatus: approved\n---\n# ADK_PRIVATE_DOC\n');
   git('add', '--', 'README.md', 'docs/PRD.md', 'package.json');
-  write('README.md', '# Projeto humano\nADK_PRIVATE_UNSTAGED\n');
+  write('README.md', '# Human project\nADK_PRIVATE_UNSTAGED\n');
 
   const before = intentTree(target);
   const result = json(['document']);
@@ -604,18 +611,18 @@ test("document would inventory legacy application and export only evidence of a 
   assert.doesNotMatch(JSON.stringify(result), privateText);
   const markdown = cli(['document', '--markdown']);
   assert.match(markdown, /^---\r?\ndescription: \S[^\r\n]+\r?\nstatus: draft\r?\n---\r?\n/);
-  assert.match(markdown, /^# Levantamento do sistema existente$/m);
-  for (const heading of ['Escopo', 'Evidências observadas', 'Comportamentos', 'Lacunas', 'Revisão']) {
+  assert.match(markdown, /^# Existing system survey$/m);
+  for (const heading of ['Scope', 'Observed evidence', 'Behavior', 'Gaps', 'Review']) {
     assert.ok(markdown.split(/\r?\n/).includes('## ' + heading), heading);
   }
   for (const path of ['package.json', 'src/app.mjs', 'tests/app.test.mjs', 'docs/PRD.md']) assert.ok(markdown.includes(path), path);
   assert.doesNotMatch(markdown, privateText);
-  assert.match(cli(['document']), /^# Levantamento do sistema existente/m);
+  assert.match(cli(['document']), /^# Existing system survey/m);
   assert.equal(fs.existsSync(join(target, 'executed.flag')), false);
   assert.deepEqual(intentTree(target), before);
 });
 
-test("document distinguishes partial inventories without publishing data from unreadable files", t => {
+test("document marks partial inventories without publishing data from unreadable files", t => {
   const { target, write, json } = guidanceFixture(t);
   write('package.json', '{"scripts": "ADK_PRIVATE_INVALID_MANIFEST"');
   write('README.md', 'ADK_PRIVATE_OVERSIZED_DOC'.padEnd(2 * 1024 * 1024 + 1, ' '));
@@ -634,13 +641,13 @@ test("document distinguishes partial inventories without publishing data from un
   assert.deepEqual(intentTree(target), before);
 });
 
-test("document preserves legible evidence when a subfolder refuses access", async t => {
+test("document keeps readable evidence when a subfolder refuses access", async t => {
   const { target, write } = guidanceFixture(t);
-  write('README.md', '# Documento existente\n');
-  write('restrito/package.json', '{"scripts":{"ADK_PRIVATE_RESTRICTED":"node app.js"}}');
-  write('restrito/README.md', '# Documento restrito\n');
+  write('README.md', '# Existing document\n');
+  write('restricted/package.json', '{"scripts":{"ADK_PRIVATE_RESTRICTED":"node app.js"}}');
+  write('restricted/README.md', '# Restricted document\n');
   const before = intentTree(target);
-  const restricted = join(target, 'restrito');
+  const restricted = join(target, 'restricted');
   const open = fs.opendirSync;
   let attempts = 0, stdout = '';
   fs.opendirSync = (path, ...args) => {
@@ -655,7 +662,7 @@ test("document preserves legible evidence when a subfolder refuses access", asyn
   } finally {
     fs.opendirSync = open;
   }
-  assert.ok(attempts > 0, 'A subpasta restrita precisa ser consultada');
+  assert.ok(attempts > 0, 'The restricted subfolder must be queried');
   const { evidence, coverage, gaps } = JSON.parse(stdout).documentation;
   assert.deepEqual(evidence.documents, [{ path: 'README.md', roles: ['readme'] }]);
   assert.deepEqual(evidence.manifests, []);
@@ -672,13 +679,13 @@ test("document uses Portuguese with legacy state pt-BR and preserves its bytes",
   const stateFile = '.pbai4devs/estado/agentdevkit.json';
   const legacyState = '{"schemaVersion":1,"version":"0.0.21","language":"pt-BR","files":{},"blocks":{}}\r\n';
   write(stateFile, legacyState);
-  write('README.md', '# Documento legado\n');
+  write('README.md', '# Legacy document\n');
   const before = intentTree(target);
   const report = json(['document']);
   assert.equal(report.ok, true);
   assert.equal(report.language, 'pt');
   assert.equal(report.documentation.status, 'draft');
-  assert.match(cli(['document', '--markdown']), /^# Levantamento do sistema existente$/m);
+  assert.match(cli(['document', '--markdown']), { pt: /^# Levantamento do sistema existente$/m }.pt);
   assert.deepEqual(readFileSync(join(target, stateFile)), Buffer.from(legacyState));
   assert.deepEqual(intentTree(target), before);
 });
@@ -703,7 +710,7 @@ test("document keeps fixture artifacts out of application evidence", t => {
   assert.deepEqual(intentTree(target), before);
 });
 
-test("next documents the route before and after the init and empty inventory explains gaps", {
+test("next shows the documentation route before and after init, and an empty inventory explains the gaps", {
   timeout: process.platform === 'win32' ? 480000 : 180000,
 }, t => {
   const { target, write, json, git } = guidanceFixture(t);
@@ -718,14 +725,14 @@ test("next documents the route before and after the init and empty inventory exp
   assert.equal(preinstall.skill, undefined);
   assert.deepEqual(intentTree(target), before);
 
-  write('docs/README.md', '# Documento humano\n');
+  write('docs/README.md', '# Human document\n');
   git('add', '--', 'docs/README.md');
   const index = readFileSync(join(target, '.git/index'));
   const init = json(['init', '--agents', 'codex', '--lang', 'pt', '--purpose', 'document', '--yes']);
   assert.ok(init.next.some(step => /\bnext --intent document\b/.test(step.command ?? '')));
   assert.equal(fs.existsSync(join(target, '.pbai4devs/skills/project/document-legacy/SKILL.md')), true);
   assert.deepEqual(fs.readdirSync(join(target, 'docs')), ['README.md']);
-  assert.equal(readFileSync(join(target, 'docs/README.md'), 'utf8'), '# Documento humano\n');
+  assert.equal(readFileSync(join(target, 'docs/README.md'), 'utf8'), '# Human document\n');
   assert.deepEqual(readFileSync(join(target, '.git/index')), index);
 
   const installed = intentTree(target);
@@ -735,7 +742,7 @@ test("next documents the route before and after the init and empty inventory exp
   assert.deepEqual(intentTree(target), installed);
 });
 
-test("document and init for documentary purposes respect the barriers to recovery", t => {
+test("document and a documentation init respect the recovery barriers", t => {
   const { target, write, json, cliResult } = guidanceFixture(t);
   write('package.json', '{"name":"ADK_PRIVATE_PROJECT","scripts":{"start":"node server.js"}}');
   const tx = startProjectRecovery(target, []);
@@ -752,7 +759,7 @@ test("document and init for documentary purposes respect the barriers to recover
     const { stdout, stderr } = cliResult(['document', '--markdown'], 1);
     assert.equal(stdout, '');
     assert.ok(stderr.includes(code), stderr);
-    assert.doesNotMatch(stderr, /^---|Levantamento do sistema existente|ADK_PRIVATE/m);
+    assert.doesNotMatch(stderr, /^---|Existing system survey|ADK_PRIVATE/m);
     const result = json(['next', '--intent', 'document']);
     assert.equal(result.next.length, 1);
     assert.equal(result.next[0].stage, 'review');
@@ -761,7 +768,7 @@ test("document and init for documentary purposes respect the barriers to recover
     assert.deepEqual(intentTree(target), before);
   };
   verifyBlocked('pending', 'E_RECOVERY_PENDING');
-  writeFileSync(join(tx.journal, 'records', 'invalido'), 'ADK_PRIVATE_JOURNAL');
+  writeFileSync(join(tx.journal, 'records', 'invalid'), 'ADK_PRIVATE_JOURNAL');
   verifyBlocked('invalid', 'E_RECOVERY_STORE');
 
   const unreadable = guidanceFixture(t);
@@ -775,23 +782,23 @@ test("document and init for documentary purposes respect the barriers to recover
   assert.deepEqual(intentTree(unreadable.target), before);
 });
 
-test("document markdown forwards invalid target to stderr and keeps stdout empty", t => {
+test("document --markdown sends an invalid target to stderr and keeps stdout empty", t => {
   const { target, write, cliResult } = guidanceFixture(t);
-  write('README.md', '# Bytes humanos\n');
+  write('README.md', '# Human bytes\n');
   const before = intentTree(target);
   const { stdout, stderr } = cliResult(['document', '--markdown'], 1, join(target, 'README.md'));
   assert.equal(stdout, '');
   assert.match(stderr, /\bE_TARGET\b/);
-  assert.doesNotMatch(stderr, /^---|Levantamento do sistema existente/m);
+  assert.doesNotMatch(stderr, /^---|Existing system survey/m);
   assert.deepEqual(intentTree(target), before);
 });
 
-test("installation 0.0.34 without regular document skill orients update after survey", async t => {
+test("a 0.0.34 installation without the document skill suggests update after the survey", async t => {
   const { target, write, json } = guidanceFixture(t);
   write('.pbai4devs/state/agentdevkit.json', JSON.stringify({
     schemaVersion: 1, version: '0.0.34', language: 'pt', clients: ['codex'], files: {}, blocks: {},
   }));
-  write('README.md', '# Projeto em 0.0.34\n');
+  write('README.md', '# Project on 0.0.34\n');
   function verify() {
     const before = intentTree(target);
     const next = json(['next', '--intent', 'document']).next;
@@ -804,15 +811,15 @@ test("installation 0.0.34 without regular document skill orients update after su
     assert.deepEqual(intentTree(target), before);
   }
   verify();
-  await t.test("skill directory is link to another tree", subtest => {
+  await t.test("the skill folder is a link to another tree", subtest => {
     const outside = guidanceFixture(subtest);
-    outside.write('SKILL.md', '# Link para uma skill fora do projeto\n');
+    outside.write('SKILL.md', '# Link to a skill outside the project\n');
     const link = join(target, '.pbai4devs/skills/project/document-legacy');
     mkdirSync(dirname(link), { recursive: true });
     try { symlinkSync(outside.target, link, process.platform === 'win32' ? 'junction' : 'dir'); }
     catch (error) {
       if (['EPERM', 'EACCES', 'ENOSYS', 'ENOTSUP'].includes(error.code)) {
-        subtest.skip('A plataforma não permite criar links de diretório na fixture');
+        subtest.skip('The platform does not allow directory links in the fixture');
         return;
       }
       throw error;
@@ -825,12 +832,12 @@ test("installation 0.0.34 without regular document skill orients update after su
 
 const integrationFixtures = {
   bmad: ['_bmad/config.toml', '_bmad/scripts/render_skill.py'],
-  openspec: ['openspec/specs/conta/spec.md'],
+  openspec: ['openspec/specs/account/spec.md'],
   'spec-kit': ['.specify/memory/constitution.md'],
   tlc: ['.specs/STATE.md'],
   dotcontext: ['.context/docs/README.md'],
 };
-const privateFixtureText = 'ADK_INTEGRACAO_CONTEUDO_NAO_CONSULTAR';
+const privateFixtureText = 'ADK_INTEGRATION_CONTENT_DO_NOT_READ';
 const integrationHint = /\bnext\b[^\r\n]*--integrations/;
 
 test("next identifies five integration structures before and after installation without writing", {
@@ -838,12 +845,12 @@ test("next identifies five integration structures before and after installation 
 }, t => {
   const { target, write, json, cli, git } = guidanceFixture(t);
   git('init', '--quiet');
-  write('.gitignore', '# Ignore humano\nprivate/\n');
-  write('README.md', '# Projeto existente\n');
+  write('.gitignore', '# Human ignore\nprivate/\n');
+  write('README.md', '# Existing project\n');
   write('src/app.mjs', 'export const app = true;\n');
   for (const path of Object.values(integrationFixtures).flat()) write(path, privateFixtureText);
   git('add', '--', 'README.md', '.gitignore', '.specify/memory/constitution.md');
-  write('.specify/memory/constitution.md', privateFixtureText + ' edição ainda não preparada');
+  write('.specify/memory/constitution.md', privateFixtureText + ' edit not staged yet');
   const staged = git('diff', '--cached', '--binary', '--no-ext-diff', '--no-textconv');
   assert.match(staged, new RegExp(privateFixtureText));
   function verify(phase) {
@@ -882,27 +889,27 @@ test("next identifies five integration structures before and after installation 
     assert.equal(git('diff', '--cached', '--binary', '--no-ext-diff', '--no-textconv'), staged);
     assert.deepEqual(intentTree(target), before, phase);
   }
-  verify('antes do init');
+  verify('before init');
   assert.equal(json(['init', '--agents', 'codex', '--lang', 'pt', '--yes']).ok, true);
-  verify('depois do init');
+  verify('after init');
 
   const before = intentTree(target);
   for (const [intent, skill] of [['product', 'configure-project'], ['run', 'prepare-dev'], [null, 'prepare-dev']]) {
     const result = json(intent ? ['next', '--intent', intent] : ['next']);
     assert.equal(result.next[0].skill, skill);
-    assert.doesNotMatch(result.next[0].command || '', integrationHint, 'A orientação principal deve continuar primeiro.');
+    assert.doesNotMatch(result.next[0].command || '', integrationHint, 'The main guidance must stay first.');
     const hint = result.next.slice(1).find(step => integrationHint.test(step.command || ''));
-    assert.ok(hint, intent || 'sem intenção explícita');
+    assert.ok(hint, intent || 'no explicit intent');
     if (intent) assert.ok(hint.command.includes(`--intent ${intent}`), hint.command);
   }
   assert.deepEqual(intentTree(target), before);
 });
 
-test("next recognizes alternative structures without opening integration files", async t => {
+test("next recognizes other layouts without opening integration files", async t => {
   const { target, write, git, json } = guidanceFixture(t);
   const paths = [
     '_bmad/config.toml', '_bmad-output/planning-artifacts/plan.md',
-    'openspec/specs/conta/spec.md', '.specify/memory/constitution.md', '.specs/STATE.md', '.context/plans/roadmap.md',
+    'openspec/specs/account/spec.md', '.specify/memory/constitution.md', '.specs/STATE.md', '.context/plans/roadmap.md',
   ];
   for (const path of paths) write(path, privateFixtureText);
   git('init', '--quiet');
@@ -920,7 +927,7 @@ test("next recognizes alternative structures without opening integration files",
   try {
     const status = await main(['next', '--integrations', '--json', '--target', target], {
       stdin: { isTTY: true }, stdout: { isTTY: true, write: text => { output += text; } },
-      ask: () => assert.fail('A consulta de integrações não deve perguntar.'),
+      ask: () => assert.fail('The integrations query must not prompt.'),
     });
     assert.equal(status, 0, output);
   } finally {
@@ -935,12 +942,12 @@ test("next recognizes alternative structures without opening integration files",
   assert.deepEqual(intentTree(target), before);
 });
 
-test("next refuses incomplete structures and does not follow link integration directories", t => {
+test("next ignores incomplete layouts and does not follow linked integration folders", t => {
   const { target, write, json } = guidanceFixture(t);
   const external = fixture(t, { withInspector: false });
   write('_bmad/config.toml', privateFixtureText);
   write('.specs/README.md', privateFixtureText);
-  write('openspec/conta/spec.md', privateFixtureText);
+  write('openspec/account/spec.md', privateFixtureText);
   write('.context/README.md', privateFixtureText);
   mkdirSync(join(target, '.specify/memory'), { recursive: true });
   mkdirSync(join(target, '.specify/memory/constitution.md'));
@@ -950,12 +957,12 @@ test("next refuses incomplete structures and does not follow link integration di
   assert.ok(next.next.every(step => !integrationHint.test(step.command || '')));
   assert.deepEqual(intentTree(target), before);
   external.write('.specify/memory/constitution.md', privateFixtureText);
-  external.write('openspec/specs/conta/spec.md', privateFixtureText);
+  external.write('openspec/specs/account/spec.md', privateFixtureText);
   mkdirSync(join(target, 'openspec/specs'), { recursive: true });
   rmSync(join(target, '.specify'), { recursive: true });
   const linkType = process.platform === 'win32' ? 'junction' : 'dir';
   symlinkSync(join(external.target, '.specify'), join(target, '.specify'), linkType);
-  symlinkSync(join(external.target, 'openspec/specs/conta'), join(target, 'openspec/specs/conta'), linkType);
+  symlinkSync(join(external.target, 'openspec/specs/account'), join(target, 'openspec/specs/account'), linkType);
   if (process.platform !== 'win32') {
     external.write('.specs/STATE.md', privateFixtureText);
     symlinkSync(join(external.target, '.specs/STATE.md'), join(target, '.specs/STATE.md'), 'file');
@@ -966,7 +973,7 @@ test("next refuses incomplete structures and does not follow link integration di
   assert.deepEqual(intentTree(external.target), outside);
 });
 
-test("integrations are a next option and clean diagnosis forwards without writing", {
+test("integrations are a next option and a clean diagnosis moves on without writing", {
   timeout: process.platform === 'win32' ? 480000 : 180000,
 }, t => {
   const { target, write, json, git } = guidanceFixture(t);
@@ -977,7 +984,7 @@ test("integrations are a next option and clean diagnosis forwards without writin
   assert.deepEqual(parseArgs(['tools', 'run', 'agent-browser', '--', '--integrations']).toolArgs,
     ['run', 'agent-browser', '--', '--integrations']);
   git('init', '--quiet');
-  write('README.md', '# Projeto existente\n');
+  write('README.md', '# Existing project\n');
   write('src/app.mjs', 'export const app = true;\n');
   git('add', '--', 'README.md', 'src/app.mjs');
   assert.equal(json(['init', '--agents', 'codex', '--lang', 'pt', '--yes']).ok, true);
@@ -1008,20 +1015,20 @@ test("integrations are a next option and clean diagnosis forwards without writin
   assert.deepEqual(intentTree(target), missing);
 });
 
-test("execution intention keeps focus on application with an open spec", t => {
+test("the run intent stays on the application while a spec is open", t => {
   const { target, write } = fixture(t);
   state(write);
   write('package.json', '{"scripts":{"start":"node src/app.mjs"}}');
   write('src/app.mjs', 'export const app = true;\n');
-  write('docs/incrementos/primeiro/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
-  write('docs/planos/ROADMAP.md', '---\nstatus: planned\n---\n# Roadmap\n- [ ] [Spec](../incrementos/primeiro/SPEC.md)\n');
+  write('docs/increments/first/SPEC.md', '---\nstatus: approved\n---\n# Spec\n');
+  write('docs/plans/ROADMAP.md', '---\nstatus: planned\n---\n# Roadmap\n- [ ] [Spec](../increments/first/SPEC.md)\n');
   const next = intent => getNextSteps({ command: 'next', target, installed: true, intent })[0];
   assert.equal(next('product').skill, 'implement-spec');
   assert.equal(next().skill, 'implement-spec');
   assert.equal(next('run').skill, 'prepare-dev');
 });
 
-test("next differentiates product intention and execution without changing project or Git", t => {
+test("next tells the product intent from the run intent without changing the project or Git", t => {
   const { target, write } = fixture(t);
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_|^NODE_OPTIONS$/i.test(name)));
   Object.assign(env, { GIT_CONFIG_GLOBAL: testGitConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' });
@@ -1029,17 +1036,17 @@ test("next differentiates product intention and execution without changing proje
     const result = spawnSync('git', args, { cwd: target, env, encoding: 'utf8', timeout: 30000 });
     assert.equal(result.status, 0, result.stderr || result.error?.message); return result.stdout;
   };
-  write('.gitignore', '# regras humanas\nprivate/\n');
-  write('README.md', '# Projeto existente\n');
-  write('docs/PRD.md', '# Documento humano existente\n');
-  write('docs/decisoes/DESIGN.md', '# Design existente\n');
+  write('.gitignore', '# human rules\nprivate/\n');
+  write('README.md', '# Existing project\n');
+  write('docs/PRD.md', '# Existing human document\n');
+  write('docs/decisions/DESIGN.md', '# Existing design\n');
   write('src/app.mjs', 'export const app = true;\n');
-  write('human.txt', 'conteúdo staged\n');
-  write('.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'pt', files: {}, blocks: {} }));
+  write('human.txt', 'staged content\n');
+  write('.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'en', files: {}, blocks: {} }));
   git('init', '--quiet'); git('add', '--', '.gitignore', 'README.md', 'docs', 'src', 'human.txt');
-  write('human.txt', 'conteúdo staged\nalteração não staged\n');
+  write('human.txt', 'staged content\nunstaged change\n');
   const staged = git('diff', '--cached', '--binary', '--no-ext-diff', '--no-textconv');
-  assert.match(staged, /conteúdo staged/);
+  assert.match(staged, /staged content/);
   const before = intentTree(target);
   const cli = (...args) => {
     const result = spawnSync(process.execPath, [join(root, 'bin/agentdevkit.mjs'), 'next', '--target', target, '--json', ...args], { cwd: target, env, encoding: 'utf8', timeout: 60000 });
@@ -1050,14 +1057,14 @@ test("next differentiates product intention and execution without changing proje
   assert.equal(product.skill, 'configure-project');
   assert.equal(product.stage, 'preparation');
   assert.equal(product.maturity, 'implementation');
-  assert.match(product.instruction, /inventari|mape/i);
-  assert.doesNotMatch(`${product.label} ${product.instruction}`, /(?:não|nao) (?:há|ha|existem?|existe) (?:documentos|docs|prd|design)/i);
+  assert.match(product.instruction, /inventory|map/i);
+  assert.doesNotMatch(`${product.label} ${product.instruction}`, /\bno (?:existing )?(?:documents|docs|prd|design)\b/i);
   for (const step of [cli('--intent', 'run'), cli()]) assert.equal(step.skill, 'prepare-dev');
   assert.equal(git('diff', '--cached', '--binary', '--no-ext-diff', '--no-textconv'), staged);
   assert.deepEqual(intentTree(target), before);
 });
 
-test("product intention respects new design, mapped state and gaps", t => {
+test("the product intent respects a new project, the mapped state and the gaps", t => {
   const { target, write } = fixture(t);
   const next = intent => getNextSteps({ command: 'next', target, installed: true, intent })[0];
   const notInstalled = getNextSteps({ command: 'next', target, installed: false, intent: 'product' })[0];
@@ -1072,15 +1079,15 @@ test("product intention respects new design, mapped state and gaps", t => {
   const stateFile = '.pbai4devs/state/configuration/STATE.md';
   write(stateFile, readFileSync(join(target, stateFile), 'utf8').replace('  prd: docs/prd.md', '  prd: null'));
   const incomplete = next('product');
-  assert.notEqual(incomplete.skill, 'create-prd', 'caminho não mapeado não comprova ausência do PRD');
+  assert.notEqual(incomplete.skill, 'create-prd', 'an unmapped path does not prove that the PRD is missing');
   assert.notEqual(incomplete.skill, 'implement-spec');
   assert.ok(incomplete.instruction);
-  assert.notDeepEqual(intentTree(target), before, 'a alteração foi feita pela fixture, não por next');
+  assert.notDeepEqual(intentTree(target), before, 'the fixture made the change, not next');
   const afterFixtureEdit = intentTree(target);
   next('product'); assert.deepEqual(intentTree(target), afterFixtureEdit);
 });
 
-test("product intention identifies the first pending step before unmapped phases", t => {
+test("the product intent finds the first pending step before unmapped phases", t => {
   const { target, write } = fixture(t);
   const stateFile = '.pbai4devs/state/configuration/STATE.md';
   const next = () => getNextSteps({ command: 'next', target, installed: true, intent: 'product' })[0];
@@ -1103,11 +1110,11 @@ test("product intention identifies the first pending step before unmapped phases
   before = intentTree(target);
   assert.equal(next().skill, null);
   assert.equal(next().stage, 'inspection');
-  assert.match(next().instruction, /caminhos.*evidências/i);
+  assert.match(next().instruction, /paths.*evidence/i);
   assert.deepEqual(intentTree(target), before);
 });
 
-test('pastas além do limite de profundidade viram nota com o caminho, sem invalidar o inventário', t => {
+test('folders beyond the depth limit become a note with the path and do not invalidate the inventory', t => {
   const { target, write, json } = guidanceFixture(t);
   write('package.json', '{"scripts":{"start":"node src/index.js"}}\n');
   write('src/index.js', 'export {};\n');
@@ -1119,27 +1126,27 @@ test('pastas além do limite de profundidade viram nota com o caminho, sem inval
   assert.equal(report.scan.depthLimited, cut.length);
   assert.deepEqual(report.warnings, cut.slice(0, 5).map(file => ({ file, reason: 'depth-limit' })));
   assert.ok(report.sources.includes('src/main/java/com/example/app/Application.java'));
-  for (const [language, wording] of [['pt', /não entrou em/], ['en', /did not enter/], ['es', /no entró en/]]) {
+  for (const [language, wording] of Object.entries({ pt: /não entrou em/, en: /did not enter/, es: /no entró en/ })) {
     const [step] = getNextSteps({ command: 'next', target, installed: true, language });
     assert.equal(step.skill, 'prepare-dev', language);
     assert.match(step.instruction, wording);
     assert.ok(step.instruction.endsWith(`: ${JSON.stringify(cut[0])} (+${cut.length - 1}).`), step.instruction);
   }
-  write('raso/Foo.java', 'class Foo {}\n');
+  write('shallow/Foo.java', 'class Foo {}\n');
   for (const directory of cut) rmSync(join(target, directory), { recursive: true });
   const shallow = inspectProject(target);
   assert.equal(shallow.scan.depthLimited, 0); assert.deepEqual(shallow.warnings, []);
-  assert.doesNotMatch(getNextSteps({ command: 'next', target, installed: true })[0].instruction, /não entrou em/);
+  assert.doesNotMatch(getNextSteps({ command: 'next', target, installed: true })[0].instruction, /did not enter/);
   write(`${cut[0]}/Foo.java`, 'class Foo {}\n');
   const documentation = json(['document']).documentation;
   assert.equal(documentation.coverage.inventoryComplete, false);
   assert.ok(documentation.gaps.includes('inventory-incomplete'));
 });
 
-test("Product intent maintains conservative inspection when inventory is truncated", t => {
+test("the product intent stays conservative when the inventory is truncated", t => {
   const { target, write } = fixture(t), large = join(target, 'huge');
   mkdirSync(large); write('src/app.mjs', 'export const app = true;\n');
-  write('docs/PRD.md', '# Documento existente\n');
+  write('docs/PRD.md', '# Existing document\n');
   const original = fs.opendirSync;
   const ignored = { name: 'node_modules', isDirectory: () => true, isFile: () => false, isSymbolicLink: () => false };
   fs.opendirSync = (...args) => {
@@ -1149,16 +1156,16 @@ test("Product intent maintains conservative inspection when inventory is truncat
   let step;
   try { step = getNextSteps({ command: 'next', target, installed: true, intent: 'product' })[0]; }
   finally { fs.opendirSync = original; }
-  assert.match(step.instruction, /inspecione manualmente/i);
+  assert.match(step.instruction, /inspect .* manually/i);
   assert.equal(step.skill, undefined); assert.equal(step.command, undefined);
-  assert.doesNotMatch(step.instruction, /(?:não|nao) (?:há|ha|existem?|existe) (?:documentos|docs|prd|design)/i);
+  assert.doesNotMatch(step.instruction, /\bno (?:existing )?(?:documents|docs|prd|design)\b/i);
 });
 
-test("product intention does not choose step with truncated documentary inventory", t => {
+test("the product intent chooses no step when the documentation inventory is truncated", t => {
   const { target, write } = fixture(t);
   write('src/app.mjs', 'export const app = true;\n');
   state(write, { prd: 'draft' });
-  write('docs/PRD-grande.md', '# Documento humano\n' + 'a'.repeat(2 * 1024 * 1024 + 1));
+  write('docs/PRD-large.md', '# Human document\n' + 'a'.repeat(2 * 1024 * 1024 + 1));
   const report = inspectProject(target);
   assert.equal(report.scan.truncated, false);
   assert.equal(report.documentation.scan.truncated, true);
@@ -1166,33 +1173,33 @@ test("product intention does not choose step with truncated documentary inventor
   assert.equal(product.skill, undefined);
   assert.equal(product.stage, undefined);
   assert.equal(product.maturity, undefined);
-  assert.match(product.instruction, /inspecione manualmente/i);
+  assert.match(product.instruction, /inspect .* manually/i);
   for (const intent of [undefined, 'run']) {
     assert.equal(getNextSteps({ command: 'next', target, installed: true, intent })[0].skill, 'prepare-dev');
   }
 });
 
-test("product intention asks for inspection when the documentary inventory has warnings", t => {
+test("the product intent asks for inspection when the documentation inventory has warnings", t => {
   const { target, write } = fixture(t);
   write('src/app.mjs', 'export const app = true;\n');
   state(write, { prd: 'draft' });
   const stateFile = '.pbai4devs/state/configuration/STATE.md';
   const originalState = readFileSync(join(target, stateFile), 'utf8');
   const next = intent => getNextSteps({ command: 'next', target, installed: true, intent })[0];
-  write(stateFile, originalState.replace('  prd: docs/prd.md', '  changelog: ../fora.md\n  prd: docs/prd.md'));
+  write(stateFile, originalState.replace('  prd: docs/prd.md', '  changelog: ../outside.md\n  prd: docs/prd.md'));
   let report = inspectProject(target);
   assert.equal(report.documentation.scan.truncated, false);
   assert.equal(report.documentation.scan.complete, false);
   assert.ok(report.documentation.warnings.some(item => item.reason === 'invalid-configured-path'));
   let before = intentTree(target);
   assert.equal(next('product').skill, undefined);
-  assert.match(next('product').instruction, /inspecione manualmente/i);
+  assert.match(next('product').instruction, /inspect .* manually/i);
   assert.equal(next('run').skill, 'prepare-dev');
   assert.deepEqual(intentTree(target), before);
 
   write(stateFile, originalState);
-  write('docs/nao-lido.md', '# Documento humano\n');
-  const document = join(target, 'docs/nao-lido.md'), originalOpen = fs.openSync;
+  write('docs/unread.md', '# Human document\n');
+  const document = join(target, 'docs/unread.md'), originalOpen = fs.openSync;
   fs.openSync = (...args) => {
     if (String(args[0]) === document) throw Object.assign(new Error('fixture unreadable'), { code: 'EACCES' });
     return originalOpen(...args);
@@ -1203,7 +1210,7 @@ test("product intention asks for inspection when the documentary inventory has w
     assert.equal(report.documentation.scan.complete, false);
     assert.ok(report.documentation.warnings.some(item => item.reason === 'unreadable-document'));
     assert.equal(next('product').skill, undefined);
-    assert.match(next('product').instruction, /inspecione manualmente/i);
+    assert.match(next('product').instruction, /inspect .* manually/i);
     assert.equal(next('run').skill, 'prepare-dev');
   } finally { fs.openSync = originalOpen; }
   before = intentTree(target);
@@ -1211,14 +1218,14 @@ test("product intention asks for inspection when the documentary inventory has w
   assert.deepEqual(intentTree(target), before);
 });
 
-test("Product intent asks inspection for opaque link", t => {
+test("the product intent asks for inspection when there is an opaque link", t => {
   const { target, write } = fixture(t);
   write('src/app.mjs', 'export const app = true;\n');
   state(write, { prd: 'draft' });
   mkdirSync(join(target, 'assets'), { recursive: true });
-  try { symlinkSync('destino-nao-inspecionado', join(target, 'assets/icon.png')); }
+  try { symlinkSync('uninspected-target', join(target, 'assets/icon.png')); }
   catch (error) {
-    if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) return t.skip('links simbólicos indisponíveis');
+    if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) return t.skip('symbolic links are unavailable');
     throw error;
   }
   const report = inspectProject(target), before = intentTree(target);
@@ -1226,12 +1233,12 @@ test("Product intent asks inspection for opaque link", t => {
   assert.ok(report.documentation.warnings.some(item => item.reason === 'symbolic-link-not-inspected'));
   const product = getNextSteps({ command: 'next', target, installed: true, intent: 'product' })[0];
   assert.equal(product.skill, undefined);
-  assert.match(product.instruction, /inspecione manualmente/i);
+  assert.match(product.instruction, /inspect .* manually/i);
   assert.equal(getNextSteps({ command: 'next', target, installed: true, intent: 'run' })[0].skill, 'prepare-dev');
   assert.deepEqual(intentTree(target), before);
 });
 
-test("Product intent informs global inspection failure without choosing step", t => {
+test("the product intent reports a global inspection failure without choosing a step", t => {
   const { target } = fixture(t), originalRealpath = fs.realpathSync;
   fs.realpathSync = (...args) => {
     if (String(args[0]) === target) throw Object.assign(new Error('fixture unreadable'), { code: 'EACCES' });
@@ -1243,7 +1250,7 @@ test("Product intent informs global inspection failure without choosing step", t
     assert.equal(product.command, undefined);
     assert.equal(product.stage, undefined);
     assert.equal(product.maturity, undefined);
-    assert.match(product.instruction, /inspecione manualmente/i);
+    assert.match(product.instruction, /inspect .* manually/i);
     for (const intent of [undefined, 'run']) {
       const legacy = getNextSteps({ command: 'next', target, installed: true, intent })[0];
       assert.equal(legacy.stage, 'verification');
@@ -1252,7 +1259,7 @@ test("Product intent informs global inspection failure without choosing step", t
   } finally { fs.realpathSync = originalRealpath; }
 });
 
-test("CLI refusal of intention, invalid, repeated or in another command", t => {
+test("the CLI refuses an invalid, repeated or misplaced intent", t => {
   const { target } = fixture(t), before = intentTree(target);
   for (const args of [
     ['next', '--intent'], ['next', '--intent', 'unknown'],
@@ -1269,7 +1276,7 @@ test("CLI refusal of intention, invalid, repeated or in another command", t => {
   assert.deepEqual(intentTree(target), before);
 });
 
-test("tools preserves arguments --intent opaque after separator", t => {
+test("tools passes --intent arguments through untouched after the separator", t => {
   const opaque = ['--', '--intent', 'unknown', '--intent', 'product'];
   const parsed = parseArgs(['tools', 'run', 'agent-browser', ...opaque]);
   assert.equal(parsed.command, 'tools');
@@ -1284,7 +1291,7 @@ test("tools preserves arguments --intent opaque after separator", t => {
   assert.deepEqual(JSON.parse(response.toolOutput), ['run', 'agent-browser', ...opaque]);
 });
 
-test("help and version remain global with valid intent", t => {
+test("help and version stay global with a valid intent", t => {
   const { target } = fixture(t), before = intentTree(target);
   for (const [flag, expected] of [['--help', 'help'], ['--version', 'version']]) {
     const args = ['next', '--intent', 'product', flag, '--json', '--target', target];

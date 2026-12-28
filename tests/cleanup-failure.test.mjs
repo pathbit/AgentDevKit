@@ -46,7 +46,7 @@ function stageContaining(scratch, path, ...parts) {
 }
 
 for (const kind of ['install', 'sync']) for (const frozen of [false, true]) {
-  test(`${kind}: falha ${frozen ? 'congelada' : 'normal'} de escrita preserva temporário para revisão`, { timeout: 120000 }, t => {
+  test(`${kind}: a ${frozen ? 'frozen' : 'normal'} write failure keeps the temporary file for review`, { timeout: 120000 }, t => {
     const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-cleanup-io-')));
     t.after(() => {
       t.mock.restoreAll();
@@ -54,20 +54,20 @@ for (const kind of ['install', 'sync']) for (const frozen of [false, true]) {
       fs.rmSync(root, { recursive: true, force: true });
     });
     assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-    put(root, '.gitignore', '# regra humana\n');
-    put(root, 'human.txt', 'humano staged\n');
+    put(root, '.gitignore', '# human rule\n');
+    put(root, 'human.txt', 'human staged\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
-    fs.appendFileSync(join(root, 'human.txt'), 'humano unstaged\n');
+    fs.appendFileSync(join(root, 'human.txt'), 'human unstaged\n');
     const paths = ['.git/index', '.gitignore', 'human.txt'];
     const before = paths.map(p => fs.readFileSync(join(root, p)));
     let operation, updatedFile;
     if (kind === 'install') {
       updatedFile = 'AGENTS.md';
-      put(root, updatedFile, '# Instruções da equipe\n');
+      put(root, updatedFile, '# Team instructions\n');
       const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
       operation = () => applyPlan(plan);
     } else {
-      put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+      put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
       for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
         put(root, `.pbai4devs/templates/gitignore/${name}`,
           fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${name}`, import.meta.url)));
@@ -77,16 +77,16 @@ for (const kind of ['install', 'sync']) for (const frozen of [false, true]) {
       put(root, skill, originalSkill);
       operation = () => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {} });
       assert.equal(operation().exitCode, 0);
-      put(root, skill, originalSkill.replace('Fixture.', 'Fixture revisada.'));
+      put(root, skill, originalSkill.replace('Fixture.', 'Revised fixture.'));
       updatedFile = '.claude/skills/demo/SKILL.md';
     }
     const updatedPath = join(root, updatedFile), updatedBefore = fs.readFileSync(updatedPath);
     const write = fs.writeFileSync, remove = fs.rmSync;
     const marker = kind === 'install' ? /\.agentdevkit-[0-9a-f-]{36}$/i : /\.sync\.[0-9a-f-]{36}$/i;
-    const partial = Buffer.from('dados sintéticos retidos\n');
+    const partial = Buffer.from('retained synthetic data\n');
     let temporary, initialIdentity;
     const removals = [];
-    const original = Object.assign(new Error('falha sintética de escrita'), { code: 'EACCES' });
+    const original = Object.assign(new Error('synthetic write failure'), { code: 'EACCES' });
     if (frozen) Object.freeze(original);
     t.mock.method(fs, 'writeFileSync', (file, data, options) => {
       if (!temporary && typeof file === 'string' && file.startsWith(root + sep) && marker.test(file)
@@ -108,10 +108,10 @@ for (const kind of ['install', 'sync']) for (const frozen of [false, true]) {
       t.mock.restoreAll();
       syncBuiltinESMExports();
     }
-    assert.ok(temporary, 'falha de escrita deve ser atingida');
-    assert.ok(failure, 'operação deve falhar');
+    assert.ok(temporary, 'the write failure must be reached');
+    assert.ok(failure, 'the operation must fail');
     assert.equal(failure.code, 'EACCES');
-    assert.ok(includesCause(failure, original), 'causa original preservada');
+    assert.ok(includesCause(failure, original), 'the original cause is kept');
     const recovery = inspectProjectRecovery(root);
     assert.equal(recovery.status, 'pending');
     assert.ok(temporary.startsWith(recovery.stage + sep));
@@ -122,14 +122,14 @@ for (const kind of ['install', 'sync']) for (const frozen of [false, true]) {
     assert.equal(retained.dev, initialIdentity.dev);
     assert.equal(retained.mode, initialIdentity.mode);
     const diagnostics = collectErrorDiagnostics(failure);
-    assert.ok(diagnostics.preservedPaths.includes(temporary), 'diagnóstico deve incluir o caminho retido');
+    assert.ok(diagnostics.preservedPaths.includes(temporary), 'diagnostics must include the retained path');
     assert.deepEqual(diagnostics.cleanupFailures, []);
     assert.deepEqual(fs.readFileSync(updatedPath), updatedBefore);
     assert.deepEqual(paths.map(p => fs.readFileSync(join(root, p))), before);
   });
 }
 
-test("stage cleaning failure maintains cause and scope of stage", { timeout: 120000 }, t => {
+test("a stage cleanup failure keeps the cause and the scope of the stage", { timeout: 120000 }, t => {
   const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-cleanup-stage-')));
   const root = join(base, 'project'), scratch = join(base, 'scratch');
   fs.mkdirSync(root);
@@ -142,14 +142,14 @@ test("stage cleaning failure maintains cause and scope of stage", { timeout: 120
     fs.rmSync(base, { recursive: true, force: true });
   });
   assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-  put(root, '.gitignore', '# humano\n');
-  put(root, 'human.txt', 'preservar\n');
+  put(root, '.gitignore', '# human\n');
+  put(root, 'human.txt', 'keep\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
   const paths = ['.git/index', '.gitignore', 'human.txt'];
   const before = paths.map(p => fs.readFileSync(join(root, p)));
   const rm = fs.rmSync;
   let temporary;
-  const original = Object.freeze(Object.assign(new Error('falha sintética de limpeza no estágio'), { code: 'EACCES' }));
+  const original = Object.freeze(Object.assign(new Error('synthetic stage cleanup failure'), { code: 'EACCES' }));
   t.mock.method(fs, 'rmSync', (file, ...args) => {
     if (!temporary && typeof file === 'string' && dirname(file) === scratch && basename(file).startsWith('agentdevkit-')) {
       temporary = file;
@@ -164,7 +164,7 @@ test("stage cleaning failure maintains cause and scope of stage", { timeout: 120
     syncBuiltinESMExports();
     restoreTemp();
   }
-  assert.ok(temporary, 'falha deve ocorrer em estágio controlado');
+  assert.ok(temporary, 'the failure must happen in a controlled stage');
   assert.equal(failure?.code, 'EACCES');
   assert.equal(failure?.diagnosticsScope, 'staging');
   assert.ok(includesCause(failure, original));
@@ -188,15 +188,15 @@ test("CLI JSON identifies the stage without publishing human content", { timeout
     fs.rmSync(base, { recursive: true, force: true });
   });
   assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-  const marker = 'CONTEUDO_HUMANO_SINTETICO_6291';
-  put(root, '.gitignore', '# humano\n');
+  const marker = 'SYNTHETIC_HUMAN_CONTENT_6291';
+  put(root, '.gitignore', '# human\n');
   put(root, 'human.txt', marker + '\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
   const paths = ['.git/index', '.gitignore', 'human.txt'];
   const before = paths.map(p => fs.readFileSync(join(root, p)));
   const rm = fs.rmSync;
   let temporary;
-  const original = Object.freeze(Object.assign(new Error('falha sintética de limpeza'), { code: 'EACCES' }));
+  const original = Object.freeze(Object.assign(new Error('synthetic cleanup failure'), { code: 'EACCES' }));
   t.mock.method(fs, 'rmSync', (file, ...args) => {
     if (!temporary && typeof file === 'string' && dirname(file) === scratch && basename(file).startsWith('agentdevkit-')) {
       temporary = file;
@@ -232,7 +232,7 @@ test("CLI JSON identifies the stage without publishing human content", { timeout
 });
 
 for (const frozen of [false, true]) {
-  test(`CLI não divulga falha secundária de limpeza do estágio (congelada=${frozen})`, { timeout: 120000 }, async t => {
+  test(`CLI does not disclose a secondary stage cleanup failure (frozen=${frozen})`, { timeout: 120000 }, async t => {
     const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-cleanup-secondary-')));
     const root = join(base, 'project'), scratch = join(base, 'scratch');
     fs.mkdirSync(root); fs.mkdirSync(scratch);
@@ -243,7 +243,7 @@ for (const frozen of [false, true]) {
       fs.rmSync(base, { recursive: true, force: true });
     });
     assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-    put(root, '.gitignore', '# humano\n');
+    put(root, '.gitignore', '# human\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
     const paths = ['.git/index', '.gitignore'], before = paths.map(path => fs.readFileSync(join(root, path)));
     const read = fs.readdirSync, remove = fs.rmSync;
@@ -253,11 +253,11 @@ for (const frozen of [false, true]) {
       if (!injected && candidate && new Error().stack.includes('synchronize')) {
         stage = candidate;
         injected = true;
-        throw Object.assign(new Error('Falha primária sintética.'), { code: 'EIO' });
+        throw Object.assign(new Error('Synthetic primary failure.'), { code: 'EIO' });
       }
       return read(path, ...args);
     });
-    const sentinel = 'SENTINELA_LIMPEZA_SECUNDARIA_937';
+    const sentinel = 'SECONDARY_CLEANUP_SENTINEL_937';
     t.mock.method(fs, 'rmSync', (path, ...args) => {
       if (injected && path === stage) {
         cleaned = true;
@@ -285,19 +285,19 @@ for (const frozen of [false, true]) {
 
 for (const frozen of [false, true]) {
   for (const format of ['api', 'json', 'human']) {
-    test(`falha primária da limpeza final é segura (${format}, congelada=${frozen})`, { timeout: 120000 }, t => {
+    test(`a primary final cleanup failure is safe (${format}, frozen=${frozen})`, { timeout: 120000 }, t => {
       const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-final-cleanup-')));
       const root = join(base, 'project'), scratch = join(base, 'scratch');
       fs.mkdirSync(root); fs.mkdirSync(scratch);
       t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(base, { recursive: true, force: true }); });
       assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-      put(root, '.gitignore', '# humano\n');
-      put(root, 'human.txt', 'humano staged\n');
+      put(root, '.gitignore', '# human\n');
+      put(root, 'human.txt', 'human staged\n');
       assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
-      fs.appendFileSync(join(root, 'human.txt'), 'humano unstaged\n');
+      fs.appendFileSync(join(root, 'human.txt'), 'human unstaged\n');
       const paths = ['.git/index', '.gitignore', 'human.txt'];
       const before = paths.map(path => fs.readFileSync(join(root, path)));
-      const marker = 'MENSAGEM_SINTETICA_LIMPEZA_FINAL_671';
+      const marker = 'SYNTHETIC_FINAL_CLEANUP_MESSAGE_671';
       let stage;
       if (format === 'api') {
         const restore = overrideTempDir(scratch), originalRm = fs.rmSync;
@@ -359,14 +359,14 @@ syncBuiltinESMExports();\n`);
 
 for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false', false], ['zero', 0], ['empty', ''], ['nan', NaN]]) {
   for (const format of ['api', 'json']) {
-    test(`falha sem valor na limpeza final não é ignorada (${name}, ${format})`, { timeout: 120000 }, async t => {
+    test(`a valueless failure in the final cleanup is not ignored (${name}, ${format})`, { timeout: 120000 }, async t => {
       const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-falsy-cleanup-')));
       const root = join(base, 'project'), scratch = join(base, 'scratch');
       fs.mkdirSync(root); fs.mkdirSync(scratch);
       const restore = overrideTempDir(scratch);
       t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restore(); fs.rmSync(base, { recursive: true, force: true }); });
       assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-      put(root, '.gitignore', '# humano\n');
+      put(root, '.gitignore', '# human\n');
       assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
       const index = fs.readFileSync(join(root, '.git/index'));
       const ignore = fs.readFileSync(join(root, '.gitignore'));
@@ -405,17 +405,17 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
 
 for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false', false], ['zero', 0], ['empty', ''], ['nan', NaN]]) {
   for (const format of ['api', 'json']) {
-    test(`falha secundária sem valor mantém causa e resíduo (${name}, ${format})`, { timeout: 120000 }, async t => {
+    test(`a valueless secondary failure keeps the cause and the leftover (${name}, ${format})`, { timeout: 120000 }, async t => {
       const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-falsy-secondary-')));
       const root = join(base, 'project'), scratch = join(base, 'scratch');
       fs.mkdirSync(root); fs.mkdirSync(scratch);
       const restore = overrideTempDir(scratch);
       t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restore(); fs.rmSync(base, { recursive: true, force: true }); });
       assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-      put(root, '.gitignore', '# humano\n');
+      put(root, '.gitignore', '# human\n');
       assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
       const index = fs.readFileSync(join(root, '.git/index'));
-      const primary = Object.assign(new Error('falha primária sintética'), { code: 'EIO' });
+      const primary = Object.assign(new Error('synthetic primary failure'), { code: 'EIO' });
       const read = fs.readdirSync, remove = fs.rmSync;
       let stage, injected = false, cleaned = false;
       t.mock.method(fs, 'readdirSync', (path, ...args) => {
@@ -458,18 +458,18 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
 }
 
 for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false', false], ['zero', 0], ['empty', ''], ['nan', NaN]]) {
-  for (const format of ['api', 'json']) for (const secondaryKind of ['erro', 'undefined']) {
-    test(`falha primária sem valor permanece causa após falha de limpeza (${name}, ${format}, ${secondaryKind})`, { timeout: 120000 }, async t => {
+  for (const format of ['api', 'json']) for (const secondaryKind of ['error', 'undefined']) {
+    test(`a valueless primary failure stays the cause after a cleanup failure (${name}, ${format}, ${secondaryKind})`, { timeout: 120000 }, async t => {
       const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-falsy-primary-')));
       const root = join(base, 'project'), scratch = join(base, 'scratch');
       fs.mkdirSync(root); fs.mkdirSync(scratch);
       const restore = overrideTempDir(scratch);
       t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restore(); fs.rmSync(base, { recursive: true, force: true }); });
       assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-      put(root, '.gitignore', '# humano\n');
+      put(root, '.gitignore', '# human\n');
       assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
       const index = fs.readFileSync(join(root, '.git/index'));
-      const secondary = secondaryKind === 'undefined' ? undefined : Object.freeze(Object.assign(new Error('FALHA_SECUNDARIA_PRIVADA_893'), { code: 'EACCES' }));
+      const secondary = secondaryKind === 'undefined' ? undefined : Object.freeze(Object.assign(new Error('PRIVATE_SECONDARY_FAILURE_893'), { code: 'EACCES' }));
       const read = fs.readdirSync, remove = fs.rmSync;
       let stage, injected = false, cleaned = false;
       t.mock.method(fs, 'readdirSync', (path, ...args) => {
@@ -502,24 +502,24 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
         assert.equal(status, 1); const result = JSON.parse(output);
         assert.equal(result.error.code, 'E_OPERATION'); assert.equal(result.error.scope, 'staging');
         assert.ok(result.error.cleanupFailures.some(item => item.path === stage && item.message === 'cleanup failed'));
-        assert.equal(output.includes('FALHA_SECUNDARIA_PRIVADA_893'), false);
+        assert.equal(output.includes('PRIVATE_SECONDARY_FAILURE_893'), false);
       }
       assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
     });
   }
 }
 
-test("previous failure to valueless sync continues as cause after cleaning failure", { timeout: 120000 }, t => {
+test("a valueless failure before sync stays the cause after a cleanup failure", { timeout: 120000 }, t => {
   const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-falsy-before-sync-')));
   const root = join(base, 'project'), scratch = join(base, 'scratch');
   fs.mkdirSync(root); fs.mkdirSync(scratch);
   const restore = overrideTempDir(scratch);
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restore(); fs.rmSync(base, { recursive: true, force: true }); });
   assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-  put(root, '.gitignore', '# humano\n');
+  put(root, '.gitignore', '# human\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
   const index = fs.readFileSync(join(root, '.git/index'));
-  const secondary = Object.freeze(Object.assign(new Error('falha secundária sintética'), { code: 'EACCES' }));
+  const secondary = Object.freeze(Object.assign(new Error('synthetic secondary failure'), { code: 'EACCES' }));
   const read = fs.readFileSync, remove = fs.rmSync;
   let stage, injected = false, cleaned = false;
   t.mock.method(fs, 'readFileSync', (path, ...args) => {
@@ -546,14 +546,14 @@ test("previous failure to valueless sync continues as cause after cleaning failu
 });
 
 for (const format of ['api', 'json']) {
-  test(`falha anterior ao sync sem valor é reportada após limpeza (${format})`, { timeout: 120000 }, async t => {
+  test(`a valueless failure before sync is reported after cleanup (${format})`, { timeout: 120000 }, async t => {
     const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-falsy-before-clean-')));
     const root = join(base, 'project'), scratch = join(base, 'scratch');
     fs.mkdirSync(root); fs.mkdirSync(scratch);
     const restore = overrideTempDir(scratch);
     t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restore(); fs.rmSync(base, { recursive: true, force: true }); });
     assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-    put(root, '.gitignore', '# humano\n');
+    put(root, '.gitignore', '# human\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
     const index = fs.readFileSync(join(root, '.git/index'));
     const read = fs.readFileSync;
@@ -590,14 +590,14 @@ for (const format of ['api', 'json']) {
 
 for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false', false], ['zero', 0], ['empty', ''], ['nan', NaN]]) {
   for (const format of ['api', 'json']) {
-    test(`falha do sync sem valor é reportada após limpeza bem-sucedida (${name}, ${format})`, { timeout: 120000 }, async t => {
+    test(`a valueless sync failure is reported after a successful cleanup (${name}, ${format})`, { timeout: 120000 }, async t => {
       const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-falsy-sync-')));
       const root = join(base, 'project'), scratch = join(base, 'scratch');
       fs.mkdirSync(root); fs.mkdirSync(scratch);
       const restore = overrideTempDir(scratch);
       t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restore(); fs.rmSync(base, { recursive: true, force: true }); });
       assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-      put(root, '.gitignore', '# humano\n');
+      put(root, '.gitignore', '# human\n');
       assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
       const index = fs.readFileSync(join(root, '.git/index'));
       const read = fs.readdirSync;
@@ -634,21 +634,21 @@ for (const [name, thrown] of [['undefined', undefined], ['null', null], ['false'
 }
 
 for (const frozen of [false, true]) for (const format of ['api', 'json', 'human']) {
-  test(`falha secundária de estágio mantém objeto na API sem projeção CLI (${format}, congelada=${frozen})`, { timeout: 120000 }, async t => {
+  test(`a secondary stage failure keeps the object in the API without a CLI projection (${format}, frozen=${frozen})`, { timeout: 120000 }, async t => {
     const base = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-secondary-api-')));
     const root = join(base, 'project'), scratch = join(base, 'scratch');
     fs.mkdirSync(root); fs.mkdirSync(scratch);
     const restoreTemp = overrideTempDir(scratch);
     t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); restoreTemp(); fs.rmSync(base, { recursive: true, force: true }); });
     assert.equal(spawnSync('git', ['init', '-q', '--template=', root]).status, 0);
-    put(root, '.gitignore', '# humano\n'); put(root, 'human.txt', 'staged\n');
+    put(root, '.gitignore', '# human\n'); put(root, 'human.txt', 'staged\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
     fs.appendFileSync(join(root, 'human.txt'), 'unstaged\n');
     const paths = ['.git/index', '.gitignore', 'human.txt'];
     const before = paths.map(path => fs.readFileSync(join(root, path)));
     const read = fs.readdirSync, remove = fs.rmSync;
-    const primary = Object.assign(new Error('FALHA_PRIMARIA_SINTETICA'), { code: 'EIO' });
-    const secondary = Object.assign(new Error('FALHA_SECUNDARIA_PRIVADA_893'), { code: 'EACCES' });
+    const primary = Object.assign(new Error('SYNTHETIC_PRIMARY_FAILURE'), { code: 'EIO' });
+    const secondary = Object.assign(new Error('PRIVATE_SECONDARY_FAILURE_893'), { code: 'EACCES' });
     if (frozen) { Object.freeze(primary); Object.freeze(secondary); }
     const primaryKeys = Object.getOwnPropertyDescriptors(primary), secondaryKeys = Object.getOwnPropertyDescriptors(secondary);
     let stage, injected, cleaned;
@@ -681,13 +681,13 @@ for (const frozen of [false, true]) for (const format of ['api', 'json', 'human'
         assert.equal(failure.cause, primary); assert.equal(failure.cleanupError, secondary);
         assert.equal(failure.cleanupError.code, 'EACCES');
         assert.equal(Object.getOwnPropertyDescriptor(failure, 'cleanupError').enumerable, false);
-        assert.equal(JSON.stringify(failure).includes('FALHA_SECUNDARIA_PRIVADA_893'), false);
+        assert.equal(JSON.stringify(failure).includes('PRIVATE_SECONDARY_FAILURE_893'), false);
         assert.equal(Object.hasOwn({ ...failure }, 'cleanupError'), false);
         const diagnostics = collectErrorDiagnostics(failure);
         assert.ok(diagnostics.cleanupFailures.some(x => x.path === stage && x.message === 'cleanup failed'));
-        assert.equal(JSON.stringify(diagnostics).includes('FALHA_SECUNDARIA_PRIVADA_893'), false);
+        assert.equal(JSON.stringify(diagnostics).includes('PRIVATE_SECONDARY_FAILURE_893'), false);
       } else {
-        assert.equal(status, 1); assert.equal(output.includes('FALHA_SECUNDARIA_PRIVADA_893'), false);
+        assert.equal(status, 1); assert.equal(output.includes('PRIVATE_SECONDARY_FAILURE_893'), false);
         assert.ok(output.includes('EIO'));
         if (format === 'json') {
           const result = JSON.parse(output);

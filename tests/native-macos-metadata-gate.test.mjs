@@ -21,7 +21,7 @@ test("gate isolates variables and requires exactly twelve passes", () => {
   assert.ok(args[1].some(value => value.startsWith('--test-name-pattern=')));
 });
 
-test("Gate blocks skip, TODO, absent name, duplicate and failed process", () => {
+test("the gate blocks skip, TODO, a missing name, a duplicate and a failed process", () => {
   const invalid = [
     tap().replace(expectedNames[0], `${expectedNames[0]} # SKIP`),
     tap().replace(expectedNames[0], `${expectedNames[0]} # TODO`),
@@ -39,21 +39,21 @@ test("Gate blocks skip, TODO, absent name, duplicate and failed process", () => 
   assert.throws(() => nativeGate({ platform: 'linux', exec: () => ({ status: 0, stdout: tap() }) }), /macOS/);
 });
 
-test('timeout e maxBuffer do subprocesso bloqueiam o gate', () => {
+test('subprocess timeout and maxBuffer block the gate', () => {
   for (const code of ['ETIMEDOUT', 'ENOBUFS']) {
     const error = Object.assign(new Error(code), { code });
     assert.throws(() => nativeGate({ platform: 'darwin', exec: () => ({ status: null, error, stdout: tap() }) }), /falhou/);
   }
 });
 
-test('Node real aceita 12 casos planos e recusa subteste skip e TODO', t => {
+test('real Node accepts 12 flat cases and refuses skip and TODO subtests', t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-native-gate-control-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'tests'));
   const file = join(root, 'tests/concurrent-recovery.test.mjs');
   const make = nested => "import test from 'node:test';\n" + expectedNames.map((name, index) => (
     index === 0 && nested
-      ? `test(${JSON.stringify(name)}, async t => { await t.test('omisso', {${nested}: 'prova'}, () => {}); });`
+      ? `test(${JSON.stringify(name)}, async t => { await t.test('hidden', {${nested}: 'probe'}, () => {}); });`
       : `test(${JSON.stringify(name)}, () => {});`
   )).join('\n') + '\n';
 

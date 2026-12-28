@@ -8,10 +8,10 @@ import { fixture, read, put, cli } from './client-selection-helpers.mjs';
 export const obstructionKinds = Object.freeze(['root-link', 'skills-file', 'group-file', 'leaf-link', 'leaf-directory']);
 
 export function registerObstructionTests(selection, kinds = obstructionKinds) {
-  if (!['codex', 'all'].includes(selection)) throw new Error('Seleção de teste inválida.');
+  if (!['codex', 'all'].includes(selection)) throw new Error('Invalid test selection.');
   if (!Array.isArray(kinds) || !kinds.length || new Set(kinds).size !== kinds.length
-    || kinds.some(kind => !obstructionKinds.includes(kind))) throw new Error('Partição de obstruções inválida.');
-  test(`Preserva obstruções e usa fallback apenas nas skills afetadas (${selection}: ${kinds.join(', ')})`, async t => {
+    || kinds.some(kind => !obstructionKinds.includes(kind))) throw new Error('Invalid obstruction partition.');
+  test(`Preserves obstructions and uses the fallback only for affected skills (${selection}: ${kinds.join(', ')})`, async t => {
   for (const kind of kinds) await t.test(`${selection}/${kind}`, t => {
     const root = fixture(t);
     const git = (...args) => {
@@ -48,10 +48,10 @@ export function registerObstructionTests(selection, kinds = obstructionKinds) {
     const beforeIgnore = read(root, '.gitignore');
     const installed = cli(root, ['init', '--agents', selection]);
     assert.ok(installed.preserved.some(item => item.path === obstacle));
-    assert.ok(existsSync(join(root, fallback)), 'skill afetada deve ter fallback');
+    assert.ok(existsSync(join(root, fallback)), 'the affected skill must have a fallback');
     if (!['root-link', 'skills-file'].includes(kind)) {
-      assert.ok(existsSync(join(root, unaffectedPrimary)), 'skill sem obstrução fica na rota nativa');
-      assert.equal(existsSync(join(root, unaffectedFallback)), false, 'skill sem obstrução não deve duplicar');
+      assert.ok(existsSync(join(root, unaffectedPrimary)), 'a skill without obstruction stays on the native route');
+      assert.equal(existsSync(join(root, unaffectedFallback)), false, 'a skill without obstruction must not be duplicated');
     }
     assert.equal(read(root, 'human.txt'), 'working\n');
     assert.equal(git('show', ':human.txt'), 'staged\n');
@@ -68,12 +68,12 @@ export function registerObstructionTests(selection, kinds = obstructionKinds) {
       const result = spawnSync(process.execPath, [syncScript, ...args], { cwd: root, encoding: 'utf8', timeout: 180000 });
       assert.equal(result.status, 0, result.stderr || result.stdout);
     }
-    assert.equal(cli(root, ['doctor']).ok, true, 'doctor deve reconhecer as alterações do sincronizador standalone');
+    assert.equal(cli(root, ['doctor']).ok, true, 'doctor must recognize the changes made by the standalone synchronizer');
     const verifier = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/check-resources/SCRIPT.mjs')], { cwd: root, encoding: 'utf8', timeout: 180000 });
     assert.equal(verifier.status, 0, verifier.stderr || verifier.stdout);
     cli(root, ['update']);
-    assert.ok(existsSync(join(root, primary)), 'rota nativa volta quando a obstrução é removida');
-    assert.equal(existsSync(join(root, fallback)), false, 'fallback intacto é removido após recuperação');
+    assert.ok(existsSync(join(root, primary)), 'the native route returns when the obstruction is removed');
+    assert.equal(existsSync(join(root, fallback)), false, 'an intact fallback is removed after recovery');
     assert.deepEqual(cli(root, ['update', '--dry-run']).plan, []);
     assert.equal(cli(root, ['doctor']).ok, true);
     const checkedAgain = spawnSync(process.execPath, [syncScript, '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });

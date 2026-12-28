@@ -32,16 +32,16 @@ function treeHash(root) {
 function assertScopedPointer(root, path, key, expected) {
   const text = readFileSync(join(root, path), 'utf8');
   const front = /^---\r?\n([^\r\n]+)\r?\n---(?:\r?\n|$)/.exec(text);
-  assert.ok(front, `${path}: frontmatter esperado`);
+  assert.ok(front, `${path}: expected front matter`);
   const match = new RegExp(`^${key}: (.+)$`).exec(front[1]);
-  assert.ok(match, `${path}: campo de escopo esperado`);
-  assert.deepEqual(JSON.parse(match[1]), expected, `${path}: escopo não deve ser global`);
+  assert.ok(match, `${path}: expected a scope field`);
+  assert.deepEqual(JSON.parse(match[1]), expected, `${path}: the scope must not be global`);
   const pointers = [...text.matchAll(/\[source\]\(([^)]+)\)/g)];
   assert.equal(pointers.length, 1);
   assert.equal(posix.normalize(posix.join(posix.dirname(path), pointers[0][1])), source);
 }
 
-test("glob rule maintains scope Claude and Copilot and preserves Git staged", { timeout: 240000 }, t => {
+test("a glob rule keeps its Claude and Copilot scope and preserves the Git staging area", { timeout: 240000 }, t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-scoped-rule-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (program, args) => spawnSync(program, args, { cwd: root, encoding: 'utf8', timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
@@ -55,12 +55,12 @@ test("glob rule maintains scope Claude and Copilot and preserves Git staged", { 
   };
 
   git('init', '--quiet');
-  put('.gitignore', '# Regra humana\nprivate/\n');
-  put('HUMAN.md', 'Conteúdo staged.\n');
-  put('.claude/settings.json', '{"fixture":"configuração humana"}\n');
-  put('.github/copilot-instructions.md', '# Instrução humana preexistente\n');
+  put('.gitignore', '# Human rule\nprivate/\n');
+  put('HUMAN.md', 'Staged content.\n');
+  put('.claude/settings.json', '{"fixture":"human configuration"}\n');
+  put('.github/copilot-instructions.md', '# Existing human instruction\n');
   git('add', '--', '.gitignore', 'HUMAN.md', '.claude/settings.json', '.github/copilot-instructions.md');
-  put('HUMAN.md', 'Conteúdo staged.\nEdição não staged.\n');
+  put('HUMAN.md', 'Staged content.\nUnstaged edit.\n');
   assert.equal(run('git', ['diff', '--cached', '--quiet', '--', 'HUMAN.md']).status, 1);
   assert.equal(run('git', ['diff', '--quiet', '--', 'HUMAN.md']).status, 1);
   const protectedPaths = ['.git/index', '.git/HEAD', '.git/config', '.git/info/exclude', '.gitignore', 'HUMAN.md', '.claude/settings.json', '.github/copilot-instructions.md'];
@@ -69,18 +69,18 @@ test("glob rule maintains scope Claude and Copilot and preserves Git staged", { 
   const protectedState = label => {
     for (const path of protectedPaths) assert.equal(hash(read(path)), baseline[path], `${label}: ${path}`);
     assert.equal(hash(git('diff', '--cached', '--binary', '--no-ext-diff', '--no-textconv')), staged, `${label}: diff staged`);
-    assert.equal(git('show', ':HUMAN.md'), 'Conteúdo staged.\n');
+    assert.equal(git('show', ':HUMAN.md'), 'Staged content.\n');
   };
   cliCall('init', '--agents', 'claude,copilot', '--yes');
   protectedState('init');
   const state = JSON.parse(read('.pbai4devs/state/agentdevkit.json'));
   assert.ok(state.clients.includes('claude') && state.clients.includes('copilot'));
-  const rule = `---\ntrigger: glob\nglobs: "${glob}"\ndescription: Regra sintética de backend.\n---\n\n# Backend\n\nValide as entradas.\n`;
+  const rule = `---\ntrigger: glob\nglobs: "${glob}"\ndescription: Synthetic backend rule.\n---\n\n# Backend\n\nValidate the inputs.\n`;
   const metadata = `---\npaths: ["${glob}"]\n---\n`;
   put(source, rule); put(sidecar, metadata);
   const previewTree = treeHash(root);
   const preview = cliCall('sync', '--dry-run');
-  assert.equal(treeHash(root), previewTree, 'dry-run não altera a árvore');
+  assert.equal(treeHash(root), previewTree, 'dry-run does not change the tree');
   assert.ok(preview.plan.some(item => item.path === claude && !item.conflict));
   assert.ok(preview.plan.some(item => item.path === copilot && !item.conflict));
   cliCall('sync');
@@ -98,9 +98,9 @@ test("glob rule maintains scope Claude and Copilot and preserves Git staged", { 
     else if (info.isFile() && /\.md$/i.test(path) && read(path).toString('utf8').includes('fixture-backend/RULE.md')) pointers.push(path);
   };
   scan('.claude'); scan('.github');
-  assert.deepEqual(pointers.sort(), [claude, copilot].sort(), 'não deve haver outra referência Markdown à regra');
+  assert.deepEqual(pointers.sort(), [claude, copilot].sort(), 'there must be no other Markdown reference to the rule');
   const checkTree = treeHash(root);
   cliCall('sync', '--check');
-  assert.equal(treeHash(root), checkTree, 'check não altera a árvore');
+  assert.equal(treeHash(root), checkTree, 'check does not change the tree');
   protectedState('check');
 });

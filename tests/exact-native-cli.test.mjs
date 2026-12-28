@@ -20,7 +20,7 @@ function setup(t) {
   const donor = fixture(t); cli(donor, ['init', '--agents', 'codex']);
   const reference = bytes(donor, target); assert.ok(reference);
   const root = fixture(t);
-  put(root, '.gitignore', '# regra humana\n'); put(root, 'README.md', '# humano\n');
+  put(root, '.gitignore', '# human rule\n'); put(root, 'README.md', '# human\n');
   put(root, 'human.txt', 'staged\n'); put(root, target, reference);
   git(root, 'add', '--', '.gitignore', 'README.md', 'human.txt', target);
   writeFileSync(join(root, 'human.txt'), 'staged\nunstaged\n');
@@ -33,7 +33,7 @@ function snapshot(root) {
 test("the legitimate overlay of direct sync is accepted by the CLI", { timeout: 180000 }, t => {
   const root = fixture(t), agent = '.claude/agents/implementer.md';
   const metadata = '.pbai4devs/agents/implementer/claude.yaml';
-  put(root, '.gitignore', '# humano\n'); put(root, 'human.txt', 'staged\n');
+  put(root, '.gitignore', '# human\n'); put(root, 'human.txt', 'staged\n');
   git(root, 'add', '--', '.gitignore', 'human.txt');
   put(root, 'human.txt', 'staged\nunstaged\n');
   cli(root, ['init', '--agents', 'claude']);
@@ -59,7 +59,7 @@ test("the legitimate overlay of direct sync is accepted by the CLI", { timeout: 
   assert.deepEqual(Object.fromEntries(paths.map(path => [path, bytes(root, path)])), before);
 });
 
-test("CLI maintains identical reference without adoption, with discovery and staged index", { timeout: 180000 }, t => {
+test("CLI keeps an identical reference without adopting it, with discovery and a staged index", { timeout: 180000 }, t => {
   const { root, reference } = setup(t), before = snapshot(root);
   for (const args of [['init', '--agents', 'antigravity,codex'], ['update'], ['sync'], ['sync', '--check'], ['sync'], ['sync', '--check']]) {
     const result = cli(root, args); assert.equal(result.ok, true, args.join(' '));
@@ -74,7 +74,7 @@ test("CLI maintains identical reference without adoption, with discovery and sta
   }
 });
 
-test("plan keeps specific diagnosis of reference not Claude already satisfied", { timeout: 180000 }, t => {
+test("the plan keeps a specific diagnosis for a non-Claude reference that is already satisfied", { timeout: 180000 }, t => {
   const { root, reference } = setup(t); cli(root, ['init', '--agents', 'codex']);
   const before = snapshot(root), plan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
   assert.equal(plan.preserved.find(item => item.path === target)?.reason, 'existing-reference-satisfied');
@@ -82,18 +82,18 @@ test("plan keeps specific diagnosis of reference not Claude already satisfied", 
   assert.deepEqual(bytes(root, target), reference);
 });
 
-test('plano continua classificando arquivo nativo desconhecido como existente', { timeout: 180000 }, t => {
-  const { root } = setup(t), extra = '.codex/commands/humano.md'; cli(root, ['init', '--agents', 'codex']);
-  put(root, extra, '# Comando humano\n');
+test('the plan still classifies an unknown native file as existing', { timeout: 180000 }, t => {
+  const { root } = setup(t), extra = '.codex/commands/human.md'; cli(root, ['init', '--agents', 'codex']);
+  put(root, extra, '# Human command\n');
   const before = bytes(root, extra), plan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
   assert.equal(plan.preserved.find(item => item.path === extra)?.reason, 'existing-file');
   assert.deepEqual(bytes(root, extra), before);
 });
 
-test("CLI does not consider different human text or metadata equivalent", { timeout: 180000 }, t => {
+test("CLI does not treat different human text or metadata as equivalent", { timeout: 180000 }, t => {
   for (const variant of ['extra', 'metadata']) {
     const { root, reference } = setup(t);
-    const content = variant === 'extra' ? Buffer.concat([reference, Buffer.from('Nota humana.\n')]) : Buffer.from(reference.toString('utf8').replace('description:', 'description: Conteúdo humano '));
+    const content = variant === 'extra' ? Buffer.concat([reference, Buffer.from('Human note.\n')]) : Buffer.from(reference.toString('utf8').replace('description:', 'description: Human content '));
     put(root, target, content); git(root, 'add', '--', target); const before = snapshot(root);
     const plan = planInstallation({ target: root, mode: 'init', language: 'pt', clients: ['codex'] });
     assert.notEqual(plan.preserved.find(item => item.path === target)?.reason, 'existing-reference-satisfied');
@@ -101,9 +101,9 @@ test("CLI does not consider different human text or metadata equivalent", { time
   }
 });
 
-test("CLI preserves staged index different from the note present in the disc", { timeout: 180000 }, t => {
+test("CLI preserves a staged index that differs from the pointer on disk", { timeout: 180000 }, t => {
   const { root, reference } = setup(t); cli(root, ['init', '--agents', 'antigravity,codex']);
-  const staged = 'apontamento staged sintético diferente\n';
+  const staged = 'different synthetic staged pointer\n';
   put(root, target, staged); git(root, 'add', '--', target); put(root, target, reference);
   const before = snapshot(root), diff = git(root, 'diff', '--cached', '--binary', '--no-ext-diff', '--no-textconv');
   assert.equal(git(root, 'show', `:${target}`), staged);
@@ -120,7 +120,7 @@ test("CLI preserves staged index different from the note present in the disc", {
   }
 });
 
-test("CLI leaves crude tombstones on the legacy path without applying the plan", { timeout: 180000 }, t => {
+test("raw tombstones take the legacy path without applying the plan", { timeout: 180000 }, t => {
   const { root } = setup(t); cli(root, ['init', '--agents', 'codex']);
   const original = bytes(root, derived);
   for (const kind of ['file', 'block']) {

@@ -18,7 +18,7 @@ const file = (root, relative) => join(root, relative);
 const put = (root, relative, content) => { mkdirSync(dirname(file(root, relative)), { recursive: true }); writeFileSync(file(root, relative), content); };
 const read = (root, relative) => readFileSync(file(root, relative));
 const run = (root, options = {}) => synchronize({ root, localIgnores: false, generateEntrypoints: false, output() {}, ...options });
-const rule = (trigger, extra = '') => `---\ntrigger: ${trigger}\n${extra}description: Regra sintética.\n---\n\n# Regra sintética\n\nConteúdo original da regra.\n`;
+const rule = (trigger, extra = '') => `---\ntrigger: ${trigger}\n${extra}description: Synthetic rule.\n---\n\n# Synthetic rule\n\nOriginal rule content.\n`;
 
 function git(root, ...args) {
   const result = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true });
@@ -37,7 +37,7 @@ function snapshot(root) {
       if (entry.isSymbolicLink()) items.push([path, 'link', mode, readlinkSync(file(root, path))]);
       else if (entry.isDirectory()) { items.push([path, 'directory', mode]); walk(path); }
       else if (entry.isFile()) items.push([path, 'file', mode, createHash('sha256').update(read(root, path)).digest('hex')]);
-      else throw Error(`Tipo inesperado na fixture: ${path}`);
+      else throw Error(`Unexpected entry type in the fixture: ${path}`);
     }
   }
   walk();
@@ -52,15 +52,15 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'adk-claude-scope-integration-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '--quiet');
-  put(root, '.gitignore', '# Regra humana\nprivate/\n');
-  put(root, 'human.txt', 'staged humano\n');
+  put(root, '.gitignore', '# Human rule\nprivate/\n');
+  put(root, 'human.txt', 'staged human\n');
   git(root, 'add', '--', '.gitignore', 'human.txt');
-  put(root, 'human.txt', 'staged humano\nedição humana não staged\n');
-  writeFileSync(file(root, '.git/info/exclude'), '# Exclude humano\nprivate-local/\n');
+  put(root, 'human.txt', 'staged human\nunstaged human edit\n');
+  writeFileSync(file(root, '.git/info/exclude'), '# Human exclude\nprivate-local/\n');
   put(root, '.pbai4devs/templates/gitignore/agents.ignore', '# Cache\n/*\n!/.gitignore\n{{ALLOWLIST}}\n/cache/\n*.log\n');
   put(root, '.pbai4devs/templates/gitignore/clients.json', '{}\n');
-  put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Compartilhado\n/tools/*/.local/\n');
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
+  put(root, '.pbai4devs/templates/gitignore/shared.ignore', '# Shared\n/tools/*/.local/\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
   const before = protectedGit(root);
   assert.equal(run(root).exitCode, 0);
   assert.deepEqual(protectedGit(root), before);
@@ -83,7 +83,7 @@ test("glob with explicit native mapping uses paths and preserves index and exclu
   const root = fixture(t), gitBefore = protectedGit(root);
   put(root, source, rule('glob', 'globs: "src/**/*.ts"\n'));
   put(root, metadata, '---\npaths: ["src/**/*.ts"]\n---\n');
-  put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${native}|${source}|${metadata}\n`);
+  put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${native}|${source}|${metadata}\n`);
   assert.equal(run(root).exitCode, 0);
   assert.deepEqual(parseClaudePaths(read(root, native).toString(), { metadataOnly: false }), {
     ok: true, paths: ['src/**/*.ts'],
@@ -97,33 +97,33 @@ test("glob with explicit native mapping uses paths and preserves index and exclu
 
 test("valid alternative Claude mapping is not announced as just explicit reading", t => {
   const root = fixture(t), gitBefore = protectedGit(root), alternate = '.claude/rules/custom-scope.md';
-  put(root, source, rule('glob', 'globs: "origem/**/*.ts"\n'));
-  put(root, metadata, '---\npaths: ["destino/**/*.ts"]\n---\n');
-  put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${alternate}|${source}|${metadata}\n`);
+  put(root, source, rule('glob', 'globs: "source/**/*.ts"\n'));
+  put(root, metadata, '---\npaths: ["target/**/*.ts"]\n---\n');
+  put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${alternate}|${source}|${metadata}\n`);
   const result = run(root);
   assert.equal(result.exitCode, 0);
   assert.equal(result.scopeOmissions.some(item => item.source === source), false);
   assert.ok(result.claudeRetiredTargets.some(item => item.source === source && item.target === native));
-  assert.deepEqual(parseClaudePaths(read(root, alternate).toString(), { metadataOnly: false }), { ok: true, paths: ['destino/**/*.ts'] });
+  assert.deepEqual(parseClaudePaths(read(root, alternate).toString(), { metadataOnly: false }), { ok: true, paths: ['target/**/*.ts'] });
   assert.equal(existsSync(file(root, native)), false);
   assert.deepEqual(protectedGit(root), gitBefore);
 });
 
 test("alternative mapping does not hide global rule legacy in default destination", t => {
   const root = fixture(t), alternate = '.claude/rules/custom-scope.md';
-  put(root, source, rule('glob', 'globs: "origem/**/*.ts"\n'));
-  put(root, metadata, '---\npaths: ["destino/**/*.ts"]\n---\n');
-  put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${alternate}|${source}|${metadata}\n`);
-  put(root, native, '# Regra antiga humana global\n');
+  put(root, source, rule('glob', 'globs: "source/**/*.ts"\n'));
+  put(root, metadata, '---\npaths: ["target/**/*.ts"]\n---\n');
+  put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${alternate}|${source}|${metadata}\n`);
+  put(root, native, '# Old global human rule\n');
   const before = snapshot(root), gitBefore = protectedGit(root);
   assert.notEqual(run(root, { check: true }).exitCode, 0);
-  assert.throws(() => run(root, { force: true }), /preservad|conflito/i);
+  assert.throws(() => run(root, { force: true }), /preserved|conflict/i);
   assert.deepEqual(snapshot(root), before);
   assert.deepEqual(protectedGit(root), gitBefore);
 });
 
 for (const trigger of ['manual', 'model_decision']) {
-  pendingTest(`${trigger} não deve gerar arquivo em .claude/rules e mantém fonte própria`, t => {
+  pendingTest(`${trigger} must not create a file in .claude/rules and keeps its own source`, t => {
     const root = fixture(t), gitBefore = protectedGit(root), content = rule(trigger);
     put(root, source, content);
     const beforeCheck = snapshot(root);
@@ -132,52 +132,52 @@ for (const trigger of ['manual', 'model_decision']) {
     run(root);
     assert.deepEqual(protectedGit(root), gitBefore);
     assert.equal(read(root, source).toString(), content);
-    assert.equal(existsSync(file(root, native)), false, 'regra não deve ser carregada globalmente');
+    assert.equal(existsSync(file(root, native)), false, 'the rule must not be loaded globally');
     // Does not require fallback to create file in references/rules.
   });
 }
 
-pendingTest('glob sem mapeamento Claude não pode ser ativado globalmente por omissão', t => {
+pendingTest('a glob without a Claude mapping is not activated globally by default', t => {
   const root = fixture(t), gitBefore = protectedGit(root);
   put(root, source, rule('glob', 'globs: "src/**/*.ts"\n'));
   run(root);
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.equal(existsSync(file(root, native)), false, 'escopo Claude não informado exige fallback explícito');
+  assert.equal(existsSync(file(root, native)), false, 'a missing Claude scope requires an explicit fallback');
 });
 
-pendingTest('YAML Claude malformado bloqueia a transação inteira sem tocar Git', t => {
+pendingTest('malformed Claude YAML blocks the whole transaction without touching Git', t => {
   const root = fixture(t);
   put(root, source, rule('glob', 'globs: "src/**/*.ts"\n'));
   put(root, metadata, '---\npaths: ["src/**/*.ts"\n---\n');
-  put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${native}|${source}|${metadata}\n`);
+  put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${native}|${source}|${metadata}\n`);
   const before = snapshot(root), gitBefore = protectedGit(root);
   assert.notEqual(run(root, { check: true }).exitCode, 0);
-  assert.deepEqual(snapshot(root), before, 'check deve ser somente leitura');
+  assert.deepEqual(snapshot(root), before, 'check must be read-only');
   let error;
   try { run(root); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.deepEqual(snapshot(root), before, 'YAML inválido deve falhar antes de qualquer gravação');
-  assert.ok(error, 'YAML inválido deve ser rejeitado');
+  assert.deepEqual(snapshot(root), before, 'invalid YAML must fail before anything is written');
+  assert.ok(error, 'invalid YAML must be refused');
 });
 
-pendingTest('colisão de paths humanos diferentes é preservada mesmo com force', t => {
-  const root = fixture(t), human = '---\npaths: ["docs/**/*.md"]\n---\n\n# Humano\n\nPreservar integralmente.\n';
+pendingTest('a collision with different human paths is preserved even with force', t => {
+  const root = fixture(t), human = '---\npaths: ["docs/**/*.md"]\n---\n\n# Human\n\nKeep all of it.\n';
   put(root, source, rule('glob', 'globs: "src/**/*.ts"\n'));
   put(root, metadata, '---\npaths: ["src/**/*.ts"]\n---\n');
   put(root, native, human);
-  put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${native}|${source}|${metadata}\n`);
+  put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${native}|${source}|${metadata}\n`);
   const gitBefore = protectedGit(root), beforeCheck = snapshot(root);
   assert.notEqual(run(root, { check: true }).exitCode, 0);
   assert.deepEqual(snapshot(root), beforeCheck);
   let result, error;
   try { result = run(root, { force: true }); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.equal(read(root, native).toString(), human, 'force não pode ampliar instrução humana');
-  if (error) assert.match(error.message, /escopo|conflito|preservad|paths/i);
-  else assert.ok(result.preserved.some(item => item.path === native), 'a colisão preservada deve ser relatada');
+  assert.equal(read(root, native).toString(), human, 'force must not widen a human instruction');
+  if (error) assert.match(error.message, /scope|conflict|preserved|paths/i);
+  else assert.ok(result.preserved.some(item => item.path === native), 'the preserved collision must be reported');
 });
 
-pendingTest('migração não apaga referência legada baseada apenas em hash de conteúdo', t => {
+pendingTest('migration does not delete a legacy reference based on a content hash alone', t => {
   const root = fixture(t);
   put(root, source, rule('always_on'));
   run(root);
@@ -189,13 +189,13 @@ pendingTest('migração não apaga referência legada baseada apenas em hash de 
   let result, error;
   try { result = run(root); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.deepEqual(snapshot(root), before, 'hash de bytes não prova metadados ou propriedade atual');
-  assert.ok(error || result.exitCode !== 0, 'a referência potencialmente global deve ser reportada');
+  assert.deepEqual(snapshot(root), before, 'a byte hash does not prove current metadata or ownership');
+  assert.ok(error || result.exitCode !== 0, 'the potentially global reference must be reported');
   assert.ok(existsSync(file(root, source)));
 });
 
-pendingTest('migração preserva modo humano em referência legada com bytes gerenciados', t => {
-  if (process.platform === 'win32') { t.skip('modo POSIX não é equivalente a ACL no Windows'); return; }
+pendingTest('migration preserves a human file mode on a legacy reference with managed bytes', t => {
+  if (process.platform === 'win32') { t.skip('a POSIX mode is not equivalent to an ACL on Windows'); return; }
   const root = fixture(t);
   put(root, source, rule('always_on'));
   run(root);
@@ -205,16 +205,16 @@ pendingTest('migração preserva modo humano em referência legada com bytes ger
   let result, error;
   try { result = run(root, { force: true }); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.deepEqual(snapshot(root), before, 'modo alterado deve ser preservado');
-  assert.ok(error || result.exitCode !== 0, 'a referência potencialmente global deve ser reportada');
+  assert.deepEqual(snapshot(root), before, 'the changed mode must be preserved');
+  assert.ok(error || result.exitCode !== 0, 'the potentially global reference must be reported');
 });
 
-pendingTest('migração preserva substituto humano de bytes idênticos em referência legada', t => {
+pendingTest('migration preserves a human replacement with identical bytes on a legacy reference', t => {
   const root = fixture(t);
   put(root, source, rule('always_on'));
   run(root);
   const original = lstatSync(file(root, native), { bigint: true }), bytes = read(root, native);
-  const replacement = `${native}.humano`;
+  const replacement = `${native}.human`;
   put(root, replacement, bytes);
   renameSync(file(root, replacement), file(root, native));
   const human = lstatSync(file(root, native), { bigint: true });
@@ -224,36 +224,36 @@ pendingTest('migração preserva substituto humano de bytes idênticos em refer�
   let result, error;
   try { result = run(root, { force: true }); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.deepEqual(snapshot(root), before, 'substituto de bytes idênticos deve ser preservado');
+  assert.deepEqual(snapshot(root), before, 'the replacement with identical bytes must be preserved');
   const after = lstatSync(file(root, native), { bigint: true });
   if (human.ino) { assert.equal(after.ino, human.ino); assert.equal(after.dev, human.dev); }
-  assert.ok(error || result.exitCode !== 0, 'a referência potencialmente global deve ser reportada');
+  assert.ok(error || result.exitCode !== 0, 'the potentially global reference must be reported');
 });
 
-pendingTest('migração preserva alvo nativo antigo removido do manifesto', t => {
+pendingTest('migration preserves an old native target removed from the manifest', t => {
   const root = fixture(t), custom = '.claude/rules/custom.md';
   put(root, source, rule('always_on'));
-  put(root, '.pbai4devs/espelhos.conf', `agente|.claude|agrupado\nnativo|${custom}|${source}\n`);
+  put(root, '.pbai4devs/mirrors.conf', `agent|.claude|grouped\nnative|${custom}|${source}\n`);
   run(root);
   const bytes = read(root, custom), original = lstatSync(file(root, custom), { bigint: true });
-  put(root, `${custom}.humano`, bytes);
-  renameSync(file(root, `${custom}.humano`), file(root, custom));
+  put(root, `${custom}.human`, bytes);
+  renameSync(file(root, `${custom}.human`), file(root, custom));
   const human = lstatSync(file(root, custom), { bigint: true });
   if (original.ino && human.ino) assert.notEqual(human.ino, original.ino);
   rmSync(file(root, native));
   put(root, source, rule('manual'));
-  put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|agrupado\n');
+  put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|grouped\n');
   const before = snapshot(root), gitBefore = protectedGit(root);
   let result, error;
   try { result = run(root, { force: true }); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.deepEqual(snapshot(root), before, 'alvo humano não deve ser removido na limpeza');
+  assert.deepEqual(snapshot(root), before, 'cleanup must not remove a human target');
   const after = lstatSync(file(root, custom), { bigint: true });
   if (human.ino) { assert.equal(after.ino, human.ino); assert.equal(after.dev, human.dev); }
-  assert.ok(error || result.exitCode !== 0, 'o apontamento antigo deve ser informado');
+  assert.ok(error || result.exitCode !== 0, 'the old pointer must be reported');
 });
 
-pendingTest('migração bloqueia referência rastreada sem alterar índice ou arquivo, inclusive com force', t => {
+pendingTest('migration blocks a tracked reference without changing the index or the file, even with force', t => {
   const root = fixture(t);
   put(root, source, rule('always_on'));
   run(root);
@@ -265,8 +265,8 @@ pendingTest('migração bloqueia referência rastreada sem alterar índice ou ar
   let error;
   try { run(root, { force: true }); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
-  assert.deepEqual(snapshot(root), before, 'arquivo rastreado e transação devem permanecer intactos');
-  assert.ok(error, 'a remoção rastreada deve ser bloqueada');
+  assert.deepEqual(snapshot(root), before, 'the tracked file and the transaction must stay intact');
+  assert.ok(error, 'removing a tracked file must be blocked');
 });
 
 test("divergent staged content blocks change of native rule even with force", t => {
@@ -274,20 +274,21 @@ test("divergent staged content blocks change of native rule even with force", t 
   put(root, source, rule('always_on'));
   run(root);
   const generated = read(root, native);
-  put(root, native, Buffer.concat([generated, Buffer.from('\nConteúdo humano staged.\n')]));
+  put(root, native, Buffer.concat([generated, Buffer.from('\nStaged human content.\n')]));
   git(root, 'add', '-f', '--', native);
   put(root, native, generated);
   put(root, source, rule('manual'));
   const before = snapshot(root), gitBefore = protectedGit(root);
   assert.notEqual(run(root, { check: true, force: true }).exitCode, 0);
   assert.deepEqual(snapshot(root), before);
-  assert.throws(() => run(root, { force: true }), /conflitos|[íi]ndice/i);
+  assert.throws(() => run(root, { force: true }), /conflicts|index/i);
   assert.deepEqual(protectedGit(root), gitBefore);
   assert.deepEqual(snapshot(root), before);
 });
 
-pendingTest('legado sem ownership não é removido nem adotado mesmo com force', t => {
-  const root = fixture(t), human = '---\ntrigger: manual\ndescription: Humano.\n---\n\n# Humano\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).\n';
+pendingTest('an unowned legacy file is neither removed nor adopted, even with force', t => {
+  // The pointer keeps the words that earlier versions wrote.
+  const root = fixture(t), human = '---\ntrigger: manual\ndescription: Human.\n---\n\n# Human\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/demo/RULE.md).\n';
   put(root, source, rule('manual'));
   put(root, native, human);
   git(root, 'add', '-f', '--', native);
@@ -296,20 +297,20 @@ pendingTest('legado sem ownership não é removido nem adotado mesmo com force',
   try { result = run(root, { force: true }); } catch (caught) { error = caught; }
   assert.deepEqual(protectedGit(root), gitBefore);
   const derived = JSON.parse(read(root, '.pbai4devs/state/derived.json').toString());
-  assert.equal(Object.hasOwn(derived.files ?? {}, native), false, 'bytes iguais não comprovam ownership integral');
-  assert.equal(Object.hasOwn(derived.blocks ?? {}, native), false, 'conteúdo humano não deve ser adotado como bloco');
+  assert.equal(Object.hasOwn(derived.files ?? {}, native), false, 'equal bytes do not prove full ownership');
+  assert.equal(Object.hasOwn(derived.blocks ?? {}, native), false, 'human content must not be adopted as a block');
   assert.equal(read(root, native).toString(), human);
-  if (error) assert.match(error.message, /escopo|conflito|preservad|ownership|propriedade/i);
-  else assert.ok(result.preserved.some(item => item.path === native), 'a referência sem ownership deve ser relatada');
+  if (error) assert.match(error.message, /scope|conflict|preserved|ownership/i);
+  else assert.ok(result.preserved.some(item => item.path === native), 'the unowned reference must be reported');
 });
 
 test("diagnosis does not affirm explicit reading when legacy can carry globally", t => {
   const root = fixture(t); put(root, source, rule('manual'));
-  put(root, native, '---\ndescription: legado\n---\n\n# Legado global\n');
+  put(root, native, '---\ndescription: legacy\n---\n\n# Global legacy\n');
   const before = snapshot(root), messages = [];
   const result = run(root, { check: true, output: message => messages.push(message) });
   assert.equal(result.exitCode, 1);
   assert.equal(result.scopeOmissions.find(item => item.source === source)?.status, 'activation-unverified');
-  assert.match(messages.join('\n'), /podem continuar ativos globalmente/);
+  assert.match(messages.join('\n'), /may still load globally/);
   assert.deepEqual(snapshot(root), before);
 });

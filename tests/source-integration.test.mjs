@@ -17,38 +17,38 @@ const state = '.pbai4devs/state/derived.json';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const get = (root, path) => readFileSync(join(root, path));
 const put = (root, path, bytes) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), bytes); };
-const gitEnvironment = root => ({ ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_CONFIG_GLOBAL: join(root, '.git-config-ausente'), GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' });
+const gitEnvironment = root => ({ ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_CONFIG_GLOBAL: join(root, '.git-config-missing'), GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' });
 function git(root, ...args) {
   const result = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', env: gitEnvironment(root) });
   assert.equal(result.status, 0, result.stderr);
 }
 
-test("successful real diagnosis does not guarantee target dependencies", { timeout: 180000 }, t => {
+test("a successful real diagnosis does not guarantee the target's dependencies", { timeout: 180000 }, t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-bootstrap-integration-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const cli = spawnSync(process.execPath, [join(project, 'bin/agentdevkit.mjs'), 'init', '--agents', 'codex', '--target', root, '--json'], { encoding: 'utf8', timeout: 120000 });
   assert.equal(cli.status, 0, `${cli.error?.message || ''}\n${cli.stderr}\n${cli.stdout}`);
   const target = join(root, 'probe.cjs');
-  writeFileSync(target, `const {spawnSync}=require('node:child_process'); const p=spawnSync('adk-tool-nao-existe-197834',[]); console.log('DEPENDENCIA_AUSENTE='+(p.error?.code==='ENOENT')); process.exit(29);\n`);
+  writeFileSync(target, `const {spawnSync}=require('node:child_process'); const p=spawnSync('adk-tool-missing-197834',[]); console.log('MISSING_DEPENDENCY='+(p.error?.code==='ENOENT')); process.exit(29);\n`);
   const npm = findNpmCli();
-  assert.ok(npm, 'npm é necessário para a verificação de integração do bootstrap');
+  assert.ok(npm, 'npm is required for the bootstrap integration check');
   const runtimeDirectory = dirname(process.execPath);
   const environment = { ...process.env, PATH: runtimeDirectory, Path: runtimeDirectory, npm_execpath: npm };
   const bootstrap = join(root, '.pbai4devs/scripts/prepare-tools/BOOTSTRAP.mjs');
-  const result = spawnSync(process.execPath, [bootstrap, '--executar', '--no-install', 'probe.cjs'], { cwd: root, env: environment, encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+  const result = spawnSync(process.execPath, [bootstrap, '--execute', '--no-install', 'probe.cjs'], { cwd: root, env: environment, encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
   assert.equal(result.status, 29, `${result.error?.message || ''}\n${result.stderr}\n${result.stdout}`);
   assert.match(result.stdout, /"tools"\s*:/);
   assert.match(result.stdout, /runtime=node/);
-  assert.match(result.stdout, /DEPENDENCIA_AUSENTE=true/);
+  assert.match(result.stdout, /MISSING_DEPENDENCY=true/);
 });
 
-test("CLI recognizes direct synchronization catalogs and preserves existing ignore", t => {
+test("the CLI recognizes catalogs from a direct sync and keeps the existing ignore file", t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-cli-sync-ownership-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '-q');
   put(root, '.gitignore', 'node_modules/\n');
-  put(root, 'AGENTS.md', '# Instruções existentes\n');
-  put(root, 'staged.txt', 'Conteúdo staged humano.\n');
+  put(root, 'AGENTS.md', '# Existing instructions\n');
+  put(root, 'staged.txt', 'Human staged content.\n');
   git(root, 'add', '-f', '.gitignore', 'AGENTS.md', 'staged.txt');
   const initial = Object.fromEntries(['.gitignore', '.git/index', 'staged.txt'].map(path => [path, get(root, path)]));
   const cliPath = join(project, 'bin/agentdevkit.mjs');
@@ -63,7 +63,7 @@ test("CLI recognizes direct synchronization catalogs and preserves existing igno
     try {
       return JSON.parse(result.stdout);
     } catch {
-      assert.fail(`Resposta CLI inválida: ${details}`);
+      assert.fail(`invalid CLI response: ${details}`);
     }
   }
   function direct(stage) {
@@ -73,34 +73,34 @@ test("CLI recognizes direct synchronization catalogs and preserves existing igno
     assert.equal(result.status, 0, `${stage}: ${result.error?.message || result.signal || ''}\n${result.stderr}\n${result.stdout}`);
   }
   runCli('init', '--agents', 'codex');
-  assert.ok(get(root, 'AGENTS.md').toString('utf8').startsWith('# Instruções existentes\n'));
-  put(root, '.pbai4devs/skills/project/human-extra/SKILL.md', '---\nname: human-extra\ndescription: Minha skill.\n---\n\n# Minha skill\n');
-  direct('skill humana');
-  direct('sincronização repetida');
+  assert.ok(get(root, 'AGENTS.md').toString('utf8').startsWith('# Existing instructions\n'));
+  put(root, '.pbai4devs/skills/project/human-extra/SKILL.md', '---\nname: human-extra\ndescription: My skill.\n---\n\n# My skill\n');
+  direct('human skill');
+  direct('repeated sync');
   assert.equal(runCli('doctor').ok, true);
   assert.equal(runCli('sync', '--check').ok, true);
   assert.equal(runCli('update').ok, true);
   assert.equal(runCli('sync', '--check').ok, true);
-  // Simulate a legacy version that legitimately registered this manifesto.
+  // Simulate an earlier version that had recorded this manifest.
   const config = '.pbai4devs/mirrors.conf', earlier = '.pbai4devs/espelhos.conf', installed = '.pbai4devs/state/agentdevkit.json';
-  put(root, earlier, Buffer.concat([get(root, config), Buffer.from('documento|legado-comprovado\n')]));
+  put(root, earlier, Buffer.concat([get(root, config), Buffer.from('documento|proven-legacy\n')]));
   rmSync(join(root, config));
   const previous = JSON.parse(get(root, installed));
   delete previous.files[config];
   previous.files[earlier] = digest(get(root, earlier));
   put(root, installed, JSON.stringify(previous, null, 2) + '\n');
-  direct('manifesto legado');
+  direct('legacy manifest');
   assert.equal(fs.existsSync(join(root, earlier)), false);
-  assert.doesNotMatch(get(root, config).toString('utf8'), /documento\|legado-comprovado/);
+  assert.doesNotMatch(get(root, config).toString('utf8'), /documento\|proven-legacy/);
   assert.equal(JSON.parse(get(root, state)).config, digest(get(root, config)));
   assert.equal(runCli('doctor').ok, true);
   assert.equal(runCli('sync', '--check').ok, true);
   assert.equal(runCli('update').ok, true);
   const template = '.pbai4devs/templates/gitignore/shared.ignore';
   const previousIgnore = get(root, '.pbai4devs/.gitignore');
-  const humanTemplate = Buffer.concat([get(root, template), Buffer.from('\n/artefato-humano/\n')]);
+  const humanTemplate = Buffer.concat([get(root, template), Buffer.from('\n/human-artifact/\n')]);
   put(root, template, humanTemplate);
-  direct('modelo de ignore humano');
+  direct('human ignore template');
   assert.deepEqual(get(root, '.pbai4devs/.gitignore'), previousIgnore);
   assert.equal(runCli('update').ok, true);
   assert.deepEqual(get(root, template), humanTemplate);
@@ -108,7 +108,7 @@ test("CLI recognizes direct synchronization catalogs and preserves existing igno
   for (const [path, content] of Object.entries(initial)) assert.deepEqual(get(root, path), content, path);
 });
 
-test("inventory several specs in stable order without choosing ambiguous increment", t => {
+test("lists several specs in a stable order without choosing an ambiguous increment", t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-spec-inventory-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name, content) => {
@@ -116,11 +116,11 @@ test("inventory several specs in stable order without choosing ambiguous increme
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   };
-  file('.pbai4devs/state/configuration/STATE.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
-  for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: aprovado\n---\n');
-  file('docs/roadmap.md', '---\nstatus: aprovado\n---\n# Roadmap\n- [ ] [Primeira](specs/01/SPEC.md)\n');
+  file('.pbai4devs/state/configuration/STATE.md', '---\npreparation: done\ntechnical_setup: pending\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
+  for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: approved\n---\n');
+  file('docs/roadmap.md', '---\nstatus: approved\n---\n# Roadmap\n- [ ] [First](specs/01/SPEC.md)\n');
   const next = () => getNextSteps({ command: 'next', target: root, installed: true })[0].skill;
-  const spec = number => file(`docs/specs/${String(number).padStart(2, '0')}/SPEC.md`, '---\nstatus: aprovado\n---\n# Spec\n');
+  const spec = number => file(`docs/specs/${String(number).padStart(2, '0')}/SPEC.md`, '---\nstatus: approved\n---\n# Spec\n');
   spec(1);
   assert.equal(next(), 'implement-spec');
   spec(26);
@@ -138,16 +138,16 @@ test("inventory several specs in stable order without choosing ambiguous increme
   assert.equal(next(), 'manage-roadmap');
 });
 
-test("late changes in specs folder invalidate inventory and choice", t => {
+test("late changes in the specs folder invalidate the inventory and the choice", t => {
   for (const mode of ['insert', 'remove']) {
     for (const inspect of [true, false]) {
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-spec-race-')));
       t.after(() => rmSync(root, { recursive: true, force: true }));
       const file = (name, content) => { const target = join(root, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, content); };
-      file('.pbai4devs/state/configuration/STATE.md', '---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
-      for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: aprovado\n---\n');
-      file('docs/roadmap.md', '---\nstatus: aprovado\n---\n# Roadmap\n- [ ] [Spec](specs/01/SPEC.md)\n');
-      const content = '---\nstatus: aprovado\n---\n# Spec\n';
+      file('.pbai4devs/state/configuration/STATE.md', '---\npreparation: done\ntechnical_setup: pending\ndocuments:\n  prd: docs/prd.md\n  ux_ui: docs/ux.md\n  design: docs/design.md\n  roadmap: docs/roadmap.md\n  specs: docs/specs\n---\n');
+      for (const name of ['prd', 'ux', 'design']) file(`docs/${name}.md`, '---\nstatus: approved\n---\n');
+      file('docs/roadmap.md', '---\nstatus: approved\n---\n# Roadmap\n- [ ] [Spec](specs/01/SPEC.md)\n');
+      const content = '---\nstatus: approved\n---\n# Spec\n';
       file('docs/specs/01/SPEC.md', content);
       if (mode === 'remove') file('docs/specs/02/SPEC.md', content);
       const original = fs.openSync; let changed = false, result;

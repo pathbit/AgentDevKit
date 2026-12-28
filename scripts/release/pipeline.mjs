@@ -115,7 +115,7 @@ export const portableProfiles = Object.freeze({
     'cli-special-mode.test.mjs', 'sync-special-mode.test.mjs', 'sync-temporary-privacy.test.mjs',
     'temporary-preservation.test.mjs',
   ]),
-  'portable-migration': Object.freeze(['linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'state-migration.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs', 'preservation-lifecycle.test.mjs']),
+  'portable-migration': Object.freeze(['linux-inplace-metadata-experiment.test.mjs', 'linux-xattr-probe.test.mjs', 'state-migration.test.mjs', 'state-special-mode.test.mjs', 'state-directory-xattr.test.mjs', 'preservation-lifecycle.test.mjs', 'legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs']),
   'portable-cli-line-endings': Object.freeze(['cli-line-endings.test.mjs']),
   'portable-resources': Object.freeze([
     'json-diagnostics.test.mjs', 'compose-package-smoke.test.mjs', 'documentation-compatibility.test.mjs',
@@ -242,12 +242,12 @@ function verifyLinuxOwnership(root, env) {
   const fixtures = {
     'file-modes.test.mjs': ['CLI preserves file from another owner before installing'],
     'recovery-store.test.mjs': [
-      'Linux root recusa UID real divergente nos três diretórios sem escrever',
-      'Linux root recusa registro de outro UID sem gravar',
+      'Linux root refuses a different real UID on all three directories without writing',
+      'Linux root refuses a record owned by another UID without writing',
     ],
     'sync-backup-failure.test.mjs': [
-      'sync Linux recusa arquivo de outro proprietário legível pelo grupo',
-      'sync Linux preserva o modo de leitura do próprio arquivo no backup',
+      'sync on Linux refuses a group-readable file of another owner',
+      'sync on Linux keeps the read mode of its own file in the backup',
     ],
   };
   let passed = 0;

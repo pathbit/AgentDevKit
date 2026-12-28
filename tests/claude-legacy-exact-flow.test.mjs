@@ -28,14 +28,14 @@ test("CLI and sync preserve legacy reference and signal unchecked scope", { time
   const [origin, value] = config.stdout.trimEnd().split('\t');
   const unquote = value => value.startsWith('"') ? JSON.parse(value) : value;
   const originPath = origin.startsWith('file:') ? unquote(origin.slice(5)) : null;
-  assert.ok(originPath, `Git deve informar o arquivo de configuração: ${origin}`);
+  assert.ok(originPath, `Git must report the configuration file: ${origin}`);
   assert.deepEqual(readFileSync(originPath), readFileSync(gitConfig));
   assert.deepEqual(readFileSync(unquote(value)), readFileSync(globalExclude));
-  writeFileSync(join(root, '.gitignore'), '*\n!SENTINELA.txt\n'); writeFileSync(join(root, 'SENTINELA.txt'), 'staged\n'); git('add', '-f', '--', '.gitignore', 'SENTINELA.txt'); appendFileSync(join(root, 'SENTINELA.txt'), 'unstaged\n');
+  writeFileSync(join(root, '.gitignore'), '*\n!SENTINEL.txt\n'); writeFileSync(join(root, 'SENTINEL.txt'), 'staged\n'); git('add', '-f', '--', '.gitignore', 'SENTINEL.txt'); appendFileSync(join(root, 'SENTINEL.txt'), 'unstaged\n');
   const sourceBytes = readFileSync(join(kit, '.pbai4devs/rules/local-environment/RULE.md')), text = sourceBytes.toString('utf8'); const head = text.match(/^---\ntrigger: always_on\ndescription: ([\p{L}][\p{L}\p{N} .,-]*)\n---\n/u)?.[0]; const title = text.match(/^# [^\r\n]+$/m)?.[0]; assert(head && title);
   const old = Buffer.from(`${head}\n${title}\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/rules/ambiente-local/RULE.md).\n`);
   for (const [p, bytes] of [[source, sourceBytes], [wrapper, old]]) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), bytes); }
-  const watched = [source, wrapper, '.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'SENTINELA.txt'];
+  const watched = [source, wrapper, '.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'SENTINEL.txt'];
   const hash = p => existsSync(join(root, p)) ? createHash('sha256').update(readFileSync(join(root, p))).digest('hex') : null;
   const snapshot = () => Object.fromEntries(watched.map(p => [p, hash(p)])); const initial = snapshot();
   const cli = (...args) => { const r = run(process.execPath, [join(kit, 'bin/agentdevkit.mjs'), ...args, '--target', root, '--json']); let data; try { data = JSON.parse(r.stdout); } catch { throw new Error(`CLI: ${r.status} ${r.stderr}`); } return { status: r.status, data }; };
@@ -45,17 +45,17 @@ test("CLI and sync preserve legacy reference and signal unchecked scope", { time
   noOwnership();
   for (const args of [['doctor'], ['sync', '--check'], ['sync', '--check', '--force']]) { const before = [hash(state), hash(derived)]; const result = cli(...args); assert.equal(result.status, 1); assert.equal(result.data.ok, false); assert(result.data.retainedClaudeRules.includes(wrapper)); assert.deepEqual([hash(state), hash(derived)], before); assert.deepEqual(snapshot(), initial); noOwnership(); }
   for (const args of [['sync'], ['update']]) { const result = cli(...args); assert.equal(result.status, 0); assert(result.data.retainedClaudeRules.includes(wrapper)); assert.deepEqual(snapshot(), initial); noOwnership(); }
-  const direct = run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check']); assert.equal(direct.status, 1); assert.match(direct.stdout, /Escopo Claude nao verificado/); assert.deepEqual(snapshot(), initial); noOwnership();
+  const direct = run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check']); assert.equal(direct.status, 1); assert.match(direct.stdout, /Claude scope not verified/); assert.deepEqual(snapshot(), initial); noOwnership();
   const legacyText = old.toString('utf8');
   const variants = [
     legacyText.replace('description:', 'paths: ["src/**"]\ndescription:'),
     legacyText.replace('trigger: always_on', 'trigger: always_on\ntrigger: always_on'),
-    legacyText.replace('rules/ambiente-local/RULE.md', 'rules/outra/RULE.md'),
-    legacyText.replace(/^description: .+$/m, '$& Descrição alterada.'),
+    legacyText.replace('rules/ambiente-local/RULE.md', 'rules/other/RULE.md'),
+    legacyText.replace(/^description: .+$/m, '$& Changed description.'),
   ];
   try {
     for (const value of variants) {
-      assert.notEqual(value, legacyText, 'A contraprova deve alterar a referência legada.');
+      assert.notEqual(value, legacyText, 'The counterexample must change the legacy reference.');
       writeFileSync(join(root, wrapper), value); const before = snapshot(), states = [hash(state), hash(derived)];
       const result = cli('sync', '--check', '--force'); assert.equal(result.status, 1); assert(result.data.conflicts.includes(wrapper), JSON.stringify(result.data));
       const check = run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--force']); assert.equal(check.status, 1); assert(check.stdout.includes(wrapper), `stdout=${check.stdout} stderr=${check.stderr}`);
@@ -63,6 +63,6 @@ test("CLI and sync preserve legacy reference and signal unchecked scope", { time
     }
   } finally { writeFileSync(join(root, wrapper), old); }
   assert.deepEqual(snapshot(), initial);
-  git('add', '-f', '--', wrapper); appendFileSync(join(root, wrapper), '\nEdição humana sintética.\n'); const staged = snapshot(), before = [hash(state), hash(derived)];
+  git('add', '-f', '--', wrapper); appendFileSync(join(root, wrapper), '\nSynthetic human edit.\n'); const staged = snapshot(), before = [hash(state), hash(derived)];
   const conflict = cli('sync', '--check', '--force'); assert.equal(conflict.status, 1); assert(conflict.data.conflicts.includes(wrapper)); assert.deepEqual(snapshot(), staged); assert.deepEqual([hash(state), hash(derived)], before); noOwnership();
 });

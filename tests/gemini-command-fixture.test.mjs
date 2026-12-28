@@ -7,13 +7,13 @@ import { expectedStagedRefusal, mustStop, requiredIntegrityChecks } from './gemi
 const begin = '<!-- BEGIN AGENTDEVKIT -->';
 const end = '<!-- END AGENTDEVKIT -->';
 const reference = '@{.pbai4devs/commands/review-delivery/COMMAND.md}';
-const marker = 'Humano usa marcador';
-const file = (prompt, description = '"Comando humano"', comment = ' # preservar comentário') =>
+const marker = 'Human uses a marker';
+const file = (prompt, description = '"Human command"', comment = ' # keep this comment') =>
   `description = ${description}\nprompt = ${JSON.stringify(prompt)}${comment}\n`;
 const prompt = (human, body) => `${human}\n\n${begin}\n${body}\n${end}\n`;
 const goodChecks = Object.fromEntries(requiredIntegrityChecks.map(key => [key, true]));
 
-test("recognizes argument in human prompt or block, with complete preservation of fixture", () => {
+test("recognizes the argument in the human prompt or the block and keeps the whole fixture", () => {
   for (const [human, body] of [[marker, `${reference}\n\n{{args}}`], [`${marker} {{args}}`, reference]]) {
     const found = inspectFixture(file(prompt(human, body)), human);
     assert.equal(found.fixtureSyntaxValid, true);
@@ -26,9 +26,9 @@ test("recognizes argument in human prompt or block, with complete preservation o
   }
 });
 
-test("argument only in description or comment does not satisfy the count in the prompt", () => {
+test("an argument only in the description or comment does not count for the prompt", () => {
   const content = prompt(marker, reference);
-  for (const input of [file(content, '"Comando humano {{args}}"'), file(content, '"Comando humano"', ' # preservar comentário {{args}}')]) {
+  for (const input of [file(content, '"Human command {{args}}"'), file(content, '"Human command"', ' # keep this comment {{args}}')]) {
     const found = inspectFixture(input, marker);
     assert.equal(found.fixtureSyntaxValid, true);
     assert.equal(found.promptPlaceholderCount, 0);
@@ -36,7 +36,7 @@ test("argument only in description or comment does not satisfy the count in the 
   }
 });
 
-test("valid V3 comment in expected position and coupled to bytes of block", () => {
+test("a valid V3 comment sits in the expected position and is tied to the block bytes", () => {
   const body = reference + '\n\n{{args}}';
   const blockHash = createHash('sha256').update(begin + '\n' + body + '\n' + end).digest('hex');
   const raw = file(prompt(marker, body));
@@ -53,7 +53,7 @@ test("valid V3 comment in expected position and coupled to bytes of block", () =
   for (const invalid of [
     verified.replace(encode(), encode({ blockHash: '0'.repeat(64) })),
     verified.replace(encode(), encode({ separator: '\n' })),
-    verified.replace(reference, reference + ' adulterada'),
+    verified.replace(reference, reference + ' tampered'),
     verified.replace(line, line + line),
     raw + line,
     file(marker).replace('\nprompt', '\n' + line + 'prompt'),
@@ -66,24 +66,24 @@ test("valid V3 comment in expected position and coupled to bytes of block", () =
   assert.equal(inspectFixture(invalidUnicode, marker).fixtureSyntaxValid, false);
 });
 
-test("account decoded value, detects duplication and refuses human change outside the block", () => {
+test("counts the decoded value, detects duplication and refuses a human change outside the block", () => {
   const content = file(prompt(marker, `${reference}\n\n{{args}}`));
   const escaped = content.replace('{{args}}', '\\u007b\\u007bargs\\u007d\\u007d');
   assert.equal(inspectFixture(escaped, marker).promptPlaceholderCount, 1);
   assert.equal(inspectFixture(file(prompt(`${marker} {{args}}`, `${reference}\n\n{{args}}`)), `${marker} {{args}}`).argumentPlaceholderExactlyOnce, false);
-  assert.equal(inspectFixture(file(prompt(`${marker} editado`, `${reference}\n\n{{args}}`)), marker).humanPromptPreserved, false);
-  assert.equal(inspectFixture(file(`${prompt(marker, `${reference}\n\n{{args}}`)}texto extra`), marker).humanPromptPreserved, false);
+  assert.equal(inspectFixture(file(prompt(`${marker} edited`, `${reference}\n\n{{args}}`)), marker).humanPromptPreserved, false);
+  assert.equal(inspectFixture(file(`${prompt(marker, `${reference}\n\n{{args}}`)}extra text`), marker).humanPromptPreserved, false);
 });
 
-test("missing reference refusal, repeated block and syntax outside fixture subset", () => {
-  const inputs = [file(prompt(marker, 'outra referência')), file(prompt(marker, reference) + prompt(marker, reference)), 'prompt = "sem fechamento\n', `${file(marker)}extra = 1\n`];
+test("refuses a missing reference, a repeated block and syntax outside the fixture subset", () => {
+  const inputs = [file(prompt(marker, 'another reference')), file(prompt(marker, reference) + prompt(marker, reference)), 'prompt = "never closed\n', `${file(marker)}extra = 1\n`];
   for (const input of inputs) assert.equal(inspectFixture(input, marker).managedReferencePresent, false);
   const original = inspectFixture(file(marker), marker);
   assert.equal(original.humanPromptPreserved, true);
   assert.equal(original.managedReferencePresent, false);
 });
 
-test("classification interrupts integrity and continues only argument or idempotence", () => {
+test("the classification stops on integrity and continues only for the argument or idempotence", () => {
   assert.equal(mustStop(goodChecks), false);
   for (const key of requiredIntegrityChecks) {
     assert.equal(mustStop({ ...goodChecks, [key]: false }), true, key);
@@ -94,7 +94,7 @@ test("classification interrupts integrity and continues only argument or idempot
   assert.equal(mustStop({ ...goodChecks, unknownCheck: false }), true);
 });
 
-test("staged refusal is expected only with exact error and integral preservation", () => {
+test("a staged refusal is expected only with the exact error and full preservation", () => {
   const digest = 'a'.repeat(64);
   const base = { gitState: 'staged-and-unstaged', phase: 'init', originalHash: digest,
     result: { status: 1, signal: null, error: null, json: { ok: false, command: 'init', errorCode: 'E_STAGED' } },

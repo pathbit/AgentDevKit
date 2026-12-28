@@ -13,7 +13,7 @@ const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const bin = join(repository, 'bin/agentdevkit.mjs');
 const state = '.pbai4devs/state/agentdevkit.json';
 const digest = value => createHash('sha256').update(value).digest('hex');
-const skill = (name, description, body = 'Texto próprio da equipe.') =>
+const skill = (name, description, body = 'Text owned by the team.') =>
   `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n\n${body}\n`;
 
 function fixture(t) {
@@ -42,16 +42,16 @@ function fixture(t) {
     assert.equal(output.ok, true, result.stdout);
     return output;
   };
-  const ignore = '# Regras humanas\nnode_modules/\n.env\n!.env.example\n';
+  const ignore = '# Human rules\nnode_modules/\n.env\n!.env.example\n';
   put('.gitignore', ignore);
   return { root, git, put, read, cli, ignore };
 }
 
-test("consultations with diff limited to trabalho.txt preserve index in this fixture", t => {
-  const root = mkdtempSync(join(tmpdir(), 'adk-git-consultas-'));
+test("queries with a diff limited to work.txt keep the index in this fixture", t => {
+  const root = mkdtempSync(join(tmpdir(), 'adk-git-queries-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: join(root, 'sem-config-global'), GIT_TERMINAL_PROMPT: '0' };
+    GIT_CONFIG_GLOBAL: join(root, 'no-global-config'), GIT_TERMINAL_PROMPT: '0' };
   const git = (args, extra = {}) => {
     const result = spawnSync('git', ['-C', root, ...args], {
       encoding: 'utf8', env: { ...env, ...extra }, windowsHide: true,
@@ -60,62 +60,62 @@ test("consultations with diff limited to trabalho.txt preserve index in this fix
     return result.stdout;
   };
   git(['init', '--quiet']);
-  const clean = join(root, 'limpo.txt'), modified = join(root, 'trabalho.txt');
-  writeFileSync(clean, 'Conteúdo mantido.\n');
+  const clean = join(root, 'clean.txt'), modified = join(root, 'work.txt');
+  writeFileSync(clean, 'Kept content.\n');
   writeFileSync(modified, 'Original.\n');
-  git(['add', '--', 'limpo.txt', 'trabalho.txt']);
+  git(['add', '--', 'clean.txt', 'work.txt']);
   git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
-    'commit', '--quiet', '-m', 'test: criar fixture']);
-  writeFileSync(modified, 'Preparado.\n');
-  git(['add', '--', 'trabalho.txt']);
-  writeFileSync(modified, 'Não preparado.\n');
-  writeFileSync(join(root, 'novo.txt'), 'Não rastreado.\n');
+    'commit', '--quiet', '-m', 'test: create fixture']);
+  writeFileSync(modified, 'Staged.\n');
+  git(['add', '--', 'work.txt']);
+  writeFileSync(modified, 'Unstaged.\n');
+  writeFileSync(join(root, 'new.txt'), 'Untracked.\n');
   const beforeMtime = statSync(clean).mtimeMs;
   utimesSync(clean, new Date('2001-01-01T00:00:00Z'), new Date('2001-01-01T00:00:00Z'));
-  assert.notEqual(statSync(clean).mtimeMs, beforeMtime, 'a fixture precisa de stat cache desatualizado');
+  assert.notEqual(statSync(clean).mtimeMs, beforeMtime, 'the fixture needs a stale stat cache');
 
-  // This fixture does not prove that GIT_OPTIONAL_LOCKS=0 preserve the index in
-  // arbitrary queries: the diff below does not include the file with old stat.
+  // This fixture does not prove that GIT_OPTIONAL_LOCKS=0 keeps the index in
+  // arbitrary queries: the diff below does not include the file with the old stat.
   const readOnly = { GIT_OPTIONAL_LOCKS: '0' };
   const entries = git(['ls-files', '--stage', '-z'], readOnly);
   const index = readFileSync(join(root, '.git', 'index'));
   const status = git(['status', '--porcelain=v1', '--untracked-files=all'], readOnly);
-  const staged = git(['diff', '--cached', '--no-color', '--', 'trabalho.txt'], readOnly);
-  const unstaged = git(['diff', '--no-color', '--', 'trabalho.txt'], readOnly);
-  assert.match(status, /MM trabalho\.txt/);
-  assert.match(status, /\?\? novo\.txt/);
-  assert.match(staged, /\+Preparado\./);
-  assert.match(unstaged, /\+Não preparado\./);
-  assert.match(git(['log', '-1', '--format=%s'], readOnly), /test: criar fixture/);
+  const staged = git(['diff', '--cached', '--no-color', '--', 'work.txt'], readOnly);
+  const unstaged = git(['diff', '--no-color', '--', 'work.txt'], readOnly);
+  assert.match(status, /MM work\.txt/);
+  assert.match(status, /\?\? new\.txt/);
+  assert.match(staged, /\+Staged\./);
+  assert.match(unstaged, /\+Unstaged\./);
+  assert.match(git(['log', '-1', '--format=%s'], readOnly), /test: create fixture/);
   assert.deepEqual(readFileSync(join(root, '.git', 'index')), index);
   assert.equal(git(['ls-files', '--stage', '-z'], readOnly), entries);
-  assert.equal(readFileSync(modified, 'utf8'), 'Não preparado.\n');
-  assert.equal(readFileSync(join(root, 'novo.txt'), 'utf8'), 'Não rastreado.\n');
+  assert.equal(readFileSync(modified, 'utf8'), 'Unstaged.\n');
+  assert.equal(readFileSync(join(root, 'new.txt'), 'utf8'), 'Untracked.\n');
 });
 
-test("README legacy and its folder are not removed by heuristic or force", t => {
+test("the legacy README and its folder are not removed by heuristics or force", t => {
   const f = fixture(t);
   const legacy = '.pbai4devs/adapters/README.md';
-  const content = '# Adaptadores\n\nAntigravity: instruções privadas da equipe.\n';
+  const content = '# Adapters\n\nAntigravity: private team instructions.\n';
   f.put(legacy, content);
-  f.put('.pbai4devs/adapters/antigravity/equipe.txt', 'Configuração própria.\n');
-  f.git('add', '--', '.gitignore', legacy, '.pbai4devs/adapters/antigravity/equipe.txt');
+  f.put('.pbai4devs/adapters/antigravity/team.txt', 'Own configuration.\n');
+  f.git('add', '--', '.gitignore', legacy, '.pbai4devs/adapters/antigravity/team.txt');
   const index = f.git('ls-files', '--stage', '-z');
   for (const args of [['init', '--agents', 'codex', '--force'], ['update'], ['sync'], ['update', '--force'], ['sync', '--force']]) {
     const result = f.cli(...args);
     assert.ok(result.preserved.some(item => item.path === legacy), args.join(' '));
     assert.equal(f.read(legacy), content);
-    assert.equal(f.read('.pbai4devs/adapters/antigravity/equipe.txt'), 'Configuração própria.\n');
+    assert.equal(f.read('.pbai4devs/adapters/antigravity/team.txt'), 'Own configuration.\n');
     assert.equal(f.git('ls-files', '--stage', '-z'), index);
     assert.equal(f.read('.gitignore'), f.ignore);
   }
 });
 
-test("collision and additional hub features are preserved and discovered without ownership", t => {
+test("a collision and extra hub resources are preserved and discovered without ownership", t => {
   const f = fixture(t), collision = '.pbai4devs/skills/project/create-skill/SKILL.md';
-  const custom = skill('create-skill', 'Processo próprio de skills.');
-  const extra = '.pbai4devs/skills/equipe/skill-propria/SKILL.md';
-  const extraContent = skill('skill-propria', 'Processo adicional da equipe.');
+  const custom = skill('create-skill', 'Own process for skills.');
+  const extra = '.pbai4devs/skills/team/own-skill/SKILL.md';
+  const extraContent = skill('own-skill', 'Additional team process.');
   f.put(collision, custom);
   f.put(extra, extraContent);
   f.put('.claude/settings.json', '{"human":true}\n');
@@ -127,10 +127,10 @@ test("collision and additional hub features are preserved and discovered without
     assert.equal(f.read(extra), extraContent);
     assert.equal(f.read('.claude/settings.json'), '{"human":true}\n');
     const manifest = JSON.parse(f.read(state));
-    assert.equal(Object.hasOwn(manifest.files, collision), false, 'não adquirir ownership da colisão');
-    assert.equal(Object.hasOwn(manifest.files, extra), false, 'não adquirir ownership do recurso extra');
-    assert.match(f.read('.claude/skills/create-skill/SKILL.md'), /Processo próprio de skills/);
-    assert.match(f.read('.claude/skills/skill-propria/SKILL.md'), /Processo adicional da equipe/);
+    assert.equal(Object.hasOwn(manifest.files, collision), false, 'must not take ownership of the collision');
+    assert.equal(Object.hasOwn(manifest.files, extra), false, 'must not take ownership of the extra resource');
+    assert.match(f.read('.claude/skills/create-skill/SKILL.md'), /Own process for skills/);
+    assert.match(f.read('.claude/skills/own-skill/SKILL.md'), /Additional team process/);
     assert.equal(f.git('ls-files', '--stage', '-z'), index);
     assert.equal(f.read('.gitignore'), f.ignore);
     if (args[0] !== 'sync') assert.ok(result.preserved.some(item => item.path === collision));
@@ -138,10 +138,10 @@ test("collision and additional hub features are preserved and discovered without
   assert.deepEqual(f.cli('update', '--dry-run').plan, []);
 });
 
-test("managed source editing is not adopted or overwritten by sync or force", t => {
+test("an edit to a managed source is not adopted or overwritten by sync or force", t => {
   const f = fixture(t), path = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex,claude');
-  const human = f.read(path).replace(/^description: .+$/m, 'description: Alteração humana da equipe.');
+  const human = f.read(path).replace(/^description: .+$/m, 'description: Human change by the team.');
   assert.notEqual(human, f.read(path));
   f.put(path, human);
   f.git('add', '--', '.gitignore', path);
@@ -150,24 +150,24 @@ test("managed source editing is not adopted or overwritten by sync or force", t 
     f.cli(...args);
     assert.equal(f.read(path), human);
     assert.equal(Object.hasOwn(JSON.parse(f.read(state)).files, path), false);
-    assert.match(f.read('.claude/skills/create-skill/SKILL.md'), /Alteração humana da equipe/);
+    assert.match(f.read('.claude/skills/create-skill/SKILL.md'), /Human change by the team/);
     assert.equal(f.git('ls-files', '--stage', '-z'), index);
     assert.equal(f.read('.gitignore'), f.ignore);
   }
 });
 
-test("only removes obsolete font intact and preserves nearby extra edits and files", t => {
+test("removes only the untouched obsolete source and keeps nearby edits and extra files", t => {
   const f = fixture(t);
   f.cli('init', '--agents', 'codex,claude');
-  const obsolete = '.pbai4devs/skills/equipe/obsoleta/SKILL.md';
-  const edited = '.pbai4devs/skills/equipe/editada/SKILL.md';
-  const extra = '.pbai4devs/skills/equipe/obsoleta/notas.txt';
-  const old = skill('obsoleta', 'Recurso antigo do kit.');
-  const oldEdited = skill('editada', 'Outra versão antiga do kit.');
-  const current = `${oldEdited}\nModificação humana.\n`;
+  const obsolete = '.pbai4devs/skills/team/obsolete/SKILL.md';
+  const edited = '.pbai4devs/skills/team/edited/SKILL.md';
+  const extra = '.pbai4devs/skills/team/obsolete/notes.txt';
+  const old = skill('obsolete', 'Old kit resource.');
+  const oldEdited = skill('edited', 'Another old version from the kit.');
+  const current = `${oldEdited}\nHuman change.\n`;
   f.put(obsolete, old);
   f.put(edited, current);
-  f.put(extra, 'Não remover.\n');
+  f.put(extra, 'Do not remove.\n');
   const manifest = JSON.parse(f.read(state));
   manifest.files[obsolete] = digest(old);
   manifest.files[edited] = digest(oldEdited);
@@ -180,21 +180,21 @@ test("only removes obsolete font intact and preserves nearby extra edits and fil
   f.cli('update', '--force');
   assert.equal(existsSync(join(f.root, obsolete)), false);
   assert.equal(f.read(edited), current);
-  assert.equal(f.read(extra), 'Não remover.\n');
+  assert.equal(f.read(extra), 'Do not remove.\n');
   assert.equal(Object.hasOwn(JSON.parse(f.read(state)).files, edited), false);
   assert.equal(f.git('ls-files', '--stage', '-z'), index);
   assert.equal(f.read('.gitignore'), f.ignore);
   f.cli('sync');
   assert.equal(f.read(edited), current);
-  assert.equal(f.read(extra), 'Não remover.\n');
+  assert.equal(f.read(extra), 'Do not remove.\n');
 });
 
-test("README legacy with ownership and intact hash can be removed without affecting adjacent files", t => {
+test("a legacy README with ownership and an intact hash can be removed without touching nearby files", t => {
   const f = fixture(t), legacy = '.pbai4devs/adapters/README.md';
   f.cli('init', '--agents', 'codex');
-  const content = '# Adaptadores\n\nAntigravity legado.\n';
+  const content = '# Adapters\n\nLegacy Antigravity.\n';
   f.put(legacy, content);
-  f.put('.pbai4devs/adapters/equipe.txt', 'Preservar.\n');
+  f.put('.pbai4devs/adapters/team.txt', 'Keep.\n');
   const manifest = JSON.parse(f.read(state));
   manifest.files[legacy] = digest(content);
   f.put(state, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -202,23 +202,23 @@ test("README legacy with ownership and intact hash can be removed without affect
   assert.ok(preview.plan.some(item => item.path === legacy && item.action === 'remove'));
   f.cli('update');
   assert.equal(existsSync(join(f.root, legacy)), false);
-  assert.equal(f.read('.pbai4devs/adapters/equipe.txt'), 'Preservar.\n');
+  assert.equal(f.read('.pbai4devs/adapters/team.txt'), 'Keep.\n');
 });
 
-for (const committed of [false, true]) test(`fonte com staged humano divergente é preservada ${committed ? 'com commit' : 'sem commit'}`, t => {
+for (const committed of [false, true]) test(`a source with a different human staged version is preserved ${committed ? 'with a commit' : 'without a commit'}`, t => {
   const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
-  const original = f.read(source), human = `${original}\nConteúdo humano preparado.\n`;
+  const original = f.read(source), human = `${original}\nStaged human content.\n`;
   if (committed) {
     f.git('add', '--', '.gitignore', source);
-    f.git('-c', 'user.name=Teste', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
+    f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
   }
   f.put(source, human);
   f.git('add', '--', source);
   f.put(source, original);
-  f.put('outro-arquivo.txt', 'Preparado.\n');
-  f.git('add', '--', 'outro-arquivo.txt');
-  f.put('outro-arquivo.txt', 'Também não preparado.\n');
+  f.put('other-file.txt', 'Staged.\n');
+  f.git('add', '--', 'other-file.txt');
+  f.put('other-file.txt', 'Also not staged.\n');
   const index = f.git('ls-files', '--stage', '-z');
   const result = f.cli('update', '--force');
   assert.ok(result.preserved.some(item => item.path === source && item.reason === 'staged-content-differs'));
@@ -232,13 +232,14 @@ for (const committed of [false, true]) test(`fonte com staged humano divergente 
   assert.equal(f.git('ls-files', '--stage', '-z'), index);
 });
 
-test("divergent staged created after planning blocks application without changing files", t => {
+test("a divergent staged version created after planning blocks the apply without changing files", t => {
   const f = fixture(t);
   f.cli('init', '--agents', 'codex');
   const original = f.read('AGENTS.md');
-  const plan = planInstallation({ target: f.root, mode: 'lang', language: 'en' });
+  // A new installation is in English, so switching to Portuguese changes AGENTS.md.
+  const plan = planInstallation({ target: f.root, mode: 'lang', language: 'pt' });
   assert.ok(plan.changes.some(item => item.path === 'AGENTS.md'));
-  f.put('AGENTS.md', `${original}\nRegra humana preparada.\n`);
+  f.put('AGENTS.md', `${original}\nStaged human rule.\n`);
   f.git('add', '-f', '--', 'AGENTS.md');
   f.put('AGENTS.md', original);
   const index = f.git('ls-files', '--stage', '-z'), oldState = f.read(state);
@@ -249,12 +250,12 @@ test("divergent staged created after planning blocks application without changin
   assert.equal(f.read('.gitignore'), f.ignore);
 });
 
-for (const gitMissing of [false, true]) test(`projeto sem Git ${gitMissing ? 'instalado' : 'inicializado'} preserva arquivos próprios`, t => {
+for (const gitMissing of [false, true]) test(`a project ${gitMissing ? 'without Git installed' : 'without an initialized Git repository'} keeps its own files`, t => {
   const root = mkdtempSync(join(tmpdir(), 'preservation-no-git-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const path = '.pbai4devs/skills/project/create-skill/SKILL.md';
   mkdirSync(dirname(join(root, path)), { recursive: true });
-  const human = skill('create-skill', 'Skill existente sem repositório.');
+  const human = skill('create-skill', 'Existing skill without a repository.');
   writeFileSync(join(root, path), human);
   const environment = { ...process.env };
   if (gitMissing) {
@@ -272,12 +273,12 @@ for (const gitMissing of [false, true]) test(`projeto sem Git ${gitMissing ? 'in
   assert.equal(readFileSync(join(root, path), 'utf8'), human);
 });
 
-test("human link outside the scope is preserved; link in managed source is refused", t => {
+test("a human link outside the scope is preserved; a link in a managed source is refused", t => {
   const f = fixture(t), external = join(f.root, 'external');
   mkdirSync(external);
-  writeFileSync(join(external, 'secret.txt'), 'Não alterar.\n');
+  writeFileSync(join(external, 'secret.txt'), 'Do not change.\n');
   mkdirSync(join(f.root, '.pbai4devs'), { recursive: true });
-  const ownLink = join(f.root, '.pbai4devs', 'minhas-notas');
+  const ownLink = join(f.root, '.pbai4devs', 'my-notes');
   const directoryLink = process.platform === 'win32' ? 'junction' : 'dir';
   symlinkSync(external, ownLink, directoryLink);
   const legacyLink = join(f.root, '.pbai4devs', 'adapters');
@@ -286,8 +287,8 @@ test("human link outside the scope is preserved; link in managed source is refus
   f.cli('update', '--force');
   assert.equal(lstatSync(ownLink).isSymbolicLink(), true);
   assert.equal(lstatSync(legacyLink).isSymbolicLink(), true);
-  assert.equal(readFileSync(join(external, 'secret.txt'), 'utf8'), 'Não alterar.\n');
-  const managedLink = join(f.root, '.pbai4devs', 'skills', 'equipe-link');
+  assert.equal(readFileSync(join(external, 'secret.txt'), 'utf8'), 'Do not change.\n');
+  const managedLink = join(f.root, '.pbai4devs', 'skills', 'team-link');
   symlinkSync(external, managedLink, directoryLink);
   const result = spawnSync(process.execPath, [bin, 'update', '--force', '--target', f.root, '--json'], {
     encoding: 'utf8', timeout: 180000,
@@ -295,15 +296,15 @@ test("human link outside the scope is preserved; link in managed source is refus
   assert.notEqual(result.status, 0);
   assert.match(result.stdout, /E_SYMLINK/);
   assert.equal(lstatSync(managedLink).isSymbolicLink(), true);
-  assert.equal(readFileSync(join(external, 'secret.txt'), 'utf8'), 'Não alterar.\n');
+  assert.equal(readFileSync(join(external, 'secret.txt'), 'utf8'), 'Do not change.\n');
 });
 
-for (const flag of ['--assume-unchanged', '--skip-worktree']) test(`staged humano oculto por ${flag} permanece preservado`, t => {
+for (const flag of ['--assume-unchanged', '--skip-worktree']) test(`a human staged version hidden by ${flag} stays preserved`, t => {
   const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
-  const original = f.read(source), human = `${original}\nAlteração humana preparada.\n`;
+  const original = f.read(source), human = `${original}\nStaged human change.\n`;
   f.git('add', '--', source);
-  f.git('-c', 'user.name=Teste', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
+  f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
   f.put(source, human);
   f.git('add', '--', source);
   f.put(source, original);
@@ -319,10 +320,10 @@ for (const flag of ['--assume-unchanged', '--skip-worktree']) test(`staged human
   assert.equal(f.read('.gitignore'), f.ignore);
 });
 
-for (const args of [['update', '--dry-run', '--force'], ['update', '--force']]) test(`Git indisponível em repositório existente bloqueia ${args.join(' ')}`, t => {
+for (const args of [['update', '--dry-run', '--force'], ['update', '--force']]) test(`unavailable Git in an existing repository blocks ${args.join(' ')}`, t => {
   const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
-  const original = f.read(source), human = `${original}\nAlteração humana preparada.\n`;
+  const original = f.read(source), human = `${original}\nStaged human change.\n`;
   f.put(source, human);
   f.git('add', '--', source);
   f.put(source, original);
@@ -337,7 +338,7 @@ for (const args of [['update', '--dry-run', '--force'], ['update', '--force']]) 
   assert.equal(f.read('.gitignore'), f.ignore);
 });
 
-test("Git query failure in existing repository is not interpreted as no changes", t => {
+test("a failed Git query in an existing repository is not treated as no changes", t => {
   const f = fixture(t), source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   f.cli('init', '--agents', 'codex');
   f.git('add', '--', source);
@@ -352,19 +353,19 @@ test("Git query failure in existing repository is not interpreted as no changes"
   assert.equal(f.read('.gitignore'), f.ignore);
 });
 
-test("index box alias preserves source in capital-insensitive file system", t => {
-  const f = fixture(t), source = '.pbai4devs/skills/equipe/obsoleta/SKILL.md';
+test("a letter-case alias in the index keeps the source on a case-insensitive file system", t => {
+  const f = fixture(t), source = '.pbai4devs/skills/team/obsolete/SKILL.md';
   const alias = source.replace('/skills/', '/SKILLS/');
   f.cli('init', '--agents', 'codex');
-  const original = skill('obsoleta', 'Skill antiga do kit.');
+  const original = skill('obsolete', 'Old kit skill.');
   f.put(source, original);
-  if (!existsSync(join(f.root, alias))) { t.skip('O sistema de arquivos diferencia maiúsculas de minúsculas.'); return; }
+  if (!existsSync(join(f.root, alias))) { t.skip('The file system is case-sensitive.'); return; }
   const manifest = JSON.parse(f.read(state));
   manifest.files[source] = digest(original);
   f.put(state, `${JSON.stringify(manifest, null, 2)}\n`);
   f.git('add', '--', alias);
-  f.git('-c', 'user.name=Teste', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
-  const human = `${original}\nAlteração humana preparada.\n`;
+  f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
+  const human = `${original}\nStaged human change.\n`;
   f.put(source, human);
   f.git('add', '--', alias);
   f.put(source, original);
@@ -379,10 +380,10 @@ test("index box alias preserves source in capital-insensitive file system", t =>
   assert.deepEqual(readFileSync(join(f.root, '.git', 'index')), index);
 });
 
-for (const filter of [false, true]) test(`staged com CRLF ${filter ? 'e filtro externo é preservado sem executá-lo' : 'equivalente é comparado como texto normalizado'}`, t => {
-  const f = fixture(t), source = '.pbai4devs/skills/equipe/crlf/SKILL.md';
+for (const filter of [false, true]) test(`a CRLF staged version ${filter ? 'with an external filter is preserved without running it' : 'that is equivalent is compared as normalized text'}`, t => {
+  const f = fixture(t), source = '.pbai4devs/skills/team/crlf/SKILL.md';
   f.cli('init', '--agents', 'codex');
-  const original = skill('crlf', 'Skill antiga do kit.').replaceAll('\n', '\r\n');
+  const original = skill('crlf', 'Old kit skill.').replaceAll('\n', '\r\n');
   f.put(source, original);
   const manifest = JSON.parse(f.read(state));
   manifest.files[source] = digest(original);
@@ -391,7 +392,7 @@ for (const filter of [false, true]) test(`staged com CRLF ${filter ? 'e filtro e
   f.git('add', '--', source);
   assert.ok(!f.git('show', `:${source}`).includes('\r'));
   if (filter) {
-    f.put('.gitattributes', '.pbai4devs/skills/equipe/crlf/SKILL.md filter=unsafe\n');
+    f.put('.gitattributes', '.pbai4devs/skills/team/crlf/SKILL.md filter=unsafe\n');
     f.git('config', 'filter.unsafe.clean', 'exit 42');
     f.git('config', 'filter.unsafe.required', 'true');
   }
@@ -408,9 +409,9 @@ for (const filter of [false, true]) test(`staged com CRLF ${filter ? 'e filtro e
 });
 
 for (const name of ['catalog.json', 'skills.json', 'agents.json', 'rules.json']) {
-  test(`catálogo próprio ${name} bloqueia init inclusive com force`, t => {
+  test(`own catalog ${name} blocks init, even with force`, t => {
     const f = fixture(t), path = `.pbai4devs/${name}`;
-    const human = '{"owner":"human","note":"preservar bytes"}\n';
+    const human = '{"owner":"human","note":"keep the bytes"}\n';
     f.put(path, human);
     f.git('add', '-f', '--', '.gitignore', path);
     const index = readFileSync(join(f.root, '.git', 'index'));
@@ -430,12 +431,12 @@ for (const name of ['catalog.json', 'skills.json', 'agents.json', 'rules.json'])
   });
 }
 
-test("catalog edited after installation blocks update including with force", t => {
+test("a catalog edited after installation blocks update, even with force", t => {
   const f = fixture(t), path = '.pbai4devs/catalog.json';
   f.git('add', '--', '.gitignore');
   f.cli('init', '--agents', 'codex');
   const catalog = JSON.parse(f.read(path));
-  catalog.humanNote = 'Não sobrescrever.';
+  catalog.humanNote = 'Do not overwrite.';
   const human = `${JSON.stringify(catalog, null, 2)}\n`;
   f.put(path, human);
   const oldState = f.read(state), index = readFileSync(join(f.root, '.git', 'index'));
@@ -454,19 +455,19 @@ test("catalog edited after installation blocks update including with force", t =
   }
 });
 
-test("Human fields of the main state preserve bytes during customer change and update", t => {
+test("human fields in the main state keep their bytes across a client change and an update", t => {
   const f = fixture(t);
   f.git('add', '--', '.gitignore');
   f.cli('init', '--agents', 'codex');
-  const original = f.read(state), human = '"teamNotes" : { "ticket" : "não apagar", "history" : [1, 2] }';
+  const original = f.read(state), human = '"teamNotes" : { "ticket" : "do not delete", "history" : [1, 2] }';
   f.put(state, original.replace(/\}\s*$/, `,\n  ${human}\n}\n`));
   const index = readFileSync(join(f.root, '.git', 'index'));
   f.cli('agents', 'codex,claude');
   assert.ok(f.read(state).includes(human));
-  assert.deepEqual(JSON.parse(f.read(state)).teamNotes, { ticket: 'não apagar', history: [1, 2] });
+  assert.deepEqual(JSON.parse(f.read(state)).teamNotes, { ticket: 'do not delete', history: [1, 2] });
   f.cli('update');
   assert.ok(f.read(state).includes(human));
-  assert.deepEqual(JSON.parse(f.read(state)).teamNotes, { ticket: 'não apagar', history: [1, 2] });
+  assert.deepEqual(JSON.parse(f.read(state)).teamNotes, { ticket: 'do not delete', history: [1, 2] });
   f.cli('doctor'); f.cli('sync', '--check');
   assert.equal(f.read('.gitignore'), f.ignore);
   assert.deepEqual(readFileSync(join(f.root, '.git', 'index')), index);
@@ -497,9 +498,9 @@ test("identical catalogs and configuration are not adopted as managed", t => {
 });
 
 for (const path of ['AGENTS.md']) {
-  test(`bloco preexistente idêntico em ${path} não é adotado sem ownership`, t => {
+  test(`an identical existing block in ${path} is not adopted without ownership`, t => {
     const source = fixture(t), f = fixture(t);
-    source.put('AGENTS.md', '# Regras humanas\n\nManter conteúdo.\n');
+    source.put('AGENTS.md', '# Human rules\n\nKeep this content.\n');
     source.cli('init', '--agents', 'codex');
     const identical = source.read(path);
     f.put(path, identical);
@@ -519,7 +520,7 @@ for (const path of ['AGENTS.md']) {
   });
 }
 
-for (const path of ['.agents/.gitignore', '.pbai4devs/.gitignore']) test(`ignore preexistente em ${path} é preservado sem ser adotado`, t => {
+for (const path of ['.agents/.gitignore', '.pbai4devs/.gitignore']) test(`an existing ignore in ${path} is preserved without being adopted`, t => {
   const f = fixture(t);
   const human = '# BEGIN AGENT IGNORE\n/*\n!/.gitignore\n!/skills/\n# END AGENT IGNORE\n';
   f.put(path, human); f.git('add', '-f', '--', '.gitignore', path);
@@ -531,16 +532,16 @@ for (const path of ['.agents/.gitignore', '.pbai4devs/.gitignore']) test(`ignore
   assert.deepEqual(readFileSync(join(f.root, '.git/info/exclude')), exclude);
 });
 
-test("catalog staged deletion blocks the plan and informs path and operation", t => {
+test("a staged catalog deletion blocks the plan and reports the path and operation", t => {
   const f = fixture(t), catalog = '.pbai4devs/catalog.json';
   f.cli('init', '--agents', 'codex');
   f.git('add', '-f', '--', catalog);
-  f.git('-c', 'user.name=Teste', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
+  f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
   f.git('rm', '--cached', '--', catalog);
   const original = f.read(catalog), oldState = f.read(state), index = readFileSync(join(f.root, '.git', 'index'));
   // Make the desired catalog differ without modifying the index or installed source.
   const parsed = JSON.parse(original);
-  parsed.skills[0].description = 'Descrição antiga.';
+  parsed.skills[0].description = 'Old description.';
   f.put(catalog, `${JSON.stringify(parsed, null, 2)}\n`);
   const current = f.read(catalog);
   const result = spawnSync(process.execPath, [bin, 'update', '--dry-run', '--force', '--target', f.root, '--json'], { encoding: 'utf8', timeout: 180000 });
@@ -554,18 +555,18 @@ test("catalog staged deletion blocks the plan and informs path and operation", t
   assert.equal(f.read('.gitignore'), f.ignore);
 });
 
-test("catalog generated intact with staged exclusion is updated without modifying the index", t => {
+test("an intact generated catalog with a staged deletion is updated without changing the index", t => {
   const f = fixture(t), catalog = '.pbai4devs/catalog.json';
   f.cli('init', '--agents', 'codex');
   const old = JSON.parse(f.read(catalog));
-  old.skills[0].description = 'Descrição do catálogo anterior.';
+  old.skills[0].description = 'Description from the previous catalog.';
   const oldContent = `${JSON.stringify(old, null, 2)}\n`;
   f.put(catalog, oldContent);
   const manifest = JSON.parse(f.read(state));
   manifest.files[catalog] = digest(oldContent);
   f.put(state, `${JSON.stringify(manifest, null, 2)}\n`);
   f.git('add', '-f', '--', catalog);
-  f.git('-c', 'user.name=Teste', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
+  f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
   f.git('rm', '--cached', '--', catalog);
   const index = readFileSync(join(f.root, '.git', 'index'));
   const preview = f.cli('update', '--dry-run');
@@ -579,17 +580,17 @@ test("catalog generated intact with staged exclusion is updated without modifyin
   assert.equal(f.read('.gitignore'), f.ignore);
 });
 
-test("catalog with delete staged without ownership remains blocked", t => {
+test("a catalog with a staged deletion and no ownership stays blocked", t => {
   const f = fixture(t), catalog = '.pbai4devs/catalog.json';
   f.cli('init', '--agents', 'codex');
   const manifest = JSON.parse(f.read(state));
   delete manifest.files[catalog];
   f.put(state, `${JSON.stringify(manifest, null, 2)}\n`);
   const old = JSON.parse(f.read(catalog));
-  old.skills[0].description = 'Conteúdo humano.';
+  old.skills[0].description = 'Human content.';
   f.put(catalog, `${JSON.stringify(old, null, 2)}\n`);
   f.git('add', '-f', '--', catalog);
-  f.git('-c', 'user.name=Teste', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
+  f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'baseline');
   f.git('rm', '--cached', '--', catalog);
   const original = f.read(catalog), index = readFileSync(join(f.root, '.git', 'index'));
   const result = spawnSync(process.execPath, [bin, 'update', '--force', '--target', f.root, '--json'], { encoding: 'utf8', timeout: 180000 });

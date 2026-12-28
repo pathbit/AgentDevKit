@@ -62,7 +62,7 @@ function ignored(root, path, extraEnv = {}) {
 }
 
 test("backup of human content stays ignored without changing project rules or index", t => {
-  const root = fixture(t), human = '# Instruções humanas\n\nMarcador sintético de conteúdo privado.\n', ignore = '# Regras próprias do projeto\n';
+  const root = fixture(t), human = '# Human instructions\n\nSynthetic private content marker.\n', ignore = "# The project's own rules\n";
   put(root, 'AGENTS.md', human); put(root, '.gitignore', ignore);
   chmodSync(join(root, 'AGENTS.md'), 0o640);
   const originalMode = statSync(join(root, 'AGENTS.md')).mode;
@@ -81,26 +81,26 @@ test("backup of human content stays ignored without changing project rules or in
   assert.deepEqual(readFileSync(join(root, '.git/info/exclude')), beforeExclude);
 });
 
-test("existing customers remain visible and staged is preserved throughout the cycle", t => {
+test("existing client files stay visible and staged content is preserved through the whole cycle", t => {
   const root = fixture(t);
-  const ignore = '# Regras da equipe\n/build/\n';
+  const ignore = '# Team rules\n/build/\n';
   const original = '{"team":"staged"}\n';
   const working = '{"team":"working"}\n';
   put(root, '.gitignore', ignore);
   put(root, '.claude/settings.json', original);
   command(root, ['add', '--', '.gitignore', '.claude/settings.json']);
   put(root, '.claude/settings.json', working);
-  put(root, '.claude/notes.md', '# Conteúdo próprio ainda não rastreado\n');
+  put(root, '.claude/notes.md', '# Own content, not tracked yet\n');
   put(root, '.github/workflows/team.yml', 'name: Team workflow\n');
   put(root, '.vscode/settings.json', '{"editor.tabSize":2}\n');
-  put(root, '.opencode/team.md', '# Recurso próprio\n');
+  put(root, '.opencode/team.md', '# Own resource\n');
   put(root, '.claude/auth.json', '{"placeholder":true}\n');
   put(root, '.claude/.env', 'EXAMPLE_ONLY=true\n');
-  put(root, '.claude/playwright-report/index.html', 'artefato\n');
+  put(root, '.claude/playwright-report/index.html', 'artifact\n');
   const originalIndex = index(root);
   const installed = cli(root, ['init', '--agents', 'claude']);
   assert.equal(installed.ok, true);
-  assert.deepEqual(index(root), originalIndex, 'init não desindexa arquivos preparados');
+  assert.deepEqual(index(root), originalIndex, 'init does not unstage staged files');
   assert.deepEqual(read(root, '.gitignore'), Buffer.from(ignore));
   assert.deepEqual(read(root, '.claude/settings.json'), Buffer.from(working));
   for (const path of ['.claude/notes.md', '.github/workflows/team.yml', '.vscode/settings.json', '.opencode/team.md']) {
@@ -126,7 +126,7 @@ test("existing customers remain visible and staged is preserved throughout the c
     const result = cli(root, args, checking ? 1 : 0);
     assert.equal(result.ok, !checking, args.join(' '));
     if (checking) assert.ok(JSON.stringify(result).includes('private-file-visible'));
-    assert.deepEqual(index(root), selectedIndex, `${args.join(' ')} altera o índice`);
+    assert.deepEqual(index(root), selectedIndex, `${args.join(' ')} changes the index`);
     assert.equal(command(root, ['ls-files', '--stage', '-z']), selectedEntries);
     assert.deepEqual(read(root, '.gitignore'), Buffer.from(selected));
     assert.deepEqual(read(root, '.claude/settings.json'), Buffer.from(working));
@@ -153,19 +153,19 @@ test("file selection requires reopening parents and later rules prevail", t => {
   const root = fixture(t);
   const selected = '.claude/skills/configure-project/SKILL.md';
   const other = '.claude/skills/create-skill/SKILL.md';
-  put(root, '.gitignore', '# Projeto\n');
+  put(root, '.gitignore', '# Project\n');
   assert.equal(cli(root, ['init', '--agents', 'claude']).ok, true);
   assert.ok(existsSync(join(root, selected)) && existsSync(join(root, other)));
 
   // Git does not reopen a file whose parent directory remains ignored.
-  put(root, '.gitignore', `# Projeto\n!/${selected}\n`);
+  put(root, '.gitignore', `# Project\n!/${selected}\n`);
   assert.equal(ignored(root, selected), false);
   assert.equal(cli(root, ['sync']).ok, true);
 
-  // Reopening the ancestors and closing the other brothers allows you to choose only
-  // an output; does not release client credentials or other files.
+  // Reopening the ancestors and closing the siblings selects a single output,
+  // without releasing client credentials or other files.
   const selective = [
-    '# Projeto', '!/.claude/', '/.claude/*', '!/.claude/skills/',
+    '# Project', '!/.claude/', '/.claude/*', '!/.claude/skills/',
     '/.claude/skills/*', '!/.claude/skills/configure-project/',
     '/.claude/skills/configure-project/*', `!/${selected}`, '',
   ].join('\n');
@@ -186,7 +186,7 @@ test("file selection requires reopening parents and later rules prevail", t => {
     assert.equal(ignored(root, '.claude/.env'), true);
   }
 
-  // The last rule hides the folder again, but does not change the contents staged.
+  // The last rule hides the folder again, but does not change the staged content.
   const closed = `${selective}/.claude/\n`;
   put(root, '.gitignore', closed);
   assert.equal(ignored(root, selected), true);
@@ -198,17 +198,17 @@ test("file selection requires reopening parents and later rules prevail", t => {
 
 test("exposed credentials are diagnosed and human rules are preserved", t => {
   const root = fixture(t);
-  put(root, '.gitignore', '# Regras próprias\n');
+  put(root, '.gitignore', '# Own rules\n');
   put(root, '.github/auth.json', '{"placeholder":true}\n');
-  put(root, '.github/playwright-report/index.html', 'artefato\n');
+  put(root, '.github/playwright-report/index.html', 'artifact\n');
   command(root, ['add', '--', '.gitignore']);
   assert.equal(cli(root, ['init', '--agents', 'claude']).ok, true);
   assert.equal(ignored(root, '.github/auth.json'), false);
   assert.equal(ignored(root, '.github/playwright-report/index.html'), false);
 
-  // The user's broad denial takes precedence over info/exclude and exposes
-  // private: the kit must inform the conflict before changing any state.
-  const human = '# Regras próprias\n!/.github/\n!/.github/**\n';
+  // The user's broad negation takes precedence over info/exclude and exposes
+  // private files: the kit must report the conflict before changing any state.
+  const human = '# Own rules\n!/.github/\n!/.github/**\n';
   put(root, '.gitignore', human);
   assert.equal(ignored(root, '.github/auth.json'), false);
   assert.equal(ignored(root, '.github/playwright-report/index.html'), false);
@@ -230,7 +230,7 @@ test("exposed credentials are diagnosed and human rules are preserved", t => {
 
 test("project without Git keeps existing rules after git init and sync", t => {
   const root = fixture(t, { git: false });
-  const ignore = '# Ignore da equipe\n/dist/\n';
+  const ignore = '# Team ignore\n/dist/\n';
   put(root, '.gitignore', ignore);
   put(root, '.github/workflows/team.yml', 'name: team\n');
   const installed = cli(root, ['init', '--agents', 'claude']);
@@ -248,14 +248,14 @@ test("project without Git keeps existing rules after git init and sync", t => {
 test("nested project respects the scope of Git and exceptions of its own ignore", t => {
   const root = fixture(t), target = join(root, 'apps', 'nested');
   put(root, '.claude/settings.json', '{"parent":true}\n');
-  put(root, 'apps/nested/.gitignore', '# Projeto aninhado\n!/.claude/\n');
-  put(root, 'apps/nested/.claude/notes.md', '# Recurso próprio\n');
+  put(root, 'apps/nested/.gitignore', '# Nested project\n!/.claude/\n');
+  put(root, 'apps/nested/.claude/notes.md', '# Own resource\n');
   put(root, 'apps/nested/.github/workflows/team.yml', 'name: team\n');
   command(root, ['add', '--', '.claude/settings.json', 'apps/nested/.gitignore']);
   const before = index(root);
   assert.equal(cli(target, ['init', '--agents', 'claude']).ok, true);
   assert.deepEqual(index(root), before);
-  assert.equal(ignored(root, '.claude/parent-probe.md'), false, 'outro projeto não é afetado');
+  assert.equal(ignored(root, '.claude/parent-probe.md'), false, 'the other project is not affected');
   assert.equal(ignored(root, 'apps/nested/.claude/notes.md'), false);
   assert.equal(ignored(root, 'apps/nested/.github/workflows/team.yml'), false);
   assert.equal(cli(target, ['sync', '--check']).ok, true);
@@ -263,13 +263,13 @@ test("nested project respects the scope of Git and exceptions of its own ignore"
   assert.deepEqual(index(root), before);
 });
 
-test("project nestled in ignored ancestor preserves human rules and content", t => {
+test("a project nested in an ignored folder preserves human rules and content", t => {
   const root = fixture(t), target = join(root, '.github', 'project');
-  put(root, '.gitignore', '# Projeto pai\n/.github/\n');
+  put(root, '.gitignore', '# Parent project\n/.github/\n');
   command(root, ['add', '--', '.gitignore']);
   assert.equal(cli(root, ['init', '--agents', 'copilot']).ok, true);
-  const childIgnore = '# Projeto filho\n!/.claude/\n';
-  const human = '# Conteúdo da equipe\n';
+  const childIgnore = '# Child project\n!/.claude/\n';
+  const human = '# Team content\n';
   put(root, '.github/project/.gitignore', childIgnore);
   put(root, '.github/project/.claude/custom.md', human);
   assert.equal(ignored(root, '.github/project/.claude/custom.md'), true);
@@ -283,24 +283,24 @@ test("project nestled in ignored ancestor preserves human rules and content", t 
     assert.equal(existsSync(join(target, '.pbai4devs')), !args.includes('--dry-run'));
     assert.deepEqual(read(target, '.gitignore'), Buffer.from(childIgnore));
     assert.deepEqual(read(target, '.claude/custom.md'), Buffer.from(human));
-    assert.deepEqual(read(root, '.gitignore'), Buffer.from('# Projeto pai\n/.github/\n'));
+    assert.deepEqual(read(root, '.gitignore'), Buffer.from('# Parent project\n/.github/\n'));
     assert.deepEqual(read(root, '.pbai4devs/state/agentdevkit.json'), parentState);
     assert.deepEqual(readFileSync(exclude), beforeExclude);
     assert.deepEqual(index(root), beforeIndex);
   }
 });
 
-test("temporary global exclusion of ancestor is preserved", t => {
+test("a temporary global exclusion of a parent folder is preserved", t => {
   const root = fixture(t), target = join(root, 'apps', 'project');
   const configFile = join(root, 'fixture-global.gitconfig');
   const globalIgnore = join(root, 'fixture-global.ignore');
-  put(root, '.gitignore', '# Projeto pai\n');
+  put(root, '.gitignore', '# Parent project\n');
   put(root, 'fixture-global.ignore', '/apps/\n');
   command(root, ['config', '--file', configFile, 'core.excludesFile', globalIgnore]);
   command(root, ['add', '--', '.gitignore']);
   const scopedEnv = { GIT_CONFIG_GLOBAL: configFile };
-  const childIgnore = '# Projeto filho\n!/.claude/\n';
-  const human = '# Conteúdo da equipe\n';
+  const childIgnore = '# Child project\n!/.claude/\n';
+  const human = '# Team content\n';
   put(root, 'apps/project/.gitignore', childIgnore);
   put(root, 'apps/project/.claude/custom.md', human);
   assert.equal(ignored(root, 'apps/project/.claude/custom.md', scopedEnv), true);
@@ -314,7 +314,7 @@ test("temporary global exclusion of ancestor is preserved", t => {
     assert.equal(existsSync(join(target, '.pbai4devs')), !args.includes('--dry-run'));
     assert.deepEqual(read(target, '.gitignore'), Buffer.from(childIgnore));
     assert.deepEqual(read(target, '.claude/custom.md'), Buffer.from(human));
-    assert.deepEqual(read(root, '.gitignore'), Buffer.from('# Projeto pai\n'));
+    assert.deepEqual(read(root, '.gitignore'), Buffer.from('# Parent project\n'));
     assert.deepEqual(readFileSync(configFile), globalBefore);
     assert.deepEqual(readFileSync(globalIgnore), globalIgnoreBefore);
     assert.deepEqual(readFileSync(exclude), beforeExclude);

@@ -41,9 +41,10 @@ function put(file, content) {
   writeFileSync(file, content);
 }
 
-function check(error, label, root) {
+// manage-external-skills still words this message in Portuguese.
+function check(error, label, root, message = `Invalid JSON (${label}).`) {
   assert.ok(error instanceof SyntaxError);
-  assert.equal(error.message, `JSON invalido (${label}).`);
+  assert.equal(error.message, message);
   assert.ok(!error.message.includes(marker));
   assert.ok(!error.message.includes(root));
   assert.ok(!String(error.stack).includes(marker));
@@ -66,7 +67,7 @@ const catalog = {
   skills: [entry],
 };
 
-test("TOOL.json invalid is sanitized and preserves bytes", t => {
+test("an invalid TOOL.json is sanitized and keeps its bytes", t => {
   const root = fixture(t);
   const file = join(root, '.pbai4devs/tools/demo/TOOL.json');
   put(file, bad);
@@ -74,18 +75,18 @@ test("TOOL.json invalid is sanitized and preserves bytes", t => {
   assert.equal(readFileSync(file, 'utf8'), bad);
 });
 
-test("CATALOG.json invalid is sanitized and preserves bytes", t => {
+test("an invalid CATALOG.json is sanitized and keeps its bytes", t => {
   const root = fixture(t);
   const file = join(root, '.pbai4devs/external-skills/CATALOG.json');
   put(file, bad);
   assert.throws(
     () => loadExternal(root),
-    error => check(error, 'CATALOG.json', root),
+    error => check(error, 'CATALOG.json', root, 'JSON invalido (CATALOG.json).'),
   );
   assert.equal(readFileSync(file, 'utf8'), bad);
 });
 
-test("invalid manifesto is sanitized and absence keeps ENOENT", t => {
+test("an invalid manifest is sanitized and a missing one keeps ENOENT", t => {
   const root = fixture(t);
   const file = join(root, 'node_modules/demo/package.json');
   put(file, bad);
@@ -107,7 +108,7 @@ test("invalid skill status and lock are sanitized", t => {
   put(current, bad);
   assert.throws(
     () => manager.check('vendor-demo'),
-    error => check(error, 'CURRENT.json', root),
+    error => check(error, 'CURRENT.json', root, 'JSON invalido (CURRENT.json).'),
   );
   assert.equal(readFileSync(current, 'utf8'), bad);
 
@@ -117,7 +118,7 @@ test("invalid skill status and lock are sanitized", t => {
   put(lock, bad);
   assert.throws(
     () => manager.validatePayload(folder, entry),
-    error => check(error, 'skills-lock.json', root),
+    error => check(error, 'skills-lock.json', root, 'JSON invalido (skills-lock.json).'),
   );
   assert.equal(readFileSync(lock, 'utf8'), bad);
 });
@@ -127,35 +128,35 @@ test("missing external catalog keeps ENOENT", t => {
   assert.throws(() => loadExternal(root), error => error.code === 'ENOENT');
 });
 
-test("Invalid local adapter policy does not expose content or change files", t => {
+test("an invalid local adapter policy does not expose content or change files", t => {
   const root = fixture(t);
   assert.equal(spawnSync('git', ['init', '--quiet', '--template=', root]).status, 0);
   const file = join(root, '.pbai4devs/templates/clients/ADAPTERS.json');
   const exclude = join(root, '.git/info/exclude');
   put(file, bad);
-  put(exclude, '# exclusão humana\nprivate.local\n');
-  put(join(root, 'human.txt'), 'conteúdo humano\n');
+  put(exclude, '# human exclude\nprivate.local\n');
+  put(join(root, 'human.txt'), 'human content\n');
   assert.equal(spawnSync('git', ['add', '--', 'human.txt'], { cwd: root }).status, 0);
   const index = readFileSync(join(root, '.git/index'));
   assert.throws(() => planLocalIgnore(root), error => {
     assert.ok(error instanceof SyntaxError);
-    assert.equal(error.message, 'JSON invalido: configuracao de adaptadores.');
+    assert.equal(error.message, 'Invalid adapter configuration JSON.');
     assert.ok(!String(error.stack).includes(marker));
     return true;
   });
   assert.equal(readFileSync(file, 'utf8'), bad);
-  assert.equal(readFileSync(exclude, 'utf8'), '# exclusão humana\nprivate.local\n');
+  assert.equal(readFileSync(exclude, 'utf8'), '# human exclude\nprivate.local\n');
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
 });
 
-test("direct sync does not expose invalid adapter policy in the initial load", t => {
+test("direct sync does not expose an invalid adapter policy during the initial load", t => {
   const root = fixture(t);
   assert.equal(spawnSync('git', ['init', '--quiet', '--template=', root]).status, 0);
   const scripts = join(root, '.pbai4devs/scripts');
   cpSync(join(project, '.pbai4devs/scripts'), scripts, { recursive: true });
   const file = join(root, '.pbai4devs/templates/clients/ADAPTERS.json');
   put(file, bad);
-  put(join(root, 'human.txt'), 'conteúdo humano\n');
+  put(join(root, 'human.txt'), 'human content\n');
   assert.equal(spawnSync('git', ['add', '--', 'human.txt'], { cwd: root }).status, 0);
   const index = readFileSync(join(root, '.git/index'));
   const result = spawnSync(process.execPath, [join(scripts, 'sync-agents/SCRIPT.mjs'), '--check'], {
@@ -164,20 +165,20 @@ test("direct sync does not expose invalid adapter policy in the initial load", t
   assert.equal(result.error, undefined);
   assert.equal(result.signal, null);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /JSON invalido: configuracao de adaptadores\./);
+  assert.match(result.stderr, /Invalid adapter configuration JSON\./);
   assert.ok(!`${result.stdout}${result.stderr}`.includes(marker));
   assert.ok(!`${result.stdout}${result.stderr}`.includes(root));
   assert.ok(!`${result.stdout}${result.stderr}`.includes(project));
   assert.equal(readFileSync(file, 'utf8'), bad);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
-  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'conteúdo humano\n');
+  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'human content\n');
 });
 
-test("CLI main informs invalid adapter policy without exposing content or paths", t => {
-  const root = fixture(t), bundle = join(root, 'bundle'), target = join(root, 'projeto');
+test("the main CLI reports an invalid adapter policy without exposing content or paths", t => {
+  const root = fixture(t), bundle = join(root, 'bundle'), target = join(root, 'project');
   mkdirSync(target);
   assert.equal(spawnSync('git', ['init', '--quiet', '--template=', target]).status, 0);
-  put(join(target, 'human.txt'), 'conteúdo humano\n');
+  put(join(target, 'human.txt'), 'human content\n');
   assert.equal(spawnSync('git', ['add', '--', 'human.txt'], { cwd: target }).status, 0);
   const index = readFileSync(join(target, '.git/index'));
   for (const path of ['src', 'bin', '.pbai4devs/scripts']) cpSync(join(project, path), join(bundle, path), { recursive: true });
@@ -185,9 +186,9 @@ test("CLI main informs invalid adapter policy without exposing content or paths"
   const file = join(bundle, '.pbai4devs/templates/clients/ADAPTERS.json');
   put(file, bad);
   for (const json of [false, true]) for (const [language, message] of [
-    ['pt', 'JSON de configuracao de adaptadores invalido.'],
+    ['pt', 'JSON de configuração de adaptadores inválido.'],
     ['en', 'Invalid adapter configuration JSON.'],
-    ['es', 'JSON de configuracion de adaptadores invalido.'],
+    ['es', 'JSON de configuración de adaptadores inválido.'],
   ]) {
     const result = spawnSync(process.execPath, [join(bundle, 'bin/agentdevkit.mjs'), 'init', '--target', target, '--lang', language, ...(json ? ['--json'] : [])], {
       cwd: target, encoding: 'utf8', timeout: 30000,
@@ -207,7 +208,7 @@ test("CLI main informs invalid adapter policy without exposing content or paths"
       assert.equal(output.message, message);
     } else assert.equal(result.stdout.trim(), message);
     assert.deepEqual(readFileSync(join(target, '.git/index')), index);
-    assert.equal(readFileSync(join(target, 'human.txt'), 'utf8'), 'conteúdo humano\n');
+    assert.equal(readFileSync(join(target, 'human.txt'), 'utf8'), 'human content\n');
     assert.equal(existsSync(join(target, '.pbai4devs')), false);
     assert.equal(readFileSync(file, 'utf8'), bad);
   }
@@ -218,7 +219,8 @@ test("CLI main informs invalid adapter policy without exposing content or paths"
     [['lang', 'en', '--json'], 'en', true],
     [['tools', 'run', '--intent', '--lang', 'en', '--json'], 'en', true],
     [['lang', 'en', '--lang', 'es', '--help', '--json'], 'es', true],
-    [['tools', 'run', '--', '--json', '--lang', 'en'], 'pt', false],
+    // --lang after -- belongs to the tool, so the default language stays.
+    [['tools', 'run', '--', '--json', '--lang', 'es'], 'en', false],
   ]) {
     const result = spawnSync(process.execPath, [join(bundle, 'bin/agentdevkit.mjs'), ...args], {
       cwd: target, encoding: 'utf8', timeout: 30000,
@@ -227,13 +229,13 @@ test("CLI main informs invalid adapter policy without exposing content or paths"
     assert.equal(result.stderr, '');
     assert.ok(!result.stdout.includes(root));
     if (json) assert.equal(JSON.parse(result.stdout).language, expectedLanguage);
-    else assert.equal(result.stdout.trim(), 'JSON de configuracao de adaptadores invalido.');
+    else assert.equal(result.stdout.trim(), 'Invalid adapter configuration JSON.');
     assert.deepEqual(readFileSync(join(target, '.git/index')), index);
     assert.equal(existsSync(join(target, '.pbai4devs')), false);
   }
 });
 
-test("CLIs refuse JSON invalid without exposing content or path", t => {
+test("CLIs refuse invalid JSON without exposing content or paths", t => {
   const root = fixture(t);
   const scripts = join(root, '.pbai4devs/scripts');
   cpSync(join(project, '.pbai4devs/scripts'), scripts, { recursive: true });
@@ -243,10 +245,10 @@ test("CLIs refuse JSON invalid without exposing content or path", t => {
   put(external, bad);
 
   const cases = [
-    ['prepare-tools', 'list', 'TOOL.json'],
-    ['manage-external-skills', 'list', 'CATALOG.json'],
+    ['prepare-tools', 'list', 'Invalid JSON (TOOL.json).'],
+    ['manage-external-skills', 'list', 'JSON invalido (CATALOG.json).'],
   ];
-  for (const [script, arg, label] of cases) {
+  for (const [script, arg, message] of cases) {
     const run = spawnSync(process.execPath, [join(scripts, script, 'SCRIPT.mjs'), arg], {
       cwd: root,
       encoding: 'utf8',
@@ -254,7 +256,7 @@ test("CLIs refuse JSON invalid without exposing content or path", t => {
       env: { ...process.env, NODE_OPTIONS: '' },
     });
     assert.equal(run.status, 1, run.stderr);
-    assert.equal(run.stderr.trim(), `JSON invalido (${label}).`);
+    assert.equal(run.stderr.trim(), message);
     assert.ok(!`${run.stdout}${run.stderr}`.includes(marker));
     assert.ok(!`${run.stdout}${run.stderr}`.includes(root));
   }
@@ -262,7 +264,7 @@ test("CLIs refuse JSON invalid without exposing content or path", t => {
   assert.equal(readFileSync(external, 'utf8'), bad);
 });
 
-test("error while reading directory keeps EISDIR", t => {
+test("an error while reading a directory keeps EISDIR", t => {
   const root = fixture(t);
   const file = join(root, '.pbai4devs/external-skills/CATALOG.json');
   mkdirSync(file, { recursive: true });
@@ -271,13 +273,13 @@ test("error while reading directory keeps EISDIR", t => {
   });
 });
 
-test("CLI main preserves state and index when finding JSON malformed", { timeout: 180000 }, t => {
+test("the main CLI keeps the state and index when it finds malformed JSON", { timeout: 180000 }, t => {
   const root = fixture(t), bin = join(project, 'bin/agentdevkit.mjs');
   const command = (file, args) => spawnSync(file, args, { cwd: root, encoding: 'utf8', timeout: 120000 });
   assert.equal(command('git', ['init', '--quiet', '--template=', root]).status, 0);
-  put(join(root, '.git/info/exclude'), '# exclusões humanas\nprivate.local\n');
-  put(join(root, 'human.txt'), 'conteúdo humano\n');
-  put(join(root, '.gitignore'), '# configuração humana\n*.local\n');
+  put(join(root, '.git/info/exclude'), '# human excludes\nprivate.local\n');
+  put(join(root, 'human.txt'), 'human content\n');
+  put(join(root, '.gitignore'), '# human configuration\n*.local\n');
   assert.equal(command('git', ['add', '--', 'human.txt', '.gitignore']).status, 0);
   const index = readFileSync(join(root, '.git/index'));
   const ignore = readFileSync(join(root, '.gitignore'));
@@ -285,7 +287,7 @@ test("CLI main preserves state and index when finding JSON malformed", { timeout
   assert.equal(init.status, 0, init.stderr);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
-  appendFileSync(join(root, 'human.txt'), 'alteração local\n');
+  appendFileSync(join(root, 'human.txt'), 'local change\n');
   const stateFiles = [
     '.pbai4devs/state/agentdevkit.json',
     '.pbai4devs/state/derived.json',
@@ -308,7 +310,7 @@ test("CLI main preserves state and index when finding JSON malformed", { timeout
       assert.equal(output.ok, false);
       assert.equal(output.error.detail, name.endsWith('/agentdevkit.json')
         ? 'Invalid AgentDevKit state JSON.'
-        : name.endsWith('/derived.json') ? 'Invalid derived entrypoint state.' : 'JSON invalido: configuracao de clientes');
+        : name.endsWith('/derived.json') ? 'Invalid derived entrypoint state.' : 'Invalid JSON: client configuration');
       assert.equal(readFileSync(file, 'utf8'), bad);
       assert.deepEqual(readFileSync(join(root, '.git/index')), index);
       assert.deepEqual(protectedFiles.map(snapshot), before);

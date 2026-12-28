@@ -224,9 +224,9 @@ test('init, direct sync, and CLI agree on the native configuration of selected M
   assert.throws(() => synchronize({
     root, check: true, localIgnores: false,
     output(message) {
-      if (message.includes('desatualizadas')) put(root, mcpManifestPath, catalog({}));
+      if (message.includes('outdated')) put(root, mcpManifestPath, catalog({}));
     },
-  }), /Arquivo mudou apos planejar.*servers\.json/);
+  }), /File changed after planning.*servers\.json/);
 });
 
 test('MCP planner never adopts an equivalent entry, and releases edited entries', () => {

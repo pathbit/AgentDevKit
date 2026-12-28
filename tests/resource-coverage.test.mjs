@@ -29,23 +29,23 @@ function clientPath(source, kind, format, skills) {
     return `skills/${collision ? `command-${slug}` : slug}/SKILL.md`;
   }
   const ext = { file: '.md', mdc: '.mdc', instructions: '.instructions.md', prompt: '.prompt.md', 'agent-file': '.agent.md' }[format];
-  assert.ok(ext, `Formato desconhecido: ${format}`);
+  assert.ok(ext, `unknown format: ${format}`);
   const category = { instructions: 'instructions', prompt: 'prompts' }[format] || kind;
   const folder = posix.dirname(withoutHub).slice(kind.length);
   return `${category}${folder}${ext}`;
 }
 
-// The explicit reference remains in the hub; it is not counted as mirror
-// Native doesn't even prove the client read the rule.
+// The explicit reference stays in the hub. It does not count as a native mirror
+// and does not prove that the client read the rule.
 function verifyClaudeOmission(root, source, destination, trigger, omissions) {
   assert.ok(['manual', 'model_decision'].includes(trigger));
   const original = readFileSync(join(root, source), 'utf8');
   const header = original.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  assert.ok(header, `${source} sem frontmatter`);
+  assert.ok(header, `${source} has no frontmatter`);
   const triggers = [...header[1].matchAll(/^trigger:\s*(.*?)\s*$/gm)];
-  assert.equal(triggers.length, 1, `${source} deve declarar um único trigger suportado`);
-  assert.ok([trigger, `"${trigger}"`, `'${trigger}'`].includes(triggers[0][1]), `${source} diverge do catálogo`);
-  assert.throws(() => lstatSync(join(root, destination)), error => error.code === 'ENOENT', `${destination} não deve existir`);
+  assert.equal(triggers.length, 1, `${source} must declare one supported trigger`);
+  assert.ok([trigger, `"${trigger}"`, `'${trigger}'`].includes(triggers[0][1]), `${source} differs from the catalog`);
+  assert.throws(() => lstatSync(join(root, destination)), error => error.code === 'ENOENT', `${destination} must not exist`);
   const matches = omissions.filter(item => item.source === source);
   assert.deepEqual(matches, [{ source, target: destination, trigger, status: 'explicit-reference-planned' }]);
   function visit(folder) {
@@ -54,12 +54,12 @@ function verifyClaudeOmission(root, source, destination, trigger, omissions) {
     catch (error) { if (error.code === 'ENOENT') return; throw error; }
     for (const entry of entries) {
       const full = join(folder, entry.name);
-      if (entry.isSymbolicLink()) assert.fail(`${full} é link simbólico de escopo não verificado`);
+      if (entry.isSymbolicLink()) assert.fail(`${full} is a symlink with an unchecked scope`);
       else if (entry.isDirectory()) visit(full);
       else if (entry.isFile() && /\.md$/i.test(entry.name)) {
         const text = readFileSync(full, 'utf8');
         for (const link of text.matchAll(/\[(?:source|origem)\]\(([^)]+)\)/g)) {
-          assert.notEqual(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${full} ativa a fonte por destino alternativo`);
+          assert.notEqual(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${full} activates the source through another destination`);
         }
       }
     }
@@ -67,7 +67,7 @@ function verifyClaudeOmission(root, source, destination, trigger, omissions) {
   visit(join(root, '.claude/rules'));
 }
 
-test("each installed feature points to the origin in each selected client", async t => {
+test("every installed resource points to its source in each selected client", async t => {
   const base = join(sourceRoot, '.agent-tests'); mkdirSync(base, { recursive: true });
   const root = realpathSync(mkdtempSync(join(base, 'resource-coverage-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -106,7 +106,7 @@ test("each installed feature points to the origin in each selected client", asyn
       let destination = `${client}/${clientPath(source, kind, format, sources.skills)}`;
       if (client === '.claude' && kind === 'rules') {
         const trigger = catalog.rules.find(rule => rule.path === source)?.trigger;
-        assert.ok(trigger, `${source} sem trigger`);
+        assert.ok(trigger, `${source} has no trigger`);
         if (['manual', 'model_decision'].includes(trigger)) {
           verifyClaudeOmission(root, source, destination, trigger, omissions);
           referenceOnly++;
@@ -115,14 +115,14 @@ test("each installed feature points to the origin in each selected client", asyn
       }
       if (client === '.github' && kind === 'rules' && format === 'instructions') {
         const trigger = catalog.rules.find(rule => rule.path === source)?.trigger;
-        assert.ok(trigger, `${source} sem trigger`);
+        assert.ok(trigger, `${source} has no trigger`);
         const native = rows.some(row => row[0] === 'native' && row[1] === destination && row[2] === source && row[3]);
         if (['manual', 'model_decision'].includes(trigger) && !native) {
           destination = `${client}/${source.slice('.pbai4devs/'.length)}`;
         }
       }
       const full = join(root, destination);
-      assert.ok(statSync(full).isFile(), `${destination} não é arquivo`);
+      assert.ok(statSync(full).isFile(), `${destination} is not a file`);
       const text = readFileSync(full, 'utf8');
       if (format === 'command-skill') {
         const name = posix.basename(posix.dirname(destination));
@@ -130,16 +130,16 @@ test("each installed feature points to the origin in each selected client", asyn
         assert.match(text, /^disable-model-invocation: true$/m);
       }
       const link = text.match(/\[source\]\(([^)]+)\)/);
-      assert.ok(link, `${destination} sem referência`);
-      assert.equal(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${destination} aponta para outra origem`);
+      assert.ok(link, `${destination} has no reference`);
+      assert.equal(relative(root, resolve(dirname(full), decodeURIComponent(link[1]))).split('\\').join('/'), source, `${destination} points to another source`);
       verified++;
     }
   });
-  assert.equal(verified + referenceOnly, supportedRoutes, 'Cada rota da política deve ser verificada ou constar como omissão Claude comprovada');
-  assert.equal(omissions.length, referenceOnly, 'Omissões extras ou duplicadas não contam como cobertura nativa');
+  assert.equal(verified + referenceOnly, supportedRoutes, 'every policy route must be verified or listed as a proven Claude omission');
+  assert.equal(omissions.length, referenceOnly, 'extra or duplicate omissions do not count as native coverage');
 });
 
-test("Claude default check rejects file, duplicity, alternative link and trigger divergence", t => {
+test("the Claude omission check rejects a file, a duplicate, an alternative link and a different trigger", t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-coverage-omission-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = '.pbai4devs/rules/demo/RULE.md', target = '.claude/rules/demo/RULE.md';
@@ -153,27 +153,30 @@ test("Claude default check rejects file, duplicity, alternative link and trigger
   put(source, '---\ntrigger: always_on\ntrigger: manual\n---\n\n# Demo\n');
   assert.throws(() => verifyClaudeOmission(root, source, target, 'manual', expected));
   put(source, '---\ntrigger: manual\n---\n\n# Demo\n');
+  put('.claude/rules/alternate.md', '[source](../../.pbai4devs/rules/demo/RULE.md)');
+  assert.throws(() => verifyClaudeOmission(root, source, target, 'manual', expected));
+  // Earlier versions wrote the Portuguese link label.
   put('.claude/rules/alternate.md', '[origem](../../.pbai4devs/rules/demo/RULE.md)');
   assert.throws(() => verifyClaudeOmission(root, source, target, 'manual', expected));
   rmSync(join(root, '.claude/rules/alternate.md'));
-  put(target, '# Regra indevidamente carregável');
+  put(target, '# Rule that must not be loadable');
   assert.throws(() => verifyClaudeOmission(root, source, target, 'manual', expected));
   rmSync(join(root, target));
   if (process.platform !== 'win32') {
-    symlinkSync('ausente', join(root, target));
+    symlinkSync('missing', join(root, target));
     assert.throws(() => verifyClaudeOmission(root, source, target, 'manual', expected));
     rmSync(join(root, target));
-    symlinkSync('ausente', join(root, '.claude/rules/alternate.md'));
+    symlinkSync('missing', join(root, '.claude/rules/alternate.md'));
     assert.throws(() => verifyClaudeOmission(root, source, target, 'manual', expected));
   }
 });
 
-test("all customer combinations preserve dependencies and deterministic selection", () => {
+test("every client combination keeps its dependencies and a deterministic selection", () => {
   const policy = JSON.parse(readFileSync(join(sourceRoot, '.pbai4devs/templates/clients/ADAPTERS.json'), 'utf8'));
   const ids = policy.adapters.map(adapter => adapter.id);
   assert.deepEqual(adapters.map(adapter => adapter.id), ids);
   const byId = new Map(policy.adapters.map(adapter => [adapter.id, adapter]));
-  assert.ok(ids.length > 0 && ids.length <= 20, 'A matriz precisa caber em uma máscara segura.');
+  assert.ok(ids.length > 0 && ids.length <= 20, 'The matrix must fit in a safe bit mask.');
   const total = 2 ** ids.length;
   for (let mask = 1; mask < total; mask++) {
     const chosen = ids.filter((_, index) => mask & (1 << index));
@@ -186,11 +189,11 @@ test("all customer combinations preserve dependencies and deterministic selectio
     const requestedEntries = new Set([...policy.entrypoints, ...chosen.flatMap(id => byId.get(id).entrypoints)]);
     const expectedEntries = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].filter(name => requestedEntries.has(name));
     const selection = resolveAdapters(chosen);
-    assert.deepEqual(selection.clients, chosen, `seleção ${mask}`);
-    assert.deepEqual(selection.adapters.map(adapter => adapter.id), expectedAdapters.map(adapter => adapter.id), `dependências ${mask}`);
-    assert.deepEqual(selection.roots, expectedRoots, `raízes ${mask}`);
-    assert.deepEqual(selection.skillRoots, skillRoots, `raízes de skills ${mask}`);
-    assert.deepEqual(selection.entrypoints, expectedEntries, `entradas ${mask}`);
-    assert.deepEqual(resolveAdapters([...chosen].reverse()).roots, expectedRoots, `ordem ${mask}`);
+    assert.deepEqual(selection.clients, chosen, `selection ${mask}`);
+    assert.deepEqual(selection.adapters.map(adapter => adapter.id), expectedAdapters.map(adapter => adapter.id), `dependencies ${mask}`);
+    assert.deepEqual(selection.roots, expectedRoots, `roots ${mask}`);
+    assert.deepEqual(selection.skillRoots, skillRoots, `skill roots ${mask}`);
+    assert.deepEqual(selection.entrypoints, expectedEntries, `entry points ${mask}`);
+    assert.deepEqual(resolveAdapters([...chosen].reverse()).roots, expectedRoots, `order ${mask}`);
   }
 });

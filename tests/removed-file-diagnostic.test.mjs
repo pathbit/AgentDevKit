@@ -13,13 +13,13 @@ import { main } from '../src/cli.mjs';
 import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { fixture, put, read, cli } from './fixtures/client-selection-helpers.mjs';
 
-test("doctor and checks identify removal without input and preserve data", async t => {
+test("doctor and checks report a removal record without an entry and preserve data", async t => {
   const root = fixture(t);
-  put(root, '.gitignore', '# configuração do projeto\n');
+  put(root, '.gitignore', '# project configuration\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
   cli(root, ['init', '--agents', 'codex']);
-  const path = '.claude/skills/equipe/SKILL.md';
-  const human = '# Instruções da equipe\n';
+  const path = '.claude/skills/team/SKILL.md';
+  const human = '# Team instructions\n';
   put(root, path, human);
   const derivedPath = '.pbai4devs/state/derived.json';
   let derived;
@@ -41,7 +41,7 @@ test("doctor and checks identify removal without input and preserve data", async
   assert.ok(check.issues.some(issue => issue.code === diagnostic.code && issue.path === path));
   const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8', timeout: 180000 });
   assert.equal(direct.status, 1, direct.stderr || direct.stdout);
-  assert.ok(direct.stdout.includes(path) && direct.stdout.includes('preserve e revise'), direct.stdout);
+  assert.ok(direct.stdout.includes(path) && direct.stdout.includes('preserve and review'), direct.stdout);
   const binary = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
   for (const [language, expected] of [
     ['pt', 'Registro de remoção sem entrada'],
@@ -55,13 +55,13 @@ test("doctor and checks identify removal without input and preserve data", async
   const source = join(root, '.pbai4devs/skills/project/configure-project/SKILL.md');
   const originalRead = fs.readFileSync, directOutput = [];
   t.mock.method(fs, 'readFileSync', (file, ...args) => {
-    if (file === source) throw Object.assign(new Error('falha sintética da fonte'), { code: 'EIO' });
+    if (file === source) throw Object.assign(new Error('synthetic source failure'), { code: 'EIO' });
     return originalRead(file, ...args);
   });
   syncBuiltinESMExports();
   try {
     assert.throws(() => synchronize({ root, check: true, output: message => directOutput.push(message) }), { code: 'EIO' });
-    assert.ok(directOutput.some(message => message.includes(path) && message.includes('preserve e revise')));
+    assert.ok(directOutput.some(message => message.includes(path) && message.includes('preserve and review')));
   } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   let failureOutput = '', injected = 0;
   const stagePrefix = join(fs.realpathSync(tmpdir()), 'agentdevkit-');
@@ -69,7 +69,7 @@ test("doctor and checks identify removal without input and preserve data", async
   t.mock.method(fs, 'writeFileSync', (file, ...args) => {
     if (typeof file === 'string' && file.startsWith(stagePrefix) && file.includes(`${sep}.pbai4devs${sep}`)) {
       injected++;
-      throw Object.assign(new Error('falha sintética do estágio'), { code: 'EIO' });
+      throw Object.assign(new Error('synthetic stage failure'), { code: 'EIO' });
     }
     return originalWrite(file, ...args);
   });
@@ -90,21 +90,21 @@ test("doctor and checks identify removal without input and preserve data", async
     let doctorOutput = '';
     const doctorStatus = await main(['doctor', '--target', root], { cwd: root, stdout: { write: value => { doctorOutput += value; } } });
     assert.equal(doctorStatus, 1);
-    assert.ok(doctorOutput.includes('Não foi possível concluir o planejamento (EIO)'));
+    assert.ok(doctorOutput.includes('Could not complete planning (EIO)'));
   } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   const failedCheck = JSON.parse(failureOutput);
-  assert.equal(injected, 5, 'cada consulta precisa exercitar a falha de cópia no estágio');
+  assert.equal(injected, 5, 'every query must hit the copy failure in the stage');
   assert.equal(status, 1);
   assert.equal(failedCheck.error.code, 'EIO');
   assert.ok(failedCheck.issues.some(issue => issue.code === diagnostic.code && issue.path === path && issue.observedBeforePlanFailure));
   assert.equal(read(root, path), human);
   assert.equal(read(root, derivedPath), original);
-  assert.equal(read(root, '.gitignore'), '# configuração do projeto\n');
+  assert.equal(read(root, '.gitignore'), '# project configuration\n');
   assert.deepEqual(gitPaths.map(path => readFileSync(join(root, path))), gitBefore);
 });
 
-test("correlated record is not marked as removal without matching", t => {
-  const root = fixture(t), path = '.codex/skills/exemplo/SKILL.md', digest = 'b'.repeat(64);
+test("a correlated record is not reported as a removal without a match", t => {
+  const root = fixture(t), path = '.codex/skills/example/SKILL.md', digest = 'b'.repeat(64);
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: '0.0.21', language: 'pt', files: { [path]: digest }, blocks: {} }));
   put(root, '.pbai4devs/state/derived.json', JSON.stringify({ schemaVersion: 1, entries: {}, removedFiles: { [path]: digest } }));
   assert.ok(!inspect(root).issues.some(issue => issue.code === 'removed-file-unverified'));
@@ -112,8 +112,8 @@ test("correlated record is not marked as removal without matching", t => {
   assert.throws(() => inspect(root), { code: 'E_STATE' });
 });
 
-test("diagnosis keeps both occurrences with absent target and posterior overlay", t => {
-  const root = fixture(t), first = '.codex/skills/um/SKILL.md', second = '.claude/skills/dois/SKILL.md';
+test("diagnosis keeps both occurrences with an absent target and a later overlay", t => {
+  const root = fixture(t), first = '.codex/skills/one/SKILL.md', second = '.claude/skills/two/SKILL.md';
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: '0.0.21', language: 'pt', files: {}, blocks: {} }));
   put(root, '.pbai4devs/state/derived.json', JSON.stringify({ schemaVersion: 1, entries: {}, files: { [second]: 'c'.repeat(64) }, removedFiles: { [first]: 'a'.repeat(64), [second]: 'b'.repeat(64) } }));
   assert.deepEqual(inspect(root).issues.filter(issue => issue.code === 'removed-file-unverified').map(issue => issue.path).sort(), [first, second].sort());

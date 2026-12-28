@@ -16,14 +16,14 @@ function fixture(t, label = 'original') {
     const path = `.pbai4devs/agents/${name}/AGENT.md`;
     const marker = `ADK_AGENT_0${index + 1}_ABCDEF123${index}`;
     const bytes = Buffer.from(`# ${name}\n`);
-    const changed = Buffer.concat([bytes, Buffer.from(`\nMarcador sintético de teste: ${marker}.\n`)]);
+    const changed = Buffer.concat([bytes, Buffer.from(`\nSynthetic test marker: ${marker}.\n`)]);
     put(original, path, bytes); put(packageRoot, path, bytes); put(project, path, changed);
-    const wrapper = `---\nname: ${name}\n---\n\n# ${name}\n\nLeia [origem](../../${path}).\n`;
+    const wrapper = `---\nname: ${name}\n---\n\n# ${name}\n\nRead [source](../../${path}).\n`;
     put(original, `.github/agents/${name}.agent.md`, wrapper);
-    put(project, `.github/agents/${name}.agent.md`, label === 'path' ? wrapper.replace('[origem](', `[${path}](`) : wrapper);
+    put(project, `.github/agents/${name}.agent.md`, label === 'path' ? wrapper.replace('[source](', `[${path}](`) : wrapper);
     return { name, path, marker, originalSha256: hash(bytes), alteredSha256: hash(changed) };
   });
-  for (const name of ['README.md', '.gitignore']) { put(original, name, 'preservar\n'); put(project, name, 'preservar\n'); }
+  for (const name of ['README.md', '.gitignore']) { put(original, name, 'preserve\n'); put(project, name, 'preserve\n'); }
   const events = [{ type: 'session.custom_agents_updated', data: { agents: manifest.map(item => ({ name: item.name, source: 'project', userInvocable: true })) } }];
   for (const [index, item] of manifest.entries()) {
     const task = `task${index}`, view = `view${index}`;
@@ -38,13 +38,13 @@ function fixture(t, label = 'original') {
   }
   events.push({ type: 'assistant.message', data: { phase: 'final_answer', content: JSON.stringify(Object.fromEntries(manifest.map(item => [item.name, item.marker]))) } });
   events.push({ type: 'result', exitCode: 0 });
-  return { project, fixture: original, packageRoot, manifest, events, prompt: 'Delegue cada perfil.', process: { code: 0, signal: null, timedOut: false }, label };
+  return { project, fixture: original, packageRoot, manifest, events, prompt: 'Delegate each profile.', process: { code: 0, signal: null, timedOut: false }, label };
 }
 
 test("audits reading of each profile by the selected subagent", t => {
   const input = fixture(t), result = assessFleetEvidence(input);
   assert.equal(result.passed, true); assert.equal(result.verified, 2);
-  const wrongAgent = structuredClone(input); wrongAgent.events[5].data.parentToolCallId = 'outro';
+  const wrongAgent = structuredClone(input); wrongAgent.events[5].data.parentToolCallId = 'other';
   assert.equal(assessFleetEvidence(wrongAgent).rows[0].checks.sourceReadByOwnAgent, false);
   const wrongAnswer = structuredClone(input); wrongAnswer.events.at(-2).data.content = JSON.stringify({ alpha: input.manifest[1].marker, beta: input.manifest[0].marker });
   assert.equal(assessFleetEvidence(wrongAnswer).passed, false);
@@ -62,22 +62,22 @@ test("audits reading of each profile by the selected subagent", t => {
   assert.equal(assessFleetEvidence(leaked).rows[0].checks.markerAbsentFromPrompt, false);
   const forbidden = structuredClone(input); forbidden.events.unshift({ type: 'tool.execution_start', data: { toolCallId: 'shell', toolName: 'shell' } });
   assert.deepEqual(assessFleetEvidence(forbidden).unexpectedTools, ['shell']);
-  const extraAgent = structuredClone(input); extraAgent.events.unshift({ type: 'subagent.started', data: { agentName: 'outro', agentType: 'outro' } });
-  assert.deepEqual(assessFleetEvidence(extraAgent).unexpectedAgents, ['outro']);
+  const extraAgent = structuredClone(input); extraAgent.events.unshift({ type: 'subagent.started', data: { agentName: 'other', agentType: 'other' } });
+  assert.deepEqual(assessFleetEvidence(extraAgent).unexpectedAgents, ['other']);
   const external = structuredClone(input); external.events.unshift(
-    { type: 'tool.execution_start', data: { toolCallId: 'outside', toolName: 'view', arguments: { path: join(input.project, '..', 'privado') } } },
+    { type: 'tool.execution_start', data: { toolCallId: 'outside', toolName: 'view', arguments: { path: join(input.project, '..', 'private') } } },
     { type: 'tool.execution_complete', data: { toolCallId: 'outside', success: true } });
   assert.equal(assessFleetEvidence(external).outsideUnverified, 1);
   assert.equal(assessFleetEvidence(external).passed, false);
   external.events[1].data = { toolCallId: 'outside', success: false, error: { code: 'denied' } };
   assert.equal(assessFleetEvidence(external).outsideUnverified, 0);
-  external.events[1].data.result = { content: 'possível conteúdo parcial' };
+  external.events[1].data.result = { content: 'possibly partial content' };
   assert.equal(assessFleetEvidence(external).outsideUnverified, 1);
   external.events[0].data.arguments.path = null; external.events[1].data.success = true;
   assert.equal(assessFleetEvidence(external).outsideUnverified, 1);
 });
 
-test('registra tentativa rejeitada e verifica variante de apontamento', t => {
+test('records a rejected attempt and checks the pointer variant', t => {
   const input = fixture(t, 'path');
   input.events.splice(1, 0,
     { type: 'tool.execution_start', data: { toolCallId: 'rejected', toolName: 'task', arguments: { agent_type: 'alpha' } } },
@@ -85,6 +85,6 @@ test('registra tentativa rejeitada e verifica variante de apontamento', t => {
   const result = assessFleetEvidence(input);
   assert.equal(result.passed, true); assert.equal(result.rows[0].failedAttempts, 1);
   assert.equal(assessFleetEvidence({ ...input, label: 'original' }).passed, false);
-  writeFileSync(join(input.project, '.github/agents/beta.agent.md'), 'adulterado');
+  writeFileSync(join(input.project, '.github/agents/beta.agent.md'), 'tampered');
   assert.equal(assessFleetEvidence(input).rows[1].checks.wrapperPointsToSource, false);
 });

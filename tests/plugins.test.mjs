@@ -51,7 +51,7 @@ if (args[0] === '--version') {
   const cwd = process.cwd();
   const skill = join(cwd, '.agents', 'skills', '${entry.name}');
   mkdirSync(skill, { recursive: true });
-  writeFileSync(join(skill, 'SKILL.md'), '---\\nname: ${entry.name}\\n---\\n\\n# Instrução sintética privada\\n');
+  writeFileSync(join(skill, 'SKILL.md'), '---\\nname: ${entry.name}\\n---\\n\\n# Private synthetic instruction\\n');
   writeFileSync(join(skill, 'LICENSE.txt'), 'MIT fixture\\n');
   const lock = { version: 2, skills: { '${entry.name}': {
     sourceType: 'github', source: '${entry.repository}', ref: '${entry.commit}',
@@ -96,7 +96,7 @@ test("before init, list and info use packaged catalogs without creating files", 
   assert.deepEqual(readdirSync(target), []);
 });
 
-test("CLI publish the catalog without startup and check the chosen tool", t => {
+test("CLI lists the catalog without setup and checks the chosen tool", t => {
   const { target, put } = fixture(t);
   const bin = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
   const cli = (args, status = 0) => {
@@ -119,7 +119,7 @@ test("CLI publish the catalog without startup and check the chosen tool", t => {
   for (const path of ['.agents', '.gemini', '.claude', '.codex']) assert.equal(existsSync(join(target, path)), false, path);
 });
 
-test("local catalogue is the authority and list/info do not execute or expose the probe", async t => {
+test("the local catalog is the authority, and list/info neither run nor expose the probe", async t => {
   const { target, put, call } = fixture(t);
   writeCatalogs(put);
   const probe = join(target, installFixtureTool(put));
@@ -138,13 +138,13 @@ test("local catalogue is the authority and list/info do not execute or expose th
   assert.deepEqual(readdirSync(join(target, '.pbai4devs/tools/bin')), ['skills.mjs']);
 });
 
-test("revised skill uses the CLI already installed and remains in external storage", async t => {
+test("a reviewed skill uses the installed CLI and stays in external storage", async t => {
   const { target, put, call } = fixture(t);
   writeCatalogs(put);
   const external = '.pbai4devs/external-skills/.local';
   await assert.rejects(call('install', candidate.id), { code: 'E_PLUGIN', message: /Revise origem/ });
   assert.equal(existsSync(join(target, external)), false);
-  await assert.rejects(call('install', entry.id), { code: 'E_PLUGIN', message: /Ferramenta ausente: skills/ });
+  await assert.rejects(call('install', entry.id), { code: 'E_PLUGIN', message: /Tool not installed: skills/ });
   assert.equal(existsSync(join(target, `${skillsToolPath}/.local`)), false);
 
   const probe = join(target, installFixtureTool(put));
@@ -153,23 +153,23 @@ test("revised skill uses the CLI already installed and remains in external stora
   const { file, commit } = installed.plugin.installation;
   assert.equal(commit, entry.commit);
   assert.equal(file, `${external}/${entry.id}/.agents/skills/${entry.name}/SKILL.md`);
-  assert.doesNotMatch(JSON.stringify(installed), /Instrução sintética privada/);
+  assert.doesNotMatch(JSON.stringify(installed), /Private synthetic instruction/);
   assert.equal(readFileSync(join(target, dirname(file), 'LICENSE.txt'), 'utf8'), 'MIT fixture\n');
   assert.equal((await call('check', entry.id)).status, 'ready');
   assert.equal((await call('install', entry.id)).status, 'already-installed');
-  assert.equal(readFileSync(probe, 'utf8'), 'probe\n', 'check e reutilização não invocam o CLI skills');
+  assert.equal(readFileSync(probe, 'utf8'), 'probe\n', 'check and reuse do not run the skills CLI');
   assert.deepEqual(readdirSync(join(target, external)), [entry.id]);
   for (const path of ['.agents', '.codex', '.claude', '.pbai4devs/skills', '.pbai4devs/tools/bin']) {
     assert.equal(existsSync(join(target, path)), false, path);
   }
   assert.equal(readFileSync(join(target, skillCatalogPath), 'utf8'), JSON.stringify(catalog));
-  put(file, 'Alteração local.');
+  put(file, 'Local change.');
   await assert.rejects(call('check', entry.id), { code: 'E_PLUGIN' });
   await assert.rejects(call('install', entry.id), { code: 'E_PLUGIN' });
-  assert.equal(readFileSync(join(target, file), 'utf8'), 'Alteração local.');
+  assert.equal(readFileSync(join(target, file), 'utf8'), 'Local change.');
 });
 
-test("the facade refuses non-exact IDs, corrupted catalogs and collisions", async t => {
+test("the facade refuses inexact IDs, corrupted catalogs, and collisions", async t => {
   const { put, call } = fixture(t);
   writeCatalogs(put);
   for (const id of ['all', 'base', 'discovery', 'vendor/demo', 'https://example.invalid', '../skills']) {
@@ -184,14 +184,14 @@ test("the facade refuses non-exact IDs, corrupted catalogs and collisions", asyn
   await assert.rejects(call('info', 'skills'), { code: 'E_PLUGIN', message: /Ambiguous plugin ID/ });
 });
 
-test("link catalog does not allow reading outside the installed root", async t => {
+test("a linked catalog cannot be read from outside the installed root", async t => {
   const { target, call } = fixture(t), outside = fixture(t);
   outside.put('CATALOG.json', JSON.stringify(catalog));
   mkdirSync(join(target, '.pbai4devs'));
   try {
     symlinkSync(outside.target, join(target, '.pbai4devs/external-skills'), process.platform === 'win32' ? 'junction' : 'dir');
   } catch (error) {
-    if (['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) { t.skip('Privilégio de links de diretório indisponível.'); return; }
+    if (['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) { t.skip('No privilege to create directory links.'); return; }
     throw error;
   }
   await assert.rejects(call('list'), { code: 'E_PLUGIN', message: /Link simbolico/ });

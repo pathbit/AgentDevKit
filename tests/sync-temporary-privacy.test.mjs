@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const options = { timeout: 120000, skip: process.platform === 'win32' ? 'bits POSIX não comprovam ACLs do Windows' : false };
+const options = { timeout: 120000, skip: process.platform === 'win32' ? 'POSIX bits do not prove Windows ACLs' : false };
 
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-private-mode-')));
@@ -32,21 +32,21 @@ function fixture(t) {
     fs.mkdirSync(dirname(file), { recursive: true });
     fs.writeFileSync(file, bytes);
   };
-  put('.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+  put('.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
   for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) {
     put(`.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(join(repository, '.pbai4devs/templates/gitignore', name)));
   }
   put('.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Fixture.\n---\n\n# Demo\n');
-  put('.claude/notas-humanas.md', 'Conteúdo humano preservado.\n');
+  put('.claude/human-notes.md', 'Preserved human content.\n');
   return { root, target: join(root, '.claude/skills/demo/SKILL.md'),
-    source: join(root, '.pbai4devs/skills/demo/SKILL.md'), human: join(root, '.claude/notas-humanas.md'),
+    source: join(root, '.pbai4devs/skills/demo/SKILL.md'), human: join(root, '.claude/human-notes.md'),
     sync: { root, localIgnores: false, generateEntrypoints: false, output() {} } };
 }
 
 function changeSource(source) {
   const before = fs.readFileSync(source, 'utf8');
   assert.ok(before.includes('description: Fixture.'));
-  fs.writeFileSync(source, before.replace('description: Fixture.', 'description: Fixture atualizada.'));
+  fs.writeFileSync(source, before.replace('description: Fixture.', 'description: Updated fixture.'));
 }
 
 function captureTemporary(t, target) {
@@ -64,7 +64,7 @@ function captureTemporary(t, target) {
 }
 
 for (const originalMode of [0o400, 0o444, 0o600, 0o640, 0o644]) for (const mask of [0o000, 0o002, 0o022, 0o077]) {
-  test(`sync mantém o temporário privado e preserva modo ${originalMode.toString(8)} com umask ${mask.toString(8)}`, options, t => {
+  test(`sync keeps the temporary file private and preserves mode ${originalMode.toString(8)} with umask ${mask.toString(8)}`, options, t => {
     const { target, source, human, sync } = fixture(t);
     synchronize(sync);
     const original = fs.readFileSync(target, 'utf8');
@@ -74,17 +74,17 @@ for (const originalMode of [0o400, 0o444, 0o600, 0o640, 0o644]) for (const mask 
     process.umask(mask);
     const modes = captureTemporary(t, target);
     synchronize({ ...sync, force: true });
-    assert.deepEqual(modes, [0o600], 'a fixture deve observar o modo privado durante o estágio');
+    assert.deepEqual(modes, [0o600], 'the fixture must observe the private mode during staging');
     assert.equal(fs.statSync(target).mode & 0o777, originalMode);
     assert.ok(original.includes('description: Fixture.'));
-    assert.equal(fs.readFileSync(target, 'utf8'), original.replace('description: Fixture.', 'description: Fixture atualizada.'));
+    assert.equal(fs.readFileSync(target, 'utf8'), original.replace('description: Fixture.', 'description: Updated fixture.'));
     assert.deepEqual(fs.readFileSync(human), humanBytes);
     assert.equal(fs.readdirSync(dirname(target)).some(name => name.startsWith('SKILL.md.sync.')), false);
   });
 }
 
 for (const mask of [0o000, 0o002, 0o022, 0o077]) {
-  test(`sync mantém a política de criação com umask ${mask.toString(8)}`, options, t => {
+  test(`sync keeps the creation policy with umask ${mask.toString(8)}`, options, t => {
     const { target, sync } = fixture(t);
     process.umask(mask);
     const modes = [], open = fs.openSync;
@@ -101,19 +101,19 @@ for (const mask of [0o000, 0o002, 0o022, 0o077]) {
   });
 }
 
-test("sync preserves human edition and overwritten refusal even with force", options, t => {
+test("sync preserves a human edit and refuses to overwrite it even with force", options, t => {
   const { root, target, source, human, sync } = fixture(t);
   synchronize(sync);
-  fs.appendFileSync(target, '\nEdição humana sintética.\n');
+  fs.appendFileSync(target, '\nSynthetic human edit.\n');
   const changed = fs.readFileSync(target), humanBytes = fs.readFileSync(human);
   changeSource(source);
   const sourceBytes = fs.readFileSync(source);
-  const staged = spawnSync('git', ['-C', root, 'add', '-f', '--', '.claude/notas-humanas.md'], { encoding: 'utf8' });
+  const staged = spawnSync('git', ['-C', root, 'add', '-f', '--', '.claude/human-notes.md'], { encoding: 'utf8' });
   assert.equal(staged.status, 0, staged.stderr);
   const index = fs.readFileSync(join(root, '.git/index'));
   const modes = captureTemporary(t, target);
   assert.throws(() => synchronize({ ...sync, force: true }), error =>
-    /Conteudo proprio preservado/.test(error.message) && error.message.includes('.claude/skills/demo/SKILL.md'));
+    /User content preserved/.test(error.message) && error.message.includes('.claude/skills/demo/SKILL.md'));
   assert.deepEqual(fs.readFileSync(target), changed);
   assert.deepEqual(fs.readFileSync(source), sourceBytes);
   assert.deepEqual(fs.readFileSync(human), humanBytes);
@@ -123,7 +123,7 @@ test("sync preserves human edition and overwritten refusal even with force", opt
 });
 
 for (const change of ['remove', 'restrict']) {
-  test(`sync recusa ${change} concorrente antes de criar temporário`, options, t => {
+  test(`sync refuses a concurrent ${change} before creating the temporary file`, options, t => {
     const { target, source, human, sync } = fixture(t);
     synchronize(sync);
     changeSource(source);
@@ -143,9 +143,9 @@ for (const change of ['remove', 'restrict']) {
       return write(file, ...args);
     });
     syncBuiltinESMExports();
-    assert.throws(() => synchronize({ ...sync, force: true }), /Arquivo mudou apos planejar/);
-    assert.equal(changed, true, 'a fixture deve alterar o arquivo após a captura');
-    assert.equal(temporaryWrites, 0, 'nenhum temporário deve ser criado após a mudança');
+    assert.throws(() => synchronize({ ...sync, force: true }), /File changed after planning/);
+    assert.equal(changed, true, 'the fixture must change the file after the capture');
+    assert.equal(temporaryWrites, 0, 'no temporary file must be created after the change');
     assert.equal(fs.readdirSync(dirname(target)).some(name => name.startsWith('SKILL.md.sync.')), false);
     assert.deepEqual(fs.readFileSync(human), humanBytes);
     if (change === 'remove') assert.equal(fs.existsSync(target), false);

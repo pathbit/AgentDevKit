@@ -11,7 +11,7 @@ import { assertUnredirectedGitEnvironment, gitOutputLines, safeGitEnvironment } 
 import { outputParent } from './project-matrix.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
-const usage = 'Uso: node tests/compose-package-smoke.mjs [--output <diretório-temporário>]';
+const usage = 'Usage: node tests/compose-package-smoke.mjs [--output <temporary-directory>]';
 function options(args) {
   if (!args.length) return { parent: outputParent(tmpdir()) };
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) return { help: true };
@@ -20,19 +20,19 @@ function options(args) {
 }
 function command(file, args, { cwd, env, timeout = 240000 }) {
   const result = spawnSync(file, args, { cwd, env, encoding: 'utf8', timeout, maxBuffer: 32 * 1024 * 1024, shell: false, windowsHide: true });
-  if (result.error || result.signal || result.status !== 0) throw Error(`${file}: status=${result.status}, sinal=${result.signal || 'nenhum'}, erro=${(result.error?.message || result.stderr?.trim() || 'nenhum').slice(0, 2000)}`);
+  if (result.error || result.signal || result.status !== 0) throw Error(`${file}: status=${result.status}, signal=${result.signal || 'none'}, error=${(result.error?.message || result.stderr?.trim() || 'none').slice(0, 2000)}`);
   return result.stdout;
 }
 function gitPath(name, env) {
   const lines = gitOutputLines(command('git', ['-C', repo, '-c', 'core.fsmonitor=false', 'rev-parse', '--git-path', name], { cwd: repo, env }));
-  if (lines.length !== 1 || !lines[0]) throw Error(`Caminho Git ambíguo: ${name}`);
+  if (lines.length !== 1 || !lines[0]) throw Error(`Ambiguous Git path: ${name}`);
   const value = lines[0];
   return isAbsolute(value) ? value : resolve(repo, value);
 }
 function snapshot(path) {
   let item;
   try { item = lstatSync(path); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-  if (!item.isFile() || item.isSymbolicLink()) throw Error(`Caminho protegido não é arquivo regular: ${path}`);
+  if (!item.isFile() || item.isSymbolicLink()) throw Error(`Protected path is not a regular file: ${path}`);
   return { mode: item.mode & 0o777, bytes: readFileSync(path) };
 }
 function same(left, right) {
@@ -52,7 +52,7 @@ export function main(args = process.argv.slice(2)) {
   if (Number(process.versions.node.split('.')[0]) < 24) throw Error('Use Node.js 24+.');
   assertUnredirectedGitEnvironment();
   const gitEnv = safeGitEnvironment(), npm = findNpmCli();
-  if (!npm) throw Error('npm não encontrado.');
+  if (!npm) throw Error('npm was not found.');
   const protectedPaths = { index: gitPath('index', gitEnv), config: gitPath('config', gitEnv), exclude: gitPath('info/exclude', gitEnv), gitignore: join(repo, '.gitignore') };
   const before = Object.fromEntries(Object.entries(protectedPaths).map(([name, path]) => [name, snapshot(path)]));
   const out = mkdtempSync(join(selected.parent, 'agentdevkit-compose-'));
@@ -69,9 +69,9 @@ export function main(args = process.argv.slice(2)) {
   const packed = npmPackEntries(run('pack', process.execPath, [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', out]))[0];
   const packageInfo = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
   if (packed.name !== '@pathbit/agentdevkit' || packed.version !== packageInfo.version || !Array.isArray(packed.files)
-    || typeof packed.filename !== 'string' || basename(packed.filename) !== packed.filename || !/^[a-z0-9._-]+\.tgz$/i.test(packed.filename)) throw Error('Pacote inesperado.');
+    || typeof packed.filename !== 'string' || basename(packed.filename) !== packed.filename || !/^[a-z0-9._-]+\.tgz$/i.test(packed.filename)) throw Error('Unexpected package.');
   const forbidden = prohibitedPaths(packed.files.map(file => file.path));
-  if (forbidden.length) throw Error(`Pacote contém artefatos locais: ${forbidden.join(', ')}`);
+  if (forbidden.length) throw Error(`The package contains local artifacts: ${forbidden.join(', ')}`);
   const archive = join(out, packed.filename), digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
   run('extract', 'tar', ['-xzf', archive, '-C', out]);
   const source = JSON.stringify(join(out, 'package')), probe = JSON.stringify(join(repo, 'tests/container-cli-smoke.mjs'));
@@ -81,18 +81,18 @@ export function main(args = process.argv.slice(2)) {
   console.log(JSON.stringify({ dockerProject: project }));
   for (const type of ['container', 'network', 'volume']) {
     const listed = run(`docker-${type}-before`, 'docker', [type, 'ls', ...(type === 'container' ? ['--all'] : []), '--filter', `label=com.docker.compose.project=${project}`, '--format', type === 'volume' ? '{{.Name}}' : '{{.ID}}']);
-    if (listed.trim()) throw Error(`Projeto Docker já existe: ${project}; operação recusada.`);
+    if (listed.trim()) throw Error(`The Docker project already exists: ${project}; operation refused.`);
   }
   run('compose-config', 'docker', [...prefix, 'config', '--quiet']);
   const result = JSON.parse(run('compose-smoke', 'docker', [...prefix, 'run', '--rm', '--no-deps', '--pull', 'never', '-T', 'probe']));
-  if (result.status !== 'passed' || result.packageVersion !== packed.version) throw Error('Prova do pacote não passou.');
-  for (const [name, path] of Object.entries(protectedPaths)) if (!same(before[name], snapshot(path))) throw Error(`Git ou ignore do checkout mudou: ${name}`);
+  if (result.status !== 'passed' || result.packageVersion !== packed.version) throw Error('The package probe did not pass.');
+  for (const [name, path] of Object.entries(protectedPaths)) if (!same(before[name], snapshot(path))) throw Error(`The Git data or ignore file of the checkout changed: ${name}`);
   for (const type of ['container', 'network', 'volume']) {
     const listed = run(`docker-${type}-check`, 'docker', [type, 'ls', ...(type === 'container' ? ['--all'] : []), '--filter', `label=com.docker.compose.project=${project}`, '--format', type === 'volume' ? '{{.Name}}' : '{{.ID}}']);
-    if (listed.trim()) throw Error(`Recurso Docker da prova permaneceu: ${type}; revise o projeto ${project}.`);
+    if (listed.trim()) throw Error(`A Docker resource from the probe is still there: ${type}; review the project ${project}.`);
   }
   const report = { status: 'passed', version: packed.version, archiveSha256: digest, files: packed.files.length, forbidden: forbidden.length, project, smoke: result,
-    protected: Object.keys(protectedPaths), limits: ['Compose temporário para CLI sem rede; não estabelece infraestrutura permanente.', 'Não valida recuperação concorrente ou Windows.'] };
+    protected: Object.keys(protectedPaths), limits: ['Temporary Compose setup for the CLI without network access; it sets up no permanent infrastructure.', 'It does not check concurrent recovery or Windows.'] };
   writeFileSync(join(out, 'REPORT.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ status: report.status, output: out, version: report.version, archiveSha256: digest, steps: result.steps.length }));
   return 0;

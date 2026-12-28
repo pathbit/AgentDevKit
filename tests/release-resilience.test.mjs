@@ -16,16 +16,16 @@ const run = { id: 42, run_attempt: 1, head_sha: commit, head_branch: 'master', e
   path: resolution.workflowPath, repository: { full_name: repository }, head_repository: { full_name: repository } };
 const artifact = { id: 50, name: `agentdevkit-${commit}-1`, expired: false };
 
-test("Automatic release requires the original commit even if the tag is moved", async () => {
+test("automatic release requires the original commit even if the tag was moved", async () => {
   let calls = 0;
   const request = async (_method, path) => {
     calls++;
     if (path.includes('/git/ref/')) return { object: { type: 'commit', sha: 'b'.repeat(40) } };
-    throw new Error('CI e publicação não devem ser consultados.');
+    throw new Error('CI and publication must not be queried.');
   };
   await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: commit, request }), /commit esperado/);
   assert.equal(calls, 1);
-  await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: '../inválido', request }), /inválido/);
+  await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, expectedCommit: '../invalid', request }), /inválido/);
   assert.equal(calls, 1);
 });
 
@@ -44,7 +44,7 @@ function fixture(t) {
   return directory;
 }
 
-test("release awaits IC pending for more than 17 minutes without accepting IC unsuccessful", async () => {
+test("release waits for CI pending for more than 17 minutes and does not accept a failed CI", async () => {
   let clock = 0, polls = 0;
   const request = async (_method, path) => {
     if (path.includes('/git/ref/')) return { object: { type: 'commit', sha: commit } };
@@ -61,10 +61,10 @@ test("release awaits IC pending for more than 17 minutes without accepting IC un
   assert.equal(found.artifactId, 50);
 });
 
-test("CI failure or rerun without artifact of current attempt blocks release", async t => {
+test("a CI failure or a rerun without an artifact for the current attempt blocks the release", async t => {
   for (const scenario of [
-    { name: 'falha', run: { ...run, status: 'completed', conclusion: 'failure' }, artifacts: [artifact] },
-    { name: 'artefato antigo', run: { ...run, run_attempt: 2, status: 'completed', conclusion: 'success' }, artifacts: [artifact] },
+    { name: 'failure', run: { ...run, status: 'completed', conclusion: 'failure' }, artifacts: [artifact] },
+    { name: 'old artifact', run: { ...run, run_attempt: 2, status: 'completed', conclusion: 'success' }, artifacts: [artifact] },
   ]) await t.test(scenario.name, async () => {
     let artifactRequests = 0;
     const request = async (method, path) => {
@@ -74,11 +74,11 @@ test("CI failure or rerun without artifact of current attempt blocks release", a
       return { workflow_runs: [scenario.run] };
     };
     await assert.rejects(resolveVerifiedPackage({ repository, tag: `v${version}`, request }), /Execute o CI novamente/);
-    assert.equal(artifactRequests, scenario.name === 'falha' ? 0 : 1);
+    assert.equal(artifactRequests, scenario.name === 'failure' ? 0 : 1);
   });
 });
 
-test("IC that does not end interrupts waiting within the deadline without publishing", async () => {
+test("CI that never finishes stops the wait at the deadline without publishing", async () => {
   let clock = 0;
   const request = async (method, path) => {
     assert.equal(method, 'GET');
@@ -90,12 +90,12 @@ test("IC that does not end interrupts waiting within the deadline without publis
   assert.equal(clock, 65 * 60000);
 });
 
-test("job limits give room for the IC and the two registers", () => {
+test("job limits leave room for CI and both registries", () => {
   const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
   const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   const verify = ci.split(/^  verify:\s*$/m)[1]?.split(/^  [\w-]+:\s*$/m)[0];
   const ciMinutes = Number(verify?.match(/timeout-minutes:\s*(\d+)/)?.[1]);
-  // O teste anterior verifica a espera real de 65 minutos do resolvedor.
+  // The previous test checks the real 65-minute wait of the resolver.
   assert.ok(ciMinutes > 0 && ciMinutes + 5 <= 65);
   const resolveJob = workflow.split('  resolve:\n')[1].split('\n  publish:')[0];
   const minutes = Number(resolveJob.match(/timeout-minutes:\s*(\d+)/)?.[1]);
@@ -109,10 +109,10 @@ test("subprocess failures are identified without printing private data", async t
   const cases = [
     { name: 'timeout', result: { status: null, signal: 'SIGTERM', error: { code: 'ETIMEDOUT', message: secret } }, matches: ['ETIMEDOUT', 'SIGTERM'] },
     { name: 'buffer', result: { status: null, signal: 'SIGTERM', error: { code: 'ENOBUFS', message: secret } }, matches: ['ENOBUFS', 'SIGTERM'] },
-    { name: 'sinal', result: { status: null, signal: 'SIGKILL', error: null }, matches: ['SIGKILL'] },
-    { name: 'saída', result: { status: 17, signal: null, error: null }, matches: ['saída 17'] },
-    { name: 'código não confiável', result: { status: 1, signal: secret, error: { code: secret } }, matches: ['UNKNOWN'] },
-    { name: 'lançamento', thrown: Object.assign(new Error(secret), { code: 'ENOENT' }), matches: ['ENOENT'] },
+    { name: 'signal', result: { status: null, signal: 'SIGKILL', error: null }, matches: ['SIGKILL'] },
+    { name: 'exit', result: { status: 17, signal: null, error: null }, matches: ['saída 17'] },
+    { name: 'untrusted code', result: { status: 1, signal: secret, error: { code: secret } }, matches: ['UNKNOWN'] },
+    { name: 'thrown', thrown: Object.assign(new Error(secret), { code: 'ENOENT' }), matches: ['ENOENT'] },
   ];
   for (const scenario of cases) await t.test(scenario.name, async subtest => {
     const directory = fixture(subtest);
@@ -130,7 +130,7 @@ test("subprocess failures are identified without printing private data", async t
   });
 });
 
-test("interrupted process is not treated as missing version or propagation", async t => {
+test("an interrupted process is not treated as a missing version or as propagation", async t => {
   for (const scenario of [
     { action: 'view', code: 'E404' },
     { action: 'cache', code: 'ETARGET' },
@@ -145,14 +145,14 @@ test("interrupted process is not treated as missing version or propagation", asy
       if (action === 'view' && args[3] === 'versions') return { status: 0, stdout: JSON.stringify([version]) };
       if (action === 'view') return { status: 0, stdout: JSON.stringify({ integrity }) };
       if (action === 'dist-tag') return { status: 0, stdout: `latest: ${version}\n` };
-      assert.fail(`Não deveria executar npm ${action}`);
+      assert.fail(`npm ${action} should not run`);
     };
     const request = async (_method, path) => path.includes('/actions/runs/')
       ? { ...run, status: 'completed', conclusion: 'success' }
       : { object: { type: 'commit', sha: commit } };
     await assert.rejects(publishRegistryPackage({ directory, resolution, execute, request,
       env: { npm_execpath: npmExecutable(), PATH: process.env.PATH, NPM_TOKEN: 'test-secret' },
-      readCache: async () => Buffer.alloc(0), sleep: async () => assert.fail('Não deve repetir após interrupção') }), error => {
+      readCache: async () => Buffer.alloc(0), sleep: async () => assert.fail('must not retry after an interruption') }), error => {
       assert.match(error.message, new RegExp(`npm ${scenario.action} falhou \\(${scenario.code}\\)`));
       assert.match(error.message, /SIGKILL/);
       return true;

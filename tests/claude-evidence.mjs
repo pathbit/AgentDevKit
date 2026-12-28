@@ -11,9 +11,9 @@ const optional = (root, path) => { try { return safeRead(root, path, null); } ca
 
 // Proof of explicit skill invocation and source reading, not completion of the skill workflow.
 export function assessClaudeEvidence({ project, fixture, packageRoot, manifest, events, prompt, process: outcome }) {
-  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string') throw Error('Evidência inválida.');
-  for (const key of ['name', 'path', 'marker']) if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Campo duplicado: ${key}.`);
-  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || !/^\.pbai4devs\/skills\/[a-z0-9/-]+\/SKILL\.md$/.test(item.path) || !/^ADK_CLAUDE_[0-9]{2}_[0-9A-F]{10}$/.test(item.marker))) throw Error('Manifesto inválido.');
+  if (!Array.isArray(manifest) || !manifest.length || !Array.isArray(events) || typeof prompt !== 'string') throw Error('Invalid evidence.');
+  for (const key of ['name', 'path', 'marker']) if (new Set(manifest.map(item => item?.[key])).size !== manifest.length) throw Error(`Duplicate field: ${key}.`);
+  if (manifest.some(item => !/^[a-z0-9-]+$/.test(item.name) || !/^\.pbai4devs\/skills\/[a-z0-9/-]+\/SKILL\.md$/.test(item.path) || !/^ADK_CLAUDE_[0-9]{2}_[0-9A-F]{10}$/.test(item.marker))) throw Error('Invalid manifest.');
   const indexed = events.map((event, index) => ({ event, index }));
   const blocks = indexed.flatMap(({ event, index }) => Array.isArray(event.message?.content) ? event.message.content.map((block, subindex) => ({ event, index, subindex, block })) : []);
   const calls = blocks.filter(x => x.event.type === 'assistant' && x.block.type === 'tool_use');
@@ -54,7 +54,7 @@ export function assessClaudeEvidence({ project, fixture, packageRoot, manifest, 
     const base = blocks.filter(x => x.event.type === 'user' && x.block.type === 'text' && typeof x.block.text === 'string' && x.block.text.startsWith(`Base directory for this skill: ${join(project, '.claude/skills', item.name)}\n`));
     const original = originals[index], actual = safeRead(project, item.path, null);
     const wrapperPath = `.claude/skills/${item.name}/SKILL.md`, wrapper = safeRead(project, wrapperPath);
-    const link = wrapper.match(/^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- gerado: sincronizar-agentes -->\r?\nLeia e siga \[origem\]\(([^)\r\n]+)\)\.\r?\n?$/);
+    const link = wrapper.match(/^---\r?\n(?:(?!---(?:\r?\n|$))[^\r\n]*\r?\n)*---\r?\n\r?\n# [^\r\n]+\r?\n\r?\n<!-- (?:generated: sync-agents|gerado: sincronizar-agentes) -->\r?\n(?:Read and follow \[source\]|Leia e siga \[origem\])\(([^)\r\n]+)\)\.\r?\n?$/);
     const checks = {
       markerAbsentFromPrompt: !prompt.includes(item.marker), cleanOriginals,
       discovered: Array.isArray(init?.skills) && init.skills.filter(name => name === item.name).length === 1,
@@ -65,18 +65,18 @@ export function assessClaudeEvidence({ project, fixture, packageRoot, manifest, 
       order: Boolean(skill && skillResult && base.length === 1 && read && readResult && final) && skill.index < skillResult.index && skillResult.index < base[0].index && base[0].index < read.index && read.index < readResult.index && readResult.index < final.index,
       answerMatches: answers?.[item.name] === item.marker,
       originalMatchesPackage: hash(original) === item.originalSha256 && original.equals(safeRead(packageRoot, item.path, null)),
-      sourceUnchangedAfterSetup: hash(actual) === item.alteredSha256 && actual.equals(Buffer.concat([original, Buffer.from(`\nMarcador sintético de teste: ${item.marker}.\n`)])),
+      sourceUnchangedAfterSetup: hash(actual) === item.alteredSha256 && actual.equals(Buffer.concat([original, Buffer.from(`\nSynthetic test marker: ${item.marker}.\n`)])),
     };
     return { name: item.name, path: item.path, status: Object.values(checks).every(Boolean) ? 'passed' : 'not-verified', skillReturn, checks };
   });
   const documentsPreserved = ['README.md', '.gitignore'].every(file => { const before = optional(fixture, file), after = optional(project, file); return before === null ? after === null : after !== null && before.equals(after); });
   const processPassed = outcome?.code === 0 && !outcome.signal && !outcome.error && outcome.timedOut === false && final?.event.is_error === false && init && Array.isArray(init.tools) && init.tools.length === 2 && init.tools.includes('Skill') && init.tools.includes('Read');
   const passed = Boolean(processPassed && uniqueCalls && !unexpectedTools.length && !externalUnverified && documentsPreserved && rows.every(row => row.status === 'passed'));
-  return { passed, processPassed: Boolean(processPassed), uniqueCalls, unexpectedTools, outsideAttempts: external.length, outsideUnverified: externalUnverified, documentsPreserved, total: rows.length, verified: rows.filter(row => row.status === 'passed').length, rows, limitation: 'Invocação explícita e leitura da origem; não prova o fluxo completo da skill.' };
+  return { passed, processPassed: Boolean(processPassed), uniqueCalls, unexpectedTools, outsideAttempts: external.length, outsideUnverified: externalUnverified, documentsPreserved, total: rows.length, verified: rows.filter(row => row.status === 'passed').length, rows, limitation: 'Explicit invocation and source reading; this does not prove the complete skill workflow.' };
 }
 
 function main(args) {
-  if (args.length !== 3) throw Error('Uso: node tests/claude-evidence.mjs <pasta-da-prova> <fixture-original> <pacote>');
+  if (args.length !== 3) throw Error('Usage: node tests/claude-evidence.mjs <proof-folder> <original-fixture> <package>');
   const root = realpathSync(resolve(args[0])), fixture = realpathSync(resolve(args[1])), packageRoot = realpathSync(resolve(args[2]));
   const json = name => JSON.parse(readFileSync(join(root, name), 'utf8'));
   const text = name => readFileSync(join(root, name), 'utf8');

@@ -48,14 +48,14 @@ function cli(root, args) {
   return output;
 }
 
-test("installs development resources on selected customers and preserves existing project", t => {
+test("installs development resources for the selected clients and preserves an existing project", t => {
   const { root, git, put, read } = fixture(t);
   const custom = '.claude/skills/plan-qa/SKILL.md';
-  const humanSkill = '---\nname: plan-qa\ndescription: Processo existente da equipe.\n---\n\n# QA da equipe\n\nPreserve o processo humano.\n';
-  const gitignore = '# Arquivos do projeto\nnode_modules/\n.env\n!.env.example\n';
+  const humanSkill = '---\nname: plan-qa\ndescription: The team\'s existing process.\n---\n\n# Team QA\n\nKeep the human process.\n';
+  const gitignore = '# Project files\nnode_modules/\n.env\n!.env.example\n';
   const humanFiles = {
     '.gitignore': gitignore,
-    'AGENTS.md': '# Instruções do projeto\n\nPreserve estas instruções.\n',
+    'AGENTS.md': '# Project instructions\n\nKeep these instructions.\n',
     '.claude/settings.json': '{"human":true}\n',
     [custom]: humanSkill,
   };
@@ -77,7 +77,7 @@ test("installs development resources on selected customers and preserves existin
     const source = `.pbai4devs/skills/${group}/${skill}/SKILL.md`;
     assert.ok(existsSync(join(root, source)), source);
     for (const pointer of [`.agents/skills/${group}/${skill}/SKILL.md`, `.claude/skills/${skill}/SKILL.md`, `.github/skills/${skill}/SKILL.md`]) {
-      assert.ok(read(pointer).includes(source), `${pointer} deve apontar para ${source}`);
+      assert.ok(read(pointer).includes(source), `${pointer} must point to ${source}`);
     }
     assert.equal(existsSync(join(root, `.codex/skills/${group}/${skill}/SKILL.md`)), false);
   }
@@ -85,7 +85,7 @@ test("installs development resources on selected customers and preserves existin
     const source = `.pbai4devs/agents/${agent}/AGENT.md`;
     assert.ok(existsSync(join(root, source)), source);
     for (const pointer of [`.claude/agents/${agent}.md`, `.github/agents/${agent}.agent.md`]) {
-      assert.ok(read(pointer).includes(source), `${pointer} deve apontar para ${source}`);
+      assert.ok(read(pointer).includes(source), `${pointer} must point to ${source}`);
     }
   }
   assert.equal(existsSync(join(root, '.cursor')), false);

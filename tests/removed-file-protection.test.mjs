@@ -16,17 +16,17 @@ function seed(root,unknown){const s=JSON.parse(read(root,state)),digest=s.files[
 
 test("correlated absent is recreated and consolidated without changing index", {timeout:180000}, t=>{
  const root=prepare(t),digest=seed(root,false),index=read(root,'.git/index');unlinkSync(join(root,target));
- const plan=planInstallation({target:root,mode:'update',language:'pt'});assert.equal(plan.canApply,true);assert.equal(plan.changes.find(x=>x.path===target)?.action,'create');applyPlan(plan);
+ const plan=planInstallation({target:root,mode:'update',language:'en'});assert.equal(plan.canApply,true);assert.equal(plan.changes.find(x=>x.path===target)?.action,'create');applyPlan(plan);
  assert.ok(read(root,target));assert.equal(JSON.parse(read(root,state)).files[target],digest);assert.ok(!Object.hasOwn(JSON.parse(read(root,derived)).removedFiles??{},target));assert.ok(!inspect(root).issues.some(x=>x.path===target));assert.deepEqual(read(root,'.git/index'),index);
  assert.equal(cli(root,['sync','--check']).ok,true);assert.deepEqual(read(root,'.git/index'),index);
 });
 
 test("selected unknown keeps legacy plan but cannot be applied with or without force", {timeout:180000}, t=>{
- const root=prepare(t);seed(root,true);put(root,target,'# humano sintético\n');git(root,'add','-f','--',target);put(root,target,'# humano sintético com edição não staged\n');const before=snapshot(root);
+ const root=prepare(t);seed(root,true);put(root,target,'# synthetic human\n');git(root,'add','-f','--',target);put(root,target,'# synthetic human with an unstaged edit\n');const before=snapshot(root);
  for(const force of [false,true]){
   const direct=synchronize({root,check:true,localIgnores:false,generateEntrypoints:false,force,output(){}});assert.equal(direct.exitCode,1);assert.ok(direct.unverifiedRemovals.includes(target));
-  assert.throws(()=>synchronize({root,localIgnores:false,generateEntrypoints:false,force,output(){}}), /Indice Git|historico de remocao pendente/i);
-  try { const plan=planInstallation({target:root,mode:'sync',force,language:'pt'});assert.equal(plan.canApply,false);assert.ok(plan.conflicts.includes(target));assert.throws(()=>applyPlan(plan),{code:'E_CONFLICT'}); }
+  assert.throws(()=>synchronize({root,localIgnores:false,generateEntrypoints:false,force,output(){}}), /Git index|pending removal history/i);
+  try { const plan=planInstallation({target:root,mode:'sync',force,language:'en'});assert.equal(plan.canApply,false);assert.ok(plan.conflicts.includes(target));assert.throws(()=>applyPlan(plan),{code:'E_CONFLICT'}); }
   catch(error){if(error.code!=='E_STAGED')throw error}
   assert.deepEqual(snapshot(root),before);
  }
@@ -35,7 +35,7 @@ test("selected unknown keeps legacy plan but cannot be applied with or without f
 test("point equal to that generated with unknown removal remains blocked", {timeout:180000}, t=>{
  const donor=prepare(t),reference=read(donor,target),root=prepare(t);assert.deepEqual(read(root,target),reference);seed(root,true);const before=snapshot(root);
  for(const force of [false,true]){
-  const plan=planInstallation({target:root,mode:'sync',force,language:'pt'});
+  const plan=planInstallation({target:root,mode:'sync',force,language:'en'});
   assert.equal(plan.canApply,false);assert.ok(plan.conflicts.includes(target));
   assert.equal(plan.preserved.find(x=>x.path===target)?.reason,'existing-file-extended');
   assert.equal(plan.changes.find(x=>x.path===target)?.action,'update');
@@ -44,10 +44,10 @@ test("point equal to that generated with unknown removal remains blocked", {time
 });
 
 test("unknown record outside selection survives independent operations", {timeout:180000}, t=>{
- const root=prepare(t),path='.claude/skills/equipe/SKILL.md',human='# registro humano sintético\n';put(root,path,human);
- const d=read(root,derived)?JSON.parse(read(root,derived)):{schemaVersion:1,entries:{}};d.removedFiles={...d.removedFiles,[path]:'a'.repeat(64)};d.humanNote={value:'manter sintético'};put(root,derived,JSON.stringify(d,null,2)+'\n');
+ const root=prepare(t),path='.claude/skills/team/SKILL.md',human='# synthetic human record\n';put(root,path,human);
+ const d=read(root,derived)?JSON.parse(read(root,derived)):{schemaVersion:1,entries:{}};d.removedFiles={...d.removedFiles,[path]:'a'.repeat(64)};d.humanNote={value:'keep synthetic'};put(root,derived,JSON.stringify(d,null,2)+'\n');
  const before=Object.fromEntries(['.git/index','.git/config','.git/info/exclude','.gitignore',path].map(p=>[p,read(root,p)]));
- const preserved=()=>{const d=JSON.parse(read(root,derived));assert.equal(d.removedFiles[path],'a'.repeat(64));assert.deepEqual(d.humanNote,{value:'manter sintético'});assert.deepEqual(Object.fromEntries(Object.keys(before).map(p=>[p,read(root,p)])),before)};
+ const preserved=()=>{const d=JSON.parse(read(root,derived));assert.equal(d.removedFiles[path],'a'.repeat(64));assert.deepEqual(d.humanNote,{value:'keep synthetic'});assert.deepEqual(Object.fromEntries(Object.keys(before).map(p=>[p,read(root,p)])),before)};
  assert.equal(synchronize({root,localIgnores:false,generateEntrypoints:false,output(){}}).exitCode,0);preserved();
  const direct=synchronize({root,check:true,localIgnores:false,generateEntrypoints:false,output(){}});assert.equal(direct.exitCode,1);assert.ok(direct.unverifiedRemovals.includes(path));preserved();
  for(const args of [['init','--agents','codex'],['update'],['sync']]){assert.equal(cli(root,args).ok,true);preserved()}

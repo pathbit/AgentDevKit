@@ -36,10 +36,10 @@ function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-state-special-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '--quiet');
-  const ignore = Buffer.from('# Regras humanas\r\nnode_modules/\r\n.env\r\n!.env.example\r\n');
+  const ignore = Buffer.from('# Human rules\r\nnode_modules/\r\n.env\r\n!.env.example\r\n');
   put(root, '.gitignore', ignore);
-  put(root, 'AGENTS.md', '# Instruções humanas\n\nNão substituir.\n');
-  put(root, 'README.md', '# Projeto humano\n');
+  put(root, 'AGENTS.md', '# Human instructions\n\nDo not replace.\n');
+  put(root, 'README.md', '# Human project\n');
   cli(root, ['init', '--agents', 'antigravity,codex,claude', '--lang', 'es']);
   const manifestPath = `${newRoot}/agentdevkit.json`;
   const manifest = JSON.parse(read(root, manifestPath));
@@ -51,27 +51,27 @@ function fixture(t) {
     }
   }
   put(root, manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  const config = Buffer.from('---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n\n# Decisões da equipe\n\nNão reescrever.\n');
-  const custom = Buffer.from('Arquivo próprio\r\ncom conteúdo preservado.\r\n');
+  const config = Buffer.from('---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n\n# Team decisions\n\nDo not rewrite.\n');
+  const custom = Buffer.from('A file of the team\r\nwith preserved content.\r\n');
   const catalog = '.agents/skills.json';
   const digest = createHash('sha256').update(read(root, catalog)).digest('hex');
   const derived = Buffer.from(`${JSON.stringify({ schemaVersion: 1, entries: {}, files: {}, blocks: {}, outputs: { [catalog]: digest } })}\n`);
   put(root, `${newRoot}/configuracao/ESTADO.md`, config);
-  put(root, `${newRoot}/outros/minhas-notas.txt`, custom);
+  put(root, `${newRoot}/other/my-notes.txt`, custom);
   put(root, `${newRoot}/derived.json`, derived);
   renameSync(join(root, newRoot), join(root, oldRoot));
-  git(root, 'add', '--', '.gitignore', 'AGENTS.md', 'README.md', `${oldRoot}/configuracao/ESTADO.md`, `${oldRoot}/outros/minhas-notas.txt`);
-  put(root, `${oldRoot}/configuracao/ESTADO.md`, Buffer.concat([config, Buffer.from('\nAlteração não preparada.\n')]));
+  git(root, 'add', '--', '.gitignore', 'AGENTS.md', 'README.md', `${oldRoot}/configuracao/ESTADO.md`, `${oldRoot}/other/my-notes.txt`);
+  put(root, `${oldRoot}/configuracao/ESTADO.md`, Buffer.concat([config, Buffer.from('\nUnstaged change.\n')]));
   return { root, ignore, config: read(root, `${oldRoot}/configuracao/ESTADO.md`), custom, derived,
     index: git(root, 'ls-files', '--stage', '-z'), agents: read(root, 'AGENTS.md'), readme: read(root, 'README.md') };
 }
 
-test("migrating legacy state preserving human data, selection, index and ignore; update is idempotent", t => {
+test("migrating the legacy state preserves human data, selection, index and ignore; update is idempotent", t => {
   const f = fixture(t), { root } = f;
   const oldManifest = read(root, `${oldRoot}/agentdevkit.json`);
   const preview = cli(root, ['update', '--dry-run']);
   assert.equal(preview.ok, true);
-  assert.ok(preview.plan.some(change => change.path.startsWith(`${newRoot}/`)), 'o plano apresenta a migração');
+  assert.ok(preview.plan.some(change => change.path.startsWith(`${newRoot}/`)), 'the plan shows the migration');
   assert.equal(existsSync(join(root, newRoot)), false);
   assert.deepEqual(read(root, `${oldRoot}/agentdevkit.json`), oldManifest);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
@@ -80,7 +80,7 @@ test("migrating legacy state preserving human data, selection, index and ignore;
   assert.equal(result.ok, true);
   assert.equal(existsSync(join(root, oldRoot)), false);
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), f.config);
-  assert.deepEqual(read(root, `${newRoot}/outros/minhas-notas.txt`), f.custom);
+  assert.deepEqual(read(root, `${newRoot}/other/my-notes.txt`), f.custom);
   assert.deepEqual(read(root, `${newRoot}/derived.json`), f.derived);
   assert.deepEqual(read(root, '.gitignore'), f.ignore);
   assert.deepEqual(read(root, 'AGENTS.md'), f.agents);
@@ -96,18 +96,18 @@ test("migrating legacy state preserving human data, selection, index and ignore;
 });
 
 for (const [name, bit] of [['sticky',0o1000],['setgid',0o2000],['setuid',0o4000]]) for(const nested of [false,true]) {
- test(`guarda diretório legado especial ${name}, nested=${nested}`,{timeout:180000,skip:process.platform==='win32' && 'A fixture exige bits especiais de diretório POSIX.'},t=>{
-  const f=fixture(t),{root}=f,relative=nested?`${oldRoot}/especial`:oldRoot,path=join(root,relative);
+ test(`protects a special legacy directory ${name}, nested=${nested}`,{timeout:180000,skip:process.platform==='win32' && 'The fixture requires special POSIX directory bits.'},t=>{
+  const f=fixture(t),{root}=f,relative=nested?`${oldRoot}/special`:oldRoot,path=join(root,relative);
   if(nested)fs.mkdirSync(path,{mode:0o700});fs.chmodSync(path,0o700|bit);
   const observed = fs.statSync(path).mode & 0o7000;
   if (observed !== bit && process.platform === 'darwin' && name === 'setgid') {
-   t.skip('setgid indisponível nesta fixture macOS; comportamento não verificado');
+   t.skip('setgid is not available in this macOS fixture; behavior not verified');
    return;
   }
-  assert.equal(observed,bit,'fixture requer bit especial suportado');
-  const paths=['.git/index','.git/config','.git/info/exclude','.gitignore','AGENTS.md','README.md',`${oldRoot}/agentdevkit.json`,`${oldRoot}/configuracao/ESTADO.md`,`${oldRoot}/outros/minhas-notas.txt`,`${oldRoot}/derived.json`];
+  assert.equal(observed,bit,'the fixture requires a supported special bit');
+  const paths=['.git/index','.git/config','.git/info/exclude','.gitignore','AGENTS.md','README.md',`${oldRoot}/agentdevkit.json`,`${oldRoot}/configuracao/ESTADO.md`,`${oldRoot}/other/my-notes.txt`,`${oldRoot}/derived.json`];
   const before=new Map(paths.map(p=>[p,read(root,p)])), beforeNames=fs.readdirSync(join(root,oldRoot)).sort(), beforeMode=fs.statSync(path).mode&0o7777;
-  assert.equal(fs.existsSync(join(root,newRoot)),false,'fixture deve ter somente raiz legada');
+  assert.equal(fs.existsSync(join(root,newRoot)),false,'the fixture must have only the legacy root');
   assert.throws(()=>planInstallation({target:root,mode:'update'}),e=>e.code==='E_PROTECTED_METADATA'&&e.path===relative&&e.metadataTargetVerified===true);
   for(const force of [false,true]){
    const result=spawnSync(process.execPath,[bin,'update',...(force?['--force']:[]),'--target',root,'--json'],{encoding:'utf8',timeout:180000,maxBuffer:8e6});
@@ -119,7 +119,7 @@ for (const [name, bit] of [['sticky',0o1000],['setgid',0o2000],['setuid',0o4000]
  });
 }
 
-test("special directory saver revalidated mode before applying plan", {timeout:180000,skip:process.platform==='win32' && 'A fixture exige bits especiais de diretório POSIX.'},t=>{
+test("the special directory guard checks the mode again before applying the plan", {timeout:180000,skip:process.platform==='win32' && 'The fixture requires special POSIX directory bits.'},t=>{
  const f=fixture(t),{root}=f,path=join(root,oldRoot,'configuracao'),relative=oldRoot+'/configuracao';const plan=planInstallation({target:root,mode:'update'});assert.equal(plan.canApply,true);
  fs.chmodSync(path,0o1700);assert.equal(fs.statSync(path).mode&0o7000,0o1000);
  const paths=['.git/index','.git/config','.git/info/exclude','.gitignore','AGENTS.md','README.md',oldRoot+'/agentdevkit.json',oldRoot+'/configuracao/ESTADO.md'];const before=new Map(paths.map(p=>[p,read(root,p)]));
@@ -127,9 +127,9 @@ test("special directory saver revalidated mode before applying plan", {timeout:1
  for(const [p,b] of before)assert.deepEqual(read(root,p),b,p);
 });
 
-test("audit: queries and messages with special legacy directory", {timeout:180000,skip:process.platform==='win32' && 'A fixture exige bits especiais de diretório POSIX.'},t=>{
+test("audit: queries and messages with a special legacy directory", {timeout:180000,skip:process.platform==='win32' && 'The fixture requires special POSIX directory bits.'},t=>{
  const f=fixture(t),{root}=f,relative=oldRoot+'/configuracao',dir=join(root,relative);fs.chmodSync(dir,0o1700);assert.equal(fs.statSync(dir).mode&0o7000,0o1000);
- const paths=['.git/index','.git/config','.git/info/exclude','.gitignore','AGENTS.md','README.md',oldRoot+'/agentdevkit.json',oldRoot+'/configuracao/ESTADO.md',oldRoot+'/outros/minhas-notas.txt'];const before=new Map(paths.map(p=>[p,read(root,p)]));
+ const paths=['.git/index','.git/config','.git/info/exclude','.gitignore','AGENTS.md','README.md',oldRoot+'/agentdevkit.json',oldRoot+'/configuracao/ESTADO.md',oldRoot+'/other/my-notes.txt'];const before=new Map(paths.map(p=>[p,read(root,p)]));
  for(const args of [['--help'],['--version'],['next','--intent','product'],['agents'],['lang'],['doctor'],['sync','--check'],['update','--dry-run'],['update','--dry-run','--force']]){
   const r=spawnSync(process.execPath,[bin,...args,'--target',root,'--json'],{encoding:'utf8',timeout:180000,maxBuffer:8e6});assert.equal(r.error,undefined);assert.equal(r.signal,null);const value=JSON.parse(r.stdout), blocked=['doctor','sync','update'].includes(args[0]);assert.equal(r.status,blocked?1:0,JSON.stringify(args));assert.equal(value.ok,!blocked);if(blocked){assert.equal(value.error.code,'E_PROTECTED_METADATA');assert.equal(value.error.path,relative);assert.equal(value.error.metadataReason,'special-mode-directory')}
   for(const [p,b]of before)assert.deepEqual(read(root,p),b,p);assert.equal(fs.existsSync(join(root,newRoot)),false);assert.equal(fs.statSync(dir).mode&0o7777,0o1700);
@@ -137,12 +137,12 @@ test("audit: queries and messages with special legacy directory", {timeout:18000
  for(const lang of ['pt','en','es']){const r=spawnSync(process.execPath,[bin,'update','--dry-run','--target',root,'--lang',lang],{encoding:'utf8',timeout:180000,maxBuffer:8e6});assert.equal(r.error,undefined);assert.equal(r.signal,null);assert.equal(r.status,1);const labels={pt:'Diretório com bits POSIX especiais; revise',en:'Directory has special POSIX mode bits; review',es:'Directorio con bits POSIX especiales; revise'};assert.ok(r.stdout.includes(labels[lang]+': '+relative),r.stdout);for(const [p,b]of before)assert.deepEqual(read(root,p),b,p);assert.equal(fs.existsSync(join(root,newRoot)),false);assert.equal(fs.statSync(dir).mode&0o7777,0o1700);}
 });
 
-test("doctor with previous problem identifies protected directory and preserves fixture", {timeout:180000,skip:process.platform==='win32' && 'A fixture exige bits especiais de diretório POSIX.'}, t => {
+test("doctor with an existing problem identifies the protected directory and preserves the fixture", {timeout:180000,skip:process.platform==='win32' && 'The fixture requires special POSIX directory bits.'}, t => {
   const { root } = fixture(t);
   const relative = `${oldRoot}/configuracao`, directory = join(root, relative);
   fs.chmodSync(directory, 0o1700);
   assert.equal(fs.statSync(directory).mode & 0o7000, 0o1000);
-  fs.appendFileSync(join(root, '.pbai4devs/INSTRUCTIONS.md'), '\nObservação humana sintética.\n');
+  fs.appendFileSync(join(root, '.pbai4devs/INSTRUCTIONS.md'), '\nSynthetic human note.\n');
   const paths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'AGENTS.md',
     '.pbai4devs/INSTRUCTIONS.md', `${oldRoot}/agentdevkit.json`, `${relative}/ESTADO.md`];
   const before = new Map(paths.map(p => [p, read(root, p)]));

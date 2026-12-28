@@ -30,7 +30,7 @@ const omitted = ['.git/HEAD', 'nested/.git/HEAD', '.agent-tests/report.txt', '.A
 for (const file of [...kept, ...omitted]) {
   const target = join(context, file);
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, 'fixture sintética\n');
+  writeFileSync(target, 'synthetic fixture\n');
 }
 console.log(JSON.stringify({ status: 'running', output: out }));
 const child = spawnSync('docker', ['buildx', 'build', '--network=none', '--pull=false', '--no-cache', '--output', `type=local,dest=${result}`, context],
@@ -39,9 +39,9 @@ writeFileSync(join(out, 'build.stdout'), child.stdout || '');
 writeFileSync(join(out, 'build.stderr'), child.stderr || '');
 assert.ifError(child.error);
 assert.equal(child.signal, null);
-assert.equal(child.status, 0, `Docker falhou; confira ${join(out, 'build.stderr')}`);
-for (const file of kept) assert.ok(existsSync(join(result, 'fixture', file)), `arquivo necessário ausente: ${file}`);
-for (const file of omitted) assert.ok(!existsSync(join(result, 'fixture', file)), `artefato incluído: ${file}`);
-const report = { status: 'passed', kept, omitted, limit: 'Fixture sintética; não valida bind mounts nem garante sigilo de todo contexto possível.' };
+assert.equal(child.status, 0, `Docker failed; check ${join(out, 'build.stderr')}`);
+for (const file of kept) assert.ok(existsSync(join(result, 'fixture', file)), `required file is missing: ${file}`);
+for (const file of omitted) assert.ok(!existsSync(join(result, 'fixture', file)), `artifact was included: ${file}`);
+const report = { status: 'passed', kept, omitted, limit: 'Synthetic fixture; it does not validate bind mounts or guarantee that every possible context stays private.' };
 writeFileSync(join(out, 'REPORT.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({ status: report.status, output: out, kept: kept.length, omitted: omitted.length }));

@@ -14,13 +14,13 @@ import { fixture, put, cli } from './fixtures/client-selection-helpers.mjs';
 for (const [variant,via] of [['plain','plan'],['frozen','plan'],['getter','plan'],['aggregate','plan'],['mixed','plan'],['proxy','plan'],['plain','cli'],['aggregate','cli'],['plain-cleanup','plan'],['plain-cleanup','cli'],['falsy-cleanup','plan'],['falsy-cleanup','cli'],['after-write','plan'],['after-write','cli'],['secret','plan'],['getter','cli'],['proxy','cli'],['secret','cli'],['getter','doctor'],['proxy','doctor'],['secret','doctor'],['proxy-prototype','plan'],['proxy-prototype','cli'],['proxy-prototype','doctor']]) test(`callback ${variant} via ${via}`, { timeout: 180000 }, async t => {
   const root=fixture(t),source='.pbai4devs/skills/project/configure-project/SKILL.md',target='.agents/skills/project/configure-project/SKILL.md';
   const git=(...args)=>{const r=spawnSync('git',['-C',root,...args],{encoding:'utf8'});assert.equal(r.status,0,r.stderr)};
-  put(root,'.gitignore','# sintético\n');put(root,'humano.txt','staged\n');git('add','--','.gitignore','humano.txt');put(root,'humano.txt','staged\nlocal\n');cli(root,['init','--agents','codex']);
+  put(root,'.gitignore','# synthetic\n');put(root,'human.txt','staged\n');git('add','--','.gitignore','human.txt');put(root,'human.txt','staged\nlocal\n');cli(root,['init','--agents','codex']);
   const text = fs.readFileSync(join(root, source), 'utf8');
-  const edited = text.replace(/^description: .+$/m, 'description: Alteração sintética para o teste.');
-  assert.notEqual(edited, text, 'a fixture deve alterar a descrição da skill');
+  const edited = text.replace(/^description: .+$/m, 'description: Synthetic change for the test.');
+  assert.notEqual(edited, text, 'the fixture must change the skill description');
   put(root, source, edited);
   const sync=spawnSync(process.execPath,[join(root,'.pbai4devs/scripts/sync-agents/SCRIPT.mjs'),'--root',root],{cwd:root,encoding:'utf8',timeout:180000});assert.equal(sync.status,0,sync.stderr);
-  const paths=[target,source,'humano.txt','.gitignore','.git/index','.git/config','.git/info/exclude','.pbai4devs/state/agentdevkit.json','.pbai4devs/state/derived.json'];const before=new Map(paths.map(p=>[p,fs.readFileSync(join(root,p))]));
+  const paths=[target,source,'human.txt','.gitignore','.git/index','.git/config','.git/info/exclude','.pbai4devs/state/agentdevkit.json','.pbai4devs/state/derived.json'];const before=new Map(paths.map(p=>[p,fs.readFileSync(join(root,p))]));
   const scratch=fs.realpathSync(fs.mkdtempSync(join(tmpdir(),'adk-callback-isolated-'))); const saved=Object.fromEntries(['TMPDIR','TMP','TEMP'].map(k=>[k,process.env[k]]));for(const k of Object.keys(saved))process.env[k]=scratch;
   const cleanupVariant=['plain-cleanup','falsy-cleanup'].includes(variant);
   const original=fs.lstatSync,originalRm=fs.rmSync,originalOpen=fs.openSync,originalWrite=fs.writeFileSync,oldLimit=Error.stackTraceLimit;let fired=false,thrown,getterCalls=0,proxyTraps=0,cleanupHit=false,cleanupError,cleanupPath,stageTouched=false;Error.stackTraceLimit=80;
@@ -50,9 +50,9 @@ for (const [variant,via] of [['plain','plan'],['frozen','plan'],['getter','plan'
       if(variant==='proxy-prototype'){delete error.code;const parent=new Proxy(Error.prototype,{getPrototypeOf(){proxyTraps++;throw Error('PROXY_PROTO_PRIVATE')},get(){proxyTraps++;throw Error('PROXY_PROTO_PRIVATE')},getOwnPropertyDescriptor(){proxyTraps++;throw Error('PROXY_PROTO_PRIVATE')}});Object.setPrototypeOf(error,parent);}
       thrown=error;throw error;}return original.call(this,path,...args)};
     fs.rmSync=function(path,...args){if(cleanupVariant && fired && !cleanupHit && String(path).startsWith(scratch+sep)){cleanupHit=true;cleanupPath=String(path);cleanupError=variant==='falsy-cleanup'?undefined:Object.assign(new Error('PRIVATE_CLEANUP_FAILURE'),{code:'EACCES'});throw cleanupError}return originalRm.call(this,path,...args)};syncBuiltinESMExports();
-    let caught,output='',status;if(via==='plan'){try{planInstallation({target:root,mode:'sync',language:'pt'})}catch(error){caught=error}}
+    let caught,output='',status;if(via==='plan'){try{planInstallation({target:root,mode:'sync',language:'en'})}catch(error){caught=error}}
     else {status=await main([...(via==='doctor'?['doctor']:['sync','--check']),'--target',root,'--json'],{stdout:{write(value){output+=value}}});}
-    assert(fired,'callback deve ser atingido');if(variant==='after-write')assert(stageTouched,'a fixture deve confirmar escrita anterior no stage');assert.equal(getterCalls,0);assert.equal(proxyTraps,0);
+    assert(fired,'the callback must be reached');if(variant==='after-write')assert(stageTouched,'the fixture must confirm an earlier write to the stage');assert.equal(getterCalls,0);assert.equal(proxyTraps,0);
     const expected=variant==='mixed'?'E_GIT':['getter','proxy','secret','proxy-prototype','aggregate'].includes(variant)?'E_OPERATION':'EACCES';
     const stageExpected=['getter','aggregate','mixed','proxy','plain-cleanup','falsy-cleanup','after-write','secret','proxy-prototype'].includes(variant);
     if(via==='plan'){

@@ -16,7 +16,7 @@ const cli = join(repo, 'bin/agentdevkit.mjs');
 const node24 = Number(process.versions.node.split('.')[0]) >= 24 && !process.versions.bun;
 const cliTimeout = process.platform === 'win32' ? 240000 : 120000;
 
-test("CLI preserves reference CRLF already satisfied without duplicate block or change index", { skip: !node24 ? 'A CLI do kit requer Node.js 24 ou superior nesta fixture.' : false, timeout: process.platform === 'win32' ? 900000 : 180000 }, t => {
+test("CLI preserves an already satisfied CRLF reference without a duplicate block or index change", { skip: !node24 ? 'The kit CLI requires Node.js 24 or later in this fixture.' : false, timeout: process.platform === 'win32' ? 900000 : 180000 }, t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'adk-cli-eol-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_CONFIG_GLOBAL: testGitConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' };
@@ -36,7 +36,7 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   const pointer = '.claude/skills/create-skill/SKILL.md', source = '.pbai4devs/skills/project/create-skill/SKILL.md';
   const file = join(root, pointer);
   writeFileSync(file, readFileSync(file, 'utf8').replaceAll('\n', '\r\n'));
-  appendFileSync(join(root, source), '\nNota sintética para teste.\n');
+  appendFileSync(join(root, source), '\nSynthetic test note.\n');
   const prior = readFileSync(file), sourceBytes = readFileSync(join(root, source));
   const tracked = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore'];
   const read = p => existsSync(join(root, p)) ? readFileSync(join(root, p)) : null;
@@ -49,28 +49,28 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   assert.deepEqual(readFileSync(file), prior);
   assert.deepEqual(readFileSync(join(root, source)), sourceBytes);
   for (const [p, bytes] of [...before, ...state]) assert.deepEqual(read(p), bytes, p);
-  const plan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
+  const plan = planInstallation({ target: root, mode: 'sync', language: 'en' });
   assert.equal(plan.canApply, true);
   assert.ok(plan.stageDependencies.some(item => item.path === pointer));
-  const changed = Buffer.concat([prior, Buffer.from('\r\nEdição humana após o plano.\r\n')]);
+  const changed = Buffer.concat([prior, Buffer.from('\r\nHuman edit after the plan.\r\n')]);
   writeFileSync(file, changed);
   assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED');
   assert.deepEqual(readFileSync(file), changed);
   for (const [p, bytes] of [...before, ...state]) assert.deepEqual(read(p), bytes, p);
   writeFileSync(file, prior);
-  const sourcePlan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
+  const sourcePlan = planInstallation({ target: root, mode: 'sync', language: 'en' });
   assert.equal(sourcePlan.canApply, true);
-  appendFileSync(join(root, source), '\nEdição da fonte após o plano.\n');
+  appendFileSync(join(root, source), '\nSource edit after the plan.\n');
   const changedSourceBytes = readFileSync(join(root, source));
   assert.throws(() => applyPlan(sourcePlan), error => error.code === 'E_CHANGED');
   assert.deepEqual(readFileSync(join(root, source)), changedSourceBytes);
   assert.deepEqual(readFileSync(file), prior);
   for (const [p, bytes] of [...before, ...state]) assert.deepEqual(read(p), bytes, p);
   writeFileSync(join(root, source), sourceBytes);
-  const backupPlan = planInstallation({ target: root, mode: 'sync', language: 'pt' });
+  const backupPlan = planInstallation({ target: root, mode: 'sync', language: 'en' });
   assert.equal(backupPlan.canApply, true);
   const originalWrite = fs.writeFileSync;
-  const backupEdit = Buffer.concat([sourceBytes, Buffer.from('\nEdição durante backup.\n')]);
+  const backupEdit = Buffer.concat([sourceBytes, Buffer.from('\nEdit during the backup.\n')]);
   let injected = false, failure;
   t.mock.method(fs, 'writeFileSync', (filename, ...args) => {
     if (!injected && typeof filename === 'string' && filename.includes(`${sep}.pbai4devs${sep}.local${sep}agentdevkit${sep}backups${sep}`)) {
@@ -82,10 +82,10 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   syncBuiltinESMExports();
   try { applyPlan(backupPlan); } catch (error) { failure = error; }
   finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-  assert.equal(injected, true, 'a fixture deve alcançar o backup');
+  assert.equal(injected, true, 'the fixture must reach the backup');
   assert.equal(failure?.code, 'E_CHANGED');
   const preservedBackup = failure?.uncertainPaths?.find(path => path.includes('.pbai4devs/.local/agentdevkit/backups/'));
-  assert.ok(preservedBackup && existsSync(join(root, preservedBackup)), 'backup deve permanecer disponível para revisão');
+  assert.ok(preservedBackup && existsSync(join(root, preservedBackup)), 'the backup must stay available for review');
   assert.deepEqual(readFileSync(join(root, source)), backupEdit);
   assert.deepEqual(readFileSync(file), prior);
   for (const [p, bytes] of [...before, ...state]) assert.deepEqual(read(p), bytes, p);
@@ -112,7 +112,7 @@ test("CLI preserves reference CRLF already satisfied without duplicate block or 
   assert.deepEqual(readFileSync(file), after);
   assertNotAdopted();
   for (const [p, bytes] of before) assert.deepEqual(read(p), bytes, p);
-  const changedSource = readFileSync(join(root, source), 'utf8').replace(/^description: .+$/m, 'description: Descrição sintética alterada.');
+  const changedSource = readFileSync(join(root, source), 'utf8').replace(/^description: .+$/m, 'description: Changed synthetic description.');
   assert.notEqual(changedSource, sourceBytes.toString('utf8'));
   writeFileSync(join(root, source), changedSource);
   const changedCheck = command('sync', '--check');

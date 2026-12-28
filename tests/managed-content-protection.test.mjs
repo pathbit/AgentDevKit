@@ -7,11 +7,11 @@ import { join } from 'node:path';
 import { applyPlan, planInstallation } from '../src/install.mjs';
 import { extractManagedBlock } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
-test("Human editing during planning cannot enter only the hash of the snapshot", t => {
+test("a human edit during planning cannot enter only the snapshot hash", t => {
   const { root, put, read } = fixture(t);
-  const path = join(root, 'AGENTS.md'), original = '# Regra humana original\n';
+  const path = join(root, 'AGENTS.md'), original = '# Original human rule\n';
   put('AGENTS.md', original);
-  const newer = '# Edição humana durante o planejamento\n';
+  const newer = '# Human edit during planning\n';
   const originalRead = fs.readFileSync;
   let reads = 0;
   fs.readFileSync = (file, ...args) => {
@@ -25,12 +25,12 @@ test("Human editing during planning cannot enter only the hash of the snapshot",
   assert.equal(existsSync(join(root, '.pbai4devs')), false);
 });
 
-for (const window of ['backup', 'temporary-write']) test(`edição humana durante ${window} impede publicação do conteúdo antigo`, t => {
+for (const window of ['backup', 'temporary-write']) test(`a human edit during ${window} stops the old content from being published`, t => {
   const { root, put, read } = fixture(t);
-  const path = join(root, 'AGENTS.md'), original = '# Minhas instruções\n';
+  const path = join(root, 'AGENTS.md'), original = '# My instructions\n';
   put('AGENTS.md', original);
   const plan = planInstallation({ target: root, clients: ['claude'] });
-  const newer = '# Alteração humana concorrente\n';
+  const newer = '# Concurrent human change\n';
   const originalWrite = fs.writeFileSync;
   let injected = false;
   fs.writeFileSync = (file, ...args) => {
@@ -48,9 +48,9 @@ for (const window of ['backup', 'temporary-write']) test(`edição humana durant
   assert.equal(read('AGENTS.md'), newer);
 });
 
-test("human file created after observed absence is not overwritten with force", t => {
+test("a human file created after it was seen missing is not overwritten, even with force", t => {
   const { root, read } = fixture(t);
-  const path = join(root, 'AGENTS.md'), human = '# Criado durante o planejamento\n';
+  const path = join(root, 'AGENTS.md'), human = '# Created during planning\n';
   const originalRead = fs.readFileSync;
   let injected = false;
   fs.readFileSync = (file, ...args) => {
@@ -68,12 +68,12 @@ test("human file created after observed absence is not overwritten with force", 
   assert.equal(existsSync(join(root, '.pbai4devs')), false);
 });
 
-test("installer failure saves human edition, identity and backup", t => {
+test("an installer failure keeps the human edit, its identity and the backup", t => {
   const { root, put, read } = fixture(t);
-  const path = join(root, 'AGENTS.md'), original = '# Minhas instruções\n', human = '# Alteração humana\n';
+  const path = join(root, 'AGENTS.md'), original = '# My instructions\n', human = '# Human change\n';
   put('AGENTS.md', original);
   const plan = planInstallation({ target: root, clients: ['claude'] });
-  const failure = new Error('Falha depois da gravação do AgentDevKit.');
+  const failure = new Error('Failure after AgentDevKit wrote its files.');
   let edited;
   plan.changes.push({ path: 'injected-failure.txt', action: 'create', beforeHash: null, get content() {
     assert.match(read('AGENTS.md'), /BEGIN AGENTDEVKIT/);
@@ -90,14 +90,15 @@ test("installer failure saves human edition, identity and backup", t => {
   assert.equal(remaining.ino, edited.ino); assert.equal(remaining.dev, edited.dev); assert.equal(remaining.mode, edited.mode);
 });
 
-for (const corruption of ['alterado', 'duplicado', 'incompleto']) test(`bloco ${corruption} não é substituído nem com force`, async t => {
+for (const corruption of ['changed', 'duplicated', 'incomplete']) test(`a ${corruption} block is not replaced, even with force`, async t => {
   const { root, put, read } = fixture(t);
-  put('AGENTS.md', '# Meu projeto\n');
+  put('AGENTS.md', '# My project\n');
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   const source = read('AGENTS.md');
-  const broken = corruption === 'alterado' ? source.replace('Leia e siga', 'Minha alteração: leia')
-    : corruption === 'duplicado' ? `${source}\n${extractManagedBlock(source)}\n`
-      : source.replace('<!-- END AGENTDEVKIT -->', '<!-- fim humano -->');
+  const broken = corruption === 'changed' ? source.replace('Read and follow', 'My change: read')
+    : corruption === 'duplicated' ? `${source}\n${extractManagedBlock(source)}\n`
+      : source.replace('<!-- END AGENTDEVKIT -->', '<!-- human end -->');
+  assert.notEqual(broken, source);
   put('AGENTS.md', broken); const state = read('.pbai4devs/state/agentdevkit.json');
   for (const args of [['update'], ['update', '--force']]) {
     const result = await cli(root, args, 1);
@@ -107,12 +108,13 @@ for (const corruption of ['alterado', 'duplicado', 'incompleto']) test(`bloco ${
   }
 });
 
-test("unselect client does not remove an adulterated block or its human file", async t => {
+test("deselecting a client does not remove a tampered block or its human file", async t => {
   const { root, put, read } = fixture(t);
   const path = '.claude/agents/reviewer.md';
-  put(path, '# Meu revisor\n');
+  put(path, '# My reviewer\n');
   await cli(root, ['init', '--agents', 'claude,codex', '--yes']);
-  const modified = read(path).replace('Leia e siga', 'Texto humano dentro do bloco');
+  const modified = read(path).replace('Read and follow', 'Human text inside the block');
+  assert.notEqual(modified, read(path));
   put(path, modified); const before = read('.pbai4devs/state/agentdevkit.json');
   const result = await cli(root, ['agents', 'codex', '--force'], 1);
   assert.equal(result.error.code, 'E_MANAGED_BLOCK');
@@ -120,14 +122,14 @@ test("unselect client does not remove an adulterated block or its human file", a
   assert.equal(read('.pbai4devs/state/agentdevkit.json'), before);
 });
 
-test("cleaning preserves human metadata even when the body still looks like a pointer", async t => {
+test("cleanup keeps human metadata even when the body still looks like a pointer", async t => {
   const { root, put, read } = fixture(t);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   const source = '.pbai4devs/skills/project/local-known/SKILL.md';
-  put(source, '---\nname: local-known\ndescription: Minha skill local.\n---\n\n# Skill local\n\nUse esta rotina.\n');
+  put(source, '---\nname: local-known\ndescription: My local skill.\n---\n\n# Local skill\n\nUse this routine.\n');
   await cli(root, ['sync']);
   const path = '.claude/skills/local-known/SKILL.md';
-  const changed = read(path).replace('description: Minha skill local.', 'description: Metadado alterado pelo usuário.');
+  const changed = read(path).replace('description: My local skill.', 'description: Metadata changed by the user.');
   assert.notEqual(changed, read(path));
   put(path, changed); rmSync(join(root, source));
   const plan = planInstallation({ target: root, mode: 'sync', force: true });
@@ -137,10 +139,10 @@ test("cleaning preserves human metadata even when the body still looks like a po
   assert.equal(JSON.parse(read('.pbai4devs/state/agentdevkit.json')).files[path], undefined);
 });
 
-test("bookmark copied into a file without ownership does not authorize its removal", async t => {
+test("a marker copied into a file without ownership does not authorize its removal", async t => {
   const { root, put, read } = fixture(t);
   const path = '.claude/skills/existing/SKILL.md';
-  const content = '---\nname: existing\ndescription: Minha definição.\n---\n\n# Minha definição\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/project/create-skill/SKILL.md).\n';
+  const content = '---\nname: existing\ndescription: My definition.\n---\n\n# My definition\n\n<!-- generated: sync-agents -->\nRead and follow [source](../../../.pbai4devs/skills/project/create-skill/SKILL.md).\n';
   put(path, content);
   await cli(root, ['init', '--agents', 'claude', '--yes']);
   await cli(root, ['update', '--force']);

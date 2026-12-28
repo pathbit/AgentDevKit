@@ -29,7 +29,7 @@ test('each earlier resource name maps to its current one, and the project state 
     ['commands/revisar-entrega/COMMAND.md', 'commands/review-delivery/COMMAND.md'],
     ['COMPATIBILIDADE.md', 'COMPATIBILITY.md'],
     ['state/configuracao/ESTADO.md', 'state/configuracao/ESTADO.md'],
-    ['commands/equipe-revisao/COMMAND.md', 'commands/equipe-revisao/COMMAND.md'],
+    ['commands/team-review/COMMAND.md', 'commands/team-review/COMMAND.md'],
   ]) assert.equal(currentHubPath(earlier), current);
 });
 
@@ -66,18 +66,18 @@ test('the stage gets the moved files, new link targets outside code blocks and c
     put(root, ownName[0], '---\nname: team-reviewer\n---\n');
   }
   put(stage, '.pbai4devs/rules/quality/RULE.md', '# Quality\n');
-  const command = '.pbai4devs/commands/equipe/COMMAND.md';
+  const command = '.pbai4devs/commands/team/COMMAND.md';
   put(target, command, '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/qualidade/revisar-codigo/SKILL.md\n');
   put(stage, command, read(target, command));
   const configuration = '.pbai4devs/state/configuracao/ESTADO.md';
   put(target, configuration, '---\npreparacao: concluido\n---\n');
-  const wrapper = '.pbai4devs/tools/meu-tool/SCRIPT.mjs', changed = '.pbai4devs/tools/outra/SCRIPT.mjs';
+  const wrapper = '.pbai4devs/tools/my-tool/SCRIPT.mjs', changed = '.pbai4devs/tools/other-tool/SCRIPT.mjs';
   for (const root of [target, stage]) {
-    put(root, wrapper, earlierToolWrapper('meu-tool').replaceAll('\n', '\r\n'));
-    put(root, changed, `${earlierToolWrapper('outra')}// team change\n`);
+    put(root, wrapper, earlierToolWrapper('my-tool').replaceAll('\n', '\r\n'));
+    put(root, changed, `${earlierToolWrapper('other-tool')}// team change\n`);
   }
   const rewritten = applyLegacyLayout({
-    target, stage, existing: ['tools/meu-tool/SCRIPT.mjs', 'tools/outra/SCRIPT.mjs'],
+    target, stage, existing: ['tools/my-tool/SCRIPT.mjs', 'tools/other-tool/SCRIPT.mjs'],
     supplied: new Set(['rules/quality/RULE.md', 'skills/quality/review-code/SKILL.md']),
     moves: [{ from, to }, { from: sidecar[0], to: sidecar[1] }, { from: ownName[0], to: ownName[1] }], preservedHub: new Set([command]),
   });
@@ -87,7 +87,7 @@ test('the stage gets the moved files, new link targets outside code blocks and c
   assert.equal(read(stage, ownName[1]), '---\nname: team-reviewer\n---\n');
   assert.throws(() => read(stage, from), { code: 'ENOENT' });
   assert.equal(read(stage, command), '# Team\n\nUse [the skill][s].\n\n[s]: ../../skills/quality/review-code/SKILL.md\n');
-  assert.equal(read(stage, wrapper), toolWrapper('meu-tool').replaceAll('\n', '\r\n'));
+  assert.equal(read(stage, wrapper), toolWrapper('my-tool').replaceAll('\n', '\r\n'));
   assert.equal(read(stage, changed), read(target, changed));
   assert.deepEqual(rewritten.sort(), [command, wrapper].sort());
   // Planning only reads the project.

@@ -33,9 +33,9 @@ function snapshot(folder) {
 }
 
 test("real package installs, preserves projects and offers next steps", { timeout: 600000 }, async t => {
-  assert.ok(npm, 'Node 24+ com npm é necessário para testar a distribuição.');
+  assert.ok(npm, 'Node 24+ with npm is required to test the distribution.');
   const artifacts = join(root, '.agent-tests'); mkdirSync(artifacts, { recursive: true });
-  const work = mkdtempSync(join(artifacts, 'distribuicao com espaços-'));
+  const work = mkdtempSync(join(artifacts, 'distribution with spaces é-'));
   assert.equal(spawnSync('git', ['init', '--quiet', work]).status, 0);
   let verifyArtifact;
   t.after(() => { try { verifyArtifact?.(); } finally { rmSync(work, { recursive: true, force: true }); } });
@@ -48,11 +48,11 @@ test("real package installs, preserves projects and offers next steps", { timeou
     cpSync(source, join(stage, relative), { recursive: true, filter(file) {
       const parts = file.slice(root.length + 1).split(sep);
       if (parts.some(part => ['.git', '.agent-tests', '.local', '.cache', 'node_modules', 'tmp', 'temp'].includes(part))) return false;
-      assert.equal(lstatSync(file).isSymbolicLink(), false, `Fonte simbólica: ${file}`);
+      assert.equal(lstatSync(file).isSymbolicLink(), false, `Symbolic source: ${file}`);
       return true;
     } });
   }
-  const localOnly = ['.pbai4devs/tools/agent-browser/.local/secret.json', '.pbai4devs/tools/.cache/download.bin', '.pbai4devs/external-skills/.local/private/SKILL.md', '.pbai4devs/scripts/exemplo/.playwright-mcp/log.json', '.pbai4devs/scripts/exemplo/sessions/state.json', '.pbai4devs/scripts/exemplo/auth.json', '.agent-tests/output.json', 'tmp/output.txt', 'tests/private.test.mjs', 'scripts/release/private.mjs', 'examples/.claude/skills/private/SKILL.md'];
+  const localOnly = ['.pbai4devs/tools/agent-browser/.local/secret.json', '.pbai4devs/tools/.cache/download.bin', '.pbai4devs/external-skills/.local/private/SKILL.md', '.pbai4devs/scripts/example/.playwright-mcp/log.json', '.pbai4devs/scripts/example/sessions/state.json', '.pbai4devs/scripts/example/auth.json', '.agent-tests/output.json', 'tmp/output.txt', 'tests/private.test.mjs', 'scripts/release/private.mjs', 'examples/.claude/skills/private/SKILL.md'];
   for (const relative of localOnly) write(join(stage, relative), 'LOCAL_ONLY_DO_NOT_DISTRIBUTE');
   // As the release build does: the package has no docs/, so its root documents point at GitHub.
   const published = 'https://github.com/pathbit/AgentDevKit/blob/main/';
@@ -66,9 +66,9 @@ test("real package installs, preserves projects and offers next steps", { timeou
   };
   const packed = npmPackEntries(runNpm(['pack', '--json', '--ignore-scripts', '--pack-destination', work]))[0];
   const selected = process.env.AGENTDEVKIT_TARBALL;
-  if (selected) assert.ok(isAbsolute(selected) && selected.endsWith('.tgz'), 'AGENTDEVKIT_TARBALL exige caminho absoluto .tgz.');
+  if (selected) assert.ok(isAbsolute(selected) && selected.endsWith('.tgz'), 'AGENTDEVKIT_TARBALL requires an absolute .tgz path.');
   const tarball = selected || join(work, packed.filename);
-  assert.ok(lstatSync(tarball).isFile() && !lstatSync(tarball).isSymbolicLink(), 'O tarball deve ser um arquivo regular.');
+  assert.ok(lstatSync(tarball).isFile() && !lstatSync(tarball).isSymbolicLink(), 'The tarball must be a regular file.');
   const artifactHash = digest(tarball);
   const outcomes = [];
   const subtest = (name, action) => t.test(name, async context => {
@@ -83,13 +83,13 @@ test("real package installs, preserves projects and offers next steps", { timeou
       status: unchanged && outcomes.length === 6 && outcomes.every(item => item.status !== 'failed') ? 'passed' : 'failed',
       scenarios: outcomes,
     }, null, 2) + '\n');
-    assert.ok(unchanged, 'O artefato selecionado mudou durante a verificação.');
+    assert.ok(unchanged, 'The selected artifact changed during verification.');
   };
   assert.ok(packed.files.some(file => file.path === 'bin/agentdevkit.mjs'));
   assert.ok(packed.files.some(file => file.path === 'src/cli.mjs'));
   assert.ok(packed.files.some(file => file.path === 'LICENSE'));
   assert.ok(packed.files.some(file => file.path === '.pbai4devs/skills/project/next-steps/SKILL.md'));
-  assert.ok(!packed.files.some(file => file.path.endsWith('/recovery-capture.mjs')), 'Captura experimental não deve ser distribuída.');
+  assert.ok(!packed.files.some(file => file.path.endsWith('/recovery-capture.mjs')), 'The experimental capture must not be distributed.');
   for (const file of packed.files) {
     assert.doesNotMatch(file.path, /(?:^|\/)(?:\.local|\.cache|node_modules|\.agent-tests|tmp|temp)(?:\/|$)/, file.path);
     assert.ok(!file.path.startsWith('.pbai4devs/adapters/'), file.path);
@@ -114,18 +114,18 @@ test("real package installs, preserves projects and offers next steps", { timeou
       const destination = resolve(dirname(source), target);
       const child = relative(packageRoot, destination);
       assert.ok(!isAbsolute(child) && child !== '..' && !child.startsWith(`..${sep}`), `${file} -> ${target}`);
-      assert.ok(existsSync(destination), `Link ausente no pacote: ${file} -> ${target}`);
+      assert.ok(existsSync(destination), `Link missing from the package: ${file} -> ${target}`);
     }
   }
   const cli = (args, expected = 0, executable = bin) => {
     const result = spawnSync(process.execPath, [executable, ...args, '--json'], { cwd: work, env: environment, encoding: 'utf8', timeout: 90000, maxBuffer: 8 * 1024 * 1024 });
     assert.ifError(result.error); assert.equal(result.status, expected, result.stderr || result.stdout);
     const value = JSON.parse(result.stdout);
-    assert.ok(Array.isArray(value.next), 'Toda saída JSON deve informar próximos passos.');
+    assert.ok(Array.isArray(value.next), 'Every JSON output must list next steps.');
     return value;
   };
 
-  await subtest('npx offline executa o tarball, sem instalação global', () => {
+  await subtest('offline npx runs the tarball without a global installation', () => {
     const npx = join(dirname(npm), 'npx-cli.js');
     assert.ok(existsSync(npx));
     const result = spawnSync(process.execPath, [npx, '--offline', '--yes', '--ignore-scripts', '--package', tarball, 'agentdevkit', '--version'], { cwd: work, env: environment, encoding: 'utf8', timeout: 120000 });
@@ -134,11 +134,11 @@ test("real package installs, preserves projects and offers next steps", { timeou
     assert.match(output, new RegExp(packageJson.version.replaceAll('.', '\\.')));
   });
 
-  await subtest('init vazio, dry-run, idioma e repetição são reais', () => {
-    const preview = join(work, 'somente simulação');
+  await subtest('empty init, dry run, language, and repetition behave for real', () => {
+    const preview = join(work, 'preview only é');
     cli(['init', '--target', preview, '--dry-run', '--yes']);
     assert.equal(existsSync(preview), false);
-    const target = join(work, 'projeto vazio');
+    const target = join(work, 'empty project');
     const first = cli(['init', '--target', target, '--yes', '--lang', 'en']);
     assert.equal(first.language, 'en'); assert.equal(first.ok, true);
     assert.equal(json(join(target, '.pbai4devs/state/agentdevkit.json')).language, 'en');
@@ -158,12 +158,12 @@ test("real package installs, preserves projects and offers next steps", { timeou
     assert.equal(cli(['next', '--target', target]).language, 'es');
   });
 
-  await subtest('testes de infraestrutura instalados funcionam sem a CLI no projeto', () => {
-    const target = join(work, 'projeto com suítes');
-    cpSync(join(work, 'projeto vazio'), target, { recursive: true });
+  await subtest('installed infrastructure tests work without the CLI in the project', () => {
+    const target = join(work, 'project with suites é');
+    cpSync(join(work, 'empty project'), target, { recursive: true });
     assert.equal(existsSync(join(target, 'bin/agentdevkit.mjs')), false);
     assert.equal(existsSync(join(target, 'src/next.mjs')), false);
-    // The package does not bring the kit's suites: the checkout's ones run against the installed scripts.
+    // The package does not ship the kit's test suites: the checkout's suites run against the installed scripts.
     const scripts = join(target, '.pbai4devs/scripts');
     assert.deepEqual(readdirSync(scripts).filter(name => existsSync(join(scripts, name, 'tests'))), []);
     for (const name of ['prepare-tools', 'sync-agents', 'inspect-project', 'test-maturity']) {
@@ -179,11 +179,11 @@ test("real package installs, preserves projects and offers next steps", { timeou
       '.pbai4devs/scripts/inspect-project/tests/TEST.mjs',
       '.pbai4devs/scripts/test-maturity/tests/TEST.mjs',
     ]) {
-      assert.ok(existsSync(join(target, path)), `Suíte ausente: ${path}`);
-      const symlinkFixture = 'human symbolic inputs are preserved and informed without following destiny';
+      assert.ok(existsSync(join(target, path)), `Missing suite: ${path}`);
+      const symlinkFixture = 'symbolic entry files are kept and reported without following their targets';
       const fixtureNames = path.includes('/test-maturity/') ? [
         symlinkFixture,
-        'fixture ignores local artifacts without changing the origin gitignore',
+        'the example ignores local artifacts without changing the source .gitignore',
       ] : [];
       const filters = fixtureNames.length ? [`--test-name-pattern=^(?:${fixtureNames.join('|')})$`] : [];
       const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...filters, join(target, path)], {
@@ -191,42 +191,44 @@ test("real package installs, preserves projects and offers next steps", { timeou
       });
       assert.ifError(result.error);
       assert.equal(result.status, 0, `${path}: ${result.stderr || result.stdout}`);
-      assert.match(result.stdout, /^# tests [1-9][0-9]*\s*$/m, `${path}: nenhuma prova executada`);
-      assert.match(result.stdout, /^# pass [1-9][0-9]*\s*$/m, `${path}: nenhuma prova aprovada`);
-      assert.match(result.stdout, /^# fail 0\s*$/m, `${path}: resumo de falhas ausente`);
+      assert.match(result.stdout, /^# tests [1-9][0-9]*\s*$/m, `${path}: no test ran`);
+      assert.match(result.stdout, /^# pass [1-9][0-9]*\s*$/m, `${path}: no test passed`);
+      assert.match(result.stdout, /^# fail 0\s*$/m, `${path}: missing failure summary`);
       const output = result.stdout.split(/\r?\n/);
       for (const [index, name] of fixtureNames.entries()) {
         const passed = `ok ${index + 1} - ${name}`;
         const skipWithoutSymlinks = process.platform === 'win32' && name === symlinkFixture
-          && output.includes(`${passed} # SKIP Sem permissão para criar links.`);
-        assert.ok(output.includes(passed) || skipWithoutSymlinks, `${path}: evidência ausente para ${name}\n${result.stdout}`);
+          && output.includes(`${passed} # SKIP No permission to create links.`);
+        assert.ok(output.includes(passed) || skipWithoutSymlinks, `${path}: missing evidence for ${name}\n${result.stdout}`);
       }
     }
   });
 
-  await subtest('projeto existente preserva código, instruções e configurações próprias', () => {
-    const target = join(work, 'projeto existente');
+  await subtest('an existing project keeps its own code, instructions, and settings', () => {
+    const target = join(work, 'existing project');
     const sentinels = ['src/app.mjs', 'tests/app.test.mjs', 'bin/custom.mjs', 'README.md', 'LICENSE', '.vscode/settings.json', '.github/workflows/ci.yml', '.claude/skills/custom/SKILL.md', '.env', '.pbai4devs/tools/agent-browser/.local/state.json', '.pbai4devs/tools/.cache/keep.bin'];
     for (const relative of sentinels) write(join(target, relative), `USER_OWNED:${relative}\n`);
     write(join(target, '.vscode/settings.json'), '{"editor.wordWrap":"on"}\n');
-    write(join(target, '.github/workflows/ci.yml'), 'name: Meu CI\non: push\njobs: {}\n');
-    write(join(target, '.claude/skills/custom/SKILL.md'), '---\nname: custom\ndescription: Skill do usuário.\n---\n\n# Custom\n\nINSTRUCAO_PROPRIA\n');
-    write(join(target, 'AGENTS.md'), '---\ndescription: Projeto existente.\n---\n\n# Projeto existente\n\nINSTRUCAO_DO_USUARIO\n');
-    write(join(target, '.gitignore'), '# Ignore próprio\nminha-pasta-local/\n');
+    write(join(target, '.github/workflows/ci.yml'), 'name: My CI\non: push\njobs: {}\n');
+    write(join(target, '.claude/skills/custom/SKILL.md'), '---\nname: custom\ndescription: User skill.\n---\n\n# Custom\n\nOWN_INSTRUCTION\n');
+    write(join(target, 'AGENTS.md'), '---\ndescription: Existing project.\n---\n\n# Existing project\n\nUSER_INSTRUCTION\n');
+    write(join(target, '.gitignore'), '# Own ignore entry\nmy-local-folder/\n');
+    // A pointer as earlier releases generated it: its Portuguese names and words stay.
     const legacy = '.codex/skills/configurar-projeto';
     write(join(target, legacy, 'SKILL.md'), '---\nname: configurar-projeto\ndescription: Ponte antiga.\n---\n\n# Configurar projeto\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../.pbai4devs/skills/projeto/configurar-projeto/SKILL.md).\n');
     const legacyBytes = readFileSync(join(target, legacy, 'SKILL.md'));
     const ownEmpty = join(target, '.codex/skills/user-empty'); mkdirSync(ownEmpty, { recursive: true });
     const before = Object.fromEntries(sentinels.map(relative => [relative, digest(join(target, relative))]));
     const result = cli(['init', '--target', target, '--yes']);
-    assert.equal(result.language, 'pt');
+    // Its .pbai4devs folder holds only local tool files, so this is not an installation yet: English.
+    assert.equal(result.language, 'en');
     cli(['update', '--target', target, '--yes']);
     assert.deepEqual(readFileSync(join(target, '.pbai4devs/LICENSE')), canonicalLicense);
-    assert.deepEqual(readFileSync(join(target, legacy, 'SKILL.md')), legacyBytes, 'Marcador sem comprovacao de propriedade nao autoriza apagar o arquivo.');
-    assert.ok(existsSync(ownEmpty), 'A pasta vazia própria deve permanecer.');
+    assert.deepEqual(readFileSync(join(target, legacy, 'SKILL.md')), legacyBytes, 'A marker without proof of ownership does not allow deleting the file.');
+    assert.ok(existsSync(ownEmpty), 'The user-owned empty folder must remain.');
     for (const relative of sentinels) assert.equal(digest(join(target, relative)), before[relative], relative);
-    assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /INSTRUCAO_DO_USUARIO/);
-    assert.match(readFileSync(join(target, '.gitignore'), 'utf8'), /minha-pasta-local\//);
+    assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /USER_INSTRUCTION/);
+    assert.match(readFileSync(join(target, '.gitignore'), 'utf8'), /my-local-folder\//);
 
     const managed = '.pbai4devs/rules/quality/RULE.md';
     const tampered = readFileSync(join(target, managed), 'utf8') + '\nUSER_EDIT_MANAGED\n';
@@ -236,21 +238,21 @@ test("real package installs, preserves projects and offers next steps", { timeou
     assert.equal(readFileSync(join(target, managed), 'utf8'), tampered);
     cli(['update', '--target', target, '--yes', '--force']);
     assert.deepEqual(readFileSync(join(target, legacy, 'SKILL.md')), legacyBytes);
-    assert.ok(existsSync(ownEmpty), 'O force não deve remover pastas próprias vazias.');
+    assert.ok(existsSync(ownEmpty), '--force must not remove user-owned empty folders.');
     assert.equal(readFileSync(join(target, managed), 'utf8'), tampered);
     assert.equal(digest(join(target, '.claude/skills/custom/SKILL.md')), before['.claude/skills/custom/SKILL.md']);
     assert.deepEqual(cli(['update', '--target', target, '--dry-run']).plan, []);
   });
 
-  await subtest('nova versão atualiza a fonte sem substituir a skill própria', () => {
-    const target = join(work, 'projeto para atualizar');
+  await subtest('a new version updates the source without replacing the user skill', () => {
+    const target = join(work, 'project to update');
     cli(['init', '--target', target, '--yes']);
-    write(join(target, '.claude/skills/custom/SKILL.md'), '---\nname: custom\ndescription: Skill própria.\n---\n\n# Custom\n');
+    write(join(target, '.claude/skills/custom/SKILL.md'), '---\nname: custom\ndescription: User skill.\n---\n\n# Custom\n');
     const customHash = digest(join(target, '.claude/skills/custom/SKILL.md'));
     const nextVersion = packageJson.version.split('.').map((part, index) => Number(part) + (index === 2 ? 1 : 0)).join('.');
     const nextPackage = { ...json(join(stage, 'package.json')), version: nextVersion };
     write(join(stage, 'package.json'), JSON.stringify(nextPackage));
-    const nextSource = readFileSync(join(stage, '.pbai4devs/README.md'), 'utf8') + '\nNova versão da fixture.\n';
+    const nextSource = readFileSync(join(stage, '.pbai4devs/README.md'), 'utf8') + '\nNew fixture version.\n';
     write(join(stage, '.pbai4devs/README.md'), nextSource);
     const nextLicense = Buffer.concat([canonicalLicense, Buffer.from('\nAdditional notice in the new release fixture.\n')]);
     write(join(stage, 'LICENSE'), nextLicense);
@@ -265,12 +267,12 @@ test("real package installs, preserves projects and offers next steps", { timeou
     assert.deepEqual(readFileSync(join(target, '.pbai4devs/LICENSE')), nextLicense);
   });
 
-  await subtest('target simbólico não redireciona a instalação', context => {
-    const outside = join(work, 'não alterar'); mkdirSync(outside);
-    write(join(outside, 'keep.txt'), 'preservado');
+  await subtest('a symbolic target does not redirect the installation', context => {
+    const outside = join(work, 'do not change é'); mkdirSync(outside);
+    write(join(outside, 'keep.txt'), 'preserved');
     const link = join(work, 'target-link');
     try { symlinkSync(outside, link, process.platform === 'win32' ? 'junction' : 'dir'); }
-    catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { context.skip('Sem permissão para criar symlink.'); return 'skipped'; } throw error; }
+    catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { context.skip('No permission to create a symlink.'); return 'skipped'; } throw error; }
     cli(['init', '--target', link, '--yes'], 1);
     assert.deepEqual(readdirSync(outside), ['keep.txt']);
   });

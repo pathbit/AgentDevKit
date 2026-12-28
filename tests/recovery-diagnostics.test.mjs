@@ -15,24 +15,24 @@ import { collectErrorDiagnostics, explainUnsupportedHardlink, markDiagnosticsBou
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const put = (root, path, value) => { const file = join(root, path); fs.mkdirSync(dirname(file), { recursive: true }); fs.writeFileSync(file, value); };
 
-test("immutable error keeps Git code, cause and path when receiving diagnosis", () => {
-  const cause = Object.freeze(Object.assign(new Error('falha sintética'), { code: 'E_NESTED_GIT', nestedGitPath: 'modulo', exitCode: 2 }));
+test("an immutable error keeps the Git code, cause and path when diagnostics are added", () => {
+  const cause = Object.freeze(Object.assign(new Error('synthetic failure'), { code: 'E_NESTED_GIT', nestedGitPath: 'module', exitCode: 2 }));
   const error = withUncertainPath(cause, 'backup');
   assert.equal(error.cause, cause); assert.equal(error.code, 'E_NESTED_GIT');
-  assert.equal(error.nestedGitPath, 'modulo'); assert.equal(error.exitCode, 2);
+  assert.equal(error.nestedGitPath, 'module'); assert.equal(error.exitCode, 2);
   assert.deepEqual(collectErrorDiagnostics(error).preservedPaths, ['backup']);
 });
 
-test("immutable error keeps cause and communicates possibly partial application", () => {
-  const cause = Object.freeze(Object.assign(new Error('falha sintética'), { code: 'EIO', exitCode: 2 }));
+test("an immutable error keeps the cause and reports a possibly partial apply", () => {
+  const cause = Object.freeze(Object.assign(new Error('synthetic failure'), { code: 'EIO', exitCode: 2 }));
   const error = withPotentialPartial(cause);
   assert.equal(error.cause, cause); assert.equal(error.code, 'EIO'); assert.equal(error.exitCode, 2);
   assert.equal(collectErrorDiagnostics(error).possiblePartial, true);
 });
 
-for (const code of ['ENOTSUP', 'EOPNOTSUPP']) test(`erro imutável de hardlink conserva ${code} no reconhecimento`, () => {
+for (const code of ['ENOTSUP', 'EOPNOTSUPP']) test(`an immutable hardlink error keeps ${code} during recognition`, () => {
   let reads = 0;
-  const cause = new Error('sistema de arquivos sintético');
+  const cause = new Error('synthetic file system');
   Object.defineProperty(cause, 'code', { get() { return ++reads === 1 ? code : 'EIO'; } });
   Object.preventExtensions(cause);
   const error = explainUnsupportedHardlink(cause);
@@ -43,37 +43,37 @@ for (const code of ['ENOTSUP', 'EOPNOTSUPP']) test(`erro imutável de hardlink c
 });
 
 for (const [name, wrap] of [
-  ['caminho incerto', error => withUncertainPath(error, 'backup')],
-  ['aplicação parcial', error => withPotentialPartial(error)],
-]) test(`erro não extensível mantém causa quando mensagem muda: ${name}`, () => {
+  ['uncertain path', error => withUncertainPath(error, 'backup')],
+  ['partial apply', error => withPotentialPartial(error)],
+]) test(`a non-extensible error keeps the cause when the message changes: ${name}`, () => {
   let reads = 0;
   const cause = new Error();
   Object.defineProperty(cause, 'message', {
-    get() { return ++reads === 1 ? 'falha sintética' : Symbol('mensagem alterada'); },
+    get() { return ++reads === 1 ? 'synthetic failure' : Symbol('changed message'); },
   });
   Object.preventExtensions(cause);
   const error = wrap(cause);
   assert.equal(reads, 1);
-  assert.equal(error.message, 'falha sintética');
+  assert.equal(error.message, 'synthetic failure');
   assert.equal(error.cause, cause);
-  if (name === 'caminho incerto') assert.deepEqual(collectErrorDiagnostics(error).preservedPaths, ['backup']);
+  if (name === 'uncertain path') assert.deepEqual(collectErrorDiagnostics(error).preservedPaths, ['backup']);
   else assert.equal(collectErrorDiagnostics(error).possiblePartial, true);
 });
 
-test("primary cause crosses only own wrappers and aggregates without going into cycle", () => {
-  const primary = Object.assign(new Error('falha primária sintética'), { code: 'EIO' });
-  const aggregate = Object.freeze(new AggregateError([primary], 'falha agrupada'));
+test("the primary cause crosses only our own wrappers and aggregates without looping", () => {
+  const primary = Object.assign(new Error('synthetic primary failure'), { code: 'EIO' });
+  const aggregate = Object.freeze(new AggregateError([primary], 'grouped failure'));
   const wrapper = withPotentialPartial(aggregate);
   assert.equal(primaryDiagnosticError(wrapper), primary);
-  const arbitrary = new Error('fronteira externa', { cause: primary });
+  const arbitrary = new Error('outer boundary', { cause: primary });
   assert.equal(primaryDiagnosticError(arbitrary), arbitrary);
-  const boundary = markDiagnosticsBoundary(withPotentialPartial(Object.freeze(new Error('estágio', { cause: aggregate }))));
+  const boundary = markDiagnosticsBoundary(withPotentialPartial(Object.freeze(new Error('stage', { cause: aggregate }))));
   assert.equal(primaryDiagnosticError(boundary), boundary);
-  const cycle = new AggregateError([], 'ciclo'); cycle.errors.push(cycle);
+  const cycle = new AggregateError([], 'cycle'); cycle.errors.push(cycle);
   assert.equal(primaryDiagnosticError(cycle), cycle);
 });
 
-test("Partial error messages request revision without promising no changes or recommend repetition", () => {
+test("partial error messages ask for a review without promising no changes or recommending a retry", () => {
   for (const language of ['pt', 'en', 'es']) for (const code of ['E_GIT', 'E_CHANGED', 'E_UPGRADE', 'E_CONFIG_PARSE', 'E_LEGACY_PATH']) {
     const message = explainError(language, code, {}, { possiblePartial: true });
     assert.match(message, /revisão|review|revisión/i);
@@ -83,44 +83,44 @@ test("Partial error messages request revision without promising no changes or re
 });
 
 for (const kind of ['install', 'sync']) for (const withBackup of [false, true]) {
-  test(`${kind}: erro Git imutável preserva diagnóstico após publicação (backup legado=${withBackup})`, { timeout: 120000 }, t => {
+  test(`${kind}: an immutable Git error keeps the diagnostics after publication (legacy backup=${withBackup})`, { timeout: 120000 }, t => {
     const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-recovery-diagnostic-')));
     t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
     assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-    put(root, '.gitignore', '# regra humana\n'); put(root, 'humano.txt', 'sentinela preparada\n');
-    assert.equal(spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'humano.txt']).status, 0);
+    put(root, '.gitignore', '# human rule\n'); put(root, 'human.txt', 'staged sentinel\n');
+    assert.equal(spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt']).status, 0);
     const index = fs.readFileSync(join(root, '.git/index')), ignore = fs.readFileSync(join(root, '.gitignore'));
     let operation, path, faultProbe, nextPublication;
     if (kind === 'install') {
-      if (withBackup) put(root, 'AGENTS.md', '# Instruções humanas\n');
+      if (withBackup) put(root, 'AGENTS.md', '# Human instructions\n');
       const plan = planInstallation({ target: root, mode: 'init', clients: ['codex'] });
       path = withBackup ? 'AGENTS.md' : plan.changes.find(change => change.action === 'create').path;
       if (withBackup) {
         const update = plan.changes.findIndex(change => change.path === path && change.action === 'update');
         assert.ok(update >= 0);
-        fs.mkdirSync(join(root, 'modulo-sintetico'));
-        faultProbe = join(root, 'modulo-sintetico/.git');
+        fs.mkdirSync(join(root, 'synthetic-module'));
+        faultProbe = join(root, 'synthetic-module/.git');
         nextPublication = {
-          path: 'publicado.md', action: 'create', beforeHash: null, content: Buffer.from('Segunda publicação.\n'),
+          path: 'published.md', action: 'create', beforeHash: null, content: Buffer.from('Second publication.\n'),
         };
         plan.changes.splice(update + 1, 0, nextPublication, {
-          path: 'modulo-sintetico/novo.md', action: 'create', beforeHash: null, content: Buffer.from('Criação seguinte.\n'),
+          path: 'synthetic-module/new.md', action: 'create', beforeHash: null, content: Buffer.from('Next creation.\n'),
         });
       }
       operation = () => applyPlan(plan);
     } else {
-      put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+      put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
       for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(join(repository, '.pbai4devs/templates/gitignore', name)));
-      put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Antes.\n---\n\n# Demo\n');
+      put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Before.\n---\n\n# Demo\n');
       const options = { root, force: true, localIgnores: false, generateEntrypoints: false, output() {} };
       if (withBackup) {
         synchronize(options);
-        put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: Depois.\n---\n\n# Demo\n');
+        put(root, '.pbai4devs/skills/demo/SKILL.md', '---\nname: demo\ndescription: After.\n---\n\n# Demo\n');
       }
       path = '.claude/skills/demo/SKILL.md';
       operation = () => synchronize(options);
     }
-    const cause = Object.freeze(Object.assign(new Error('falha Git sintética'), { code: 'E_NESTED_GIT', nestedGitPath: 'modulo-sintetico' }));
+    const cause = Object.freeze(Object.assign(new Error('synthetic Git failure'), { code: 'E_NESTED_GIT', nestedGitPath: 'synthetic-module' }));
     const target = join(root, path);
     const before = fs.existsSync(target) ? fs.readFileSync(target) : null;
     assert.equal(before !== null, withBackup);
@@ -174,17 +174,17 @@ for (const kind of ['install', 'sync']) for (const withBackup of [false, true]) 
     syncBuiltinESMExports();
     try { operation(); } catch (error) { failure = error; }
     finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-    assert.ok(publication && injected && failure, 'a fixture deve falhar após uma publicação');
+    assert.ok(publication && injected && failure, 'the fixture must fail after a publication');
     assert.equal(failure.code, 'E_NESTED_GIT'); assert.equal(failure.cause, cause);
-    assert.equal(failure.nestedGitPath, 'modulo-sintetico');
-    if (faultProbe) assert.equal(fs.existsSync(join(root, 'modulo-sintetico/novo.md')), false);
+    assert.equal(failure.nestedGitPath, 'synthetic-module');
+    if (faultProbe) assert.equal(fs.existsSync(join(root, 'synthetic-module/new.md')), false);
     const diagnostics = collectErrorDiagnostics(failure), paths = diagnostics.preservedPaths;
     assert.equal(diagnostics.possiblePartial, true);
     assert.ok(paths.includes(path));
     if (nextPublication) {
       assert.ok(paths.includes(nextPublication.path));
       assert.deepEqual(fs.readFileSync(join(root, nextPublication.path)), nextPublication.content);
-      assert.ok(!paths.includes('modulo-sintetico/novo.md'));
+      assert.ok(!paths.includes('synthetic-module/new.md'));
     }
     assert.equal(failure.recovery.status, 'pending');
     assert.equal(failure.recovery.phase, 'begin');
@@ -200,6 +200,6 @@ for (const kind of ['install', 'sync']) for (const withBackup of [false, true]) 
     assert.deepEqual({ bytes: fs.readFileSync(target), dev, ino, mode }, publication);
     assert.deepEqual(fs.readFileSync(join(root, '.git/index')), index);
     assert.deepEqual(fs.readFileSync(join(root, '.gitignore')), ignore);
-    assert.equal(fs.readFileSync(join(root, 'humano.txt'), 'utf8'), 'sentinela preparada\n');
+    assert.equal(fs.readFileSync(join(root, 'human.txt'), 'utf8'), 'staged sentinel\n');
   });
 }

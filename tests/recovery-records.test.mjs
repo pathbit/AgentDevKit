@@ -22,7 +22,7 @@ const resolved = (c, b = null, generation = 1, operation = id) => entry(generati
   claim: hash(c.bytes), begin: b ? hash(b.bytes) : null,
 }, operation);
 
-test("empty diary, operation initiated and completion produce distinct states", () => {
+test("an empty journal, a started operation and completion produce distinct states", () => {
   const c = claim(), b = begin(), d = done(b);
   assert.deepEqual(inspectRecoveryRecords([]), { status: 'ready', generation: 0, head: null });
   assert.deepEqual(inspectRecoveryRecords([c]), { status: 'pending', generation: 1, id, phase: 'claim' });
@@ -30,7 +30,7 @@ test("empty diary, operation initiated and completion produce distinct states", 
   assert.deepEqual(inspectRecoveryRecords([d, b, c]), { status: 'ready', generation: 1, terminal: 'done', resolvedCount: 0, head: hash(d.bytes) });
 });
 
-test("explicit resolution links the records and allows new generation", () => {
+test("explicit resolution links the records and allows a new generation", () => {
   const c1 = claim(), b1 = begin(), r1 = resolved(c1, b1);
   const c2 = claim(2, other, hash(r1.bytes)), r2 = resolved(c2, null, 2, other);
   assert.deepEqual(inspectRecoveryRecords([r2, c1, b1, c2, r1]), { status: 'ready', generation: 2, terminal: 'resolved', resolvedCount: 2, head: hash(r2.bytes) });
@@ -46,7 +46,7 @@ test("explicit resolution links the records and allows new generation", () => {
   });
 });
 
-test("Bonds use SHA-256 of complete bytes, including line breaking", () => {
+test("links use the SHA-256 of the complete bytes, including the line break", () => {
   const c = claim(), b = begin();
   const terminal = entry(1, 'resolved', {
     claim: '567a27c69017802c65da837e81601b69742f6529343142df71a8b8b1416e7a7a',
@@ -57,13 +57,13 @@ test("Bonds use SHA-256 of complete bytes, including line breaking", () => {
   });
 });
 
-test("Inherited properties do not transform a pending operation to complete", () => {
+test("inherited properties do not turn a pending operation into a completed one", () => {
   const c = claim(), b = begin(), moduleUrl = new URL('../.pbai4devs/scripts/lib/recovery-records.mjs', import.meta.url).href;
   const source = `import fs from 'node:fs'; import {createHash} from 'node:crypto';
 const [c,b]=JSON.parse(fs.readFileSync(0,'utf8')).map(x=>({name:x.name,bytes:Buffer.from(x.base64,'base64')}));
 const {inspectRecoveryRecords}=await import(process.argv[1]);
 const begin=createHash('sha256').update(b.bytes).digest('hex');
-Object.defineProperty(Object.prototype,'done',{value:{value:{id:${JSON.stringify(id)},begin},bytes:Buffer.from('falso')},configurable:true});
+Object.defineProperty(Object.prototype,'done',{value:{value:{id:${JSON.stringify(id)},begin},bytes:Buffer.from('fake')},configurable:true});
 let result;try{result=inspectRecoveryRecords([c,b])}finally{delete Object.prototype.done}
 process.stdout.write(JSON.stringify(result));`;
   const input = JSON.stringify([c, b].map(x => ({ name: x.name, base64: x.bytes.toString('base64') })));
@@ -72,8 +72,8 @@ process.stdout.write(JSON.stringify(result));`;
   assert.deepEqual(JSON.parse(child.stdout), { status: 'pending', generation: 1, id, phase: 'begin' });
 });
 
-test("interprets only the indicated track without changing the input", () => {
-  const c = claim(), padded = Buffer.concat([Buffer.from('antes'), c.bytes, Buffer.from('depois')]);
+test("reads only the given view without changing the input", () => {
+  const c = claim(), padded = Buffer.concat([Buffer.from('prior'), c.bytes, Buffer.from('after')]);
   const before = Buffer.from(padded), bytes = new Uint8Array(padded.buffer, padded.byteOffset + 5, c.bytes.length);
   const input = [{ name: c.name, bytes }];
   assert.deepEqual(inspectRecoveryRecords(input), { status: 'pending', generation: 1, id, phase: 'claim' });
@@ -81,7 +81,7 @@ test("interprets only the indicated track without changing the input", () => {
   assert.equal(input.length, 1); assert.equal(input[0].name, c.name); assert.equal(input[0].bytes, bytes);
 });
 
-test("duplicate records, absent and incompatible transitions fail closed", () => {
+test("duplicate records and missing or incompatible transitions fail closed", () => {
   const c = claim(), b = begin(), d = done(b), r = resolved(c, b);
   for (const records of [[c, c], [b], [c, d], [c, b, d, r], [claim(2, other)],
     [c, claim(2, other)], [c, begin(1, other)], [c, b, done(b, 1, other)],
@@ -95,7 +95,7 @@ test("duplicate records, absent and incompatible transitions fail closed", () =>
   }
 });
 
-test("rejects renaming, incorrect previous link and hole after full generation", () => {
+test("rejects renaming, a wrong previous link and a gap after a full generation", () => {
   const c = claim(), b = begin(), d = done(b);
   for (const records of [
     [{ ...c, name: '000000000002.claim.json' }],
@@ -106,7 +106,7 @@ test("rejects renaming, incorrect previous link and hole after full generation",
   ]) assert.equal(inspectRecoveryRecords(records).status, 'invalid');
 });
 
-test("refuses non-canonical variations, invalid UUIDs and hashes", () => {
+test("refuses non-canonical variations and invalid UUIDs and hashes", () => {
   const c = claim(), b = begin(), text = c.bytes.toString();
   const alternatives = [
     text.replace('"version":1,"generation":1', '"generation":1,"version":1'),
@@ -123,16 +123,16 @@ test("refuses non-canonical variations, invalid UUIDs and hashes", () => {
   }
 });
 
-test("refuses other forms of entry without accessing unexpected content", () => {
+test("refuses other input shapes without reading unexpected content", () => {
   const c = claim();
   class OtherArray extends Array {}
-  for (const value of [null, 'texto', {}, new OtherArray(c), runInNewContext('[]'), [null], [{ name: 42, bytes: c.bytes }]]) {
+  for (const value of [null, 'text', {}, new OtherArray(c), runInNewContext('[]'), [null], [{ name: 42, bytes: c.bytes }]]) {
     assert.equal(inspectRecoveryRecords(value).status, 'invalid');
   }
 });
 
-test("refuses non-canonical or unknown data without disclosing content", () => {
-  const c = claim(), secret = 'SEGREDO_SINTETICO';
+test("refuses non-canonical or unknown data without disclosing the content", () => {
+  const c = claim(), secret = 'SYNTHETIC_SECRET';
   const bad = [
     { ...c, name: '000000000001.CLAIM.json' },
     { ...c, name: `${c.name}\n` },
@@ -155,7 +155,7 @@ test("refuses non-canonical or unknown data without disclosing content", () => {
   }
 });
 
-test("limits are checked before interpretation and data are not changed", () => {
+test("limits are checked before interpretation and the data is not changed", () => {
   const c = claim(), before = Buffer.from(c.bytes);
   assert.deepEqual(inspectRecoveryRecords(Array.from({ length: 4001 }, () => c)), { status: 'invalid', reason: 'limit-exceeded' });
   assert.deepEqual(inspectRecoveryRecords([{ ...c, bytes: Buffer.alloc(4097) }]), { status: 'invalid', reason: 'limit-exceeded' });
@@ -165,24 +165,24 @@ test("limits are checked before interpretation and data are not changed", () => 
   assert.deepEqual(inspectRecoveryRecords([...Array.from({ length: 256 }, () => ({ ...c, bytes: Buffer.alloc(4096) })), { ...c, bytes: Buffer.alloc(1) }]), { status: 'invalid', reason: 'limit-exceeded' });
   assert.deepEqual(inspectRecoveryRecords(Array.from({ length: 257 }, () => ({ ...c, bytes: Buffer.alloc(4096) }))), { status: 'invalid', reason: 'limit-exceeded' });
   assert.deepEqual(inspectRecoveryRecords(Array.from({ length: 4000 }, () => ({ ...c, bytes: Buffer.alloc(0) }))), { status: 'invalid', reason: 'invalid-record' });
-  assert.deepEqual(inspectRecoveryRecords([{ ...c, bytes: 'texto' }]), { status: 'invalid', reason: 'invalid-input' });
+  assert.deepEqual(inspectRecoveryRecords([{ ...c, bytes: 'text' }]), { status: 'invalid', reason: 'invalid-input' });
   inspectRecoveryRecords([c]);
   assert.deepEqual(c.bytes, before);
 });
 
-test("iterators, getters and subclasses do not bypass limits", () => {
+test("iterators, getters and subclasses cannot bypass the limits", () => {
   const c = claim(), entries = [];
   entries[Symbol.iterator] = function* () { while (true) yield c; };
   assert.deepEqual(inspectRecoveryRecords(entries), { status: 'invalid', reason: 'invalid-input' });
   let names = 0, buffers = 0;
-  const once = { get name() { names++; return names === 1 ? c.name : 'incorreto'; },
+  const once = { get name() { names++; return names === 1 ? c.name : 'wrong'; },
     get bytes() { buffers++; return buffers === 1 ? c.bytes : Buffer.alloc(5000); } };
   assert.deepEqual(inspectRecoveryRecords([once]), { status: 'invalid', reason: 'invalid-input' });
   assert.equal(names, 0); assert.equal(buffers, 0);
   class DeceptiveBytes extends Uint8Array { get byteLength() { return 1; } get length() { return 1; } }
   assert.deepEqual(inspectRecoveryRecords([{ name: c.name, bytes: new DeceptiveBytes(5000) }]),
     { status: 'invalid', reason: 'limit-exceeded' });
-  const secret = 'SEGREDO_SINTETICO';
+  const secret = 'SYNTHETIC_SECRET';
   const throws = { get name() { throw Error(secret); }, bytes: c.bytes };
   assert.deepEqual(inspectRecoveryRecords([throws]), { status: 'invalid', reason: 'invalid-input' });
   const lengthTrap = new Proxy([], { get(target, key) { return key === 'length' ? Infinity : target[key]; } });
@@ -223,7 +223,7 @@ test("iterators, getters and subclasses do not bypass limits", () => {
   }
 });
 
-test("each null byte truncation or insertion invalidates the record", () => {
+test("every null-byte truncation or insertion invalidates the record", () => {
   const c = claim();
   for (let offset = 0; offset <= c.bytes.length; offset++) {
     if (offset < c.bytes.length) assert.equal(inspectRecoveryRecords([{ ...c, bytes: c.bytes.subarray(0, offset) }]).status, 'invalid');
@@ -232,7 +232,7 @@ test("each null byte truncation or insertion invalidates the record", () => {
   }
 });
 
-test("alter any digit of the binding hashes prevents the conclusion", () => {
+test("changing any digit of the link hashes prevents the conclusion", () => {
   const c = claim(), b = begin(), d = done(b), r = resolved(c, b);
   for (const [record, field, preceding] of [[b, 'claim', [c]], [d, 'begin', [c, b]], [r, 'claim', [c, b]], [r, 'begin', [c, b]]]) {
     const value = JSON.parse(record.bytes), original = value[field];
@@ -244,7 +244,7 @@ test("alter any digit of the binding hashes prevents the conclusion", () => {
   }
 });
 
-test("valid history of a thousand operations remains interpretable within the limits", () => {
+test("a valid history of a thousand operations remains readable within the limits", () => {
   const entries = []; let previous = null;
   for (let generation = 1; generation <= 1000; generation++) {
     const operation = `12345678-1234-4234-8234-${generation.toString(16).padStart(12, '0')}`;
@@ -254,7 +254,7 @@ test("valid history of a thousand operations remains interpretable within the li
   assert.deepEqual(inspectRecoveryRecords(entries.reverse()), { status: 'ready', generation: 1000, terminal: 'done', resolvedCount: 0, head: previous });
 });
 
-test("accepts exactly four thousand legitimate records and identifies the pending", () => {
+test("accepts exactly four thousand legitimate records and identifies the pending one", () => {
   const entries = []; let previous = null;
   for (let generation = 1; generation <= 1333; generation++) {
     const operation = `12345678-1234-4234-8234-${generation.toString(16).padStart(12, '0')}`;

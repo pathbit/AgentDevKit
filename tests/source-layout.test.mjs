@@ -60,7 +60,7 @@ test("update validates project command links outside the private stage", t => {
   const catalogBefore = read(root, '.pbai4devs/catalog.json');
   rmSync(join(root, document));
   assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED');
-  assert.throws(() => planInstallation({ target: root, mode: 'update' }), /Referencia ausente no catalogo: docs\/project-overview\.md/);
+  assert.throws(() => planInstallation({ target: root, mode: 'update' }), /Missing reference in the catalog: docs\/project-overview\.md/);
   assert.equal(read(root, '.pbai4devs/catalog.json'), catalogBefore);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
 });
@@ -119,8 +119,8 @@ test("doctor and sync check report artifacts tracked without changing the index"
   assert.equal(git(root, 'ls-files', '--stage', '-z'), before);
 });
 
-test("consumer receives resources without generator code and preserves human entry", t => {
-  const root = fixture(t), human = '# Meu projeto\n\nInstruções próprias.\n';
+test("a consumer receives the resources without generator code and keeps its own entry file", t => {
+  const root = fixture(t), human = '# My project\n\nMy own instructions.\n';
   write(root, 'AGENTS.md', human); cli(root, ['init', '--agents', 'claude']);
   assert.ok(read(root, 'AGENTS.md').startsWith(human));
   assert.match(read(root, 'AGENTS.md'), /<!-- BEGIN AGENTDEVKIT -->/);
@@ -131,9 +131,9 @@ test("consumer receives resources without generator code and preserves human ent
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '-q', 'CLAUDE.md']).status, 1);
 });
 
-test("init transports canonical license without altering human license and sync preserves it", t => {
+test("init ships the canonical license without touching the project license, and sync keeps it", t => {
   const root = fixture(t), canonical = readFileSync(join(project, 'LICENSE'));
-  const human = Buffer.from('Licença exclusiva deste projeto.\r\n');
+  const human = Buffer.from('License of this project only ©.\r\n');
   write(root, 'LICENSE', human);
   const preview = cli(root, ['init', '--agents', 'claude', '--dry-run']);
   assert.ok(preview.plan.some(change => change.path === '.pbai4devs/LICENSE' && change.action === 'create'));
@@ -186,7 +186,7 @@ test("the kit's test suites are not installed, and update removes the ones an ea
   // An earlier version installed and recorded the suites; the team edited one of them and wrote its own.
   const unchanged = '.pbai4devs/scripts/check-resources/tests/TEST.mjs';
   const edited = '.pbai4devs/scripts/test-maturity/tests/TEST.mjs';
-  const own = '.pbai4devs/scripts/minha-automacao/tests/TEST.mjs';
+  const own = '.pbai4devs/scripts/my-automation/tests/TEST.mjs';
   write(root, unchanged, read(project, unchanged)); write(root, edited, '// edited by the team\n'); write(root, own, '// the suite of the project\n');
   const state = JSON.parse(read(root, statePath));
   for (const path of [unchanged, edited]) state.files[path] = hash(read(project, path));
@@ -211,7 +211,7 @@ test("the kit's test suites are not installed, and update removes the ones an ea
   assert.equal(existsSync(join(root, suite[1])), false);
 });
 
-test("the managed block line follows the project language and still recognises the Portuguese one", t => {
+test("the managed block line follows the project language and still recognizes the Portuguese one", t => {
   const root = fixture(t);
   const block = line => `<!-- BEGIN AGENTDEVKIT -->\n${line}\n<!-- END AGENTDEVKIT -->`;
   const entry = block('Read and follow [.pbai4devs/INSTRUCTIONS.md](.pbai4devs/INSTRUCTIONS.md).');
@@ -237,8 +237,8 @@ test("the managed block line follows the project language and still recognises t
 });
 
 test("doctor --lang changes the language of the answer, not what is compared", t => {
-  const root = fixture(t); write(root, 'AGENTS.md', '# Regras da equipe\n');
-  cli(root, ['init', '--agents', 'claude,codex']);
+  const root = fixture(t); write(root, 'AGENTS.md', '# Team rules\n');
+  cli(root, ['init', '--agents', 'claude,codex', '--lang', 'pt']);
   const doctor = cli(root, ['doctor', '--lang', 'en']);
   assert.equal(doctor.language, 'en'); assert.deepEqual(doctor.issues, []);
   // sync saves --lang, so what doctor and mcp suggest keeps the language of the project.
@@ -257,10 +257,10 @@ test("doctor --lang changes the language of the answer, not what is compared", t
   keeps(outdated, 'update --dry-run');
 });
 
-test("installation in empty Git preserves README, license, index and evidence of visibility", t => {
-  const root = fixture(t), readme = '# Produto existente\n', license = 'Licença do produto\r\n';
+test("installing in an empty Git repository keeps README, license, index and visibility evidence", t => {
+  const root = fixture(t), readme = '# Existing product\n', license = 'Product license\r\n';
   write(root, 'README.md', readme); write(root, 'LICENSE', license);
-  write(root, '.agent-tests/human.txt', 'evidência própria\n');
+  write(root, '.agent-tests/human.txt', 'own evidence\n');
   git(root, 'add', '-f', '.agent-tests/human.txt');
   const preview = cli(root, ['init', '--agents', 'claude', '--dry-run']);
   assert.equal(preview.untrackedPaths, undefined);
@@ -271,7 +271,7 @@ test("installation in empty Git preserves README, license, index and evidence of
   }
   assert.equal(read(root, 'README.md'), readme); assert.equal(read(root, 'LICENSE'), license);
   assert.equal(git(root, 'ls-files', '.agent-tests/human.txt').trim(), '.agent-tests/human.txt');
-  assert.equal(read(root, '.agent-tests/human.txt'), 'evidência própria\n');
+  assert.equal(read(root, '.agent-tests/human.txt'), 'own evidence\n');
   assert.deepEqual(cli(root, ['sync', '--check'], 1).localIgnore.trackedOutputs, ['.agent-tests/human.txt']);
   assert.equal(cli(root, ['init', '--agents', 'claude']).changed, false);
   assert.equal(read(root, '.git/info/exclude'), exclude);
@@ -281,7 +281,7 @@ test("installation in empty Git preserves README, license, index and evidence of
   assert.equal(read(root, '.git/info/exclude'), exclude);
 });
 
-test("human denial of artifacts is preserved even with force", t => {
+test("a human negation of the artifact ignore is kept even with --force", t => {
   const root = fixture(t), human = '!/.agent-tests/**\n'; write(root, '.gitignore', human);
   const exclude = read(root, '.git/info/exclude');
   for (const option of ['--dry-run', '--force']) {
@@ -293,37 +293,37 @@ test("human denial of artifacts is preserved even with force", t => {
   }
 });
 
-test("without Git keeps ignore root, informs pending and protects after syncing", t => {
+test("without Git the root ignore is kept, pending items are reported and protection starts after sync", t => {
   const root = mkdtempSync(join(tmpdir(), 'agentdevkit-no-git-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const human = '# Regra do produto\ndist/\n'; write(root, '.gitignore', human);
-  write(root, 'README.md', '# Meu produto\n'); write(root, 'LICENSE', 'Minha licença\n');
+  const human = '# Product rule\ndist/\n'; write(root, '.gitignore', human);
+  write(root, 'README.md', '# My product\n'); write(root, 'LICENSE', 'My license\n');
   const installed = cli(root, ['init', '--agents', 'claude']);
   assert.equal(installed.localIgnore.status, 'no-git');
-  assert.ok(installed.warnings.some(warning => /inicializar Git/.test(warning)));
+  assert.ok(installed.warnings.some(warning => /initializing Git/.test(warning)));
   assert.equal(read(root, '.gitignore'), human);
   // The absence of Git alone is a warning, not a failed check.
   const doctor = cli(root, ['doctor']);
   assert.equal(doctor.ok, true); assert.deepEqual(doctor.issues, []);
   assert.equal(doctor.localIgnore.status, 'no-git');
-  assert.ok(doctor.warnings.some(warning => /inicializar Git/.test(warning)));
+  assert.ok(doctor.warnings.some(warning => /initializing Git/.test(warning)));
   assert.match(doctor.next[0].command, / next /);
   const check = cli(root, ['sync', '--check']);
   assert.equal(check.ok, true); assert.deepEqual(check.plan, []);
-  assert.ok(check.warnings.some(warning => /inicializar Git/.test(warning)));
+  assert.ok(check.warnings.some(warning => /initializing Git/.test(warning)));
   // The installed script agrees with the CLI: the absence of Git is a warning, not a failed check.
   const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 180000 });
   assert.equal(script.status, 0, script.stdout + script.stderr);
-  assert.match(script.stdout, /Git indisponivel ou nao inicializado/);
+  assert.match(script.stdout, /Git is unavailable or not initialized/);
   git(root, 'init', '--quiet'); cli(root, ['sync']);
   assert.equal(read(root, '.gitignore'), human);
   for (const path of ['.agent-tests/x', 'nested/TmP/x', '.PLAYWRIGHT-MCP/x', 'sub/playwright-report/x', 'test-results/x']) {
     assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', path]).status, 1, path);
   }
-  assert.equal(read(root, 'README.md'), '# Meu produto\n'); assert.equal(read(root, 'LICENSE'), 'Minha licença\n');
+  assert.equal(read(root, 'README.md'), '# My product\n'); assert.equal(read(root, 'LICENSE'), 'My license\n');
 });
 
-test("without Git does not create ignore missing root", t => {
+test("without Git a missing root ignore is not created", t => {
   const root = mkdtempSync(join(tmpdir(), 'agentdevkit-no-ignore-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const result = cli(root, ['init', '--agents', 'claude']);
@@ -331,8 +331,8 @@ test("without Git does not create ignore missing root", t => {
   assert.equal(existsSync(join(root, '.gitignore')), false);
 });
 
-test("Ignore root registered by old version is never removed or unindexed", t => {
-  const root = fixture(t), human = '# Regras do projeto\n.env.*\n!.env.example\n';
+test("a root ignore recorded by an earlier version is never removed or unstaged", t => {
+  const root = fixture(t), human = '# Project rules\n.env.*\n!.env.example\n';
   write(root, '.gitignore', human); git(root, 'add', '.gitignore');
   cli(root, ['init', '--agents', 'claude']);
   const state = JSON.parse(read(root, statePath));
@@ -343,7 +343,7 @@ test("Ignore root registered by old version is never removed or unindexed", t =>
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
 });
 
-test("update adds license in previous installation and detects later change", t => {
+test("update adds the license to an earlier installation and detects a later edit", t => {
   const root = fixture(t), licensePath = '.pbai4devs/LICENSE', canonical = readFileSync(join(project, 'LICENSE'));
   cli(root, ['init', '--agents', 'claude']);
   const old = JSON.parse(read(root, statePath)); delete old.files[licensePath];
@@ -351,7 +351,7 @@ test("update adds license in previous installation and detects later change", t 
   cli(root, ['update']);
   assert.deepEqual(readFileSync(join(root, licensePath)), canonical);
   assert.equal(JSON.parse(read(root, statePath)).files[licensePath], hash(canonical));
-  const edited = Buffer.concat([canonical, Buffer.from('\nEdição humana.\n')]);
+  const edited = Buffer.concat([canonical, Buffer.from('\nHuman edit.\n')]);
   write(root, licensePath, edited);
   const doctor = cli(root, ['doctor'], 1);
   assert.ok(doctor.issues.some(issue => issue.code === 'modified' && issue.path === licensePath));
@@ -361,9 +361,9 @@ test("update adds license in previous installation and detects later change", t 
   assert.equal(Object.hasOwn(JSON.parse(read(root, statePath)).files, licensePath), false);
 });
 
-test("own license within the hub is preserved including with force", t => {
+test("an own license inside the hub is kept, also with --force", t => {
   const root = fixture(t), licensePath = '.pbai4devs/LICENSE';
-  const rootLicense = 'Licença do produto.\n', hubLicense = 'Licença humana existente.\r\n';
+  const rootLicense = 'Product license.\n', hubLicense = 'Existing human license.\r\n';
   write(root, 'LICENSE', rootLicense); write(root, licensePath, hubLicense);
   const initialized = cli(root, ['init', '--agents', 'claude']);
   assert.ok(initialized.preserved.some(item => item.path === licensePath));
@@ -374,7 +374,7 @@ test("own license within the hub is preserved including with force", t => {
   assert.equal(read(root, licensePath), hubLicense);
 });
 
-test("update keeps derivatives, sources and human stage in the index", t => {
+test("update keeps derived files, sources and the human stage in the index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const derived = '.claude/skills/configure-project/SKILL.md';
   const source = '.pbai4devs/skills/project/configure-project/SKILL.md';
@@ -389,7 +389,7 @@ test("update keeps derivatives, sources and human stage in the index", t => {
   assert.equal(git(root, 'show', ':human.txt'), stagedHuman);
 });
 
-test("different human content in the index remains intact even with force", t => {
+test("different human content in the index stays intact even with --force", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const derived = '.claude/skills/configure-project/SKILL.md', original = read(root, derived);
   write(root, derived, 'human staged version'); git(root, 'add', '-f', derived); write(root, derived, original);
@@ -400,10 +400,10 @@ test("different human content in the index remains intact even with force", t =>
   assert.equal(read(root, derived), original);
 });
 
-test("migration updates only legacy block of a tracked human input", t => {
+test("migration updates only the legacy block of a tracked human entry file", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
-  const block = '<!-- BEGIN AGENTDEVKIT -->\nInstrução gerada antiga.\n<!-- END AGENTDEVKIT -->';
-  const mixed = `# Instruções humanas\n\n${block}\n\nPreserve este texto.\n`;
+  const block = '<!-- BEGIN AGENTDEVKIT -->\nOld generated instruction.\n<!-- END AGENTDEVKIT -->';
+  const mixed = `# Human instructions\n\n${block}\n\nKeep this text.\n`;
   write(root, 'AGENTS.md', mixed);
   const state = JSON.parse(read(root, statePath)); delete state.files['AGENTS.md']; state.blocks['AGENTS.md'] = hash(block);
   write(root, statePath, JSON.stringify(state, null, 2) + '\n'); git(root, 'add', '-f', 'AGENTS.md');
@@ -414,7 +414,7 @@ test("migration updates only legacy block of a tracked human input", t => {
   assert.equal(spawnSync('git', ['-C', root, 'check-ignore', '--no-index', '-q', 'AGENTS.md']).status, 1);
 });
 
-test("concurrent change in deletions is preserved without changing files or index", t => {
+test("a concurrent change in Git exclusions is kept without changing files or the index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const derived = '.claude/skills/configure-project/SKILL.md';
   git(root, 'add', '-f', derived);
@@ -442,7 +442,8 @@ test("write failure preserves previously published files, backup and concurrent 
   write(root, 'human.txt', 'human staged before operation\n');
   git(root, 'add', '-f', derived, 'human.txt');
   const record = git(root, 'ls-files', '--stage', derived);
-  const plan = planInstallation({ target: root, mode: 'lang', language: 'en' });
+  // A new installation is in English, so switching to Portuguese changes files.
+  const plan = planInstallation({ target: root, mode: 'lang', language: 'pt' });
   const snapshots = new Map(plan.changes.map(change => [change.path, existsSync(join(root, change.path)) ? read(root, change.path) : null]));
   assert.ok(plan.changes.length > 0);
   const published = new Map();
@@ -482,7 +483,7 @@ test("write failure preserves previously published files, backup and concurrent 
   assert.equal(git(root, 'show', ':concurrent.txt'), 'concurrent staged content\n');
 });
 
-test("old plan of exclusion writing is refused and preserves the index", t => {
+test("an old plan that writes exclusions is refused and keeps the index", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const derived = '.claude/skills/configure-project/SKILL.md';
   git(root, 'add', '-f', derived);
@@ -491,13 +492,13 @@ test("old plan of exclusion writing is refused and preserves the index", t => {
   const plan = planInstallation({ target: root, mode: 'update' });
   assert.equal(plan.changes.length, 0);
   const index = git(root, 'ls-files', '--stage', '-z');
-  plan.localIgnore.edits.push({ path: exclude, before: '# initial exclusion\n', after: 'indevido\n' });
-  assert.throws(() => applyPlan(plan), /desabilitado/);
+  plan.localIgnore.edits.push({ path: exclude, before: '# initial exclusion\n', after: 'unwanted\n' });
+  assert.throws(() => applyPlan(plan), /Changing Git excludes is disabled/);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), index);
   assert.equal(readFileSync(exclude, 'utf8'), '# initial exclusion\n');
 });
 
-test("human rule that includes generated input is preserved during init", t => {
+test("a human rule that includes a generated entry is kept during init", t => {
   const root = fixture(t), human = '!/AGENTS.md\n';
   write(root, '.gitignore', human);
   const exclude = resolve(root, git(root, 'rev-parse', '--git-path', 'info/exclude').trim());
@@ -511,7 +512,7 @@ test("human rule that includes generated input is preserved during init", t => {
   }
 });
 
-test("doctor and sync warn about visible entry without overwriting human rule", t => {
+test("doctor and sync warn about a visible entry without overwriting the human rule", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const human = '!/AGENTS.md\n', original = read(root, 'AGENTS.md');
   write(root, '.gitignore', human);
@@ -525,7 +526,7 @@ test("doctor and sync warn about visible entry without overwriting human rule", 
   assert.equal(read(root, 'AGENTS.md'), original);
 });
 
-test("upgrade preserves legacy exclusions with proven ownership", t => {
+test("upgrade keeps legacy ignore blocks with proven ownership", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const state = JSON.parse(read(root, statePath));
   const ignores = {
@@ -542,7 +543,7 @@ test("upgrade preserves legacy exclusions with proven ownership", t => {
   for (const [path, block] of Object.entries(ignores)) assert.equal(read(root, path), `${block}\n`);
 });
 
-test("legacy ownership preserves human denials outside the block and changed blocks", t => {
+test("legacy ownership keeps human negations outside the block and changed blocks", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude']);
   const path = '.pbai4devs/.gitignore';
   const block = '# BEGIN AGENT IGNORE\n!/catalog.json\n# END AGENT IGNORE';

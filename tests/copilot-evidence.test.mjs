@@ -16,13 +16,13 @@ function fixture(t) {
     const path = `.pbai4devs/skills/example/${name}/SKILL.md`;
     const marker = `ADK_COPILOT_0${index + 1}_ABCDEF123${index}`;
     const bytes = Buffer.from(`# ${name}\n`);
-    const changed = Buffer.concat([bytes, Buffer.from(`\nMarcador sintético de teste: ${marker}.\n`)]);
+    const changed = Buffer.concat([bytes, Buffer.from(`\nSynthetic test marker: ${marker}.\n`)]);
     put(original, path, bytes); put(packageRoot, path, bytes); put(project, path, changed);
-    const wrapper = `---\nname: ${name}\n---\n\n# ${name}\n\n<!-- gerado: sincronizar-agentes -->\nLeia e siga [origem](../../../${path}).\n`;
+    const wrapper = `---\nname: ${name}\n---\n\n# ${name}\n\n<!-- generated: sync-agents -->\nRead and follow [source](../../../${path}).\n`;
     put(original, `.github/skills/${name}/SKILL.md`, wrapper); put(project, `.github/skills/${name}/SKILL.md`, wrapper);
     return { name, path, marker, originalSha256: hash(bytes), alteredSha256: hash(changed) };
   });
-  for (const name of ['README.md', '.gitignore']) { put(original, name, 'preservar\n'); put(project, name, 'preservar\n'); }
+  for (const name of ['README.md', '.gitignore']) { put(original, name, 'preserve\n'); put(project, name, 'preserve\n'); }
   const events = [{ type: 'session.skills_loaded', data: { skills: manifest.map(item => ({ name: item.name, source: 'project', enabled: true, path: join(project, '.github/skills', item.name, 'SKILL.md') })) } }];
   for (const [index, item] of manifest.entries()) {
     const skillId = `s${index}`, viewId = `v${index}`;
@@ -33,10 +33,10 @@ function fixture(t) {
   }
   events.push({ type: 'assistant.message', data: { phase: 'final_answer', content: JSON.stringify(Object.fromEntries(manifest.map(item => [item.name, item.marker]))) } });
   events.push({ type: 'result', exitCode: 0 });
-  return { project, fixture: original, packageRoot, manifest, events, prompt: 'Leia cada skill.', process: { code: 0, signal: null, timedOut: false } };
+  return { project, fixture: original, packageRoot, manifest, events, prompt: 'Read each skill.', process: { code: 0, signal: null, timedOut: false } };
 }
 
-test("audit requires invocation, correct reading and skill markers", t => {
+test("audit requires skill invocation, correct reads and markers", t => {
   const input = fixture(t), result = assessCopilotEvidence(input);
   assert.equal(result.passed, true); assert.equal(result.verified, 2);
   const swapped = structuredClone(input);
@@ -44,9 +44,9 @@ test("audit requires invocation, correct reading and skill markers", t => {
   assert.equal(assessCopilotEvidence(swapped).passed, false);
   const leaked = structuredClone(input); leaked.prompt += input.manifest[0].marker;
   assert.equal(assessCopilotEvidence(leaked).rows[0].checks.markerAbsentFromPrompt, false);
-  const wrongPath = structuredClone(input); wrongPath.events[3].data.arguments.path = join(input.project, 'outro.md');
+  const wrongPath = structuredClone(input); wrongPath.events[3].data.arguments.path = join(input.project, 'other.md');
   assert.equal(assessCopilotEvidence(wrongPath).passed, false);
-  const wrongDiscovery = structuredClone(input); wrongDiscovery.events[0].data.skills[0].path = join(input.project, 'outra', 'SKILL.md');
+  const wrongDiscovery = structuredClone(input); wrongDiscovery.events[0].data.skills[0].path = join(input.project, 'other', 'SKILL.md');
   assert.equal(assessCopilotEvidence(wrongDiscovery).rows[0].checks.discoveredExpectedWrapper, false);
   const duplicate = structuredClone(input); duplicate.events.splice(2, 0, structuredClone(duplicate.events[1]));
   assert.equal(assessCopilotEvidence(duplicate).passed, false);
@@ -66,14 +66,14 @@ test("audit requires invocation, correct reading and skill markers", t => {
   assert.equal(assessCopilotEvidence(failed).processPassed, false);
 });
 
-test("audit detects changes in origin and human documents", t => {
+test("audit detects changes to the source and to human documents", t => {
   const input = fixture(t);
-  writeFileSync(join(input.project, input.manifest[0].path), 'alterado');
+  writeFileSync(join(input.project, input.manifest[0].path), 'changed');
   assert.equal(assessCopilotEvidence(input).rows[0].checks.sourceUnchangedAfterSetup, false);
-  writeFileSync(join(input.project, 'README.md'), 'substituído');
+  writeFileSync(join(input.project, 'README.md'), 'replaced');
   assert.equal(assessCopilotEvidence(input).documentsPreserved, false);
-  writeFileSync(join(input.project, '.github/skills/beta/SKILL.md'), 'apontamento adulterado');
+  writeFileSync(join(input.project, '.github/skills/beta/SKILL.md'), 'tampered pointer');
   assert.equal(assessCopilotEvidence(input).rows[1].checks.wrapperPointsToSource, false);
-  writeFileSync(join(input.packageRoot, input.manifest[1].path), 'pacote adulterado');
+  writeFileSync(join(input.packageRoot, input.manifest[1].path), 'tampered package');
   assert.equal(assessCopilotEvidence(input).rows[1].checks.fixtureOriginalUnchanged, false);
 });

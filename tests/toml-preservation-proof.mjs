@@ -7,21 +7,21 @@ import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 
 // Synthetic, deterministic examples; this does not validate all TOML syntax.
 const inputs = [
-  ['basic', 'prompt = "Ol\\u0061\\nlinha"'],
-  ['literal', "prompt = 'C:\\meu\\arquivo'"],
-  ['basic-multiline', 'prompt = """\nPrimeira\nSegunda"""'],
-  ['literal-multiline', "prompt = '''\nPrimeira\nSegunda'''"],
+  ['basic', 'prompt = "Hel\\u006co\\nline"'],
+  ['literal', "prompt = 'C:\\my\\file'"],
+  ['basic-multiline', 'prompt = """\nFirst\nSecond"""'],
+  ['literal-multiline', "prompt = '''\nFirst\nSecond'''"],
   ['missing', null],
 ];
 const body = '@{.pbai4devs/commands/diagnose/COMMAND.md}';
-const updatedBody = `${body}\nOrientação adicional.`;
+const updatedBody = `${body}\nAdditional guidance — kept.`;
 
 export function verifyTomlRoundTrips() {
   const cases = [];
   for (const [kind, prompt] of inputs) for (const eol of ['\n', '\r\n']) {
     for (const bom of ['', '\ufeff']) for (const finalNewline of [false, true]) {
-      const lines = ['# Conteúdo humano', 'description = "Comando humano"'];
-      if (prompt !== null) lines.push(`${prompt.replaceAll('\n', eol)} # comentário humano`);
+      const lines = ['# Human content', 'description = "Human command"'];
+      if (prompt !== null) lines.push(`${prompt.replaceAll('\n', eol)} # human comment — kept`);
       lines.push('[config]', 'value = 1');
       const source = `${bom}${lines.join(eol)}${finalNewline ? eol : ''}`;
       const id = `${kind}/${eol === '\n' ? 'lf' : 'crlf'}/${bom ? 'bom' : 'no-bom'}/${finalNewline ? 'newline' : 'eof'}`;
@@ -33,7 +33,7 @@ export function verifyTomlRoundTrips() {
         const idempotent = repeated.text === merged.text;
         const updated = mergeTomlContent(merged.text, updatedBody, { expectedHash: merged.sha256 });
         const updatePresent = typeof updated.block === 'string' && updated.block.includes(body)
-          && updated.block.includes('Orientação adicional.') && extractTomlManagedBlock(updated.text) === updated.block;
+          && updated.block.includes('Additional guidance — kept.') && extractTomlManagedBlock(updated.text) === updated.block;
         const restored = stripTomlContent(updated.text, updated.sha256);
         cases.push({ id, blockPresent, idempotent, updatePresent, bytesRestored: Buffer.from(restored).equals(Buffer.from(source)) });
       } catch (error) {

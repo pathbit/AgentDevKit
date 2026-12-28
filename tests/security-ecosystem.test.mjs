@@ -24,10 +24,10 @@ async function cli(root, args) {
   return JSON.parse(output);
 }
 
-test("installation takes the safety ecosystem without downloading scanners or overwriting human resources", async t => {
+test("installation brings the security ecosystem without downloading scanners or overwriting human resources", async t => {
   const root = fixture(t);
   const custom = '.claude/skills/review-security/SKILL.md';
-  const own = '# Procedimento de seguranca do projeto\n\nPreserve esta regra.\n';
+  const own = '# Project security procedure\n\nKeep this rule.\n';
   mkdirSync(dirname(join(root, custom)), { recursive: true });
   writeFileSync(join(root, custom), own);
   const installed = await cli(root, ['init', '--agents', 'claude,codex,copilot,opencode', '--lang', 'pt']);
@@ -71,7 +71,7 @@ test("installation takes the safety ecosystem without downloading scanners or ov
   assert.equal(existsSync(join(root, '.pbai4devs/tools/gitleaks/.local')), false);
   await cli(root, ['update']);
   assert.ok(readFileSync(join(root, custom), 'utf8').startsWith(own));
-  assert.equal(existsSync(join(root, 'docs')), false, 'Guias do produto nao sao copiados ao consumidor.');
+  assert.equal(existsSync(join(root, 'docs')), false, 'Product guides are not copied to the consumer project.');
 });
 
 // OpenCode appends an agent's rules to its defaults and the last matching rule wins; MCP tools are actions of their own.

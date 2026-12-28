@@ -40,10 +40,10 @@ function fixture(t) {
   const root = mkdtempSync(join(base, 'state-migration-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '--quiet');
-  const ignore = Buffer.from('# Regras humanas\r\nnode_modules/\r\n.env\r\n!.env.example\r\n');
+  const ignore = Buffer.from('# Human rules\r\nnode_modules/\r\n.env\r\n!.env.example\r\n');
   put(root, '.gitignore', ignore);
-  put(root, 'AGENTS.md', '# Instruções humanas\n\nNão substituir.\n');
-  put(root, 'README.md', '# Projeto humano\n');
+  put(root, 'AGENTS.md', '# Human instructions\n\nDo not replace.\n');
+  put(root, 'README.md', '# Human project\n');
   cli(root, ['init', '--agents', 'antigravity,codex,claude', '--lang', 'es']);
   const manifestPath = `${newRoot}/agentdevkit.json`;
   const manifest = JSON.parse(read(root, manifestPath));
@@ -55,27 +55,27 @@ function fixture(t) {
     }
   }
   put(root, manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  const config = Buffer.from('---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n\n# Decisões da equipe\n\nNão reescrever.\n');
-  const custom = Buffer.from('Arquivo próprio\r\ncom conteúdo preservado.\r\n');
+  const config = Buffer.from('---\npreparacao: concluido\nconfiguracao_tecnica: pendente\n---\n\n# Team decisions\n\nDo not rewrite.\n');
+  const custom = Buffer.from('A file of the team\r\nwith preserved content.\r\n');
   const catalog = '.agents/skills.json';
   const digest = createHash('sha256').update(read(root, catalog)).digest('hex');
   const derived = Buffer.from(`${JSON.stringify({ schemaVersion: 1, entries: {}, files: {}, blocks: {}, outputs: { [catalog]: digest } })}\n`);
   put(root, `${newRoot}/configuracao/ESTADO.md`, config);
-  put(root, `${newRoot}/outros/minhas-notas.txt`, custom);
+  put(root, `${newRoot}/other/my-notes.txt`, custom);
   put(root, `${newRoot}/derived.json`, derived);
   renameSync(join(root, newRoot), join(root, oldRoot));
-  git(root, 'add', '--', '.gitignore', 'AGENTS.md', 'README.md', `${oldRoot}/configuracao/ESTADO.md`, `${oldRoot}/outros/minhas-notas.txt`);
-  put(root, `${oldRoot}/configuracao/ESTADO.md`, Buffer.concat([config, Buffer.from('\nAlteração não preparada.\n')]));
+  git(root, 'add', '--', '.gitignore', 'AGENTS.md', 'README.md', `${oldRoot}/configuracao/ESTADO.md`, `${oldRoot}/other/my-notes.txt`);
+  put(root, `${oldRoot}/configuracao/ESTADO.md`, Buffer.concat([config, Buffer.from('\nUnstaged change.\n')]));
   return { root, ignore, config: read(root, `${oldRoot}/configuracao/ESTADO.md`), custom, derived,
     index: git(root, 'ls-files', '--stage', '-z'), agents: read(root, 'AGENTS.md'), readme: read(root, 'README.md') };
 }
 
-test("migrating legacy state preserving human data, selection, index and ignore; update is idempotent", t => {
+test("migrating the legacy state preserves human data, selection, index and ignore; update is idempotent", t => {
   const f = fixture(t), { root } = f;
   const oldManifest = read(root, `${oldRoot}/agentdevkit.json`);
   const preview = cli(root, ['update', '--dry-run']);
   assert.equal(preview.ok, true);
-  assert.ok(preview.plan.some(change => change.path.startsWith(`${newRoot}/`)), 'o plano apresenta a migração');
+  assert.ok(preview.plan.some(change => change.path.startsWith(`${newRoot}/`)), 'the plan shows the migration');
   assert.equal(existsSync(join(root, newRoot)), false);
   assert.deepEqual(read(root, `${oldRoot}/agentdevkit.json`), oldManifest);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
@@ -84,7 +84,7 @@ test("migrating legacy state preserving human data, selection, index and ignore;
   assert.equal(result.ok, true);
   assert.equal(existsSync(join(root, oldRoot)), false);
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), f.config);
-  assert.deepEqual(read(root, `${newRoot}/outros/minhas-notas.txt`), f.custom);
+  assert.deepEqual(read(root, `${newRoot}/other/my-notes.txt`), f.custom);
   assert.deepEqual(read(root, `${newRoot}/derived.json`), f.derived);
   assert.deepEqual(read(root, '.gitignore'), f.ignore);
   assert.deepEqual(read(root, 'AGENTS.md'), f.agents);
@@ -99,7 +99,7 @@ test("migrating legacy state preserving human data, selection, index and ignore;
   assert.deepEqual(read(root, '.gitignore'), f.ignore);
 });
 
-test("native update after migration accepts legacy state staged absent without changing index", { timeout: 120000 }, t => {
+test("a native update after migration accepts a staged legacy state that is now absent, without changing the index", { timeout: 120000 }, t => {
   const f = fixture(t), { root } = f;
   const index = readFileSync(join(root, '.git/index'));
   const config = readFileSync(join(root, '.git/config'));
@@ -111,28 +111,28 @@ test("native update after migration accepts legacy state staged absent without c
   assert.equal(next.canApply, true);
   assert.deepEqual(next.changes, []);
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), f.config);
-  assert.deepEqual(read(root, `${newRoot}/outros/minhas-notas.txt`), f.custom);
+  assert.deepEqual(read(root, `${newRoot}/other/my-notes.txt`), f.custom);
   assert.deepEqual(readFileSync(join(root, '.git/index')), index);
   assert.deepEqual(readFileSync(join(root, '.git/config')), config);
 });
 
 test("conflict between legacy and current folders does not replace data or change the index, even with force", t => {
   const f = fixture(t), { root } = f;
-  const existing = Buffer.from('Conteúdo de state do projeto.\n');
-  put(root, `${newRoot}/outros/minhas-notas.txt`, existing);
+  const existing = Buffer.from('State content of the project.\n');
+  put(root, `${newRoot}/other/my-notes.txt`, existing);
   const oldManifest = read(root, `${oldRoot}/agentdevkit.json`);
   for (const args of [['update', '--dry-run'], ['update', '--force']]) {
     const result = cli(root, args, 1);
     assert.equal(result.ok, false);
-    assert.deepEqual(read(root, `${newRoot}/outros/minhas-notas.txt`), existing);
-    assert.deepEqual(read(root, `${oldRoot}/outros/minhas-notas.txt`), f.custom);
+    assert.deepEqual(read(root, `${newRoot}/other/my-notes.txt`), existing);
+    assert.deepEqual(read(root, `${oldRoot}/other/my-notes.txt`), f.custom);
     assert.deepEqual(read(root, `${oldRoot}/agentdevkit.json`), oldManifest);
     assert.deepEqual(read(root, '.gitignore'), f.ignore);
     assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
   }
 });
 
-test("legacy query only commands do not migrate or change the installation", t => {
+test("query commands on a legacy installation do not migrate or change it", t => {
   const f = fixture(t), { root } = f;
   const previous = read(root, `${oldRoot}/README.md`);
   const state = read(root, `${oldRoot}/agentdevkit.json`);
@@ -150,7 +150,7 @@ test("legacy query only commands do not migrate or change the installation", t =
       assert.deepEqual(read(root, `${oldRoot}/README.md`), previous);
       assert.deepEqual(read(root, `${oldRoot}/agentdevkit.json`), state);
       assert.deepEqual(read(root, `${oldRoot}/configuracao/ESTADO.md`), f.config);
-      assert.deepEqual(read(root, `${oldRoot}/outros/minhas-notas.txt`), f.custom);
+      assert.deepEqual(read(root, `${oldRoot}/other/my-notes.txt`), f.custom);
       assert.deepEqual(read(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), syncScript);
       assert.deepEqual(read(root, '.git/info/exclude'), excludes);
       assert.deepEqual(read(root, '.gitignore'), f.ignore);
@@ -169,14 +169,14 @@ test("legacy query only commands do not migrate or change the installation", t =
   assert.equal(current.files[`${newRoot}/README.md`], createHash('sha256').update(previous).digest('hex'));
   assert.equal(existsSync(join(root, oldRoot)), false);
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), f.config);
-  assert.deepEqual(read(root, `${newRoot}/outros/minhas-notas.txt`), f.custom);
+  assert.deepEqual(read(root, `${newRoot}/other/my-notes.txt`), f.custom);
   assert.deepEqual(read(root, '.gitignore'), f.ignore);
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("README modified legacy remains human and does not cause divergence in doctor, sync or update", t => {
+test("an edited legacy README stays human and causes no divergence in doctor, sync or update", t => {
   const f = fixture(t), { root } = f;
-  const human = Buffer.from('---\r\ndescription: Orientações da equipe.\r\n---\r\n\r\n# Meu estado\r\n\r\nConteúdo próprio.\r\n');
+  const human = Buffer.from('---\r\ndescription: Team guidance.\r\n---\r\n\r\n# My state\r\n\r\nOwn content.\r\n');
   put(root, `${oldRoot}/README.md`, human);
   assert.equal(cli(root, ['update']).ok, true);
   assert.deepEqual(read(root, `${newRoot}/README.md`), human);
@@ -190,9 +190,9 @@ test("README modified legacy remains human and does not cause divergence in doct
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("README different legacy of the template is preserved as human without further divergence", t => {
+test("a legacy README that differs from the template is kept as a human file with no further divergence", t => {
   const f = fixture(t), { root } = f;
-  const readme = Buffer.from('---\ndescription: Conteúdo de uma versão anterior.\n---\n\n# Estado anterior\n\nTexto da versão antiga.\n');
+  const readme = Buffer.from('---\ndescription: Content of an earlier version.\n---\n\n# Earlier state\n\nText of the old version.\n');
   const digest = createHash('sha256').update(readme).digest('hex');
   put(root, `${oldRoot}/README.md`, readme);
   const manifest = JSON.parse(read(root, `${oldRoot}/agentdevkit.json`));
@@ -211,16 +211,16 @@ test("README different legacy of the template is preserved as human without furt
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("README managed on the current path follows template updates", t => {
+test("a managed README on the current path follows template updates", t => {
   const base = join(repository, '.agent-tests');
   mkdirSync(base, { recursive: true });
   const root = mkdtempSync(join(base, 'state-readme-current-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '--quiet');
-  put(root, '.gitignore', '# Humano\nnode_modules/\n');
+  put(root, '.gitignore', '# Human\nnode_modules/\n');
   cli(root, ['init', '--agents', 'claude']);
   const readmePath = `${newRoot}/README.md`;
-  const previous = Buffer.from('---\ndescription: Template de versão anterior.\n---\n\n# Estado anterior\n');
+  const previous = Buffer.from('---\ndescription: Template of an earlier version.\n---\n\n# Earlier state\n');
   const manifestPath = `${newRoot}/agentdevkit.json`;
   const manifest = JSON.parse(read(root, manifestPath));
   put(root, readmePath, previous);
@@ -237,11 +237,11 @@ test("README managed on the current path follows template updates", t => {
   assert.equal(cli(root, ['update', '--dry-run']).plan.length, 0);
 });
 
-test("legacy reference in configuration blocks migration until adjusted without loss", t => {
+test("a legacy reference in the configuration blocks migration until it is adjusted, with no loss", t => {
   const f = fixture(t), { root } = f;
-  const oldPrd = `${oldRoot}/documentos/PRD.md`, newPrd = `${newRoot}/documentos/PRD.md`;
-  const config = Buffer.from(`---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: ${oldPrd}\n---\n\n# Decisões\n\nConteúdo próprio.\n`);
-  const document = Buffer.from('---\nstatus: aprovado\n---\n\n# PRD da equipe\n');
+  const oldPrd = `${oldRoot}/documents/PRD.md`, newPrd = `${newRoot}/documents/PRD.md`;
+  const config = Buffer.from(`---\npreparacao: concluido\nconfiguracao_tecnica: pendente\ndocumentos:\n  prd: ${oldPrd}\n---\n\n# Decisions\n\nOwn content.\n`);
+  const document = Buffer.from('---\nstatus: aprovado\n---\n\n# Team PRD\n');
   put(root, `${oldRoot}/configuracao/ESTADO.md`, config);
   put(root, oldPrd, document);
   const manifest = read(root, `${oldRoot}/agentdevkit.json`);
@@ -282,9 +282,9 @@ test("legacy reference in configuration blocks migration until adjusted without 
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("root reference Legacy without bar prevents migration without changing project", t => {
+test("a legacy root reference without a trailing slash blocks migration without changing the project", t => {
   const f = fixture(t), { root } = f;
-  const config = Buffer.from(`---\ndocumentos:\n  releases: ${oldRoot}\n---\n\n# Estado\n`);
+  const config = Buffer.from(`---\ndocumentos:\n  releases: ${oldRoot}\n---\n\n# State\n`);
   put(root, `${oldRoot}/configuracao/ESTADO.md`, config);
   const manifest = read(root, `${oldRoot}/agentdevkit.json`);
   const status = git(root, 'status', '--porcelain=v1', '-z');
@@ -299,9 +299,9 @@ test("root reference Legacy without bar prevents migration without changing proj
   assert.equal(git(root, 'status', '--porcelain=v1', '-z'), status);
 });
 
-test("different name initiated by state does not block migration", t => {
+test("a longer name that starts with the legacy folder name does not block migration", t => {
   const f = fixture(t), { root } = f;
-  const config = Buffer.from('---\ndocumentos:\n  releases: .PBAI4DEVS/ESTADO-extra\n---\n\n# Estado\n');
+  const config = Buffer.from('---\ndocumentos:\n  releases: .PBAI4DEVS/ESTADO-extra\n---\n\n# State\n');
   put(root, `${oldRoot}/configuracao/ESTADO.md`, config);
   assert.equal(cli(root, ['update']).ok, true);
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), config);
@@ -310,11 +310,11 @@ test("different name initiated by state does not block migration", t => {
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("legacy reference with capital letters or mixed box blocks migration without change", t => {
+test("a legacy reference in upper or mixed case blocks migration without changes", t => {
   const f = fixture(t), { root } = f;
   const manifest = read(root, `${oldRoot}/agentdevkit.json`);
-  for (const reference of ['.PBAI4DEVS/ESTADO/documentos/PRD.md', '.PbAi4DeVs/EsTaDo']) {
-    const config = Buffer.from(`---\ndocumentos:\n  prd: ${reference}\n---\n\n# Estado\n`);
+  for (const reference of ['.PBAI4DEVS/ESTADO/documents/PRD.md', '.PbAi4DeVs/EsTaDo']) {
+    const config = Buffer.from(`---\ndocumentos:\n  prd: ${reference}\n---\n\n# State\n`);
     put(root, `${oldRoot}/configuracao/ESTADO.md`, config);
     const status = git(root, 'status', '--porcelain=v1', '-z');
     const result = cli(root, ['update', '--force'], 1);
@@ -329,12 +329,12 @@ test("legacy reference with capital letters or mixed box blocks migration withou
   }
 });
 
-test("legacy reference coded in exhausts JSON blocks update, dry-run and force", t => {
+test("a legacy reference written with JSON escapes blocks update, dry-run and force", t => {
   const f = fixture(t), { root } = f;
   const manifest = read(root, `${oldRoot}/agentdevkit.json`);
-  const references = [String.raw`.pbai4devs/\u0065stado/documentos/PRD.md`, String.raw`.pbai4devs\/estado/documentos/PRD.md`];
+  const references = [String.raw`.pbai4devs/\u0065stado/documents/PRD.md`, String.raw`.pbai4devs\/estado/documents/PRD.md`];
   for (const reference of references) {
-    const config = Buffer.from(`---\ndocumentos:\n  prd: "${reference}"\n---\n\n# Estado\n`);
+    const config = Buffer.from(`---\ndocumentos:\n  prd: "${reference}"\n---\n\n# State\n`);
     put(root, `${oldRoot}/configuracao/ESTADO.md`, config);
     const status = git(root, 'status', '--porcelain=v1', '-z');
     const excludes = read(root, '.git/info/exclude');
@@ -353,10 +353,10 @@ test("legacy reference coded in exhausts JSON blocks update, dry-run and force",
   }
 });
 
-test("extra-state coded in exhausts JSON does not block migration", t => {
+test("a longer folder name written with JSON escapes does not block migration", t => {
   const f = fixture(t), { root } = f;
   const reference = String.raw`.pbai4devs\/\u0065stado-extra`;
-  const config = Buffer.from(`---\ndocumentos:\n  releases: "${reference}"\n---\n\n# Estado\n`);
+  const config = Buffer.from(`---\ndocumentos:\n  releases: "${reference}"\n---\n\n# State\n`);
   put(root, `${oldRoot}/configuracao/ESTADO.md`, config);
   assert.equal(cli(root, ['update']).ok, true);
   assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), config);
@@ -365,7 +365,7 @@ test("extra-state coded in exhausts JSON does not block migration", t => {
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("does not follow legacy symbolic state link or alter external destination", t => {
+test("does not follow a legacy state symlink or change the external destination", t => {
   const f = fixture(t), { root } = f;
   const actual = join(root, 'human-backup');
   renameSync(join(root, oldRoot), actual);
@@ -378,12 +378,12 @@ test("does not follow legacy symbolic state link or alter external destination",
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("does not follow symbolic link within the legacy state", { skip: process.platform === 'win32' && 'A fixture exige symlink de arquivo; junctions do NTFS só representam diretórios.' }, t => {
+test("does not follow a symlink inside the legacy state", { skip: process.platform === 'win32' && 'The fixture requires a file symlink; NTFS junctions only represent directories.' }, t => {
   const f = fixture(t), { root } = f;
   const external = join(root, 'external-data.txt');
-  const original = Buffer.from('Conteúdo externo protegido.\n');
+  const original = Buffer.from('Protected external content.\n');
   writeFileSync(external, original);
-  symlinkSync(external, join(root, oldRoot, 'outros/link.txt'));
+  symlinkSync(external, join(root, oldRoot, 'other/link.txt'));
   const before = read(root, `${oldRoot}/agentdevkit.json`);
   assert.equal(cli(root, ['update'], 1).ok, false);
   assert.deepEqual(readFileSync(external), original);
@@ -392,15 +392,15 @@ test("does not follow symbolic link within the legacy state", { skip: process.pl
   assert.equal(git(root, 'ls-files', '--stage', '-z'), f.index);
 });
 
-test("concurrent change in legacy file invalidates the plan without replacing it", t => {
+test("a concurrent change to a legacy file invalidates the plan and the file is not replaced", t => {
   const f = fixture(t), { root } = f;
   const before = read(root, `${oldRoot}/agentdevkit.json`);
   const plan = planInstallation({ target: root, mode: 'update' });
   assert.equal(plan.canApply, true, JSON.stringify(plan.conflicts));
-  const concurrent = Buffer.from('Edição concorrente preservada.\n');
-  put(root, `${oldRoot}/outros/minhas-notas.txt`, concurrent);
+  const concurrent = Buffer.from('Preserved concurrent edit.\n');
+  put(root, `${oldRoot}/other/my-notes.txt`, concurrent);
   assert.throws(() => applyPlan(plan), error => error.code === 'E_CHANGED');
-  assert.deepEqual(read(root, `${oldRoot}/outros/minhas-notas.txt`), concurrent);
+  assert.deepEqual(read(root, `${oldRoot}/other/my-notes.txt`), concurrent);
   assert.deepEqual(read(root, `${oldRoot}/agentdevkit.json`), before);
   assert.equal(existsSync(join(root, `${newRoot}/agentdevkit.json`)), false);
   assert.deepEqual(read(root, '.gitignore'), f.ignore);
@@ -426,11 +426,11 @@ function migrationState(root) {
 }
 
 for (const [moment, removeFirst, concurrent] of [
-  ['antes da primeira remoção', false, false],
-  ['depois da remoção do estado legado', true, false],
-  ['depois da remoção com recriação humana', true, true],
+  ['before the first removal', false, false],
+  ['after the legacy state is removed', true, false],
+  ['after the removal with a human re-creation', true, true],
 ]) {
-  test(`falha ${moment} preserva a migração parcial e a cópia de recuperação`, { timeout: 120000 }, t => {
+  test(`a failure ${moment} keeps the partial migration and the recovery copy`, { timeout: 120000 }, t => {
     const f = fixture(t), { root } = f, oldManifest = `${oldRoot}/agentdevkit.json`;
     const original = migrationState(root);
     const preserved = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'AGENTS.md', 'README.md'];
@@ -442,8 +442,8 @@ for (const [moment, removeFirst, concurrent] of [
       && (removeFirst ? change.path === oldManifest : change.path.startsWith(oldRoot + '/')));
     assert.ok(legacy);
     const location = join(root, legacy.path);
-    const remove = fs.rmSync, human = Buffer.from('Estado humano concorrente.\n');
-    const failure = Object.assign(new Error('falha sintética de remoção'), { code: 'EIO' });
+    const remove = fs.rmSync, human = Buffer.from('Concurrent human state.\n');
+    const failure = Object.assign(new Error('synthetic removal failure'), { code: 'EIO' });
     let atFailure;
     t.mock.method(fs, 'rmSync', (path, ...args) => {
       if (!atFailure && path === location) {
@@ -457,11 +457,11 @@ for (const [moment, removeFirst, concurrent] of [
     syncBuiltinESMExports();
     try { assert.throws(() => applyPlan(plan), error => error === failure && error.code === 'EIO'); }
     finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
-    assert.ok(atFailure, 'o erro deve ser injetado na remoção legada');
+    assert.ok(atFailure, 'the error must be injected in the legacy removal');
 
     assert.deepEqual(migrationState(root), atFailure);
     assert.deepEqual(read(root, `${newRoot}/configuracao/ESTADO.md`), f.config);
-    assert.deepEqual(read(root, `${newRoot}/outros/minhas-notas.txt`), f.custom);
+    assert.deepEqual(read(root, `${newRoot}/other/my-notes.txt`), f.custom);
     assert.deepEqual(read(root, `${newRoot}/derived.json`), f.derived);
     if (concurrent) assert.deepEqual(readFileSync(location), human);
     else if (removeFirst) assert.equal(existsSync(location), false);
@@ -497,14 +497,14 @@ for (const [moment, removeFirst, concurrent] of [
 }
 
 
-test("concurrent change in migrated copy prevents removal of origin", t => {
+test("a concurrent change in the migrated copy prevents removal of the source", t => {
   const f = fixture(t), { root } = f;
   const oldPath = `${oldRoot}/configuracao/ESTADO.md`;
   const newPath = join(root, `${newRoot}/configuracao/ESTADO.md`);
   const plan = planInstallation({ target: root, mode: 'update' });
   assert.ok(plan.changes.some(change => change.path === oldPath && change.stagedMigrationTarget));
   const originalRead = fs.readFileSync;
-  const concurrent = Buffer.from('Edição concorrente no destino.\n');
+  const concurrent = Buffer.from('Concurrent edit at the destination.\n');
   let injected = false;
   fs.readFileSync = function(path, ...args) {
     if (!injected && String(path) === newPath && existsSync(newPath)) {

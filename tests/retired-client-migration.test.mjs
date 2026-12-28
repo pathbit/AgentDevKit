@@ -17,9 +17,9 @@ function legacyState(root, clients) {
   const mixed = '.gemini/commands/mixed.toml';
   const antigravityConfig = '.gemini/config.json';
   const config = '{"personal_customization_dir":"people/{user}"}\n';
-  const own = 'description = "Instrução da equipe"\nprompt = "Revise o histórico."\n';
+  const own = 'description = "Team instruction"\nprompt = "Review the history."\n';
   const text = mergeTomlContent(own, '@{.pbai4devs/commands/review-delivery/COMMAND.md}\n\n{{args}}');
-  const generatedText = 'prompt = "Referência gerenciada"\n';
+  const generatedText = 'prompt = "Managed reference"\n';
   put(root, generated, generatedText);
   put(root, retained, own);
   put(root, mixed, text.text);
@@ -33,17 +33,17 @@ function legacyState(root, clients) {
   return { generated, retained, mixed, own, antigravityConfig, config, restored: stripTomlContent(text.text, text.sha256) };
 }
 
-test("Gemini CLI does not integrate new installations or appear in agents", { timeout: 120000 }, t => {
+test("Gemini CLI is not part of new installations and agents does not list it", { timeout: 120000 }, t => {
   const root = fixture(t);
   const available = cli(root, ['agents']).availableClients;
   assert.ok(!available.some(client => client.id === 'gemini'));
   assert.equal(cli(root, ['init', '--agents', 'gemini'], 2).error.code, 'E_ARGS');
   cli(root, ['init', '--agents', 'all']);
   assert.ok(!existsSync(join(root, '.gemini')));
-  assert.ok(existsSync(join(root, 'GEMINI.md')), 'Antigravity mantém a sua entrada');
+  assert.ok(existsSync(join(root, 'GEMINI.md')), 'Antigravity keeps its entry file');
 });
 
-test("direct sync guides the old generated manifest update", { timeout: 120000 }, t => {
+test("direct sync points to update for an old generated manifest", { timeout: 120000 }, t => {
   const root = fixture(t);
   cli(root, ['init', '--agents', 'codex']);
   const { generated } = legacyState(root, ['gemini']);
@@ -63,12 +63,12 @@ test("direct sync guides the old generated manifest update", { timeout: 120000 }
   }
 });
 
-test("direct sync of current non-reactive Gemini installation in manual manifest", { timeout: 120000 }, t => {
+test("direct sync of a current installation does not bring Gemini back from a manual manifest", { timeout: 120000 }, t => {
   const root = fixture(t);
   cli(root, ['init', '--agents', 'codex']);
   const manifest = '.pbai4devs/mirrors.conf';
   const script = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
-  for (const custom of ['agente|.gemini|agrupado\n', 'agente|.Gemini|agrupado\n', 'agente|.codex|agrupado\ngitignore|.Gemini\n']) {
+  for (const custom of ['agent|.gemini|grouped\n', 'agent|.Gemini|grouped\n', 'agent|.codex|grouped\ngitignore|.Gemini\n']) {
     put(root, manifest, custom);
     const result = spawnSync(process.execPath, [join(root, script), '--root', root], { encoding: 'utf8' });
     assert.notEqual(result.status, 0);
@@ -80,7 +80,7 @@ test("direct sync of current non-reactive Gemini installation in manual manifest
 });
 
 for (const clients of [['gemini'], ['codex', 'gemini']]) {
-  test(`atualiza a seleção legada ${clients.join(',')}`, { timeout: 120000 }, t => {
+  test(`updates the retired selection ${clients.join(',')}`, { timeout: 120000 }, t => {
     const root = fixture(t);
     cli(root, ['init', '--agents', 'codex']);
     const { generated, retained, mixed, own, antigravityConfig, config, restored } = legacyState(root, clients);

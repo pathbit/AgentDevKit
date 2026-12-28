@@ -51,8 +51,8 @@ test('cancelling an onboarding question leaves the project alone', async t => {
   ]) for (const [question, args, cancelled] of [
     // The language is a line question. Without --agents the agents question follows it, in the language just answered:
     // the keyboard menu, or another line question when the terminal cannot show it (TERM=dumb).
-    ['language', ['--agents', 'codex'], /Seleção cancelada\./],
-    ['agents', [], /Selection cancelled\./],
+    ['language', ['--agents', 'codex'], /Selection cancelled\./],
+    ['agents', [], /Selección cancelada\./],
   ]) await t.test(`${name} at the ${question} question`, { timeout: 5000 }, async subtest => {
     const root = fixture(subtest);
     const input = new PassThrough();
@@ -68,9 +68,9 @@ test('cancelling an onboarding question leaves the project alone', async t => {
       rendered += chunk;
       if (!answerSent && rendered.includes('Idioma / Language')) {
         answerSent = true;
-        setImmediate(() => question === 'language' ? cancel(input) : input.write('en\r'));
+        setImmediate(() => question === 'language' ? cancel(input) : input.write('es\r'));
       }
-      if (!interrupted && /Choose your coding agents|Agents \(comma-separated IDs/.test(rendered)) {
+      if (!interrupted && /Elige los agentes de código|Agentes \(IDs separados por coma/.test(rendered)) {
         interrupted = true;
         setImmediate(() => cancel(input));
       }
@@ -92,7 +92,7 @@ function ruleSnapshot(root) {
       const path = `${relative}/${entry.name}`, absolute = join(root, path);
       if (entry.isDirectory()) visit(path);
       else if (entry.isFile()) result.push([path, readFileSync(absolute).toString('base64'), statSync(absolute).mode & 0o777]);
-      else assert.fail(`Tipo inesperado: ${path}`);
+      else assert.fail(`Unexpected type: ${path}`);
     }
   }
   visit('.claude/rules'); return result.sort((a, b) => a[0].localeCompare(b[0]));
@@ -104,15 +104,15 @@ function gitSnapshot(root) {
 const managedClaude = ['.claude/agents/reviewer.md', '.claude/commands/prepare-dev.md', '.claude/skills/create-skill/SKILL.md'];
 const humanClaude = ['.claude/commands/user-note.md', '.claude/skills/user-custom/SKILL.md'];
 function prepareClaudeRetirement(root) {
-  for (const path of managedClaude) assert.ok(existsSync(join(root, path)), `Gerenciado ausente: ${path}`);
-  for (const path of humanClaude) put(root, path, `# Humano: ${path}\n`);
+  for (const path of managedClaude) assert.ok(existsSync(join(root, path)), `Missing managed file: ${path}`);
+  for (const path of humanClaude) put(root, path, `# Human: ${path}\n`);
 }
 function verifyClaudeRetirement(root) {
-  for (const path of managedClaude) assert.equal(existsSync(join(root, path)), false, `Gerenciado não retirado: ${path}`);
-  for (const path of humanClaude) assert.equal(read(root, path), `# Humano: ${path}\n`);
+  for (const path of managedClaude) assert.equal(existsSync(join(root, path)), false, `Managed file not removed: ${path}`);
+  for (const path of humanClaude) assert.equal(read(root, path), `# Human: ${path}\n`);
 }
 
-test("selection validates aliases and entries before writing; query is read only", t => {
+test("selection validates aliases and input before writing, and queries are read-only", t => {
   assert.deepEqual(parseArgs(['init', '--agents', 'CODEX,claude-code,codex']).clients, ['claude', 'codex']);
   assert.deepEqual(parseArgs(['clients', 'vscode']).clients, ['copilot']);
   for (const args of [['init', '--agents', ''], ['agents', 'unknown'], ['init', '--agents', 'all,codex'], ['doctor', '--agents', 'codex'], ['agents', '--dry-run']]) assert.throws(() => parseArgs(args), { code: 'E_ARGS' });
@@ -127,7 +127,7 @@ test("selection validates aliases and entries before writing; query is read only
   assert.deepEqual(readdirSync(root).filter(name => name !== '.git'), []);
 });
 
-test("new selections create only the successors of the retired adapters", async t => {
+test("new selections create only the successors of retired adapters", async t => {
   for (const [input, selected] of [['all', ['all']], ['antigravity-legacy,kimi-legacy', ['antigravity', 'kimi']]]) await t.test(input, t => {
     const root = fixture(t);
     cli(root, ['init', '--agents', input]);
@@ -138,13 +138,13 @@ test("new selections create only the successors of the retired adapters", async 
   });
 });
 
-test("update retires old own references and preserves human content and staged", async t => {
+test("update retires old kit references and keeps human and staged content", async t => {
   for (const [saved, expected] of [[['all'], ['all']], [['antigravity-legacy', 'kimi-legacy'], ['antigravity', 'kimi']]]) await t.test(saved.join(','), t => {
     const root = fixture(t);
     cli(root, ['init', '--agents', saved[0] === 'all' ? 'all' : 'antigravity,kimi']);
-    const owned = ['.agent/skills/project/intacta/SKILL.md', '.kimi/skills/intacta/SKILL.md'];
-    const edited = '.agent/skills/project/editada/SKILL.md', staged = '.kimi/skills/staged/SKILL.md';
-    const human = ['.agent/skills/project/intacta/nota.md', '.kimi/skills/humana/SKILL.md'];
+    const owned = ['.agent/skills/project/intact/SKILL.md', '.kimi/skills/intact/SKILL.md'];
+    const edited = '.agent/skills/project/edited/SKILL.md', staged = '.kimi/skills/staged/SKILL.md';
+    const human = ['.agent/skills/project/intact/note.md', '.kimi/skills/human/SKILL.md'];
     const manifest = '.pbai4devs/mirrors.conf';
     const recorded = state(root);
     recorded.clients = saved;
@@ -154,9 +154,9 @@ test("update retires old own references and preserves human content and staged",
       put(root, path, original);
       recorded.files[path] = digest(original);
     }
-    put(root, edited, 'Apontamento que agora contém texto humano.\n');
-    for (const path of human) put(root, path, `Humano em ${path}\n`);
-    const stagedContents = 'Conteúdo conservado no índice e diferente da cópia de trabalho.\n';
+    put(root, edited, 'A pointer that now holds human text.\n');
+    for (const path of human) put(root, path, `Human text in ${path}\n`);
+    const stagedContents = 'Content kept in the index and different from the working copy.\n';
     put(root, staged, stagedContents);
     const git = (...args) => {
       const result = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
@@ -193,7 +193,7 @@ test("update retires old own references and preserves human content and staged",
   });
 });
 
-test("isolated claude, codex skills and persistence do not create extra customers", t => {
+test("Claude alone, Codex skills, and persistence do not create extra clients", t => {
   const root = fixture(t);
   cli(root, ['init', '--agents', 'claude']);
   assert.deepEqual(state(root).clients, ['claude']); assert.ok(existsSync(join(root, 'CLAUDE.md')));
@@ -226,12 +226,12 @@ test("isolated claude, codex skills and persistence do not create extra customer
     assert.match(diagnostic.warnings.join(' '), /global/i);
   }
   const direct = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check'], { cwd: root, encoding: 'utf8' });
-  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Escopo Claude nao verificado/);
+  assert.equal(direct.status, 1, direct.stdout + direct.stderr); assert.match(direct.stdout, /Claude scope not verified/);
   assert.deepEqual(ruleSnapshot(root), rulesBefore); assert.deepEqual(gitSnapshot(root), gitBefore);
   assert.equal(existsSync(join(root, '.pbai4devs/tools/skills/.local')), false);
 });
 
-test("Codex uses a single skill route and migrates only intact own notes", async t => {
+test("Codex uses a single skill route and migrates only intact kit pointers", async t => {
   for (const selection of ['codex', 'all']) await t.test(selection, t => {
     const root = fixture(t);
     const git = (...args) => {
@@ -255,7 +255,7 @@ test("Codex uses a single skill route and migrates only intact own notes", async
     put(root, modified, `${original}\nHuman edit.\n`);
     git('add', '-f', '--', staged);
     put(root, staged, `${original}\nHuman staged-worktree difference.\n`);
-    put(root, custom, '---\nname: custom\ndescription: Skill própria.\n---\n\n# Custom\n');
+    put(root, custom, '---\nname: custom\ndescription: Own skill.\n---\n\n# Custom\n');
     put(root, statePath, `${JSON.stringify(recorded, null, 2)}\n`);
     const beforeIndex = readFileSync(join(root, '.git/index'));
     const beforeIgnore = read(root, '.gitignore');
@@ -283,7 +283,7 @@ test("Codex uses a single skill route and migrates only intact own notes", async
 });
 
 
-test("Codex fails without changing the project if the two routes are blocked", t => {
+test("Codex fails without changing the project when both routes are blocked", t => {
   const root = fixture(t);
   put(root, '.gitignore', '# project\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
@@ -291,7 +291,7 @@ test("Codex fails without changing the project if the two routes are blocked", t
   put(root, '.codex/skills/quality', 'fallback human\n');
   const beforeIndex = readFileSync(join(root, '.git/index'));
   const result = cli(root, ['init', '--agents', 'codex'], 1);
-  assert.match(result.error.detail, /Skill indisponivel/);
+  assert.match(result.error.detail, /Skill unavailable/);
   assert.equal(read(root, '.agents/skills/quality'), 'primary human\n');
   assert.equal(read(root, '.codex/skills/quality'), 'fallback human\n');
   assert.equal(read(root, '.gitignore'), '# project\n');
@@ -299,10 +299,10 @@ test("Codex fails without changing the project if the two routes are blocked", t
   assert.equal(existsSync(join(root, '.pbai4devs')), false);
 });
 
-test('init seguido de agents none devolve CLAUDE.md byte a byte', t => {
-  for (const original of ['# Orientações\n\nRegra da equipe.\n', '# Orientações\r\n\r\nRegra da equipe.\r\n']) {
+test('init followed by agents none restores CLAUDE.md byte for byte', t => {
+  for (const original of ['# Guidance\n\nTeam rule.\n', '# Guidance\r\n\r\nTeam rule.\r\n']) {
     const root = fixture(t);
-    put(root, 'AGENTS.md', '# Equipe\n');
+    put(root, 'AGENTS.md', '# Team\n');
     put(root, 'CLAUDE.md', original);
     cli(root, ['init', '--agents', 'claude']);
     assert.match(read(root, 'CLAUDE.md'), /<!-- BEGIN AGENTDEVKIT -->/);
@@ -311,9 +311,9 @@ test('init seguido de agents none devolve CLAUDE.md byte a byte', t => {
   }
 });
 
-test('arquivo staged que termina em linha em branco recebe e perde o bloco', t => {
-  const root = fixture(t), original = '# Orientações\n\nRegra da equipe.\n\n';
-  put(root, 'AGENTS.md', '# Equipe\n'); put(root, 'CLAUDE.md', '# Versão staged\n');
+test('a staged file that ends with a blank line receives and loses the block', t => {
+  const root = fixture(t), original = '# Guidance\n\nTeam rule.\n\n';
+  put(root, 'AGENTS.md', '# Team\n'); put(root, 'CLAUDE.md', '# Staged version\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', 'AGENTS.md', 'CLAUDE.md']).status, 0);
   put(root, 'CLAUDE.md', original);
   cli(root, ['init', '--agents', 'claude']);
@@ -324,9 +324,9 @@ test('arquivo staged que termina em linha em branco recebe e perde o bloco', t =
   assert.equal(read(root, 'CLAUDE.md'), original.slice(0, -1));
 });
 
-test("Codex preserves human skill on the native route and alternates selection with fallback", t => {
+test("Codex keeps a human skill on the native route and switches the selection with the fallback", t => {
   const root = fixture(t), primary = '.agents/skills/quality/plan-qa/SKILL.md';
-  const human = '---\nname: plan-qa\ndescription: Plano humano.\n---\n\n# QA humano\n\nPreserve meu trabalho.\n';
+  const human = '---\nname: plan-qa\ndescription: Human plan.\n---\n\n# Human QA\n\nPreserve my work.\n';
   put(root, '.gitignore', '# project\n');
   assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
   put(root, primary, human);
@@ -345,7 +345,7 @@ test("Codex preserves human skill on the native route and alternates selection w
   assert.equal(read(root, '.gitignore'), '# project\n');
 });
 
-test("Competing exchange of obstruction interrupts the plan before writing", async t => {
+test("a concurrent change of the obstruction stops the plan before writing", async t => {
   for (const scenario of ['appears', 'removed', 'replaced']) await t.test(scenario, t => {
     const root = fixture(t), obstacle = '.agents/skills/quality';
     put(root, '.gitignore', '# project\n');
@@ -364,7 +364,7 @@ test("Competing exchange of obstruction interrupts the plan before writing", asy
   });
 });
 
-test("Tombstone derivative does not hide divergent hash or human file recreated", t => {
+test("a derived tombstone does not hide a different hash or a recreated human file", t => {
   const root = fixture(t), obstacle = '.agents/skills/quality';
   const fallback = '.codex/skills/quality/plan-qa/SKILL.md';
   put(root, obstacle, 'human obstacle\n');
@@ -375,7 +375,7 @@ test("Tombstone derivative does not hide divergent hash or human file recreated"
   const setDerived = removedFiles => put(root, derived, JSON.stringify({ schemaVersion: 1, entries: {}, removedFiles }));
   setDerived({ [fallback]: digest });
   assert.ok(!inspect(root).issues.some(issue => issue.path === fallback));
-  put(root, fallback, '---\nname: human\ndescription: Recriada.\n---\n\n# Humana\n');
+  put(root, fallback, '---\nname: human\ndescription: Recreated.\n---\n\n# Human\n');
   const human = read(root, fallback);
   assert.ok(inspect(root).issues.some(issue => issue.path === fallback && issue.code === 'modified'));
   assert.equal(read(root, fallback), human);
@@ -388,7 +388,7 @@ test("Tombstone derivative does not hide divergent hash or human file recreated"
   assert.throws(() => inspect(root), { code: 'E_STATE' });
 });
 
-test("sync standalone does not remove fallback with human change staged and divergent", t => {
+test("standalone sync does not remove a fallback with a different staged human change", t => {
   const root = fixture(t), obstacle = '.agents/skills/quality';
   const fallback = '.codex/skills/quality/plan-qa/SKILL.md';
   put(root, '.gitignore', '# human\n');
@@ -409,7 +409,7 @@ test("sync standalone does not remove fallback with human change staged and dive
   assert.ok(inspect(root).issues.some(issue => issue.path === fallback && issue.code === 'modified'));
 });
 
-test("obstruction created on route already managed failure without discarding human content", t => {
+test("an obstruction on an already managed route fails without discarding human content", t => {
   const root = fixture(t), path = '.agents/skills/quality';
   put(root, '.gitignore', '# human\n');
   cli(root, ['init', '--agents', 'codex']);
@@ -430,7 +430,7 @@ test("obstruction created on route already managed failure without discarding hu
   assert.equal(cli(root, ['doctor']).ok, true);
 });
 
-test("sync da CLI recovers native route after removing obstruction", t => {
+test("CLI sync restores the native route after the obstruction is removed", t => {
   const root = fixture(t), obstacle = '.agents/skills/quality';
   const primary = '.agents/skills/quality/plan-qa/SKILL.md';
   const fallback = '.codex/skills/quality/plan-qa/SKILL.md';
@@ -451,7 +451,7 @@ test("sync da CLI recovers native route after removing obstruction", t => {
   assert.equal(read(root, '.gitignore'), '# human\n');
 });
 
-test('update consolida tombstone sem reescrever skill humana recriada ou campos desconhecidos', t => {
+test('update consolidates the tombstone without rewriting a recreated human skill or unknown fields', t => {
   const root = fixture(t), obstacle = '.agents/skills/quality';
   const fallback = '.codex/skills/quality/plan-qa/SKILL.md';
   const derivedPath = '.pbai4devs/state/derived.json';
@@ -469,7 +469,7 @@ test('update consolida tombstone sem reescrever skill humana recriada ou campos 
   assert.ok(record.removedFiles[fallback]);
   const raw = read(root, derivedPath).replace(/\n}\n$/, ',\n  "humanNote" : { "escaped" : "a\\u0062", "list": [1, {"x":"y"}] }\n}\n');
   put(root, derivedPath, raw);
-  const human = '---\nname: human-recreated\ndescription: Skill humana.\n---\n\n# Minha skill\n';
+  const human = '---\nname: human-recreated\ndescription: Human skill.\n---\n\n# My skill\n';
   put(root, fallback, human);
   assert.equal(cli(root, ['doctor'], 1).ok, false);
   assert.equal(spawnSync('git', ['-C', root, 'add', '-f', '--', derivedPath]).status, 0);
@@ -496,7 +496,7 @@ test('update consolida tombstone sem reescrever skill humana recriada ou campos 
   assert.equal(read(root, '.gitignore'), '# human\n');
 });
 
-test('sync preserva bytes de metadados humanos ao acrescentar e remover tombstones', t => {
+test('sync preserves human metadata bytes when it adds and removes tombstones', t => {
   const root = fixture(t), derived = '.pbai4devs/state/derived.json';
   const primary = '.agents/skills/quality/plan-qa/SKILL.md';
   const fallback = '.codex/skills/quality/plan-qa/SKILL.md';
@@ -524,7 +524,7 @@ test('sync preserva bytes de metadados humanos ao acrescentar e remover tombston
   assert.equal(read(root, '.gitignore'), '# human\n');
 });
 
-test("uncheck preserves files with human text and removes only intact derivatives", t => {
+test("unchecking keeps files with human text and removes only intact derived files", t => {
   const root = fixture(t); cli(root, ['init', '--agents', 'claude,codex']);
   const path = '.claude/skills/configure-project/SKILL.md';
   const original = read(root, path), changed = `${original}\nUser edit.\n`;
@@ -550,7 +550,7 @@ test("uncheck preserves files with human text and removes only intact derivative
   assert.equal(read(root, path), changed);
 });
 
-test("legacy state equals all and queries do not write migration", t => {
+test("legacy state means all clients, and queries do not write a migration", t => {
   const root = fixture(t); cli(root, ['init', '--yes', '--agents', 'all']);
   const previous = state(root); delete previous.clients; put(root, statePath, `${JSON.stringify(previous, null, 2)}\n`);
   const before = read(root, statePath);
@@ -579,7 +579,7 @@ test("legacy state equals all and queries do not write migration", t => {
 
 test('TTY setup asks for language and clients, never for a purpose, and skips prompts for scripted runs', async t => {
   const root = fixture(t), questions = [], answers = ['es', 'claude']; let output = '';
-  put(root, 'docs/existente.md', '# Documento existente\n');
+  put(root, 'docs/existing.md', '# Existing document\n');
   const status = await main(['init', '--target', root], { stdin: { isTTY: true }, stdout: { isTTY: true, write: value => { output += value; } }, ask: async question => { questions.push(question); return answers.shift(); } });
   assert.equal(status, 0, output);
   assert.equal(questions.length, 2);
@@ -589,9 +589,9 @@ test('TTY setup asks for language and clients, never for a purpose, and skips pr
   assert.match(output, /\bdoctor\b/); assert.match(output, /inspect-project[\\/]SCRIPT\.mjs/);
   assert.doesNotMatch(output, /\bnext --intent\b/);
   assert.equal(state(root).language, 'es'); assert.deepEqual(state(root).clients, ['claude']);
-  assert.deepEqual(readdirSync(join(root, 'docs')), ['existente.md']);
-  assert.equal(read(root, 'docs/existente.md'), '# Documento existente\n');
-  for (const args of [[], ['--yes'], ['--json'], ['--dry-run'], ['--lang', 'en', '--agents', 'codex']]) await t.test(args.join(' ') || 'sem TTY', async subtest => {
+  assert.deepEqual(readdirSync(join(root, 'docs')), ['existing.md']);
+  assert.equal(read(root, 'docs/existing.md'), '# Existing document\n');
+  for (const args of [[], ['--yes'], ['--json'], ['--dry-run'], ['--lang', 'en', '--agents', 'codex']]) await t.test(args.join(' ') || 'no TTY', async subtest => {
     const target = fixture(subtest); const tty = args.length > 0; let text = '';
     const code = await main(['init', '--target', target, ...args], { stdin: { isTTY: tty }, stdout: { isTTY: tty, write: value => { text += value; } }, ask: () => { throw new Error('Unexpected prompt'); } });
     assert.equal(code, 0, text);
@@ -603,7 +603,7 @@ test('TTY setup asks for language and clients, never for a purpose, and skips pr
   });
 });
 
-test("Initial hub, incremental addition and synchronization respect the chosen customers", { timeout: 120000 }, t => {
+test("the first hub, a later addition, and sync respect the chosen clients", { timeout: 120000 }, t => {
   const root = fixture(t);
   const direct = () => spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs')], { cwd: root, encoding: 'utf8' });
   const clientInfo = () => cli(root, ['agents']);
@@ -624,30 +624,30 @@ test("Initial hub, incremental addition and synchronization respect the chosen c
   cli(root, ['agents', 'add', 'codex']);
   assert.deepEqual(clientInfo().configuredClients, ['codex']);
   assert.deepEqual(clientInfo().clientRoots, ['.agents', '.codex']);
-  const source = 'skills/project/skill-da-equipe/SKILL.md';
+  const source = 'skills/project/team-skill/SKILL.md';
   const mirror = `.agents/${source}`;
-  put(root, `.pbai4devs/${source}`, '---\nname: skill-da-equipe\ndescription: Skill do projeto.\n---\n\n# Skill da equipe\n');
+  put(root, `.pbai4devs/${source}`, '---\nname: team-skill\ndescription: Project skill.\n---\n\n# Team skill\n');
   cli(root, ['sync']);
-  assert.match(read(root, mirror), /\.pbai4devs\/skills\/project\/skill-da-equipe\/SKILL\.md/);
+  assert.match(read(root, mirror), /\.pbai4devs\/skills\/project\/team-skill\/SKILL\.md/);
   assert.equal(existsSync(join(root, '.claude')), false);
   cli(root, ['agents', 'add', 'antigravity']);
   assert.deepEqual(clientInfo().configuredClients, ['antigravity', 'codex']);
   assert.ok(existsSync(join(root, '.agents/skills.json')));
-  const human = '.agents/agents/agente-da-equipe.md';
-  put(root, human, '# Agente humano\n');
+  const human = '.agents/agents/team-agent.md';
+  put(root, human, '# Human agent\n');
   cli(root, ['agents', 'remove', 'antigravity']);
   assert.deepEqual(clientInfo().configuredClients, ['codex']);
   assert.equal(existsSync(join(root, '.agents/skills.json')), false);
   assert.ok(existsSync(join(root, mirror)));
-  assert.equal(read(root, human), '# Agente humano\n');
+  assert.equal(read(root, human), '# Human agent\n');
   cli(root, ['agents', 'remove', 'codex']);
   assert.deepEqual(state(root).clients, ['none']);
   assert.equal(existsSync(join(root, mirror)), false);
-  assert.equal(read(root, human), '# Agente humano\n');
+  assert.equal(read(root, human), '# Human agent\n');
   cli(root, ['sync', '--check']);
 });
 
-test("selective manifesto requires compatible runtime and preserves an old edited script", { timeout: 120000 }, t => {
+test("a selective manifest needs a compatible runtime and keeps an old edited script", { timeout: 120000 }, t => {
   const root = fixture(t);
   const relative = '.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
   const manifest = '.pbai4devs/mirrors.conf';
@@ -669,7 +669,7 @@ test("selective manifesto requires compatible runtime and preserves an old edite
     assert.equal(read(root, statePath), saved);
     assert.equal(read(root, manifest), previousManifest);
   }
-  const edited = older + '\n// Nota da equipe.\n';
+  const edited = older + '\n// Team note.\n';
   put(root, relative, edited);
   const blocked = cli(root, ['update', '--agents', 'codex'], 1);
   assert.equal(blocked.error.path, relative);
@@ -700,7 +700,7 @@ test('explicit purpose keeps the language and client prompts and guides the chos
   assert.equal(existsSync(join(root, 'docs')), false);
 });
 
-test("Unselected clients with own links are not visited", t => {
+test("unselected clients with their own links are not visited", t => {
   const root = fixture(t), outside = fixture(t);
   try { symlinkSync(outside, join(root, '.opencode'), 'dir'); } catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No symlink privilege'); return; } throw error; }
   cli(root, ['init', '--agents', 'codex']);

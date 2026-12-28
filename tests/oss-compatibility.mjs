@@ -38,30 +38,30 @@ function parse(args) {
       options[option.slice(2)] = args[++index];
       if (option === '--version') options.versionExplicit = true;
     }
-    else throw new Error(`Opção inválida: ${option}. Use --help.`);
+    else throw new Error(`Invalid option: ${option}. Use --help.`);
   }
-  if (!/^\d+\.\d+\.\d+$/.test(options.version)) throw new Error('--version exige uma versão estável x.y.z.');
+  if (!/^\d+\.\d+\.\d+$/.test(options.version)) throw new Error('--version requires a stable x.y.z version.');
   return options;
 }
 
 function projects(options) {
   const value = json(join(repositoryRoot, 'tests/fixtures/oss-projects.json'));
-  assert.ok(Array.isArray(value.projects) && value.projects.length, 'Fixture sem projetos.');
+  assert.ok(Array.isArray(value.projects) && value.projects.length, 'The fixture has no projects.');
   const ids = new Set();
   const entries = value.projects.map(project => {
-    assert.match(project.id || '', /^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'ID de projeto inválido.');
-    assert.ok(!ids.has(project.id), `ID duplicado: ${project.id}`); ids.add(project.id);
-    assert.match(project.repository || '', /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?$/, 'Use repositório HTTPS público do GitHub.');
-    assert.match(project.commit || '', /^[a-f0-9]{40}$/i, 'Commit completo obrigatório.');
-    assert.ok(typeof project.profile === 'string' && project.profile.length, 'Perfil obrigatório.');
+    assert.match(project.id || '', /^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid project ID.');
+    assert.ok(!ids.has(project.id), `Duplicate ID: ${project.id}`); ids.add(project.id);
+    assert.match(project.repository || '', /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?$/, 'Use a public GitHub HTTPS repository.');
+    assert.match(project.commit || '', /^[a-f0-9]{40}$/i, 'A full commit is required.');
+    assert.ok(typeof project.profile === 'string' && project.profile.length, 'A profile is required.');
     const clients = Array.isArray(project.clients) ? project.clients : String(project.clients || '').split(',');
-    assert.ok(clients.length && clients.every(client => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(client)), 'Clientes inválidos.');
-    assert.ok(project.dirty === undefined || typeof project.dirty === 'boolean', 'dirty deve ser booleano.');
-    assert.ok(project.dirtyFile === undefined || ['README.md', '.gitignore'].includes(project.dirtyFile), 'dirtyFile deve ser README.md ou .gitignore.');
+    assert.ok(clients.length && clients.every(client => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(client)), 'Invalid clients.');
+    assert.ok(project.dirty === undefined || typeof project.dirty === 'boolean', 'dirty must be a boolean.');
+    assert.ok(project.dirtyFile === undefined || ['README.md', '.gitignore'].includes(project.dirtyFile), 'dirtyFile must be README.md or .gitignore.');
     return { ...project, clients };
   });
   const selected = options.project ? entries.filter(project => project.id === options.project) : entries;
-  assert.ok(selected.length, `Projeto desconhecido: ${options.project}`);
+  assert.ok(selected.length, `Unknown project: ${options.project}`);
   return selected;
 }
 
@@ -92,15 +92,15 @@ function outputDirectory(requested, { root = repositoryRoot, environment = proce
   root = realpathSync.native(root);
   const path = resolve(root, requested || `tmp/oss-compatibility/${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`);
   const rel = portable(relative(root, path));
-  assert.ok(rel.startsWith('tmp/') && rel !== 'tmp/' && !isAbsolute(rel), '--output deve ficar dentro de tmp/ do repositório.');
+  assert.ok(rel.startsWith('tmp/') && rel !== 'tmp/' && !isAbsolute(rel), '--output must be inside tmp/ of the repository.');
   let current = root;
   for (const part of rel.split('/')) {
     current = join(current, part);
     const item = info(current);
-    assert.ok(!item || item.isDirectory() && !item.isSymbolicLink(), 'Saída não pode atravessar arquivos ou links.');
+    assert.ok(!item || item.isDirectory() && !item.isSymbolicLink(), 'The output must not pass through files or links.');
   }
-  assert.ok(!existsSync(path), 'A pasta de saída já existe; use uma execução nova.');
-  assert.ok(!Object.entries(environment).some(([key, value]) => /^(?:GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR|GIT_INDEX_FILE|GIT_CEILING_DIRECTORIES|GIT_DISCOVERY_ACROSS_FILESYSTEM|GIT_OBJECT_DIRECTORY|GIT_ALTERNATE_OBJECT_DIRECTORIES|GIT_NAMESPACE)$/i.test(key) && value), 'Saída local não permite repositório ou índice Git redirecionado.');
+  assert.ok(!existsSync(path), 'The output folder already exists; use a new run.');
+  assert.ok(!Object.entries(environment).some(([key, value]) => /^(?:GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR|GIT_INDEX_FILE|GIT_CEILING_DIRECTORIES|GIT_DISCOVERY_ACROSS_FILESYSTEM|GIT_OBJECT_DIRECTORY|GIT_ALTERNATE_OBJECT_DIRECTORIES|GIT_NAMESPACE)$/i.test(key) && value), 'The local output does not allow a redirected Git repository or index.');
   const env = { ...environment };
   for (const key of Object.keys(env)) if (/^GIT_OPTIONAL_LOCKS$/i.test(key)) delete env[key];
   env.GIT_OPTIONAL_LOCKS = '0';
@@ -108,26 +108,26 @@ function outputDirectory(requested, { root = repositoryRoot, environment = proce
     const result = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', root, ...args], {
       env, timeout: 30000, maxBuffer: 64 * 1024 * 1024, windowsHide: true, shell: false, ...options,
     });
-    assert.ok(!result.error && !result.signal, 'Não foi possível verificar o Git da saída.');
+    assert.ok(!result.error && !result.signal, 'Could not check Git for the output.');
     return result;
   };
   const top = git(['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
-  assert.equal(top.status, 0, 'Execute a partir de um checkout Git do AgentDevKit.');
+  assert.equal(top.status, 0, 'Run from a Git checkout of AgentDevKit.');
   let topName = top.stdout.endsWith('\n') ? top.stdout.slice(0, -1) : top.stdout;
   if (process.platform === 'win32' && topName.endsWith('\r')) topName = topName.slice(0, -1);
-  assert.equal(realpathSync.native(topName), root, 'O Git encontrado não pertence ao AgentDevKit.');
+  assert.equal(realpathSync.native(topName), root, 'The Git repository found does not belong to AgentDevKit.');
   const target = `${rel}/`;
   const ignored = git(['check-ignore', '--no-index', '--verbose', '-z', '--stdin'], { input: `${target}\0`, encoding: 'utf8' });
-  assert.equal(ignored.status, 0, 'A saída deve estar ignorada pelo Git antes de clonar.');
+  assert.equal(ignored.status, 0, 'Git must ignore the output before cloning.');
   const match = ignored.stdout.split('\0');
-  assert.ok(match.length === 5 && match[4] === '' && match[0] && /^[1-9]\d*$/.test(match[1]) && match[2] && !match[2].startsWith('!') && match[3] === target, 'Resposta Git inválida ao verificar ignore.');
+  assert.ok(match.length === 5 && match[4] === '' && match[0] && /^[1-9]\d*$/.test(match[1]) && match[2] && !match[2].startsWith('!') && match[3] === target, 'Invalid Git response while checking ignore.');
   const indexed = git(['ls-files', '--cached', '-z']);
-  assert.equal(indexed.status, 0, 'Não foi possível verificar o índice Git.');
+  assert.equal(indexed.status, 0, 'Could not check the Git index.');
   let names;
   try { names = new TextDecoder('utf-8', { fatal: true }).decode(indexed.stdout); }
-  catch { throw new Error('Índice Git contém caminhos que não podem ser verificados.'); }
-  assert.ok(!names || names.endsWith('\0'), 'Resposta Git inválida ao verificar índice.');
-  assert.ok(!names.split('\0').filter(Boolean).some(name => mayAliasPath(name, rel, { root })), 'A saída conflita com arquivo staged ou caminho ambíguo no índice Git.');
+  catch { throw new Error('The Git index has paths that cannot be checked.'); }
+  assert.ok(!names || names.endsWith('\0'), 'Invalid Git response while checking the index.');
+  assert.ok(!names.split('\0').filter(Boolean).some(name => mayAliasPath(name, rel, { root })), 'The output conflicts with a staged file or an ambiguous path in the Git index.');
   return path;
 }
 
@@ -155,7 +155,7 @@ function environment(output) {
 function recorder(output, env, { timeout = 240000 } = {}) {
   const commands = [];
   const run = (name, command, args, cwd, expected = 0) => {
-    assert.ok(command !== 'git' || !args.includes('push'), 'O runner não permite git push.');
+    assert.ok(command !== 'git' || !args.includes('push'), 'The runner does not allow git push.');
     const number = String(commands.length + 1).padStart(3, '0'), prefix = join(output, 'logs', `${number}-${name}`);
     const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', shell: false, windowsHide: true,
       timeout: command === 'git' ? 180000 : timeout, maxBuffer: 64 * 1024 * 1024 });
@@ -164,7 +164,7 @@ function recorder(output, env, { timeout = 240000 } = {}) {
       stdout: portable(relative(output, `${prefix}.stdout.log`)), stderr: portable(relative(output, `${prefix}.stderr.log`)) });
     put(join(output, 'commands.json'), JSON.stringify(commands, null, 2) + '\n');
     assert.ifError(result.error);
-    if (expected !== null) assert.equal(result.status, expected, `${name}: esperado ${expected}, recebido ${result.status}; veja ${prefix}.stderr.log`);
+    if (expected !== null) assert.equal(result.status, expected, `${name}: expected ${expected}, got ${result.status}; see ${prefix}.stderr.log`);
     return result.stdout;
   };
   return { run, commands };
@@ -177,47 +177,47 @@ function packCheckout(output, env, npm, version) {
   const [archive] = npmPackEntries(run('npm-pack', process.execPath,
     [npm, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', destination], repositoryRoot));
   const name = 'pathbit-agentdevkit-' + version + '.tgz';
-  assert.equal(archive?.name, '@pathbit/agentdevkit', 'O npm empacotou um projeto diferente.');
-  assert.equal(archive.version, version, 'O pacote local diverge da versão do checkout.');
-  assert.equal(archive.filename, name, 'O npm criou um arquivo inesperado.');
+  assert.equal(archive?.name, '@pathbit/agentdevkit', 'npm packed a different project.');
+  assert.equal(archive.version, version, 'The local package differs from the checkout version.');
+  assert.equal(archive.filename, name, 'npm created an unexpected file.');
   return join(destination, name);
 }
 
 function validateLocalPackage(path, version, output, env, npm) {
   const item = info(path);
-  assert.ok(path.endsWith('.tgz') && item?.isFile() && !item.isSymbolicLink(), '--tarball exige arquivo .tgz regular.');
+  assert.ok(path.endsWith('.tgz') && item?.isFile() && !item.isSymbolicLink(), '--tarball requires a regular .tgz file.');
   const bytes = readFileSync(path);
   const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
   const { run } = recorder(join(output, 'package-validation'), env);
   const [archive] = npmPackEntries(run('npm-pack-dry-run', process.execPath,
     [npm, 'pack', path, '--dry-run', '--offline', '--ignore-scripts', '--json'], join(output, 'npm-work')));
-  assert.equal(archive?.name, '@pathbit/agentdevkit', 'O tarball precisa pertencer ao AgentDevKit.');
-  assert.equal(archive.version, version, 'Versão do tarball diferente da versão esperada.');
-  assert.equal(archive.integrity, integrity, 'O tarball mudou durante a validação do manifesto.');
+  assert.equal(archive?.name, '@pathbit/agentdevkit', 'The tarball must belong to AgentDevKit.');
+  assert.equal(archive.version, version, 'The tarball version differs from the expected version.');
+  assert.equal(archive.integrity, integrity, 'The tarball changed while the manifest was validated.');
   return { kind: 'local-tarball', path, sha256: hash(bytes), expectedVersion: version };
 }
 
 function parseCliResult(text, status, { name, expected, version }) {
   let value;
   try { value = JSON.parse(text); }
-  catch { throw new Error(`${name}: saída da CLI não é JSON válido.`); }
+  catch { throw new Error(`${name}: CLI output is not valid JSON.`); }
   const conflicts = Array.isArray(value.conflicts) ? value.conflicts : [];
-  const details = conflicts.length ? `; conflitos: ${conflicts.join(', ')}` : '';
-  assert.equal(status, expected, `${name}: esperado ${expected}, recebido ${status}${details}.`);
-  assert.equal(value.version, version, 'Versão executada diverge do pacote solicitado.');
-  assert.equal(value.ok, expected === 0, `${name}: estado JSON inesperado.`);
+  const details = conflicts.length ? `; conflicts: ${conflicts.join(', ')}` : '';
+  assert.equal(status, expected, `${name}: expected ${expected}, got ${status}${details}.`);
+  assert.equal(value.version, version, 'The version that ran differs from the requested package.');
+  assert.equal(value.ok, expected === 0, `${name}: unexpected JSON status.`);
   return value;
 }
 
 function fileSnapshot(root, path) {
-  assert.ok(!isAbsolute(path) && !path.split('/').includes('..'), 'Caminho fora do clone.');
+  assert.ok(!isAbsolute(path) && !path.split('/').includes('..'), 'Path outside the clone.');
   let parent = root;
   for (const part of path.split('/').slice(0, -1)) {
     parent = join(parent, part);
     const ancestor = info(parent);
-    assert.ok(!ancestor?.isSymbolicLink(), `Link simbólico em diretório ancestral: ${path}`);
+    assert.ok(!ancestor?.isSymbolicLink(), `Symbolic link in an ancestor directory: ${path}`);
     if (!ancestor) return { kind: 'missing' };
-    assert.ok(ancestor.isDirectory(), `Ancestral não é diretório: ${path}`);
+    assert.ok(ancestor.isDirectory(), `Ancestor is not a directory: ${path}`);
   }
   const item = info(join(root, path));
   if (!item) return { kind: 'missing' };
@@ -226,22 +226,22 @@ function fileSnapshot(root, path) {
     const target = readlinkSync(join(root, path)); return { kind: 'symlink', mode, target, sha256: hash(target) };
   }
   if (item.isDirectory()) return { kind: 'directory', mode };
-  assert.ok(item.isFile(), `Arquivo não regular: ${path}`);
+  assert.ok(item.isFile(), `Not a regular file: ${path}`);
   return { kind: 'file', mode, sha256: hash(readFileSync(join(root, path))) };
 }
 
 function stateJson(root, path, required = true) {
   const snapshot = fileSnapshot(root, path);
-  assert.ok(snapshot.kind === 'file' || !required && snapshot.kind === 'missing', `Estado não é arquivo regular: ${path}`);
+  assert.ok(snapshot.kind === 'file' || !required && snapshot.kind === 'missing', `State is not a regular file: ${path}`);
   return snapshot.kind === 'missing' ? null : json(join(root, path));
 }
 
 function writeClone(root, path, content) {
-  assert.ok(!isAbsolute(path) && !path.split('/').includes('..'), 'Escrita fora do clone.');
+  assert.ok(!isAbsolute(path) && !path.split('/').includes('..'), 'Write outside the clone.');
   let current = root;
   for (const part of path.split('/')) {
     current = join(current, part);
-    assert.ok(!info(current)?.isSymbolicLink(), `Escrita recusada através de link: ${path}`);
+    assert.ok(!info(current)?.isSymbolicLink(), `Write through a link refused: ${path}`);
   }
   put(join(root, path), content);
 }
@@ -267,24 +267,24 @@ function validateGitSnapshotPaths(root) {
     ['.git/index', 'file', false], ['.git/config', 'file', true], ['.git/info/exclude', 'file', false]]) {
     const item = info(join(root, path));
     assert.ok(item ? !item.isSymbolicLink() && (kind === 'directory' ? item.isDirectory() : item.isFile()) : !required,
-      `Caminho Git inválido ou link simbólico: ${path}`);
+      `Invalid Git path or symbolic link: ${path}`);
   }
 }
 
 function checkHumanExcludeBytes(root, original) {
   validateGitSnapshotPaths(root);
   const path = join(root, '.git/info/exclude'), item = info(path);
-  assert.ok(item?.isFile() && !item.isSymbolicLink(), 'Exclusões locais humanas foram removidas ou substituídas.');
-  assert.ok(readFileSync(path).equals(original), 'Exclusões locais humanas foram alteradas.');
+  assert.ok(item?.isFile() && !item.isSymbolicLink(), 'The human local excludes were removed or replaced.');
+  assert.ok(readFileSync(path).equals(original), 'The human local excludes were changed.');
 }
 
 export function classifyIgnoreStatus(path, status) {
-  assert.ok(status === 0 || status === 1, `Falha ao consultar ignore de ${path}: git=${status}.`);
+  assert.ok(status === 0 || status === 1, `Could not query ignore for ${path}: git=${status}.`);
   return { path, ignored: status === 0, status };
 }
 
 export function checkExcludeOrigin(text) {
-  assert.match(text, /^\.git\/info\/exclude:[1-9]\d*:\/oss-human-private\/\toss-human-private\/probe\r?\n$/, 'Regra humana de exclusão não foi a regra efetiva.');
+  assert.match(text, /^\.git\/info\/exclude:[1-9]\d*:\/oss-human-private\/\toss-human-private\/probe\r?\n$/, 'The human exclude rule was not the effective rule.');
 }
 
 function sortedIssues(issues) {
@@ -295,31 +295,31 @@ function sortedIssues(issues) {
 
 export function checkDoctorIssues(value, privatePath, ignored, extraIssues = []) {
   const expected = [...(ignored ? [] : [{ code: 'private-file-visible', path: privatePath }]), ...extraIssues];
-  assert.deepEqual(sortedIssues(value.issues), sortedIssues(expected), 'Diagnóstico apresentou problemas ausentes ou inesperados.');
+  assert.deepEqual(sortedIssues(value.issues), sortedIssues(expected), 'The diagnosis has missing or unexpected issues.');
 }
 
 export function checkSyncIssues(value, privatePath, ignored, extraIssues = []) {
-  assert.ok(Array.isArray(value.localIgnore?.pending), 'Diagnóstico sync ausente.');
+  assert.ok(Array.isArray(value.localIgnore?.pending), 'The sync diagnosis is missing.');
   const blocking = value.localIgnore.pending.filter(item => !['artifact-unprotected', 'artifact-coverage-unverified', 'output-visible'].includes(item.code));
   const expected = [...(ignored ? [] : [{ code: 'private-file-visible', path: privatePath }]), ...extraIssues];
-  assert.deepEqual(sortedIssues(blocking), sortedIssues(expected), 'Sync apresentou problemas ausentes ou inesperados.');
-  assert.deepEqual(value.conflicts, [], 'Sync apresentou conflitos.');
-  assert.deepEqual(value.localIgnore.trackedOutputs, [], 'Sync detectou artefatos rastreados.');
+  assert.deepEqual(sortedIssues(blocking), sortedIssues(expected), 'Sync reported missing or unexpected issues.');
+  assert.deepEqual(value.conflicts, [], 'Sync reported conflicts.');
+  assert.deepEqual(value.localIgnore.trackedOutputs, [], 'Sync found tracked artifacts.');
 }
 
 export function checkStandaloneSync(text, value) {
-  assert.ok(Array.isArray(value?.localIgnore?.pending), 'Diagnóstico JSON necessário para validar o resumo textual.');
+  assert.ok(Array.isArray(value?.localIgnore?.pending), 'The JSON diagnosis is required to validate the text summary.');
   const pending = value.localIgnore.pending;
   const blocking = pending.filter(item => !['artifact-unprotected', 'artifact-coverage-unverified', 'output-visible'].includes(item.code));
-  const summary = `0 desatualizadas; 0 obsoletas; 0 conflitos; 0 origens nativas ausentes; 0 documentos antigos; 0 indices derivados; 0 gitignores; ${blocking.length} exclusoes locais.`;
-  assert.equal(text.split(/\r?\n/)[0], summary, 'Resumo do sync independente indica alterações ou problemas inesperados.');
+  const summary = `0 outdated; 0 stale; 0 conflicts; 0 missing native sources; 0 old documents; 0 derived indexes; 0 gitignores; ${blocking.length} local excludes.`;
+  assert.equal(text.split(/\r?\n/)[0], summary, 'The standalone sync summary shows unexpected changes or issues.');
   const displayed = [...blocking, ...pending.filter(item => !blocking.includes(item))].slice(0, 12);
-  const expectedLines = displayed.map(item => `${blocking.includes(item) ? 'Pendente' : 'Aviso'}: ${item.code}: ${item.path}`);
-  const actualLines = text.split(/\r?\n/).filter(line => /^(?:Pendente|Aviso): /.test(line));
-  assert.deepEqual(actualLines, expectedLines, 'Prévia de pendências inesperada no sync independente.');
-  const truncations = text.split(/\r?\n/).filter(line => /^\+\d+; use agentdevkit sync --check --json para detalhes\.$/.test(line));
-  const expectedTruncations = pending.length > 12 ? [`+${pending.length - 12}; use agentdevkit sync --check --json para detalhes.`] : [];
-  assert.deepEqual(truncations, expectedTruncations, 'Contagem de pendências omitidas diverge do JSON completo.');
+  const expectedLines = displayed.map(item => `${blocking.includes(item) ? 'Pending' : 'Warning'}: ${item.code}: ${item.path}`);
+  const actualLines = text.split(/\r?\n/).filter(line => /^(?:Pending|Warning): /.test(line));
+  assert.deepEqual(actualLines, expectedLines, 'Unexpected pending preview in the standalone sync.');
+  const truncations = text.split(/\r?\n/).filter(line => /^\+\d+; use agentdevkit sync --check --json for details\.$/.test(line));
+  const expectedTruncations = pending.length > 12 ? [`+${pending.length - 12}; use agentdevkit sync --check --json for details.`] : [];
+  assert.deepEqual(truncations, expectedTruncations, 'The count of omitted pending items differs from the full JSON.');
 }
 
 function gitSnapshot(root, git) {
@@ -327,7 +327,7 @@ function gitSnapshot(root, git) {
   const indexPath = join(root, '.git/index');
   const indexHash = () => {
     const item = info(indexPath);
-    assert.ok(!item || item.isFile() && !item.isSymbolicLink(), 'Índice Git deve ser arquivo regular.');
+    assert.ok(!item || item.isFile() && !item.isSymbolicLink(), 'The Git index must be a regular file.');
     return item ? hash(readFileSync(indexPath)) : null;
   };
   const indexSha256 = indexHash();
@@ -339,7 +339,7 @@ function gitSnapshot(root, git) {
     indexMode: info(indexPath) ? info(indexPath).mode & 0o777 : null,
     configMode: info(join(root, '.git/config')).mode & 0o777,
     excludeMode: info(join(root, '.git/info/exclude')) ? info(join(root, '.git/info/exclude')).mode & 0o777 : null };
-  assert.equal(indexHash(), indexSha256, 'Consulta Git alterou os bytes do índice.');
+  assert.equal(indexHash(), indexSha256, 'A Git query changed the index bytes.');
   return { ...snapshot, indexSha256 };
 }
 
@@ -370,20 +370,20 @@ function linkedDirectoryPaths(root, snapshot) {
 // Only destinations actually considered by the installer must be reported in
 // preserved. All pre-existing links must still remain untouched and unowned.
 function checkPreservedLinks({ root, before, treeBefore = before, after, state, derived = {}, outcome, requiredReports = [] }) {
-  assert.ok(Array.isArray(outcome?.plan) && Array.isArray(outcome?.preserved), 'Plano ou lista de preservados ausente.');
+  assert.ok(Array.isArray(outcome?.plan) && Array.isArray(outcome?.preserved), 'The plan or the preserved list is missing.');
   const pathWithin = (candidate, base) => {
     const path = candidate.toLowerCase(), prefix = base.toLowerCase();
     return path === prefix || path.startsWith(`${prefix}/`);
   };
   for (const [path, original] of Object.entries(before)) {
     if (original.kind !== 'symlink') continue;
-    assert.deepEqual(after[path], original, `Link original alterado: ${path}`);
+    assert.deepEqual(after[path], original, `Original link changed: ${path}`);
     for (const [name, paths] of [['files', state.files], ['blocks', state.blocks], ...['entries', 'outputs', 'blocks', 'files', 'catalogs', 'removedFiles'].map(key => [`derived.${key}`, derived[key]])]) {
-      assert.ok(!Object.keys(paths || {}).some(owned => pathWithin(owned, path)), `Link humano foi adotado pelo kit em ${name}: ${path}`);
+      assert.ok(!Object.keys(paths || {}).some(owned => pathWithin(owned, path)), `The kit adopted a human link in ${name}: ${path}`);
     }
-    assert.ok(!(derived.removedBlocks || []).some(owned => pathWithin(owned, path)), `Link humano aparece no estado de remoção: ${path}`);
-    assert.ok(!outcome.plan.some(item => typeof item.path === 'string' && (pathWithin(item.path, path) || pathWithin(path, item.path))), `Plano altera link humano: ${path}`);
-    if (requiredReports.includes(path)) assert.ok(outcome.preserved.some(item => item.path === path && item.reason === 'symbolic-link'), `Link em colisão não foi informado: ${path}`);
+    assert.ok(!(derived.removedBlocks || []).some(owned => pathWithin(owned, path)), `A human link appears in the removal state: ${path}`);
+    assert.ok(!outcome.plan.some(item => typeof item.path === 'string' && (pathWithin(item.path, path) || pathWithin(path, item.path))), `The plan changes a human link: ${path}`);
+    if (requiredReports.includes(path)) assert.ok(outcome.preserved.some(item => item.path === path && item.reason === 'symbolic-link'), `The colliding link was not reported: ${path}`);
   }
   if (!root) return;
   const roots = linkedDirectoryRoots(root, before);
@@ -407,28 +407,28 @@ function checkPreservedLinks({ root, before, treeBefore = before, after, state, 
     if (!roots.some(destination => pathWithin(path, destination))) continue;
     const previous = treeBefore[path];
     if (previous) {
-      if (previous.kind === 'directory' || previous.kind === 'symlink') assert.deepEqual(item, previous, `Diretório ou link do alvo alterado: ${path}`);
+      if (previous.kind === 'directory' || previous.kind === 'symlink') assert.deepEqual(item, previous, `Target directory or link changed: ${path}`);
       else if (JSON.stringify(item) !== JSON.stringify(previous)) {
         const ownedHashes = [state.files?.[path], derived.entries?.[path], derived.outputs?.[path], derived.files?.[path], derived.catalogs?.[path]];
         const generatedUpdate = !before[path] && item.kind === 'file' && item.mode === previous.mode && ownedHashes.includes(item.sha256);
         const humanUpdate = before[path]?.kind === 'file' && provesHumanBlock(path, before[path], item);
-        assert.ok(plannedUpdates.has(path) && (generatedUpdate || humanUpdate), `Arquivo do alvo alterado sem update comprovado: ${path}`);
+        assert.ok(plannedUpdates.has(path) && (generatedUpdate || humanUpdate), `Target file changed without a proven update: ${path}`);
       }
       continue;
     }
     const plannedFile = item.kind === 'file' && plannedCreates.has(path);
     const plannedDirectory = item.kind === 'directory' && [...plannedCreates].some(file => file.startsWith(`${path}/`) && after[file]?.kind === 'file' && !treeBefore[file]);
-    assert.ok(plannedFile || plannedDirectory, `Entrada inesperada em alvo de link: ${path}`);
+    assert.ok(plannedFile || plannedDirectory, `Unexpected entry in a link target: ${path}`);
   }
   for (const [path, item] of Object.entries(treeBefore)) if (roots.some(destination => pathWithin(path, destination))) {
-    assert.ok(after[path], `Entrada removida de alvo de link: ${path}`);
-    if (item.kind !== 'file') assert.deepEqual(after[path], item, `Diretório ou link do alvo alterado: ${path}`);
+    assert.ok(after[path], `Entry removed from a link target: ${path}`);
+    if (item.kind !== 'file') assert.deepEqual(after[path], item, `Target directory or link changed: ${path}`);
   }
 }
 
 function checkNativeOwnership(state, derived, paths) {
   for (const path of paths) for (const [name, entries] of [['files', state.files], ...['entries', 'outputs', 'files', 'catalogs'].map(key => [`derived.${key}`, derived[key]])]) {
-    assert.ok(!Object.hasOwn(entries || {}, path), `Arquivo humano foi registrado como propriedade integral em ${name}: ${path}`);
+    assert.ok(!Object.hasOwn(entries || {}, path), `A human file was recorded as fully owned in ${name}: ${path}`);
   }
 }
 
@@ -447,37 +447,37 @@ function checkOriginals(root, baseline, git) {
   for (const [path, original] of Object.entries(baseline.files)) {
     const current = fileSnapshot(root, path);
     if (JSON.stringify(current) === JSON.stringify(original)) continue;
-    assert.notEqual(path, '.gitignore', 'O .gitignore da raiz pertence ao projeto e não pode ser alterado.');
-    assert.ok(permitsManagedAppend(path), `Arquivo original não aceita bloco gerenciado: ${path}`);
-    assert.equal(original.kind, 'file', `Tipo do arquivo original alterado: ${path}`);
-    assert.equal(current.kind, 'file', `Tipo do arquivo original alterado: ${path}`);
-    assert.equal(current.mode, original.mode, `Permissão do arquivo original alterada: ${path}`);
+    assert.notEqual(path, '.gitignore', 'The root .gitignore belongs to the project and must not change.');
+    assert.ok(permitsManagedAppend(path), `The original file does not accept a managed block: ${path}`);
+    assert.equal(original.kind, 'file', `The original file type changed: ${path}`);
+    assert.equal(current.kind, 'file', `The original file type changed: ${path}`);
+    assert.equal(current.mode, original.mode, `The original file permission changed: ${path}`);
     const content = readFileSync(join(root, path));
     // Existing Markdown receives an appended, kit-owned block. Verify every
     // original byte by its pre-install hash, including original line endings.
     const marker = Buffer.from('<!-- BEGIN AGENTDEVKIT -->');
     const position = content.indexOf(marker);
-    assert.ok(position >= 0 && content.indexOf(marker, position + marker.length) < 0, `Arquivo original alterado: ${path}`);
+    assert.ok(position >= 0 && content.indexOf(marker, position + marker.length) < 0, `Original file changed: ${path}`);
     const blockEnd = Buffer.from('<!-- END AGENTDEVKIT -->');
     const end = content.indexOf(blockEnd, position + marker.length);
     const suffix = end < 0 ? '' : content.subarray(end + blockEnd.length).toString();
-    assert.ok(end >= 0 && /^(?:\r\n|\n|\r)?$/.test(suffix), `Bloco adicionado inválido: ${path}`);
-    assert.equal(state?.blocks?.[path], hash(content.subarray(position, end + blockEnd.length)), `Bloco não pertence ao kit: ${path}`);
+    assert.ok(end >= 0 && /^(?:\r\n|\n|\r)?$/.test(suffix), `Invalid added block: ${path}`);
+    assert.equal(state?.blocks?.[path], hash(content.subarray(position, end + blockEnd.length)), `The block does not belong to the kit: ${path}`);
     const prefix = content.subarray(0, position);
     let preserved = hash(prefix) === original.sha256;
     for (let removed = 1; !preserved && removed <= Math.min(4, prefix.length); removed++) {
       if (!/^[\r\n]+$/.test(prefix.subarray(prefix.length - removed).toString())) break;
       preserved = hash(prefix.subarray(0, prefix.length - removed)) === original.sha256;
     }
-    assert.ok(preserved, `Conteúdo original alterado: ${path}`);
+    assert.ok(preserved, `Original content changed: ${path}`);
   }
   const now = gitSnapshot(root, git);
-  for (const field of ['head', 'index', 'indexSha256', 'stagedDiff', 'remotes', 'configSha256']) assert.equal(now[field], baseline.git[field], `Git ${field} alterado.`);
+  for (const field of ['head', 'index', 'indexSha256', 'stagedDiff', 'remotes', 'configSha256']) assert.equal(now[field], baseline.git[field], `Git ${field} changed.`);
   if (baseline.excludeOriginal !== undefined) {
     checkHumanExcludeBytes(root, Buffer.from(baseline.excludeOriginal, 'base64'));
   }
   for (const field of ['exclude', 'indexMode', 'configMode', 'excludeMode']) {
-    if (Object.hasOwn(baseline.git, field)) assert.equal(now[field], baseline.git[field], `Git ${field} alterado.`);
+    if (Object.hasOwn(baseline.git, field)) assert.equal(now[field], baseline.git[field], `Git ${field} changed.`);
   }
 }
 
@@ -488,101 +488,101 @@ function parentPaths(path) {
 
 function managedEditRecoveryPaths(root, before, after, previous, added) {
   const current = inspectProjectRecovery(root);
-  assert.equal(previous?.status, 'ready', 'Recuperação anterior não está pronta.');
-  assert.equal(current.status, 'ready', 'Recuperação do update não está pronta.');
+  assert.equal(previous?.status, 'ready', 'The previous recovery is not ready.');
+  assert.equal(current.status, 'ready', 'The update recovery is not ready.');
   if (!previous.store && !current.store) return [];
-  assert.equal(current.store, join(root, recoveryPath), 'Update usou armazenamento de recuperação fora do clone.');
-  if (previous.store) assert.equal(current.store, previous.store, 'O armazenamento de recuperação foi deslocado.');
-  assert.equal(current.generation, previous.generation + 1, 'Update deve registrar uma única geração de recuperação.');
-  assert.equal(current.terminal, 'done', 'A geração do update deve terminar em done.');
-  assert.equal(current.resolvedCount, previous.resolvedCount ?? 0, 'Update não pode resolver gerações anteriores.');
+  assert.equal(current.store, join(root, recoveryPath), 'Update used recovery storage outside the clone.');
+  if (previous.store) assert.equal(current.store, previous.store, 'The recovery storage moved.');
+  assert.equal(current.generation, previous.generation + 1, 'Update must record a single recovery generation.');
+  assert.equal(current.terminal, 'done', 'The update generation must end in done.');
+  assert.equal(current.resolvedCount, previous.resolvedCount ?? 0, 'Update must not resolve earlier generations.');
 
   const journal = `${recoveryPath}/journal`, records = `${journal}/records`, staging = `${journal}/staging`;
   const number = String(current.generation).padStart(12, '0');
   const receipts = ['claim', 'begin', 'done'].map(kind => `${records}/${number}.${kind}.json`);
-  for (const path of receipts) assert.ok(added.has(path) && after[path].kind === 'file', 'Update deve publicar três recibos novos.');
+  for (const path of receipts) assert.ok(added.has(path) && after[path].kind === 'file', 'Update must publish three new receipts.');
   const [claim, begin] = receipts.map(path => json(join(root, path)));
-  assert.equal(claim.previous, previous.head, 'A geração do update não continua a cadeia anterior.');
+  assert.equal(claim.previous, previous.head, 'The update generation does not continue the previous chain.');
 
   const operation = `${recoveryPath}/backups/${begin.id}`;
   const snapshot = `${operation}/snapshot`, stage = `${operation}/stage`, origin = `${operation}/root.json`;
   const manifest = `${snapshot}/manifest.json`, blob = `${snapshot}/blobs/00000001.bin`;
   const originalRoot = { version: 1, target: root, anchor: root, missing: [] };
-  assert.ok(added.has(origin) && after[origin].kind === 'file', 'A transação não registrou sua origem.');
-  assert.equal(after[origin].sha256, hash(JSON.stringify(originalRoot) + '\n'), 'A origem da transação não corresponde ao clone.');
-  if (process.platform !== 'win32') assert.equal(after[origin].mode, 0o600, 'A origem da transação deve ser privada.');
-  assert.ok(added.has(manifest) && after[manifest].kind === 'file', 'A transação não registrou seu manifesto.');
+  assert.ok(added.has(origin) && after[origin].kind === 'file', 'The transaction did not record its origin.');
+  assert.equal(after[origin].sha256, hash(JSON.stringify(originalRoot) + '\n'), 'The transaction origin does not match the clone.');
+  if (process.platform !== 'win32') assert.equal(after[origin].mode, 0o600, 'The transaction origin must be private.');
+  assert.ok(added.has(manifest) && after[manifest].kind === 'file', 'The transaction did not record its manifest.');
   const backupManifest = after[manifest].sha256;
-  assert.equal(begin.manifest, hash(JSON.stringify({ version: 1, originalRoot, backupManifest }) + '\n'), 'O recibo não corresponde ao manifesto da transação.');
+  assert.equal(begin.manifest, hash(JSON.stringify({ version: 1, originalRoot, backupManifest }) + '\n'), 'The receipt does not match the transaction manifest.');
   const parents = parentPaths(statePath);
   assert.deepEqual(verifyRecoveryBackup(join(root, snapshot), backupManifest), {
     manifest: backupManifest, entries: parents.length + 1, files: 1,
-  }, 'Backup de recuperação deve conter somente o estado anterior e seus diretórios.');
+  }, 'The recovery backup must hold only the previous state and its directories.');
   const { entries } = json(join(root, manifest));
   assert.deepEqual(entries.map(({ path, action, type, mode, sha256 }) => ({ path, action, type, mode, sha256 })), [
     ...parents.map(path => ({ path, action: 'retain', type: 'directory', mode: before[path]?.mode, sha256: undefined })),
     { path: statePath, action: 'update', type: 'file', mode: before[statePath].mode, sha256: before[statePath].sha256 },
-  ], 'Backup de recuperação não corresponde ao estado anterior.');
+  ], 'The recovery backup does not match the previous state.');
 
   const privateDirs = [operation, stage, ...parents.map(path => `${stage}/${path}`)];
   for (const path of privateDirs) {
-    assert.ok(added.has(path) && after[path].kind === 'directory', 'Diretório da transação ausente, preexistente ou inválido.');
-    if (process.platform !== 'win32') assert.equal(after[path].mode, 0o700, 'Diretório da transação deve ser privado.');
+    assert.ok(added.has(path) && after[path].kind === 'directory', 'Transaction directory is missing, preexisting, or invalid.');
+    if (process.platform !== 'win32') assert.equal(after[path].mode, 0o700, 'The transaction directory must be private.');
   }
   assertPrivateRecoveryPaths([...privateDirs, origin].map(path => join(root, path)));
 
   // Each staging name is the other hardlink of one of the new journal receipts.
   const identity = path => {
     const stat = lstatSync(join(root, path), { bigint: true });
-    assert.ok(stat.isFile() && stat.ino !== 0n && stat.nlink === 2n, 'Recibo de recuperação precisa de dois hardlinks regulares.');
+    assert.ok(stat.isFile() && stat.ino !== 0n && stat.nlink === 2n, 'A recovery receipt needs two regular hardlinks.');
     return `${stat.dev}:${stat.ino}`;
   };
   const links = [...added].filter(path => path.startsWith(`${staging}/`));
   const expectedLinks = new Set(receipts.map(identity));
-  assert.equal(links.length, receipts.length, 'Staging deve conter apenas os hardlinks dos novos recibos.');
+  assert.equal(links.length, receipts.length, 'Staging must hold only the hardlinks of the new receipts.');
   for (const path of links) {
     assert.match(path.slice(staging.length + 1), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.record$/);
-    assert.ok(expectedLinks.delete(identity(path)), 'Staging não corresponde aos recibos da transação.');
+    assert.ok(expectedLinks.delete(identity(path)), 'Staging does not match the transaction receipts.');
   }
   const initialized = previous.store ? [] : [recoveryPath, journal, records, staging, `${recoveryPath}/backups`, `${recoveryPath}/origin.json`];
   const artifacts = [...initialized, ...privateDirs, origin, snapshot, `${snapshot}/blobs`, manifest, blob, ...receipts, ...links];
-  assert.ok(artifacts.every(path => added.has(path)), 'A transação contém artefatos ausentes ou preexistentes.');
+  assert.ok(artifacts.every(path => added.has(path)), 'The transaction holds missing or preexisting artifacts.');
   return artifacts;
 }
 
 // Once hand-edited, only the ownership entry and the update's backups and
 // recovery receipts may change. Compare all other paths and the Git snapshot.
 function checkPreservedManagedEdit({ root, previousRecovery, before, after, beforeGit, afterGit, managed, edited, outcome, beforeState, state }) {
-  assert.equal(outcome?.ok, true, 'Update com edição humana deve preservar o conteúdo.');
-  assert.ok(outcome.preserved?.some(item => item.path === managed && item.reason === 'edited-managed-file'), 'Edição humana não foi reportada.');
-  assert.deepEqual(outcome.conflicts || [], [], 'Edição preservada não deve ser tratada como conflito.');
-  assert.equal(before[managed]?.kind, 'file', 'Probe exige arquivo regular.');
-  assert.equal(before[managed]?.sha256, hash(edited), 'Snapshot não contém a edição esperada.');
-  assert.deepEqual(after[managed], before[managed], 'Arquivo editado ou suas permissões foram alterados.');
-  assert.ok(beforeState?.files && Object.hasOwn(beforeState.files, managed), 'Arquivo não estava sob propriedade do kit.');
-  assert.ok(state?.files && !Object.hasOwn(state.files, managed), 'Arquivo editado ainda está sob propriedade do kit.');
+  assert.equal(outcome?.ok, true, 'An update with a human edit must preserve the content.');
+  assert.ok(outcome.preserved?.some(item => item.path === managed && item.reason === 'edited-managed-file'), 'The human edit was not reported.');
+  assert.deepEqual(outcome.conflicts || [], [], 'A preserved edit must not be treated as a conflict.');
+  assert.equal(before[managed]?.kind, 'file', 'The probe needs a regular file.');
+  assert.equal(before[managed]?.sha256, hash(edited), 'The snapshot does not hold the expected edit.');
+  assert.deepEqual(after[managed], before[managed], 'The edited file or its permissions changed.');
+  assert.ok(beforeState?.files && Object.hasOwn(beforeState.files, managed), 'The file was not owned by the kit.');
+  assert.ok(state?.files && !Object.hasOwn(state.files, managed), 'The edited file is still owned by the kit.');
   const expectedState = structuredClone(beforeState);
   delete expectedState.files[managed];
-  assert.deepEqual(state, expectedState, 'O estado mudou além da retirada de ownership do arquivo editado.');
-  assert.deepEqual(afterGit, beforeGit, 'Update alterou o Git, índice ou exclusões locais.');
-  assert.equal(before[statePath]?.kind, 'file', 'Estado anterior ausente.');
-  assert.equal(after[statePath]?.kind, 'file', 'Estado posterior ausente.');
-  assert.equal(after[statePath].mode, before[statePath].mode, 'As permissões do estado foram alteradas.');
+  assert.deepEqual(state, expectedState, 'The state changed beyond dropping ownership of the edited file.');
+  assert.deepEqual(afterGit, beforeGit, 'Update changed Git, the index, or the local excludes.');
+  assert.equal(before[statePath]?.kind, 'file', 'The previous state is missing.');
+  assert.equal(after[statePath]?.kind, 'file', 'The later state is missing.');
+  assert.equal(after[statePath].mode, before[statePath].mode, 'The state permissions changed.');
   const backup = outcome.backup;
-  assert.ok(typeof backup === 'string', 'Backup do estado anterior é obrigatório.');
-  assert.match(backup, /^\.pbai4devs\/\.local\/agentdevkit\/backups\/[A-Za-z0-9-]+$/, 'Backup fora do diretório local esperado.');
-  assert.ok(!Object.hasOwn(before, backup), 'Backup informado já existia.');
+  assert.ok(typeof backup === 'string', 'A backup of the previous state is required.');
+  assert.match(backup, /^\.pbai4devs\/\.local\/agentdevkit\/backups\/[A-Za-z0-9-]+$/, 'Backup outside the expected local directory.');
+  assert.ok(!Object.hasOwn(before, backup), 'The reported backup already existed.');
   const backupState = `${backup}/${statePath}`;
   const backupParents = parentPaths(backupState);
-  for (const path of backupParents) assert.equal(after[path]?.kind, 'directory', 'Caminho do backup não é diretório regular.');
-  assert.deepEqual(after[backupState], before[statePath], 'Backup do estado anterior ausente, alterado ou com permissões divergentes.');
+  for (const path of backupParents) assert.equal(after[path]?.kind, 'directory', 'The backup path is not a regular directory.');
+  assert.deepEqual(after[backupState], before[statePath], 'The backup of the previous state is missing, changed, or has different permissions.');
   const altered = Object.keys(before).filter(path => path !== statePath && JSON.stringify(before[path]) !== JSON.stringify(after[path]));
-  assert.deepEqual(altered, [], `Update alterou outros arquivos preexistentes: ${altered.join(', ')}`);
+  assert.deepEqual(altered, [], `Update changed other preexisting files: ${altered.join(', ')}`);
   const added = new Set(Object.keys(after).filter(path => !Object.hasOwn(before, path)));
   const allowed = new Set([...backupParents, backupState]);
   if (root) for (const path of managedEditRecoveryPaths(root, before, after, previousRecovery, added)) allowed.add(path);
   const unexpected = [...added].filter(path => !allowed.has(path));
-  assert.deepEqual(unexpected, [], `Update alterou outros arquivos: ${unexpected.join(', ')}`);
+  assert.deepEqual(unexpected, [], `Update changed other files: ${unexpected.join(', ')}`);
 }
 
 function testProject(project, options, output, env, npm) {
@@ -597,7 +597,7 @@ function testProject(project, options, output, env, npm) {
   const checked = (name, status = 'passed') => { result.checks.push({ name, status }); console.log(`${project.id}: ${name}=${status}`); };
   let baseline, paths;
   try {
-    assert.ok(!existsSync(directory), 'Clone já existe.'); mkdirSync(directory, { recursive: true });
+    assert.ok(!existsSync(directory), 'The clone already exists.'); mkdirSync(directory, { recursive: true });
     git('init', '--quiet', '--template=');
     git('remote', 'add', 'origin', project.repository);
     git('fetch', '--depth=1', '--no-tags', '--no-recurse-submodules', 'origin', project.commit);
@@ -605,7 +605,7 @@ function testProject(project, options, output, env, npm) {
     assert.equal(git('rev-parse', 'HEAD').trim().toLowerCase(), project.commit.toLowerCase());
     validateGitSnapshotPaths(directory);
     const excludePath = join(directory, '.git/info/exclude'), excludeInfo = info(excludePath);
-    assert.ok(!excludeInfo || excludeInfo.isFile() && !excludeInfo.isSymbolicLink(), 'Exclusões locais devem ser arquivo regular.');
+    assert.ok(!excludeInfo || excludeInfo.isFile() && !excludeInfo.isSymbolicLink(), 'Local excludes must be a regular file.');
     const existingExclude = excludeInfo ? readFileSync(excludePath) : Buffer.alloc(0);
     const excludeOriginal = Buffer.concat([existingExclude, existingExclude.length && existingExclude.at(-1) !== 10 ? Buffer.from('\n') : Buffer.alloc(0), Buffer.from('# AgentDevKit OSS human exclusion probe.\n/oss-human-private/\n')]);
     put(excludePath, excludeOriginal);
@@ -620,15 +620,15 @@ function testProject(project, options, output, env, npm) {
     const nativeReference = `${nativeRoot}/skills/oss-preexisting-${project.id}/REFERENCE.md`;
     const nativeAgent = `${nativeRoot}/agents/reviewer.md`;
     const nativeConfig = `${nativeRoot}/settings.local.json`;
-    assert.ok(!existsSync(join(directory, nativeSkill)) && !existsSync(join(directory, nativeReference)), 'Sentinela nativa já existe.');
+    assert.ok(!existsSync(join(directory, nativeSkill)) && !existsSync(join(directory, nativeReference)), 'The native sentinel already exists.');
     writeClone(directory, nativeSkill, `---\nname: oss-preexisting-${project.id}\ndescription: Existing user-owned native skill.\n---\n\n# Existing native skill\n\nPreserve this file.\n`);
-    writeClone(directory, nativeReference, '# Project reference\n\nLeia [manual](https://example.com/manual).\n');
-    assert.ok(!info(join(directory, nativeAgent)) && !info(join(directory, nativeConfig)), 'Configuração sentinela já existe.');
+    writeClone(directory, nativeReference, '# Project reference\n\nRead [manual](https://example.com/manual).\n');
+    assert.ok(!info(join(directory, nativeAgent)) && !info(join(directory, nativeConfig)), 'The sentinel configuration already exists.');
     writeClone(directory, nativeAgent, `---\nname: reviewer\ndescription: Existing project reviewer.\n---\n\n# Project reviewer\n\nPreserve this project-specific agent and its instructions.\n`);
     writeClone(directory, nativeConfig, '{"projectSetting":"preserve-existing-configuration"}\n');
     if (project.dirty) {
       const path = project.dirtyFile || 'README.md';
-      assert.equal(fileSnapshot(directory, path).kind, 'file', `dirty exige ${path} regular.`);
+      assert.equal(fileSnapshot(directory, path).kind, 'file', `dirty requires a regular ${path}.`);
       const comment = path === '.gitignore' ? '\n# AgentDevKit OSS dirty-stage probe.\n' : '\n\n<!-- AgentDevKit OSS dirty-stage probe. -->\n';
       writeClone(directory, path, Buffer.concat([readFileSync(join(directory, path)), Buffer.from(comment)]));
       git('add', '--', path);
@@ -655,14 +655,14 @@ function testProject(project, options, output, env, npm) {
     finally {
       const after = { workspace: workspace(directory), git: gitSnapshot(directory, git) };
       put(join(evidence, 'dry-run-after.json'), JSON.stringify(after, null, 2) + '\n');
-      assert.deepEqual(after, dryBefore, 'Dry-run alterou o clone.'); result.dryRunPreserved = true;
+      assert.deepEqual(after, dryBefore, 'Dry-run changed the clone.'); result.dryRunPreserved = true;
     }
     checked('dry-run-read-only');
     const installed = cli('init', init);
     result.preserved = installed.preserved;
     const state = stateJson(directory, statePath);
-    assert.ok(!Object.hasOwn(state.files, nativeAgent), 'Agente humano foi registrado como propriedade integral do kit.');
-    assert.ok(state.blocks?.[nativeAgent] || installed.preserved?.some(item => item.path === nativeAgent), 'Agente humano em colisão não foi integrado nem preservado.');
+    assert.ok(!Object.hasOwn(state.files, nativeAgent), 'The human agent was recorded as fully owned by the kit.');
+    assert.ok(state.blocks?.[nativeAgent] || installed.preserved?.some(item => item.path === nativeAgent), 'The colliding human agent was neither integrated nor preserved.');
     const verifyLinks = (treeBefore, outcome, requiredReports = []) => {
       const currentState = stateJson(directory, statePath), currentDerived = stateJson(directory, '.pbai4devs/state/derived.json', false) || {};
       checkNativeOwnership(currentState, currentDerived, [nativeSkill, nativeReference, nativeAgent, nativeConfig]);
@@ -680,15 +680,15 @@ function testProject(project, options, output, env, npm) {
     const protectedRun = (name, args, expected = 0) => {
       const before = workspace(directory);
       const text = run(name, process.execPath, args, directory, expected);
-      // The standalone script does not return a structured plan; require that the
-      // Target trees remain stable in the calls of this evidence.
+      // The standalone script returns no structured plan; require that the
+      // target trees stay stable across these calls.
       verifyLinks(before, { plan: [], preserved: [] });
       checkOriginals(directory, baseline, git);
       return text;
     };
     verifyLinks(dryBefore.workspace, installed, ['README.md', ...(project.clients.some(client => ['all', 'claude'].includes(client)) ? ['CLAUDE.md'] : [])]);
     if (project.clients.includes('all') || project.clients.includes('codex')) {
-      assert.equal(fileSnapshot(directory, '.agents/skills/project/configure-project/SKILL.md').kind, 'file', 'Rota nativa do Codex não recebeu a skill.');
+      assert.equal(fileSnapshot(directory, '.agents/skills/project/configure-project/SKILL.md').kind, 'file', 'The native Codex route did not receive the skill.');
     }
     checkOriginals(directory, baseline, git); checked('init-preserves-originals');
     result.ignoreChecks = [];
@@ -711,15 +711,15 @@ function testProject(project, options, output, env, npm) {
     const extraIssues = expectedProjectIssues(project.id, disjointDirectoryNegations);
     for (const issue of extraIssues) {
       if (issue.code === 'private-file-visible' && issue.path.endsWith('/.agentdevkit-ignore-probe')) {
-        assert.equal(info(join(directory, issue.path)), null, `Sonda diagnostica nao deve existir: ${issue.path}`);
+        assert.equal(info(join(directory, issue.path)), null, `The diagnostic probe must not exist: ${issue.path}`);
         run('expected-diagnostic-probe-ignore-check', 'git', [...gitPrefix, 'check-ignore', '--no-index', '--quiet', '--', issue.path], output, null);
-        assert.equal(commands.at(-1).status, 1, `Sonda nao ignorada divergiu do diagnostico: ${issue.path}`);
+        assert.equal(commands.at(-1).status, 1, `The unignored probe differs from the diagnosis: ${issue.path}`);
       } else if (issue.code === 'ignore-ambiguous') {
         const match = issue.path.match(/^\.gitignore: (.*)$/);
-        assert.ok(match, `Origem de regra ambigua inesperada: ${issue.path}`);
+        assert.ok(match, `Unexpected origin of an ambiguous rule: ${issue.path}`);
         const lines = readFileSync(join(directory, '.gitignore'), 'utf8').split(/\r?\n/);
-        assert.ok(lines.includes(match[1]), `Regra de origem ausente: ${issue.path}`);
-      } else assert.fail(`Diagnostico de projeto nao suportado: ${JSON.stringify(issue)}`);
+        assert.ok(lines.includes(match[1]), `Source rule is missing: ${issue.path}`);
+      } else assert.fail(`Unsupported project diagnosis: ${JSON.stringify(issue)}`);
     }
     const doctor = name => {
       const observation = privateObservation();
@@ -752,21 +752,21 @@ function testProject(project, options, output, env, npm) {
       checkStandaloneSync(stderr, syncOutcome);
       // The normal verifier stops at sync when private data is visible. Sync
       // was checked above; separately execute the remaining resource checks.
-      const script = 'import { verifyResources } from "./.pbai4devs/scripts/check-resources/SCRIPT.mjs"; const result = verifyResources({root: process.cwd(), synchronize() {}}); if (!Array.isArray(result.messages) || !result.messages.includes("recursos=passed")) throw Error("Verificação de recursos incompleta"); for (const message of result.messages) console.log(message);';
+      const script = 'import { verifyResources } from "./.pbai4devs/scripts/check-resources/SCRIPT.mjs"; const result = verifyResources({root: process.cwd(), synchronize() {}}); if (!Array.isArray(result.messages) || !result.messages.includes("recursos=passed")) throw Error("Incomplete resource check"); for (const message of result.messages) console.log(message);';
       run('installed-resource-check-after-sync-diagnostic', process.execPath, ['--input-type=module', '-e', script], directory);
       result.resourceCheck = 'sync-private-block-then-resource-check';
     } else result.resourceCheck = 'normal';
     checkOriginals(directory, baseline, git); checked('standalone-sync-preserves-agents');
     const stable = workspace(directory);
     protectedCli('init-repeat', init); protectedCli('update-repeat', ['update', '--target', directory, '--yes']);
-    assert.deepEqual(workspace(directory), stable, 'Repetição alterou a instalação.');
+    assert.deepEqual(workspace(directory), stable, 'A repeat changed the installation.');
     checkOriginals(directory, baseline, git); checked('idempotent');
     protectedCli('update-force-preservation', ['update', '--target', directory, '--yes', '--force']);
     protectedRun('standalone-force-preservation', ['.pbai4devs/scripts/sync-agents/SCRIPT.mjs', '--force']);
-    assert.deepEqual(workspace(directory), stable, 'Sincronização forçada alterou configuração preservada ou instalação estável.');
+    assert.deepEqual(workspace(directory), stable, 'A forced sync changed preserved configuration or a stable installation.');
     checkOriginals(directory, baseline, git); checked('force-preserves-existing-agents');
     const skillPath = `.pbai4devs/skills/project/oss-user-${project.id}/SKILL.md`;
-    assert.ok(!existsSync(join(directory, skillPath)), 'Skill de teste já existe.');
+    assert.ok(!existsSync(join(directory, skillPath)), 'The test skill already exists.');
     const skill = `---\nname: oss-user-${project.id}\ndescription: User-owned OSS compatibility fixture.\n---\n\n# OSS user skill\n\nPreserve this user-owned resource.\n`;
     writeClone(directory, skillPath, skill);
     baseline.files[skillPath] = fileSnapshot(directory, skillPath);
@@ -778,7 +778,7 @@ function testProject(project, options, output, env, npm) {
     checkOriginals(directory, baseline, git); checked('user-skill-preserved');
     const managed = '.pbai4devs/rules/quality/RULE.md', original = readFileSync(join(directory, managed));
     const beforeState = stateJson(directory, statePath);
-    assert.equal(beforeState.files[managed], hash(original), 'Probe exige arquivo comprovadamente gerenciado.');
+    assert.equal(beforeState.files[managed], hash(original), 'The probe needs a file proven to be managed.');
     try {
       const edited = Buffer.concat([original, Buffer.from('\n<!-- Deliberate human edit. -->\n')]);
       writeClone(directory, managed, edited);
@@ -788,13 +788,13 @@ function testProject(project, options, output, env, npm) {
       const after = workspace(directory), afterGit = gitSnapshot(directory, git);
       checkPreservedManagedEdit({ root: directory, previousRecovery, before, after, beforeGit, afterGit, managed, edited, outcome, beforeState, state: stateJson(directory, statePath) });
       const repeat = protectedCli('update-human-edit-repeat', ['update', '--target', directory, '--yes']);
-      assert.equal(repeat.changed, false, 'Repetição alterou a instalação com edição humana.');
-      assert.deepEqual(workspace(directory), after, 'Repetição alterou arquivos preservados ou estado.');
-      assert.deepEqual(gitSnapshot(directory, git), afterGit, 'Repetição alterou o Git.');
+      assert.equal(repeat.changed, false, 'A repeat changed the installation with a human edit.');
+      assert.deepEqual(workspace(directory), after, 'A repeat changed preserved files or state.');
+      assert.deepEqual(gitSnapshot(directory, git), afterGit, 'A repeat changed Git.');
       doctor('doctor-human-edit');
       syncCheck('sync-human-edit');
     } finally { writeClone(directory, managed, original); }
-    assert.deepEqual(readFileSync(join(directory, managed)), original, 'Arquivo da fixture não foi restaurado.');
+    assert.deepEqual(readFileSync(join(directory, managed)), original, 'The fixture file was not restored.');
     checkOriginals(directory, baseline, git); checked('human-edit-preserved-and-restored');
     put(join(evidence, 'after.json'), JSON.stringify({ files: originalSnapshot(directory, paths), git: gitSnapshot(directory, git) }, null, 2) + '\n');
     assert.ok(commands.every(command => command.command !== 'git' || !command.args.includes('push')));
@@ -805,7 +805,7 @@ function testProject(project, options, output, env, npm) {
     if (baseline) try {
       put(join(evidence, 'after.json'), JSON.stringify({ files: originalSnapshot(directory, paths), git: gitSnapshot(directory, git) }, null, 2) + '\n');
       checkOriginals(directory, baseline, git); result.originalsPreserved = true;
-    } catch (failure) { result.originalsPreserved = false; result.failures.push(`Preservação: ${failure.message}`); }
+    } catch (failure) { result.originalsPreserved = false; result.failures.push(`Preservation: ${failure.message}`); }
   }
   result.commands = commands.length;
   result.evidence = portable(relative(output, evidence));
@@ -817,12 +817,12 @@ function testProject(project, options, output, env, npm) {
 export function main(args = process.argv.slice(2)) {
   const options = parse(args);
   if (options.help) {
-    console.log('Uso: node tests/oss-compatibility.mjs [--project id] [--output tmp/oss-compatibility/execucao-nova] [--version x.y.z] [--tarball arquivo.tgz]\nClona commits públicos fixos, sem executar aplicações. Por padrão empacota o checkout. Para verificar o npm público, passe --version sem --tarball. Saídas permanecem em tmp/ ignorado.');
+    console.log('Usage: node tests/oss-compatibility.mjs [--project id] [--output tmp/oss-compatibility/new-run] [--version x.y.z] [--tarball file.tgz]\nClones pinned public commits without running their applications. By default it packs the checkout. To check the public npm package, pass --version without --tarball. Output stays in the ignored tmp/.');
     return 0;
   }
   assert.ok(Number(process.versions.node.split('.')[0]) >= 24, 'Use Node.js 24+.');
   const selected = projects(options), output = outputDirectory(options.output), npm = findNpmCli();
-  assert.ok(npm, 'npm CLI não encontrado junto ao Node ou no PATH.');
+  assert.ok(npm, 'npm CLI was not found next to Node or on PATH.');
   const prepared = prepareOutput(output);
   prepared.verifyOutput();
   const env = environment(output);
@@ -848,11 +848,11 @@ export function main(args = process.argv.slice(2)) {
     health: results.some(result => result.diagnostics?.status === 'attention-required') ? 'attention-required' : 'healthy', version: options.version,
     packageSource: { ...options.packageSource, ...(options.tarball ? { unchanged: archiveUnchanged } : {}) },
     node: process.version, platform: process.platform, arch: process.arch, output, results,
-    limits: ['Somente compatibilidade de instalação do kit; aplicações, builds e serviços não foram executados.',
-      'Sem push, alteração de remotes após o clone, configuração global ou credenciais npm.',
-      'Links para a raiz do projeto têm identidade, plano e ownership verificados, mas não toda a árvore de destino.',
-      'status=passed valida preservação e comportamento esperado; consulte health e results[].diagnostics para pendências do projeto.',
-      'Resultados limitados aos commits, clientes, sistema operacional e runtime registrados.'] };
+    limits: ['Only kit installation compatibility; applications, builds, and services did not run.',
+      'No push, no remote changes after the clone, no global configuration, and no npm credentials.',
+      'Links to the project root have identity, plan, and ownership checked, but not the whole target tree.',
+      'status=passed validates preservation and expected behavior; see health and results[].diagnostics for project issues.',
+      'Results are limited to the recorded commits, clients, operating system, and runtime.'] };
   prepared.verifyOutput();
   put(join(output, 'REPORT.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ status: report.status, health: report.health, projects: results.length, report: join(output, 'REPORT.json') }));

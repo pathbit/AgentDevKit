@@ -17,25 +17,25 @@ const marker = '<!-- AgentDevKit documentation compatibility fixture -->';
 
 function checkedPath(root, path, { absent = false } = {}) {
   assert.ok(typeof path === 'string' && path && !isAbsolute(path) && !/[\\\x00-\x1f]/.test(path)
-    && !path.split('/').some(part => !part || ['.', '..', '.git'].includes(part)), 'Caminho documental inválido.');
+    && !path.split('/').some(part => !part || ['.', '..', '.git'].includes(part)), 'Invalid documentation path.');
   let current = root;
   for (const part of path.split('/')) {
     const parent = info(current);
-    if (parent?.isDirectory()) assert.ok(!readdirSync(current).some(name => name !== part && name.toLowerCase() === part.toLowerCase()), `Alias de caixa recusado: ${path}`);
+    if (parent?.isDirectory()) assert.ok(!readdirSync(current).some(name => name !== part && name.toLowerCase() === part.toLowerCase()), `Case alias refused: ${path}`);
     current = join(current, part);
-    assert.ok(!info(current)?.isSymbolicLink(), `Link documental recusado: ${path}`);
+    assert.ok(!info(current)?.isSymbolicLink(), `Documentation link refused: ${path}`);
   }
-  if (absent) assert.equal(info(current), null, `Destino já existe: ${path}`);
+  if (absent) assert.equal(info(current), null, `Destination already exists: ${path}`);
   return current;
 }
 
 export function selectReadme(documentation, projectId) {
-  assert.ok(Array.isArray(documentation?.files), 'O pacote não fornece inventário documental.');
+  assert.ok(Array.isArray(documentation?.files), 'The package provides no documentation inventory.');
   const readmes = documentation.files.filter(file => file.kind === 'file' && file.role === 'readme' && /^[a-f0-9]{64}$/.test(file.sha256 || ''));
   const selected = (projectId === 'zod' && readmes.find(file => file.path === 'packages/zod/README.md'))
     || readmes.find(file => !file.path.includes('/'))
     || readmes.sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path))[0];
-  assert.ok(selected, 'Nenhum README regular e inventariado está disponível; não seguir links.');
+  assert.ok(selected, 'No regular README from the inventory is available; links are not followed.');
   return selected;
 }
 
@@ -48,8 +48,8 @@ export function createAdditivePlan(root, documentation, project) {
   const selected = selectReadme(documentation, project.id);
   const file = checkedPath(root, selected.path);
   const before = readFileSync(file);
-  assert.equal(hash(before), selected.sha256, 'README mudou após o inventário.');
-  assert.ok(!before.includes(Buffer.from(marker)), 'O exercício já foi aplicado a este clone.');
+  assert.equal(hash(before), selected.sha256, 'The README changed after the inventory.');
+  assert.ok(!before.includes(Buffer.from(marker)), 'The exercise was already applied to this clone.');
   const existingRoot = ['docs', 'documentation', 'doc', 'packages/docs'].find(path => {
     try { return info(checkedPath(root, path))?.isDirectory(); } catch { return false; }
   });
@@ -82,15 +82,15 @@ export function applyAdditiveFixture(root, plan) {
   const indexInfo = info(indexPath);
   if (hash(current) === plan.append.afterSha256 && indexInfo?.isFile()
     && hash(readFileSync(indexPath)) === plan.create.sha256) return { changed: false };
-  assert.equal(hash(current), plan.append.beforeSha256, 'Documento mudou depois do plano; nada será escrito.');
-  assert.equal(indexInfo, null, 'O índice apareceu depois do plano; nada será sobrescrito.');
+  assert.equal(hash(current), plan.append.beforeSha256, 'The document changed after the plan; nothing will be written.');
+  assert.equal(indexInfo, null, 'The index appeared after the plan; nothing will be overwritten.');
   const original = lstatSync(appendPath);
   const fd = openSync(appendPath, constants.O_WRONLY | constants.O_APPEND | (constants.O_NOFOLLOW || 0));
   try {
     const opened = fstatSync(fd), present = lstatSync(appendPath);
     assert.ok(opened.isFile() && !present.isSymbolicLink() && opened.dev === original.dev && opened.ino === original.ino
-      && present.dev === opened.dev && present.ino === opened.ino, 'Documento foi substituído depois do plano.');
-    assert.equal(hash(readFileSync(appendPath)), plan.append.beforeSha256, 'Documento mudou antes da adição.');
+      && present.dev === opened.dev && present.ino === opened.ino, 'The document was replaced after the plan.');
+    assert.equal(hash(readFileSync(appendPath)), plan.append.beforeSha256, 'The document changed before the addition.');
     mkdirSync(dirname(indexPath), { recursive: true });
     checkedPath(root, plan.create.path, { absent: true });
     // Exclusive creation cannot replace a file created after the preflight.
@@ -99,7 +99,7 @@ export function applyAdditiveFixture(root, plan) {
     let offset = 0;
     while (offset < added.length) {
       const written = writeSync(fd, added, offset, added.length - offset);
-      assert.ok(written > 0, 'Adição documental não progrediu.'); offset += written;
+      assert.ok(written > 0, 'The documentation write made no progress.'); offset += written;
     }
   } finally { closeSync(fd); }
   assert.equal(hash(readFileSync(appendPath)), plan.append.afterSha256);
@@ -110,17 +110,17 @@ export function assertAdditivePreservation(root, before, plan, originalBytes) {
   const after = workspace(root);
   for (const [path, snapshot] of Object.entries(before)) {
     if (path === plan.append.path) continue;
-    assert.deepEqual(after[path], snapshot, `Arquivo fora do plano alterado: ${path}`);
+    assert.deepEqual(after[path], snapshot, `A file outside the plan changed: ${path}`);
   }
   const content = readFileSync(checkedPath(root, plan.append.path));
-  assert.ok(content.subarray(0, originalBytes.length).equals(originalBytes), 'Conteúdo original removido ou substituído.');
+  assert.ok(content.subarray(0, originalBytes.length).equals(originalBytes), 'The original content was removed or replaced.');
   assert.equal(hash(content), plan.append.afterSha256);
-  assert.equal(after[plan.append.path].mode, before[plan.append.path].mode, 'Permissão do README mudou.');
+  assert.equal(after[plan.append.path].mode, before[plan.append.path].mode, 'The README permission changed.');
   const allowed = new Set([plan.create.path]);
   let parent = posix.dirname(plan.create.path);
   while (parent !== '.') { allowed.add(parent); parent = posix.dirname(parent); }
-  for (const path of Object.keys(after)) if (!Object.hasOwn(before, path)) assert.ok(allowed.has(path), `Caminho criado fora do plano: ${path}`);
-  for (const path of plan.links) assert.ok(info(checkedPath(root, path))?.isFile(), `Link do índice não aponta a arquivo regular: ${path}`);
+  for (const path of Object.keys(after)) if (!Object.hasOwn(before, path)) assert.ok(allowed.has(path), `A path was created outside the plan: ${path}`);
+  for (const path of plan.links) assert.ok(info(checkedPath(root, path))?.isFile(), `An index link does not point to a regular file: ${path}`);
   return after;
 }
 
@@ -169,38 +169,38 @@ function exerciseProject(project, options, output, envRoot, env, npm) {
     checkSyncIssues(baselineSync, null, true, expectedBlocking);
     put(join(evidence, 'before.json'), JSON.stringify({ workspace: before, git: gitBefore }, null, 2) + '\n');
     const inspected = JSON.parse(run('inventory-before', process.execPath, [inspector], root));
-    assert.deepEqual(workspace(root), before, 'Inventário alterou o clone.');
-    assert.deepEqual(gitSnapshot(root, git), gitBefore, 'Inventário alterou o Git.');
+    assert.deepEqual(workspace(root), before, 'The inventory changed the clone.');
+    assert.deepEqual(gitSnapshot(root, git), gitBefore, 'The inventory changed Git.');
     put(join(evidence, 'inventory-before.json'), JSON.stringify(inspected.documentation, null, 2) + '\n'); checked('inventory-read-only');
     const plan = createAdditivePlan(root, inspected.documentation, project);
     const original = readFileSync(checkedPath(root, plan.append.path));
     put(join(evidence, 'PLAN.json'), JSON.stringify(plan, null, 2) + '\n');
     applyAdditiveFixture(root, plan);
     const afterEdit = assertAdditivePreservation(root, before, plan, original);
-    assert.deepEqual(gitSnapshot(root, git), gitBefore, 'Edição alterou índice/configuração/histórico Git.'); checked('additive-edit');
+    assert.deepEqual(gitSnapshot(root, git), gitBefore, 'The edit changed the Git index, configuration or history.'); checked('additive-edit');
     put(join(evidence, 'after-edit.json'), JSON.stringify({ workspace: afterEdit, git: gitSnapshot(root, git) }, null, 2) + '\n');
     assert.equal(applyAdditiveFixture(root, plan).changed, false);
-    assert.deepEqual(workspace(root), afterEdit, 'Repetição da fixture alterou arquivos.'); checked('fixture-idempotent');
+    assert.deepEqual(workspace(root), afterEdit, 'Repeating the fixture changed files.'); checked('fixture-idempotent');
     cli('update-documents', ['update', '--target', root, '--yes']);
     const doctor = cli('doctor-documents', ['doctor', '--target', root], expected);
     const sync = cli('sync-documents', syncArgs, expected);
     checkDoctorIssues(doctor, null, true, expectedBlocking);
     checkSyncIssues(sync, null, true, expectedBlocking);
-    assert.deepEqual(sync.localIgnore.pending, baselineSync.localIgnore.pending, 'A manutenção alterou os diagnósticos de ignore.');
+    assert.deepEqual(sync.localIgnore.pending, baselineSync.localIgnore.pending, 'Maintenance changed the ignore diagnostics.');
     const standalone = run('standalone-documents', process.execPath, ['.pbai4devs/scripts/sync-agents/SCRIPT.mjs', '--check'], root, expected);
     checkStandaloneSync(standalone, sync);
     result.diagnostics = { status, expectedBlocking };
-    assert.deepEqual(workspace(root), afterEdit, 'Manutenção do kit reescreveu documentos.');
-    assert.deepEqual(gitSnapshot(root, git), gitBefore, 'Git alterado após manutenção do kit.');
+    assert.deepEqual(workspace(root), afterEdit, 'Kit maintenance rewrote documents.');
+    assert.deepEqual(gitSnapshot(root, git), gitBefore, 'Git changed after kit maintenance.');
     checked('kit-preserves-additions');
     const afterInventory = JSON.parse(run('inventory-after', process.execPath, [inspector], root));
     const discovered = afterInventory.documentation.files.find(file => file.path === plan.create.path);
     assert.equal(discovered?.kind, 'file'); assert.equal(discovered.sha256, plan.create.sha256);
     assert.equal(afterInventory.documentation.files.find(file => file.path === plan.append.path)?.sha256, plan.append.afterSha256);
-    assert.deepEqual(workspace(root), afterEdit, 'Segundo inventário alterou o clone.'); checked('new-index-discovered');
+    assert.deepEqual(workspace(root), afterEdit, 'The second inventory changed the clone.'); checked('new-index-discovered');
     if (verifyLegacySurvey(cli, root, options.version, { local: Boolean(options.tarball) })) {
-      assert.deepEqual(workspace(root), afterEdit, 'Levantamento legado alterou o clone.');
-      assert.deepEqual(gitSnapshot(root, git), gitBefore, 'Levantamento legado alterou o Git.');
+      assert.deepEqual(workspace(root), afterEdit, 'The legacy survey changed the clone.');
+      assert.deepEqual(gitSnapshot(root, git), gitBefore, 'The legacy survey changed Git.');
       checked('legacy-survey-read-only');
     }
     put(join(evidence, 'inventory-after.json'), JSON.stringify(afterInventory.documentation, null, 2) + '\n');
@@ -223,16 +223,16 @@ function exerciseEmpty(options, output, envRoot, env, npm) {
     assert.deepEqual(workspace(root), {});
     cli('init-empty', ['init', '--target', root, '--agents', 'codex', '--lang', 'en', '--yes']);
     const before = workspace(root), inspected = JSON.parse(run('inventory-empty', process.execPath, [inspector], root));
-    assert.deepEqual(workspace(root), before, 'Inventário alterou o projeto vazio.');
+    assert.deepEqual(workspace(root), before, 'The inventory changed the empty project.');
     assert.ok(inspected.documentation?.files.some(file => file.role === 'readme'));
-    assert.ok(!inspected.documentation.files.some(file => ['product', 'prd', 'design', 'spec', 'roadmap', 'ux-ui'].includes(file.role)), 'Documentação de produto inventada.');
-    for (const name of ['docs', 'prd.md', 'PRD.md', 'design.md', 'DESIGN.md']) assert.equal(info(join(root, name)), null, `Documento de produto inesperado: ${name}`);
+    assert.ok(!inspected.documentation.files.some(file => ['product', 'prd', 'design', 'spec', 'roadmap', 'ux-ui'].includes(file.role)), 'Product documentation was invented.');
+    for (const name of ['docs', 'prd.md', 'PRD.md', 'design.md', 'DESIGN.md']) assert.equal(info(join(root, name)), null, `Unexpected product document: ${name}`);
     assert.equal(inspected.maturity.planning.prd.present, false); assert.equal(inspected.maturity.planning.design.present, false);
     cli('init-empty-repeat', ['init', '--target', root, '--agents', 'codex', '--lang', 'en', '--yes']);
     cli('update-empty', ['update', '--target', root, '--yes']); cli('doctor-empty', ['doctor', '--target', root]);
     cli('sync-empty', ['sync', '--check', '--target', root]);
     const assessedLegacy = verifyLegacySurvey(cli, root, options.version, { empty: true, local: Boolean(options.tarball) });
-    assert.deepEqual(workspace(root), before, 'Repetição alterou o projeto vazio.');
+    assert.deepEqual(workspace(root), before, 'Repeating the commands changed the empty project.');
     put(join(evidence, 'inventory.json'), JSON.stringify(inspected, null, 2) + '\n');
     Object.assign(result, { status: 'passed', noInventedProductDecisions: true, checks: [
       { name: 'inventory-read-only', status: 'passed' }, { name: 'product-documents-pending', status: 'passed' }, { name: 'idempotent', status: 'passed' },
@@ -246,7 +246,7 @@ function exerciseEmpty(options, output, envRoot, env, npm) {
 export function main(args = process.argv.slice(2)) {
   const options = parseCompatibilityArgs(args);
   if (options.help) {
-    console.log('Uso: node tests/documentation-compatibility.mjs [--project id] [--output tmp/documentation-compatibility/execucao-nova] [--version x.y.z] [--tarball arquivo.tgz]\nPor padrão testa o pacote do checkout. Executa a matriz OSS e um exercício de documentação aditiva, além de um projeto vazio.');
+    console.log('Usage: node tests/documentation-compatibility.mjs [--project id] [--output tmp/documentation-compatibility/new-run] [--version x.y.z] [--tarball file.tgz]\nBy default it tests the package of the checkout. It runs the OSS matrix, an additive documentation exercise and an empty project.');
     return 0;
   }
   assert.ok(Number(process.versions.node.split('.')[0]) >= 24, 'Use Node.js 24+.');
@@ -263,20 +263,20 @@ export function main(args = process.argv.slice(2)) {
   };
   const packageIntactBeforeDocuments = packageIntact();
   const report = { status: 'failed', version: options.version, packageSource: original.packageSource, installationStatus: original.status, output, results: [],
-    limits: ['A autoria documental deste harness é uma fixture explícita, não um agente autônomo.',
-      'Somente adições locais aprovadas para o teste; nenhuma especificação ou decisão de produto é inventada.',
+    limits: ['The documentation written by this harness is an explicit fixture, not the work of an autonomous agent.',
+      'Only local additions approved for the test; no specification or product decision is invented.',
       ...original.limits] };
   if (baseStatus === 0 && packageIntactBeforeDocuments) {
     const envRoot = join(output, 'documentation-environment'); mkdirSync(envRoot);
-    const env = environment(envRoot), npm = findNpmCli(); assert.ok(npm, 'npm CLI não encontrado.');
+    const env = environment(envRoot), npm = findNpmCli(); assert.ok(npm, 'The npm CLI was not found.');
     report.results = original.results.map(project => exerciseProject(project, options, output, envRoot, env, npm));
     report.results.push(exerciseEmpty(options, output, envRoot, env, npm));
     report.status = report.results.every(result => result.status === 'passed') ? 'passed' : 'failed';
-  } else report.failure = 'Matriz de instalação falhou; exercícios documentais não foram executados.';
+  } else report.failure = 'The installation matrix failed; the documentation exercises did not run.';
   if (options.tarball) {
     const unchanged = packageIntactBeforeDocuments && packageIntact();
     report.packageSource = { ...report.packageSource, unchanged };
-    if (!unchanged) { report.status = 'failed'; report.failure = 'O pacote mudou durante a validação.'; }
+    if (!unchanged) { report.status = 'failed'; report.failure = 'The package changed during validation.'; }
   }
   put(join(output, 'DOCUMENTATION-REPORT.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ status: report.status, scenarios: report.results.length, report: join(output, 'DOCUMENTATION-REPORT.json') }));

@@ -16,11 +16,11 @@ function put(root, path, content) {
 }
 
 for (const [language, expected] of [['pt', 'Contagem de hardlinks não verificada'], ['en', 'Hardlink count could not be verified'], ['es', 'Número de enlaces físicos no verificado']]) for (const json of [false, true]) {
-  test(`CLI informa contagem não verificada em ${language} json=${json}`, { timeout: 120000 }, async t => {
+  test(`CLI reports an unverified count in ${language} json=${json}`, { timeout: 120000 }, async t => {
     const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-unknown-cli-')));
     t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
     assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-    put(root, 'AGENTS.md', '# Instrução humana\n');
+    put(root, 'AGENTS.md', '# Human instruction\n');
     const target = join(root, 'AGENTS.md'), original = fs.readFileSync(target), lstat = fs.lstatSync; let injected = false, output = '';
     t.mock.method(fs, 'lstatSync', (file, ...args) => {
       const info = lstat(file, ...args);
@@ -41,32 +41,32 @@ for (const [language, expected] of [['pt', 'Contagem de hardlinks não verificad
   });
 }
 
-for (const kind of ['sync', 'install']) for (const [name, links] of [['zero', 0], ['ausente', undefined], ['nan', NaN], ['negativa', -1], ['fracionária', 1.5], ['infinita', Infinity], ['imprecisa', Number.MAX_SAFE_INTEGER + 1]]) {
-  test(`${kind}: contagem ${name} não é prova de hardlink ausente`, { timeout: 120000 }, t => {
+for (const kind of ['sync', 'install']) for (const [name, links] of [['zero', 0], ['missing', undefined], ['nan', NaN], ['negative', -1], ['fractional', 1.5], ['infinite', Infinity], ['imprecise', Number.MAX_SAFE_INTEGER + 1]]) {
+  test(`${kind}: a ${name} count does not prove that there is no hardlink`, { timeout: 120000 }, t => {
     const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'adk-unknown-link-')));
     t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); fs.rmSync(root, { recursive: true, force: true }); });
     assert.equal(spawnSync('git', ['init', '-q', root]).status, 0);
-    put(root, '.gitignore', '# humano\n'); put(root, 'humano.txt', 'staged\n');
-    assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'humano.txt']).status, 0);
-    fs.appendFileSync(join(root, 'humano.txt'), 'unstaged\n');
+    put(root, '.gitignore', '# human\n'); put(root, 'human.txt', 'staged\n');
+    assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore', 'human.txt']).status, 0);
+    fs.appendFileSync(join(root, 'human.txt'), 'unstaged\n');
     let path, operation;
     if (kind === 'sync') {
-      put(root, '.pbai4devs/espelhos.conf', 'agente|.claude|plano\n');
+      put(root, '.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
       for (const name of ['agents.ignore', 'shared.ignore', 'local.ignore', 'clients.json']) put(root, `.pbai4devs/templates/gitignore/${name}`, fs.readFileSync(new URL(`../.pbai4devs/templates/gitignore/${name}`, import.meta.url)));
       const source = '.pbai4devs/skills/demo/SKILL.md';
       put(root, source, '---\nname: demo\ndescription: Original.\n---\n\n# Demo\n');
       const options = { root, localIgnores: false, generateEntrypoints: false, output() {} };
       synchronize(options); path = '.claude/skills/demo/SKILL.md';
-      put(root, source, '---\nname: demo\ndescription: Alterada.\n---\n\n# Demo\n');
+      put(root, source, '---\nname: demo\ndescription: Changed.\n---\n\n# Demo\n');
       operation = () => synchronize(options);
     } else {
-      path = 'gerenciado.txt'; put(root, path, 'original\n');
+      path = 'managed.txt'; put(root, path, 'original\n');
       const original = fs.readFileSync(join(root, path));
-      const plan = { target: root, canApply: true, language: 'pt', changes: [{ path, action: 'update', content: Buffer.from('novo\n'), beforeHash: createHash('sha256').update(original).digest('hex') }], localIgnore: { edits: [] }, retiredRoots: [] };
+      const plan = { target: root, canApply: true, language: 'en', changes: [{ path, action: 'update', content: Buffer.from('new\n'), beforeHash: createHash('sha256').update(original).digest('hex') }], localIgnore: { edits: [] }, retiredRoots: [] };
       operation = () => applyPlan(plan);
     }
     const target = join(root, path), bytes = fs.readFileSync(target), identity = fs.statSync(target, { bigint: true });
-    const paths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'humano.txt'];
+    const paths = ['.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'human.txt'];
     const snapshots = new Map(paths.map(item => [item, fs.readFileSync(join(root, item))]));
     const lstat = fs.lstatSync; let injected = false;
     t.mock.method(fs, 'lstatSync', (file, ...args) => {

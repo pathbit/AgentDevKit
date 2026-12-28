@@ -8,7 +8,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const packageRoot = process.env.ADK_PACKAGE_ROOT;
-if (!packageRoot || !isAbsolute(packageRoot)) throw Error('ADK_PACKAGE_ROOT deve apontar para um pacote local absoluto.');
+if (!packageRoot || !isAbsolute(packageRoot)) throw Error('ADK_PACKAGE_ROOT must point to an absolute local package.');
 const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
 assert.equal(pkg.name, '@pathbit/agentdevkit');
 const root = mkdtempSync(join(tmpdir(), 'agentdevkit-container-'));
@@ -19,7 +19,7 @@ Object.assign(env, { GIT_OPTIONAL_LOCKS: '0', GIT_CONFIG_NOSYSTEM: '1', GIT_CONF
 const run = (file, args) => {
   const result = spawnSync(file, args, { cwd: target, env, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
   assert.ifError(result.error); assert.equal(result.signal, null);
-  assert.equal(result.status, 0, `${file} ${args[0]} falhou: ${result.stderr || result.stdout}`);
+  assert.equal(result.status, 0, `${file} ${args[0]} failed: ${result.stderr || result.stdout}`);
   return result.stdout;
 };
 const git = (...args) => run('git', ['-C', target, '-c', 'core.fsmonitor=false', ...args]);
@@ -33,7 +33,7 @@ const snapshot = path => {
   for (const component of path.split('/').slice(0, -1)) {
     parent = join(parent, component); let ancestor;
     try { ancestor = lstatSync(parent); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-    assert.ok(ancestor.isDirectory() && !ancestor.isSymbolicLink(), `Ancestral inseguro: ${path}`);
+    assert.ok(ancestor.isDirectory() && !ancestor.isSymbolicLink(), `Unsafe ancestor: ${path}`);
   }
   const file = join(target, path); let item;
   try { item = lstatSync(file); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
@@ -43,11 +43,11 @@ const snapshot = path => {
   return { type: item.isDirectory() ? 'directory' : 'other', mode };
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const human = '# Instruções humanas\n\nPreservar esta instrução sintética.\n';
-const ignore = '# Regras próprias\n/build/\n';
+const human = '# Human instructions\n\nKeep this synthetic instruction.\n';
+const ignore = '# Own rules\n/build/\n';
 const staged = '{"team":"staged"}\n', working = '{"team":"working"}\n';
-const skill = '---\nname: own-skill\ndescription: Fixture humana.\n---\n\n# Skill própria\n';
-const readme = '# Projeto existente\n\nConteúdo sintético.\n';
+const skill = '---\nname: own-skill\ndescription: Human fixture.\n---\n\n# Own skill\n';
+const readme = '# Existing project\n\nSynthetic content.\n';
 try {
   git('init', '--quiet', '--template=');
   put('AGENTS.md', human); put('.gitignore', ignore); put('README.md', readme);
@@ -57,11 +57,11 @@ try {
   const before = Object.fromEntries(['.git/HEAD', '.git/index', '.git/config', '.git/info/exclude', '.gitignore', 'README.md', '.claude/settings.json', '.claude/skills/own-skill/SKILL.md'].map(path => [path, snapshot(path)]));
   const agentBefore = snapshot('AGENTS.md');
   const check = () => {
-    for (const [path, expected] of Object.entries(before)) assert.deepEqual(snapshot(path), expected, `Arquivo alterado: ${path}`);
+    for (const [path, expected] of Object.entries(before)) assert.deepEqual(snapshot(path), expected, `File changed: ${path}`);
     const agentAfter = snapshot('AGENTS.md');
     assert.equal(agentAfter?.type, 'file'); assert.equal(agentAfter.mode, agentBefore.mode);
     const content = readFileSync(join(target, 'AGENTS.md'), 'utf8');
-    assert.ok(content.startsWith(human), 'Instruções humanas foram alteradas.');
+    assert.ok(content.startsWith(human), 'Human instructions were changed.');
     const begin = '<!-- BEGIN AGENTDEVKIT -->', end = '<!-- END AGENTDEVKIT -->';
     const start = content.indexOf(begin), finish = content.indexOf(end, start + begin.length);
     assert.ok(start >= human.length && finish > start && content.indexOf(begin, start + begin.length) === -1);
@@ -75,7 +75,7 @@ try {
   for (const args of [['init', '--agents', 'claude', '--yes'], ['doctor'], ['sync', '--check'], ['update', '--force', '--yes'], ['doctor'], ['sync', '--check']]) {
     cli(...args); check(); steps.push(args.join(' '));
   }
-  console.log(JSON.stringify({ status: 'passed', packageVersion: pkg.version, runtime: process.version, steps, preservedExactly: Object.keys(before), extendedWithoutChangingOriginal: ['AGENTS.md'], limits: ['Projeto sintético único; snapshots não detectam mudanças revertidas no mesmo processo.', 'Não executa fluxos de skills ou agentes.', 'Não exercita falhas de recuperação nem Windows.'] }));
+  console.log(JSON.stringify({ status: 'passed', packageVersion: pkg.version, runtime: process.version, steps, preservedExactly: Object.keys(before), extendedWithoutChangingOriginal: ['AGENTS.md'], limits: ['Single synthetic project; snapshots do not detect changes reverted in the same process.', 'Does not run skill or agent workflows.', 'Does not exercise recovery failures or Windows.'] }));
 } finally {
   rmSync(resolve(root), { recursive: true, force: true });
 }

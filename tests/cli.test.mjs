@@ -24,16 +24,16 @@ function fixture(t) {
 }
 const put = (root, path, value) => { const file = join(root, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, value); };
 
-test("conflicts appear in the human exit even without planned changes", () => {
-  const conflicts = ['.claude/rules/a/RULE.md', 'linha\nextra', 'c', 'd', 'e', 'f'];
-  for (const [language, label] of [['pt', 'Conflitos'], ['en', 'Conflicts'], ['es', 'Conflictos']]) {
+test("conflicts appear in the human output even without planned changes", () => {
+  const conflicts = ['.claude/rules/a/RULE.md', 'line\nextra', 'c', 'd', 'e', 'f'];
+  for (const [language, label] of Object.entries({ pt: 'Conflitos', en: 'Conflicts', es: 'Conflictos' })) {
     let human = '';
-    const result = { language, message: 'revisar', plan: [], conflicts, next: [] };
+    const result = { language, message: 'review', plan: [], conflicts, next: [] };
     print(result, { json: false }, { write: value => { human += value; } });
     assert.ok(human.includes(`${label}: 6.`));
     assert.ok(human.includes(JSON.stringify(conflicts[0])));
     assert.ok(human.includes(JSON.stringify(conflicts[1])));
-    assert.ok(!human.includes('linha\nextra'));
+    assert.ok(!human.includes('line\nextra'));
     assert.ok(!human.includes(JSON.stringify(conflicts[5])));
     assert.match(human, /--json/);
     let json = '';
@@ -52,11 +52,11 @@ test("init --local keeps the hub out of the files discovered by Git", { timeout:
   const root = fixture(t);
   const git = (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
   const files = {
-    '.gitignore': '# regras do repositório\n*.tmp\n',
-    'README.md': '# Projeto\n',
-    'AGENTS.md': 'Instruções da equipe.\n',
-    '.pbai4devs/.gitignore': '# regra local\r\n!/docs/\r\n',
-    '.pbai4devs/docs/LOCAL.md': '# Documento local\n',
+    '.gitignore': '# repository rules\n*.tmp\n',
+    'README.md': '# Project\n',
+    'AGENTS.md': 'Team instructions.\n',
+    '.pbai4devs/.gitignore': '# local rule\r\n!/docs/\r\n',
+    '.pbai4devs/docs/LOCAL.md': '# Local document\n',
   };
   for (const [path, value] of Object.entries(files)) put(root, path, value);
   assert.equal(git('add', '--', '.gitignore', 'README.md').status, 0);
@@ -89,14 +89,14 @@ test("init --local keeps the hub out of the files discovered by Git", { timeout:
   assert.deepEqual(bytes(), gitBefore);
 });
 
-test("CLI query and resolves pending generation even with partial status", { timeout: 120000 }, () => {
+test("the CLI queries and resolves a pending generation even with a partial state", { timeout: 120000 }, () => {
   const proofs = join(project, 'tmp');
   mkdirSync(proofs, { recursive: true });
-  const root = mkdtempSync(join(realpathSync(proofs), 'cli-recuperacao-'));
+  const root = mkdtempSync(join(realpathSync(proofs), 'cli-recovery-'));
   const state = { schemaVersion: 1, version: packageInfo.version, language: 'en', clients: ['codex'], files: {}, blocks: {} };
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify(state));
-  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', "import fs from 'node:fs'; fs.writeFileSync('ferramenta-executada', 'x');");
-  put(root, 'humano.txt', 'edição preservada');
+  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', "import fs from 'node:fs'; fs.writeFileSync('tool-ran', 'x');");
+  put(root, 'human.txt', 'preserved edit');
   const tx = startProjectRecovery(root, []);
   const pending = cli(root, ['recovery']);
   assert.equal(pending.language, 'en');
@@ -105,7 +105,7 @@ test("CLI query and resolves pending generation even with partial status", { tim
   assert.equal(pending.recovery.backup, tx.backup);
   assert.deepEqual(cli(root, ['agents']).clients, ['codex']);
   assert.match(cli(root, ['lang']).message, /current language/i);
-  const secret = 'conteudo-privado-que-nao-pode-sair';
+  const secret = 'private-content-that-must-not-leak';
   put(root, '.pbai4devs/state/agentdevkit.json', secret);
   for (const command of [['init', '--yes'], ['update'], ['sync'], ['lang', 'es'], ['agents', 'all'], ['tools', 'run']]) {
     const result = cli(root, command, 1);
@@ -113,7 +113,7 @@ test("CLI query and resolves pending generation even with partial status", { tim
     assert.equal(result.configurationStatus, 'unreadable');
     assert.ok(!JSON.stringify(result).includes(secret));
   }
-  assert.equal(existsSync(join(root, 'ferramenta-executada')), false);
+  assert.equal(existsSync(join(root, 'tool-ran')), false);
   for (const args of [['sync', '--check'], ['update', '--dry-run']]) {
     const result = cli(root, args, 1);
     assert.equal(result.planStatus, 'inconclusive');
@@ -123,38 +123,39 @@ test("CLI query and resolves pending generation even with partial status", { tim
   assert.equal(cli(root, ['next']).configurationStatus, 'unreadable');
   const mismatch = cli(root, ['recovery', 'resolve', String(tx.generation + 1), tx.id, '--lang', 'es'], 1);
   assert.equal(mismatch.error.code, 'E_RECOVERY_STATE');
-  assert.match(mismatch.message, /generación/i);
+  const wording = { pt: /resolução/i, es: /generación/i };
+  assert.match(mismatch.message, wording.es);
   const response = cli(root, ['recovery', 'resolve', String(tx.generation), tx.id, '--lang', 'pt']);
   assert.equal(response.recovery.terminal, 'resolved');
-  assert.match(response.message, /resolução/i);
-  assert.equal(readFileSync(join(root, 'humano.txt'), 'utf8'), 'edição preservada');
+  assert.match(response.message, wording.pt);
+  assert.equal(readFileSync(join(root, 'human.txt'), 'utf8'), 'preserved edit');
   assert.equal(readFileSync(join(root, '.pbai4devs/state/agentdevkit.json'), 'utf8'), secret);
   assert.equal(existsSync(join(tx.backup, 'manifest.json')), true);
   assert.equal(cli(root, ['recovery']).recovery.status, 'ready');
 });
 
-test("CLI keeps query in invalid diary and does not create new destination when consulting", { timeout: 120000 }, () => {
+test("the CLI still answers queries with an invalid journal, and a query creates no new folder", { timeout: 120000 }, () => {
   const proofs = join(project, 'tmp');
   mkdirSync(proofs, { recursive: true });
-  const root = mkdtempSync(join(realpathSync(proofs), 'cli-diario-invalido-'));
-  const missing = join(root, 'novo');
+  const root = mkdtempSync(join(realpathSync(proofs), 'cli-invalid-journal-'));
+  const missing = join(root, 'new');
   assert.equal(cli(missing, ['recovery', '--lang', 'en']).recovery.generation, 0);
   assert.equal(cli(missing, ['--version']).command, 'version');
   assert.match(cli(missing, ['--help', '--lang', 'es']).message, /recovery/);
   assert.equal(existsSync(missing), false);
   const tx = startProjectRecovery(root, []);
-  const unexpected = 'conteudo-privado-do-diario';
-  put(tx.journal, 'records/invalido', unexpected);
+  const unexpected = 'private-journal-content';
+  put(tx.journal, 'records/invalid', unexpected);
   for (const command of [['recovery'], ['recovery', 'resolve', String(tx.generation), tx.id], ['sync'], ['doctor']]) {
     const result = cli(root, command, 1);
     assert.equal(result.error.code, 'E_RECOVERY_STORE');
     assert.equal(result.recovery.status, 'invalid');
     assert.ok(!JSON.stringify(result).includes(unexpected));
   }
-  assert.equal(readFileSync(join(tx.journal, 'records/invalido'), 'utf8'), unexpected);
+  assert.equal(readFileSync(join(tx.journal, 'records/invalid'), 'utf8'), unexpected);
 });
 
-test('help, version e erros retornam JSON unico com proxima acao', t => {
+test('help, version and errors return a single JSON with the next action', t => {
   const root = fixture(t);
   put(root, '.pbai4devs/state/agentdevkit.json', '{invalid');
   const help = cli(root, ['--help', '--lang', 'en']);
@@ -162,7 +163,7 @@ test('help, version e erros retornam JSON unico com proxima acao', t => {
   const version = cli(root, ['--version']);
   assert.equal(version.version, packageInfo.version); assert.equal(Object.hasOwn(version, 'clients'), false);
   const invalid = cli(root, ['nonsense', '--lang', 'es'], 2);
-  assert.equal(invalid.language, 'es'); assert.match(invalid.message, /Argumentos inválidos/);
+  assert.equal(invalid.language, 'es'); assert.match(invalid.message, { es: /Argumentos inválidos/ }.es);
 });
 
 test("tools preserves opaque arguments after -- and global options before it", () => {
@@ -177,7 +178,7 @@ test("tools preserves opaque arguments after -- and global options before it", (
   assert.equal(childOnly.target, null);
 });
 
-test("tools forwards child process flags without changing language or destination of CLI", t => {
+test("tools forwards the child process flags without changing the CLI language or target", t => {
   const root = fixture(t);
   put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'pt', clients: ['codex'], files: {}, blocks: {} }));
   put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n');
@@ -189,21 +190,21 @@ test("tools forwards child process flags without changing language or destinatio
   assert.equal(value.target, root); assert.deepEqual(JSON.parse(value.toolOutput), opaque);
 });
 
-for (const [language, wording] of [['pt', /pode ter deixado/i], ['en', /may have left/i], ['es', /puede haber dejado/i]]) for (const format of ['json', 'humano']) {
-  test(`falha de tools preserva saída e não recomenda nova mutação (${language}, ${format})`, t => {
+for (const [language, wording] of Object.entries({ pt: /pode ter deixado/i, en: /may have left/i, es: /puede haber dejado/i })) for (const format of ['json', 'human']) {
+  test(`a tools failure keeps the output and recommends no new change (${language}, ${format})`, t => {
     const root = fixture(t);
     put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language, clients: ['codex'], files: {}, blocks: {} }));
-    put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("erro sintético da ferramenta");\nprocess.exit(17);\n');
-    put(root, '.gitignore', '# regra humana\n');
+    put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "partial\\n");\nconsole.log("synthetic tool error");\nprocess.exit(17);\n');
+    put(root, '.gitignore', '# human rule\n');
     assert.equal(spawnSync('git', ['-C', root, 'add', '.gitignore']).status, 0);
     const index = readFileSync(join(root, '.git/index')), ignore = readFileSync(join(root, '.gitignore'));
     const args = ['--target', root, '--lang', language, ...(format === 'json' ? ['--json'] : []), 'tools', 'setup'];
     const result = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', timeout: 60000 });
     assert.equal(result.status, 17, result.stdout + result.stderr);
-    assert.equal(readFileSync(join(root, 'tool-output.tmp'), 'utf8'), 'parcial\n');
+    assert.equal(readFileSync(join(root, 'tool-output.tmp'), 'utf8'), 'partial\n');
     assert.deepEqual(readFileSync(join(root, '.git/index')), index);
     assert.deepEqual(readFileSync(join(root, '.gitignore')), ignore);
-    assert.match(result.stdout, /erro sintético da ferramenta/);
+    assert.match(result.stdout, /synthetic tool error/);
     if (format === 'json') {
       const value = JSON.parse(result.stdout);
       assert.equal(value.ok, false); assert.equal(value.next.length, 1);
@@ -216,19 +217,19 @@ for (const [language, wording] of [['pt', /pode ter deixado/i], ['en', /may have
   });
 }
 
-test("output failure after installation completed orients review the state", { timeout: 120000 }, async t => {
+test("an output failure after a completed installation asks for a review of the state", { timeout: 120000 }, async t => {
   const root = fixture(t); let output = '', writes = 0;
-  const writer = { isTTY: false, write: chunk => { if (++writes === 1) throw new Error('falha sintética de saída'); output += chunk; } };
-  const status = await cliMain(['init', '--target', root, '--agents', 'codex', '--lang', 'pt', '--yes', '--json'], { cwd: root, stdout: writer, stderr: writer, stdin: { isTTY: false } });
+  const writer = { isTTY: false, write: chunk => { if (++writes === 1) throw new Error('synthetic output failure'); output += chunk; } };
+  const status = await cliMain(['init', '--target', root, '--agents', 'codex', '--lang', 'en', '--yes', '--json'], { cwd: root, stdout: writer, stderr: writer, stdin: { isTTY: false } });
   assert.notEqual(status, 0);
   assert.equal(existsSync(join(root, '.pbai4devs/state/agentdevkit.json')), true);
   const value = JSON.parse(output);
-  assert.equal(value.ok, false); assert.match(value.error.detail, /falha sintética de saída/);
+  assert.equal(value.ok, false); assert.match(value.error.detail, /synthetic output failure/);
   assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'review');
-  assert.equal(value.next[0].command, undefined); assert.match(value.next[0].label, /pode ter deixado/i);
+  assert.equal(value.next[0].command, undefined); assert.match(value.next[0].label, /may have left/i);
 });
 
-test("help and version depend on cwd reserved, project destination and status", t => {
+test("help and version do not depend on a reserved cwd, the project target or its state", t => {
   const root = fixture(t), cwd = join(root, 'node_modules');
   mkdirSync(cwd);
   put(cwd, '.pbai4devs/state/agentdevkit.json', '{invalid');
@@ -244,7 +245,7 @@ test("help and version depend on cwd reserved, project destination and status", 
   assert.equal(readFileSync(join(cwd, '.pbai4devs/state/agentdevkit.json'), 'utf8'), '{invalid');
 });
 
-test("without command initializes; dry-run does not create destination; init and update are idempotent", t => {
+test("no command initializes; dry-run does not create the target; init and update are idempotent", t => {
   const root = fixture(t), target = join(root, 'new project');
   const preview = cli(target, ['init', '--dry-run', '--lang', 'en']);
   assert.ok(preview.plan.length); assert.equal(existsSync(target), false);
@@ -262,7 +263,7 @@ test("without command initializes; dry-run does not create destination; init and
   assert.equal(cli(target, ['sync', '--check']).ok, true);
 });
 
-test("preserves README, settings, workflow and native user skill including with force", t => {
+test("keeps the user README, settings, workflow and native skill, even with force", t => {
   const root = fixture(t);
   const custom = { 'README.md': '# Human project\n', '.vscode/settings.json': '{"human":true}', '.github/workflows/ci.yml': 'name: human\n', '.claude/skills/custom/SKILL.md': '# Human skill\n', 'AGENTS.md': '# Human rules\n\nKeep this.\n', '.gitignore': 'human-output/\n' };
   for (const [path, content] of Object.entries(custom)) put(root, path, content);
@@ -276,10 +277,10 @@ test("preserves README, settings, workflow and native user skill including with 
   assert.equal(cli(root, ['doctor']).ok, true);
 });
 
-test("managed file with human edition is preserved even with force", t => {
+test("a managed file with a human edit is preserved even with force", t => {
   const root = fixture(t); cli(root, ['init', '--yes']);
   const path = '.pbai4devs/skills/project/create-skill/SKILL.md';
-  const custom = `${readFileSync(join(root, path), 'utf8')}\nCustomização humana.\n`; put(root, path, custom);
+  const custom = `${readFileSync(join(root, path), 'utf8')}\nHuman customization.\n`; put(root, path, custom);
   for (const args of [['update'], ['update', '--force'], ['sync']]) {
     const result = cli(root, args);
     assert.ok(result.preserved.some(item => item.path === path), args.join(' '));
@@ -288,7 +289,7 @@ test("managed file with human edition is preserved even with force", t => {
   }
 });
 
-test("migration preserves notes without ownership and clears only the proven legacy", t => {
+test("the migration keeps notes without ownership and removes only proven legacy files", t => {
   const root = fixture(t); cli(root, ['init', '--yes', '--agents', 'codex']);
   const grouped = '.codex/skills/project/configure-project/SKILL.md';
   const native = readFileSync(join(root, '.agents/skills/project/configure-project/SKILL.md'), 'utf8');
@@ -299,11 +300,11 @@ test("migration preserves notes without ownership and clears only the proven leg
   mkdirSync(join(root, '.codex/skills/retained/user-empty'), { recursive: true });
   for (const path of ['.codex/skills/user-empty', '.codex/agents/unrelated-empty', '.codex/own-empty']) mkdirSync(join(root, path), { recursive: true });
   put(root, '.codex/skills/custom/SKILL.md', '# User skill\n');
-  put(root, '.pbai4devs/adapters/README.md', '# Adaptadores\n\nAntigravity\n');
+  put(root, '.pbai4devs/adapters/README.md', '# Adapters\n\nAntigravity\n');
   mkdirSync(join(root, '.pbai4devs/adapters/antigravity'), { recursive: true });
   cli(root, ['sync']);
   assert.ok(existsSync(join(root, '.codex/skills/configure-project')));
-  assert.equal(readFileSync(join(root, '.pbai4devs/adapters/README.md'), 'utf8'), '# Adaptadores\n\nAntigravity\n');
+  assert.equal(readFileSync(join(root, '.pbai4devs/adapters/README.md'), 'utf8'), '# Adapters\n\nAntigravity\n');
   assert.ok(existsSync(join(root, '.pbai4devs/adapters/antigravity')));
   assert.ok(existsSync(join(root, grouped)));
   assert.ok(existsSync(join(root, '.codex/skills/retained/SKILL.md')));
@@ -321,7 +322,7 @@ test("language persists without translating user documents", t => {
   assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), '# My product\n');
 });
 
-test('link simbolico no destino nao e seguido', t => {
+test('a symbolic link at the target is not followed', t => {
   const root = fixture(t), outside = join(root, 'outside'), target = join(root, 'target'); mkdirSync(join(outside, 'existing'), { recursive: true });
   try { symlinkSync(outside, target, 'dir'); } catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No symlink privilege'); return; } throw error; }
   const result = cli(target, ['init', '--yes'], 1); assert.equal(result.error.code, 'E_TARGET'); assert.equal(existsSync(join(outside, '.pbai4devs')), false);
@@ -329,7 +330,7 @@ test('link simbolico no destino nao e seguido', t => {
   assert.equal(nested.error.code, 'E_TARGET'); assert.equal(existsSync(join(outside, 'existing/new')), false);
 });
 
-test('a file in the target route is reported as an invalid target', t => {
+test('a file in the target path is reported as an invalid target', t => {
   const root = fixture(t), existing = join(root, 'existing.txt');
   writeFileSync(existing, 'project content\n');
   const result = cli(join(existing, 'nested'), ['init', '--yes', '--dry-run'], 1);
@@ -337,7 +338,7 @@ test('a file in the target route is reported as an invalid target', t => {
   assert.equal(readFileSync(existing, 'utf8'), 'project content\n');
 });
 
-test("temporary variables do not authorize human link in destination", t => {
+test("temporary directory variables do not allow a user link in the target", t => {
   const root = fixture(t), real = join(root, 'real'), link = join(root, 'user-link');
   mkdirSync(join(real, 'existing'), { recursive: true });
   try { symlinkSync(real, link, process.platform === 'win32' ? 'junction' : 'dir'); }
@@ -358,7 +359,7 @@ test("temporary variables do not authorize human link in destination", t => {
   }
 });
 
-test("macOS only accepts temporary system aliases, preserving Git and refusing internal links", { skip: process.platform !== 'darwin' ? 'A fixture verifica os aliases físicos dos diretórios de sistema do macOS.' : false }, t => {
+test("macOS accepts only the system temporary aliases, keeps Git intact and refuses inner links", { skip: process.platform !== 'darwin' ? 'The fixture checks the physical aliases of the macOS system directories.' : false }, t => {
   const root = mkdtempSync('/private/tmp/adk-system-alias-');
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const logical = join('/tmp', basename(root));
@@ -374,7 +375,7 @@ test("macOS only accepts temporary system aliases, preserving Git and refusing i
 
   const projectRoot = join(root, 'project'); mkdirSync(projectRoot);
   assert.equal(spawnSync('git', ['init', '--quiet', projectRoot]).status, 0);
-  const original = '# Instrução humana\n', ignored = 'node_modules/\n';
+  const original = '# Human instruction\n', ignored = 'node_modules/\n';
   writeFileSync(join(projectRoot, 'AGENTS.md'), original);
   writeFileSync(join(projectRoot, '.gitignore'), ignored);
   assert.equal(spawnSync('git', ['-C', projectRoot, 'add', 'AGENTS.md', '.gitignore']).status, 0);
@@ -398,7 +399,7 @@ test("macOS only accepts temporary system aliases, preserving Git and refusing i
   }
 });
 
-test("macOS refuses system aliases with owner or unexpected destination", { skip: process.platform !== 'darwin' ? 'A fixture verifica os aliases físicos dos diretórios de sistema do macOS.' : false }, () => {
+test("macOS refuses system aliases with an unexpected owner or destination", { skip: process.platform !== 'darwin' ? 'The fixture checks the physical aliases of the macOS system directories.' : false }, () => {
   const modulePath = join(project, 'src', 'install.mjs');
   const script = `
     import fs from 'node:fs';
@@ -428,7 +429,7 @@ test("macOS refuses system aliases with owner or unexpected destination", { skip
   }
 });
 
-test("reserved destinations are rejected in any box without writing in Git", t => {
+test("reserved targets are rejected in any letter case without writing to Git", t => {
   const root = fixture(t);
   for (const name of ['.git', '.GIT', '.Git', 'node_modules', 'NODE_MODULES', 'Node_Modules', '.pbai4devs', '.PBAI4DEVS', '.PbAi4Devs']) {
     const existed = existsSync(join(root, name));
@@ -439,7 +440,7 @@ test("reserved destinations are rejected in any box without writing in Git", t =
   assert.throws(() => resolveTarget('existing/../.GIT', root), { code: 'E_TARGET' });
 });
 
-test("Missing destinations under the root keep name and order without creating directories", () => {
+test("missing targets under the root keep their names and order without creating directories", () => {
   const root = parse(project).root, suffix = randomUUID();
   for (const name of [`adk-uncreated-probe-${suffix}`, `tmp-adk-uncreated-${suffix}`]) {
     const first = join(root, name), child = join(first, 'child'), nested = join(child, 'nested');
@@ -451,7 +452,7 @@ test("Missing destinations under the root keep name and order without creating d
   }
 });
 
-test('entrada CLI funciona por symlink npm sem executar ao ser importada', t => {
+test('the CLI entry works through an npm symlink and does not run when imported', t => {
   const root = fixture(t), entry = join(root, 'agentdevkit');
   try { symlinkSync(bin, entry, 'file'); } catch (error) { if (['EPERM', 'EACCES'].includes(error.code)) { t.skip('No symlink privilege'); return; } throw error; }
   const result = spawnSync(process.execPath, [entry, '--version', '--json', '--target', root], { encoding: 'utf8', timeout: 60000 });
@@ -461,7 +462,7 @@ test('entrada CLI funciona por symlink npm sem executar ao ser importada', t => 
   assert.equal(imported.status, 0, imported.stderr); assert.equal(imported.stdout, '');
 });
 
-test("status and catalog delete local artifacts without deleting preexisting files", t => {
+test("state and catalog leave out local artifacts without deleting existing files", t => {
   const root = fixture(t), base = '.pbai4devs/scripts/prepare-tools/tests';
   const artifacts = ['.playwright-mcp/trace.json', 'Playwright-report/index.html', 'sessions/active.json', 'logs/debug.log', 'tmp/result.txt', 'auth.json', 'credentials.json', 'history.jsonl', '.env.production'];
   for (const path of artifacts) put(root, `${base}/${path}`, 'local-only');
@@ -477,7 +478,7 @@ test("status and catalog delete local artifacts without deleting preexisting fil
   assert.ok(catalog.includes(fixturePath));
 });
 
-test('proximo passo em texto mostra a skill e a instrucao contextual', t => {
+test('the text output of the next step shows the skill and the contextual instruction', t => {
   const root = fixture(t); cli(root, ['init', '--yes']);
   const expected = cli(root, ['next']);
   const result = spawnSync(process.execPath, [bin, 'next', '--target', root], { encoding: 'utf8', timeout: 60000 });
@@ -488,23 +489,23 @@ test('proximo passo em texto mostra a skill e a instrucao contextual', t => {
   }
 });
 
-test("human output summarizes changes and limits the plan while JSON remains complete", t => {
+test("the human output summarizes changes and limits the plan while JSON stays complete", t => {
   const root = fixture(t);
   const preview = spawnSync(process.execPath, [bin, 'init', '--dry-run', '--yes', '--target', root], { encoding: 'utf8', timeout: 180000 });
   assert.equal(preview.status, 0, `init --dry-run: ${preview.error?.stack || ''}\nsignal: ${preview.signal || 'none'}\n${preview.stdout || ''}${preview.stderr || ''}`);
-  assert.match(preview.stdout, /Arquivos: \d+ criar, \d+ atualizar, 0 remover/);
-  assert.match(preview.stdout, /use --json para o plano completo/);
-  assert.equal(preview.stdout.split('\n').filter(line => /^  criar /.test(line)).length, 12);
+  assert.match(preview.stdout, /Files: \d+ create, \d+ update, 0 remove/);
+  assert.match(preview.stdout, /use --json for the complete plan/);
+  assert.equal(preview.stdout.split('\n').filter(line => /^  create /.test(line)).length, 12);
   const json = cli(root, ['init', '--dry-run', '--yes']); assert.ok(json.plan.length > 12);
   const installed = spawnSync(process.execPath, [bin, 'init', '--yes', '--target', root], { encoding: 'utf8', timeout: 180000 });
   assert.equal(installed.status, 0, `init: ${installed.error?.stack || ''}\nsignal: ${installed.signal || 'none'}\n${installed.stdout || ''}${installed.stderr || ''}`);
-  assert.match(installed.stdout, /Arquivos: \d+ criar/);
-  assert.match(installed.stdout, /\[ Próximo passo \]/);
-  assert.equal(installed.stdout.split('\n').filter(line => /^  criar /.test(line)).length, 0);
+  assert.match(installed.stdout, /Files: \d+ create/);
+  assert.match(installed.stdout, /\[ Next step \]/);
+  assert.equal(installed.stdout.split('\n').filter(line => /^  create /.test(line)).length, 0);
   assert.ok(installed.stdout.split('\n').length < 25);
 });
 
-test('sem Git, doctor e sync --check avisam e terminam com 0; a frase de ajustes vem com itens', { timeout: 240000 }, t => {
+test('without Git, doctor and sync --check warn and exit 0; the needs-attention line comes with items', { timeout: 240000 }, t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-no-git-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cli(root, ['init', '--agents', 'claude', '--yes']);
@@ -512,20 +513,20 @@ test('sem Git, doctor e sync --check avisam e terminam com 0; a frase de ajustes
   for (const args of [['doctor'], ['sync', '--check']]) {
     const result = human(args);
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /Git indisponível ou não inicializado/);
-    assert.doesNotMatch(result.stdout, /precisa de ajustes/);
+    assert.match(result.stdout, /Git is unavailable or not initialized/);
+    assert.doesNotMatch(result.stdout, /needs attention/);
   }
   rmSync(join(root, 'CLAUDE.md'));
-  for (const [args, item] of [[['doctor'], /outdated: CLAUDE\.md/], [['sync', '--check'], /Arquivos: 1 criar, 0 atualizar, 0 remover\.\n {2}criar CLAUDE\.md\n/]]) {
+  for (const [args, item] of [[['doctor'], /outdated: CLAUDE\.md/], [['sync', '--check'], /Files: 1 create, 0 update, 0 remove\.\n {2}create CLAUDE\.md\n/]]) {
     const result = human(args);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stdout, /A estrutura precisa de ajustes\./);
+    assert.match(result.stdout, /The structure needs attention\./);
     assert.match(result.stdout, item);
   }
 });
 
-test('--version imprime uma linha; saída fechada cedo não gera stack trace', { timeout: 120000 }, async t => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-saida-')));
+test('--version prints one line; an output closed early produces no stack trace', { timeout: 120000 }, async t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-output-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const version = spawnSync(process.execPath, [bin, '--version'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(version.status, 0, version.stderr);
@@ -542,22 +543,22 @@ test('--version imprime uma linha; saída fechada cedo não gera stack trace', {
   }
 });
 
-test('sem o kit instalado, sync e update pedem init e não anunciam alterações', { timeout: 120000 }, t => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-vazio-')));
+test('without the kit installed, sync and update ask for init and announce no changes', { timeout: 120000 }, t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-empty-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const args of [['sync', '--check'], ['sync'], ['update']]) {
     const human = spawnSync(process.execPath, [bin, ...args, '--target', root], { encoding: 'utf8', timeout: 60000 });
     assert.equal(human.status, 1, human.stdout + human.stderr);
-    assert.match(human.stdout, /^AgentDevKit ainda não foi inicializado neste diretório\. \(E_MISSING\)$/m);
+    assert.match(human.stdout, /^AgentDevKit has not been initialized in this directory\. \(E_MISSING\)$/m);
     assert.match(human.stdout, /^  > .* init --target /m);
-    assert.doesNotMatch(human.stdout, /pode ter deixado|regras Claude/);
+    assert.doesNotMatch(human.stdout, /may have left|Claude rules/);
     const value = cli(root, args, 1);
     assert.equal(value.error.code, 'E_MISSING'); assert.match(value.next[0].command, / init --target /);
   }
   assert.equal(existsSync(join(root, '.pbai4devs')), false);
 });
 
-test('tools com chamada inválida é erro de argumento, sem aviso de alterações', { timeout: 240000 }, t => {
+test('an invalid tools call is an argument error with no change warning', { timeout: 240000 }, t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-tools-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cli(root, ['init', '--agents', 'none', '--yes']);
@@ -565,29 +566,29 @@ test('tools com chamada inválida é erro de argumento, sem aviso de alteraçõe
   for (const args of [['tools', 'bogus'], ['tools', 'list', 'extra']]) {
     const human = call(...args);
     assert.equal(human.status, 2, human.stdout + human.stderr);
-    assert.match(human.stdout, /^Argumentos inválidos; consulte --help\. \(E_ARGS\)$/m);
-    assert.doesNotMatch(human.stdout, /pode ter deixado/);
+    assert.match(human.stdout, /^Invalid arguments; see --help\. \(E_ARGS\)$/m);
+    assert.doesNotMatch(human.stdout, /may have left/);
   }
-  assert.match(call('tools', 'bogus').stdout, /^Uso: setup /m);
+  assert.match(call('tools', 'bogus').stdout, /^Usage: setup /m);
   const json = call('--json', 'tools', 'bogus');
   assert.equal(json.status, 2, json.stdout + json.stderr);
   const value = JSON.parse(json.stdout);
   assert.equal(value.ok, false); assert.equal(value.error.code, 'E_ARGS');
-  assert.match(value.error.detail, /^Uso: setup /); assert.match(value.toolOutput, /^Uso: setup /);
-  assert.ok(value.next.every(step => !/pode ter deixado/.test(step.label)));
+  assert.match(value.error.detail, /^Usage: setup /); assert.match(value.toolOutput, /^Usage: setup /);
+  assert.ok(value.next.every(step => !/may have left/.test(step.label)));
   const usage = call('tools');
-  assert.equal(usage.status, 0, usage.stdout + usage.stderr); assert.match(usage.stdout, /^Uso: setup /m);
+  assert.equal(usage.status, 0, usage.stdout + usage.stderr); assert.match(usage.stdout, /^Usage: setup /m);
 });
 
-test('tools run devolve o código 64 da própria ferramenta e mantém o aviso de alterações', t => {
+test('tools run returns the exit code 64 of the tool itself and keeps the change warning', t => {
   const root = fixture(t);
-  put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'pt', clients: ['codex'], files: {}, blocks: {} }));
-  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "parcial\\n");\nconsole.log("a ferramenta terminou com 64");\nprocess.exit(64);\n');
+  put(root, '.pbai4devs/state/agentdevkit.json', JSON.stringify({ schemaVersion: 1, version: packageInfo.version, language: 'en', clients: ['codex'], files: {}, blocks: {} }));
+  put(root, '.pbai4devs/scripts/prepare-tools/SCRIPT.mjs', 'import { writeFileSync } from "node:fs";\nwriteFileSync("tool-output.tmp", "partial\\n");\nconsole.log("the tool ended with 64");\nprocess.exit(64);\n');
   const call = (...args) => spawnSync(process.execPath, [bin, '--target', root, ...args], { encoding: 'utf8', timeout: 60000 });
   for (const args of [['tools', 'run', 'demo'], ['tools', '--run', 'demo', 'extra'], ['tools', '--tool', 'demo', 'run']]) {
     const human = call(...args);
     assert.equal(human.status, 64, human.stdout + human.stderr);
-    assert.match(human.stdout, /a ferramenta terminou com 64/); assert.match(human.stdout, /pode ter deixado/);
+    assert.match(human.stdout, /the tool ended with 64/); assert.match(human.stdout, /may have left/);
     assert.doesNotMatch(human.stdout, /E_ARGS/);
   }
   const json = call('--json', 'tools', 'run', 'demo');
@@ -595,17 +596,17 @@ test('tools run devolve o código 64 da própria ferramenta e mantém o aviso de
   const value = JSON.parse(json.stdout);
   assert.equal(value.ok, false); assert.equal(value.error, undefined);
   assert.equal(value.next.length, 1); assert.equal(value.next[0].stage, 'review');
-  // Sem ferramenta nomeada, ou fora de run, 64 continua sendo a chamada que o script não leu.
+  // Without a named tool, or outside run, 64 still means a call that the script could not read.
   for (const args of [['tools', 'run'], ['tools', '--tool', 'demo', 'check']]) {
     const unread = call(...args);
     assert.equal(unread.status, 2, unread.stdout + unread.stderr); assert.match(unread.stdout, /\(E_ARGS\)/);
   }
 });
 
-test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente é recusada com causa e saída', { timeout: 300000 }, t => {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-movida-')));
+test('moved or copied folder: an idle journal follows it; a pending operation is refused with its cause and way out', { timeout: 300000 }, t => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentdevkit-cli-moved-')));
   t.after(() => rmSync(base, { recursive: true, force: true }));
-  const first = join(base, 'projeto'), moved = join(base, 'movido'), copy = join(base, 'copia');
+  const first = join(base, 'project'), moved = join(base, 'moved'), copy = join(base, 'copy');
   mkdirSync(first);
   cli(first, ['init', '--agents', 'none', '--yes']);
   const recorded = root => JSON.parse(readFileSync(join(root, '.pbai4devs/.local/agentdevkit/recovery/origin.json'), 'utf8')).target;
@@ -615,17 +616,17 @@ test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente
   for (const root of [moved, copy]) {
     const doctor = human(root, 'doctor');
     assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
-    assert.equal(doctor.stdout.split('\n').filter(line => line.includes('mudou de caminho')).length, 1);
-    assert.ok(doctor.stdout.includes(`(antes: ${JSON.stringify(first)})`));
+    assert.equal(doctor.stdout.split('\n').filter(line => line.includes('changed path')).length, 1);
+    assert.ok(doctor.stdout.includes(`(before: ${JSON.stringify(first)})`));
     assert.equal(cli(root, ['recovery']).recovery.movedFrom, first);
     // The installed script says it too.
     const script = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--check', '--root', root], { encoding: 'utf8', timeout: 120000 });
     assert.equal(script.status, 0, script.stdout + script.stderr);
-    assert.ok(script.stdout.includes(`A pasta do projeto mudou de caminho (antes: ${JSON.stringify(first)})`), script.stdout);
-    assert.equal(recorded(root), first, 'consultas não regravam a origem');
-    assert.match(cli(root, ['agents', 'codex']).warnings.join('\n'), /mudou de caminho/);
+    assert.ok(script.stdout.includes(`The project folder changed path (before: ${JSON.stringify(first)})`), script.stdout);
+    assert.equal(recorded(root), first, 'queries do not rewrite the origin record');
+    assert.match(cli(root, ['agents', 'codex']).warnings.join('\n'), /changed path/);
     assert.equal(recorded(root), root);
-    assert.doesNotMatch(human(root, 'doctor').stdout, /mudou de caminho/);
+    assert.doesNotMatch(human(root, 'doctor').stdout, /changed path/);
   }
   const tx = startProjectRecovery(moved, []);
   renameSync(moved, first);
@@ -633,18 +634,18 @@ test('pasta movida ou copiada: diário ocioso segue a pasta; operação pendente
     const refused = human(first, ...args);
     assert.equal(refused.status, 1, refused.stdout + refused.stderr);
     assert.match(refused.stdout, /\(E_RECOVERY_STORE\)/);
-    assert.match(refused.stdout, /mudou de caminho com uma operação pendente/);
-    assert.ok(refused.stdout.includes(`(antes: ${JSON.stringify(moved)})`));
-    assert.match(refused.stdout, /Devolva a pasta a esse caminho e execute recovery/);
+    assert.match(refused.stdout, /changed path with a pending operation/);
+    assert.ok(refused.stdout.includes(`(before: ${JSON.stringify(moved)})`));
+    assert.match(refused.stdout, /Move the folder back to that path and run recovery/);
   }
-  assert.equal(recorded(first), moved, 'a recusa não regrava a origem');
+  assert.equal(recorded(first), moved, 'the refusal does not rewrite the origin record');
   renameSync(first, moved);
   assert.equal(cli(moved, ['recovery']).recovery.id, tx.id);
   cli(moved, ['recovery', 'resolve', String(tx.generation), tx.id]);
   assert.equal(cli(moved, ['doctor']).ok, true);
 });
 
-test("automatic bootstrap preserves arguments and status without installing tools", async () => {
+test("the automatic bootstrap keeps arguments and exit status without installing tools", async () => {
   const calls = []; const runtime = resolve(project, 'fake-node24');
   const code = await run(['init', '--target', 'a b', '--json'], { nodeVersion: '22.0.0', ensureRuntime: async options => { assert.equal(options.root, project); return { node: runtime }; }, spawn(file, args) { calls.push({ file, args }); return { status: 7 }; } });
   assert.equal(code, 7); assert.equal(calls[0].file, runtime);
@@ -654,7 +655,7 @@ test("automatic bootstrap preserves arguments and status without installing tool
   assert.equal(JSON.parse(output).ok, false); assert.ok(JSON.parse(output).next.length);
 });
 
-test('falha no bootstrap respeita idioma e separador de argumentos', async () => {
+test('a bootstrap failure respects the language and the argument separator', async () => {
   const runtime = process.platform === 'win32' ? 'Node.js 24.13.1+ (LTS)' : 'Node.js 24+';
   const messages = {
     pt: `Não foi possível preparar ${runtime}.`,
