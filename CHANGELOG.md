@@ -6,81 +6,197 @@ description: Verifiable changes in each version of AgentDevKit.
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-## 0.0.46
+## 0.1.0
 
-- `mcp list`, `mcp add`, `mcp set`, and `mcp remove` commands, plus MCP server
-  sync. The 0.0.45 package does not have them and answers `E_ARGS`. It also
-  cannot read a project installed or updated by 0.0.46 (`E_STATE`).
-- Tests for the kit scripts are no longer installed in projects. `update`
-  removes the ones an earlier version installed. A `tests/` folder with a file
-  of yours or an edited one is kept whole, because the tests import each other;
-  edited ones show up in `preserved`. The `test-browser` examples moved from
-  `tests/` to `assets/`.
-- The npm package no longer ships `docs/`; the links in its READMEs and
-  `CONTRIBUTING.md` point to GitHub.
-- Selecting Claude again after clearing it works once more when the preserved
-  rules in `.claude/rules/` are still the same: the state keeps their record in
-  `retained`.
-- In a project with `project.json` and no `.pbai4devs/.gitignore`, `sync` and
-  `update` create the file, and `sync --check` now agrees with the
-  `sync-agents --check` script.
-- `init` in a folder that only has `.pbai4devs/project.json` installs the hub.
-  Before, it failed with `E_UPGRADE` or `E_OPERATION`.
-- The managed block line in instruction files is written in the project's
-  language, and `doctor --lang` changes only the language of the response.
-- Suggested commands that write the language (`sync` and `update`) use the
-  project's language, not the one from `--lang` in `doctor`, `document`, or
-  `mcp`.
-- In OpenCode, the reviewer, architect, and planner now use only read, search,
-  and skills. The validator, security auditor, QA engineer, and performance
-  analyst ask for approval for other tools. Before, an MCP tool wrote files
-  without approval in these agents. Reading outside the project is now denied
-  for the first three and asks for approval in the other four.
-- The first-use assistant no longer asks for the goal. `--purpose` is optional
-  and only changes the suggested next step.
-- `sync --check` lists the paths that would change, like `--dry-run`.
-- `--json` no longer includes the fields that were always empty:
-  `untrackedPaths`, `localIgnore.edits`, and `localIgnore.missing`.
-- The `sync-agents --check` script ends with 0 in a folder without Git and
-  warns when the project folder changed path.
-- `doctor` and `sync --check` finish with code 0 and a warning in a folder
-  without Git. Before, they ended with code 1 and the `git-pending` item.
-  `doctor --json` reports the situation in `localIgnore.status`.
-- `--version` prints one line. The next step is still in `--version --json`.
-- `sync`, `update`, `lang`, and `agents` in a folder without the kit report that
-  the project has not been initialized yet and point to `init`.
-- `tools` with an invalid call ends with code 2 and `E_ARGS`. The
-  `prepare-tools` script, called directly, ends with 64 in that case. The tool's
-  own code in `tools run` is kept.
-- An output closed early, as in `agentdevkit doctor | head -1`, no longer prints
-  the `EPIPE` stack trace.
-- A moved or copied project with no pending recovery accepts commands again,
-  with a warning. `recovery --json` reports the previous folder in
-  `recovery.movedFrom`.
-- The inspector records folders deeper than six levels in `scan.depthLimited`
-  and in `depth-limit` warnings, without marking the inventory as truncated.
-  `next` picks the stage and names the first folder that was left unread.
-- Removing the managed block from an instruction file also removes the line
-  breaks the kit wrote around it.
-- `npm run build` and the package tests work with npm 12.
-- `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` adjusts the 60 s limit of the sync check
-  in the `check-resources` script.
-- The documentation is in English, with Portuguese (Brazil) and Spanish
-  versions, the kit included (`docs/pt-BR/kit/` and `docs/es/kit/`).
-  `npm run check` requires all three and checks link anchors and the structure
-  of the translations. File names and anchors of many pages changed.
-- The CLI guide shows the `--purpose` values and uses `[directory]` like the
-  CLI help.
-- The README and guides use `@latest` or `<version>` instead of the version
-  number.
-- The guides got shorter. Installation from GitHub Packages is in
-  `docs/maintainers/packages.md`, the guarantees and limits are in
-  `docs/maintainers/limits.md`, and checkout use is in
-  `docs/maintainers/development.md`.
-- The kit's `INSTRUCTIONS.md` uses tables, and the entry generated in
-  `AGENTS.md` has three lines.
-- `next-steps` uses the language requested in `AGENTS.md` instead of reading the
-  whole state file.
+The kit is now English first: folder, agent, command, skill and rule names,
+script messages and documents are in English. CLI messages and documents are
+also available in Brazilian Portuguese and Spanish. This release includes what
+had been prepared as 0.0.46, which was never published.
+
+### Before you upgrade
+
+- **Language.** New installations start in English; pass `--lang pt` or
+  `--lang es` for another language. An existing installation keeps its language.
+- **Old names stop working.** There are no aliases: `/proximos-passos` is now
+  `/next-steps`. Update your own documents and automation with the
+  [tables of old and new names](#old-and-new-names).
+- **Upgrade every user of a project together.** 0.0.45 cannot read a project
+  that 0.1.0 installed or updated (`E_STATE`, or `E_SOURCE_LOCK` on a clone).
+  After pulling a committed update, run `sync` with 0.1.0.
+- **Clone without state.** Git ignores `.pbai4devs/state/agentdevkit.json`. In
+  a project without `.pbai4devs/source-lock.json`, `init` and `update` stop with
+  `E_EARLIER_STATE` and change nothing, and so does `sync` without
+  `.pbai4devs/project.json`. Copy the state file from the computer where the kit
+  was installed, or run `npx @pathbit/agentdevkit@0.0.45 init` with the same
+  `--agents` and `--lang` in an empty folder and copy its state file. Then run
+  `update --dry-run` and `update`.
+
+### What `update` does with an earlier installation
+
+- Replaces the kit files you did not edit.
+- Moves a resource you edited, with its folder, to the new name after a backup.
+  Only its `name` field and links to renamed paths change. A new name that is
+  already taken is reported as a conflict.
+- Removes agent files under old names when it can prove the kit wrote them, also
+  committed ones and those of a clone with no record of them. It keeps the
+  others and lists them in `keptMirrors`. Only `update` reports them.
+- Rewrites links in the Markdown of the hub that point to renamed paths,
+  including your rules and links to a renamed folder.
+- Keeps an existing `state/configuracao/ESTADO.md`. New installations use
+  `state/configuration/STATE.md`. Old front matter keys and statuses in your
+  documents are still read.
+- Writes `mirrors.conf` in place of `espelhos.conf` and adds it to the kit block
+  of `.pbai4devs/.gitignore`.
+
+### Known limits of the upgrade
+
+- **Tracked `.claude/rules/git/RULE.md`** from an early release: in a project
+  without `.pbai4devs/project.json`, `update` stops; with it, `doctor` and
+  `sync --check` exit with 1. Delete the file with `git rm`, commit, and run
+  `update` again. `git rm --cached` is not enough for a project with
+  `project.json`.
+- **Edited kit scripts** keep their old code and can give wrong results without
+  an error. `update` lists them in `keptScripts`. Move your copy out of the
+  project, run `update`, and apply your change again.
+- **Edited Claude pointer of a renamed rule** in `.claude/rules/`: without
+  `project.json`, `update` stops until you move the file out; with it, the file
+  is kept.
+- **Hand-edited tool script** (`.pbai4devs/tools/<name>/SCRIPT.mjs`): `update`
+  stops with `E_OPERATION`. Move the file out and run `update` again.
+
+### What changed
+
+- New commands `mcp list`, `mcp add`, `mcp set` and `mcp remove`, and
+  synchronization of MCP servers.
+- Kit scripts report English keys and values in JSON; adjust anything that
+  parses them. The script flags are now `--execute`, `--preparation` and
+  `--target-branch`; `--executar`, `--preparacao` and `--destino` still work.
+- `review-delivery` also reads specs in Spanish.
+- When the state cannot be read, messages use the language of the installation.
+- In OpenCode, `reviewer`, `architect` and `planner` can only read, search and
+  use skills. `validator`, `security-auditor`, `qa-engineer` and
+  `performance-analyst` ask for approval for other tools.
+- `doctor`, `sync --check` and the `sync-agents --check` script no longer fail
+  in a folder without Git. `sync --check` lists the paths that would change.
+- `--json` no longer returns `untrackedPaths`, `localIgnore.edits` or
+  `localIgnore.missing`, which were always empty.
+- `--version` prints one line. `--purpose` is optional. An invalid `tools` call
+  exits with 2 and `E_ARGS`.
+- A moved or copied project accepts commands again, with a warning. A folder
+  with only `.pbai4devs/project.json` can be installed with `init`.
+- Kit script tests are no longer installed in projects. `update` removes the
+  earlier ones, except from a `tests/` folder holding a file of yours or an
+  edited one. The `test-browser` examples moved from `tests/` to `assets/`.
+- Fixes: selecting Claude again after removing it, the missing hub `.gitignore`
+  in versioned projects, the language of the managed block and of suggested
+  commands, output closed early (`EPIPE`), and the `init` hint in a folder
+  without the kit. The inspector lists folders deeper than six levels in
+  `scan.depthLimited`.
+- The npm package no longer includes `docs/`. `npm run build` works with npm 12.
+- Guides are shorter, and `INSTRUCTIONS.md` uses tables.
+- `AGENTDEVKIT_SYNC_CHECK_TIMEOUT_MS` changes the 60 s limit of the
+  synchronization check.
+
+### Old and new names
+
+Names that did not change, such as the `git-*` skills, are not listed. The
+Copilot skills named `command-<name>` follow the command names.
+
+#### Agents
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `analista-performance` | `performance-analyst` | `especialista-frontend` | `frontend-specialist` |
+| `arquiteto` | `architect` | `implementador` | `implementer` |
+| `auditor-seguranca` | `security-auditor` | `planejador` | `planner` |
+| `documentador` | `documenter` | `revisor` | `reviewer` |
+| `engenheiro-qa` | `qa-engineer` | `validador` | `validator` |
+| `especialista-backend` | `backend-specialist` | | |
+
+#### Commands
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `atualizar-documentacao` | `update-documentation` | `proximos-passos` | `next-steps` |
+| `atualizar-ferramentas` | `update-tools` | `revisar-entrega` | `review-delivery` |
+| `auditar-seguranca` | `audit-security` | `sincronizar` | `sync` |
+| `diagnosticar` | `diagnose` | `status-roadmap` | `roadmap-status` |
+| `documentar-legado` | `document-legacy` | `testar-navegador` | `test-browser` |
+| `implementar-entrega` | `implement-delivery` | `validar-entrega` | `validate-delivery` |
+| `instalar-ferramentas` | `install-tools` | `verificar-agentes` | `check-agents` |
+| `planejar-entrega` | `plan-delivery` | `verificar-dependencias` | `check-dependencies` |
+| `preparar-dev` | `prepare-dev` | `verificar-segredos` | `check-secrets` |
+| `preparar-seguranca` | `prepare-security` | | |
+
+#### Rules
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `ambiente-local` | `local-environment` | `proximos-passos` | `next-steps` |
+| `documentacao` | `documentation` | `qualidade` | `quality` |
+| `estrutura` | `structure` | `seguranca` | `security` |
+| `execucao-local` | `local-execution` | | |
+
+#### Skills
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `atualizar-documentacao` | `update-documentation` | `gerenciar-roadmap` | `manage-roadmap` |
+| `avaliar-arquitetura` | `assess-architecture` | `implementar-backend` | `implement-backend` |
+| `avaliar-performance` | `assess-performance` | `implementar-frontend` | `implement-frontend` |
+| `configurar-projeto` | `configure-project` | `implementar-spec` | `implement-spec` |
+| `corrigir-vulnerabilidade` | `fix-vulnerability` | `modelar-ameacas` | `model-threats` |
+| `criar-agente` | `create-agent` | `planejar-qa` | `plan-qa` |
+| `criar-comando` | `create-command` | `preparar-dev` | `prepare-dev` |
+| `criar-design-doc` | `create-design-doc` | `preparar-ferramentas` | `prepare-tools` |
+| `criar-prd` | `create-prd` | `proximos-passos` | `next-steps` |
+| `criar-recurso` | `create-resource` | `revisar-autorizacao` | `review-authorization` |
+| `criar-regra` | `create-rule` | `revisar-codigo` | `review-code` |
+| `criar-skill` | `create-skill` | `revisar-seguranca` | `review-security` |
+| `criar-spec` | `create-spec` | `sincronizar-agentes` | `sync-agents` |
+| `criar-ux-ui` | `create-ux-ui` | `usar-skills-externas` | `use-external-skills` |
+| `documentar-legado` | `document-legacy` | `validar-adversarial` | `validate-adversarially` |
+| `executar-script` | `run-script` | `verificar-trabalho` | `verify-work` |
+
+#### Skill category folders
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `arquitetura` | `architecture` | `projeto` | `project` |
+| `desenvolvimento` | `development` | `qualidade` | `quality` |
+| `produto` | `product` | `seguranca` | `security` |
+
+#### Script folders
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `auditar-seguranca` | `audit-security` | `revisar-entrega` | `review-delivery` |
+| `diagnosticar-ambiente` | `diagnose-environment` | `sincronizar-agentes` | `sync-agents` |
+| `executar-script` | `run-script` | `testar-infraestrutura` | `test-infrastructure` |
+| `gerenciar-skills-externas` | `manage-external-skills` | `testar-maturidade` | `test-maturity` |
+| `inspecionar-projeto` | `inspect-project` | `testar-navegador` | `test-browser` |
+| `preparar-ferramentas` | `prepare-tools` | `verificar-configuracao` | `check-configuration` |
+| `reunir-contexto-spec` | `gather-spec-context` | `verificar-recursos` | `check-resources` |
+
+#### Template folders
+
+| Before | Now | Before | Now |
+| --- | --- | --- | --- |
+| `ambiente-local` | `local-environment` | `plano-implementacao` | `implementation-plan` |
+| `comando` | `command` | `readme-pasta` | `folder-readme` |
+| `configuracao` | `configuration` | `readme-projeto` | `project-readme` |
+| `configuracao-raiz` | `root-config` | `revisao-entrega` | `delivery-review` |
+| `contribuicao` | `contributing` | `revisao-seguranca` | `security-review` |
+| `instrucoes-agentes` | `agent-instructions` | `seguranca` | `security` |
+| `levantamento-legado` | `legacy-survey` | | |
+
+#### Files in the hub
+
+| Before | Now |
+| --- | --- |
+| `COMPATIBILIDADE.md` | `COMPATIBILITY.md` |
+| `espelhos.conf` | `mirrors.conf` |
+| `state/configuracao/ESTADO.md` | `state/configuration/STATE.md` |
 
 ## 0.0.45
 
