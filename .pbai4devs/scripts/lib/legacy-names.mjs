@@ -4,6 +4,13 @@
 // The last release that installed the earlier names.
 export const lastEarlierRelease = '0.0.45';
 
+// Front matter and title of the whole entry files that releases before 0.0.5 wrote around the managed block.
+export const legacyEntrypointHeads = {
+  'AGENTS.md': '---\ndescription: Funcionamento e descoberta dos recursos compartilhados dos agentes.\n---\n\n# Instruções para agentes',
+  'CLAUDE.md': '---\ndescription: "Instruções do projeto para Claude."\n---\n\n# Instruções para Claude',
+  'GEMINI.md': '---\ndescription: Instruções compartilhadas para Gemini.\n---\n\n# Instruções para Gemini',
+};
+
 // Resource names by kind. A skill lives in skills/<category>/<name>, and either part may have changed.
 export const legacyNames = Object.freeze({
   agents: Object.freeze({

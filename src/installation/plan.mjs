@@ -25,7 +25,7 @@ import { packageRoot, packageInfo, statePath, legacyStatePath, entryNames, begin
 import { text } from '../i18n.mjs';
 import { hash, fail, stat, ignored, safePath, nativeOutputBoundary, walk, write, read, sameBytes, targetIdentity, assertTargetUnchanged } from './filesystem.mjs';
 import { stagedDivergences, stagedContains, trackedPath } from './git-index.mjs';
-import { nativeToml, nativeManagedText, allowsStagedBlock, extractBlock, blockDigest, replacedIgnoreBlocks, entryContent, diagnosePreservedDerivedToml } from './ownership.mjs';
+import { nativeToml, nativeManagedText, allowsStagedBlock, extractBlock, blockDigest, replacedIgnoreBlocks, entryContent, isEarlierEntrypoint, diagnosePreservedDerivedToml } from './ownership.mjs';
 import { loadState, actualStatePath, readDerivedState } from './state.mjs';
 import { legacyStateMigration } from './legacy-state.mjs';
 import { hasEarlierHub } from './earlier-hub.mjs';
@@ -258,7 +258,8 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       const content = versioned ? renderProjectEntrypoint(target, canonical, template.toString('utf8'), language)
         : renderEntrypointImports(target, legacy.replace(`${begin}\n`, '').replace(`\n${end}`, ''));
       const knownFile = current && (previous?.files[name] === hash(current) || derivedEntries[name] === hash(current));
-      const knownLegacy = current && previous?.blocks[name] && current.toString('utf8') === entryContent(null, template.toString('utf8'), previous.language, canonical);
+      const knownLegacy = current && previous?.blocks[name] && (current.toString('utf8') === entryContent(null, template.toString('utf8'), previous.language, canonical)
+        || isEarlierEntrypoint(current, blockHash(name), canonical));
       if (!current || knownFile || knownLegacy) { write(stage, name, content); ownedEntrypoints.add(name); }
       else {
         const body = entrypointReference(target, canonical, language);
@@ -455,7 +456,8 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       let removable = path.endsWith('/.gitignore') && !content.trim();
       if (canonicalEntrypoint(path)) {
         const template = readFileSync(join(packageRoot, '.pbai4devs/templates/entrypoints', canonicalEntrypoint(path)), 'utf8');
-        if (source === entryContent(null, template, previous?.language || language, canonicalEntrypoint(path))) { content = ''; removable = true; }
+        if (source === entryContent(null, template, previous?.language || language, canonicalEntrypoint(path))
+          || isEarlierEntrypoint(current, digest, canonicalEntrypoint(path))) { content = ''; removable = true; }
       }
       changes.push({ path, action: removable ? 'remove' : 'update', content: removable ? null : Buffer.from(content), beforeHash: hash(current) });
     }

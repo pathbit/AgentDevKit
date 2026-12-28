@@ -1,6 +1,7 @@
 import { isGeneratedOutput } from '../../.pbai4devs/scripts/lib/gitignore.mjs';
 import { canonicalEntrypoint, managedBlockDigest, stripManagedContent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { adapterRoots } from '../adapters/index.mjs';
+import { legacyEntrypointHeads } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
 import { resourceAllowed, fail, hash, safePath, read } from './filesystem.mjs';
 import { stripTomlContent, tomlManagedBlockDigest } from '../../.pbai4devs/scripts/lib/managed-toml.mjs';
 import { begin, end } from '../config.mjs';
@@ -55,6 +56,16 @@ export function extractBlock(content, first = begin, last = end) {
   if (start < 0 && finish < 0) return null;
   if (start < 0 || finish < start || content.indexOf(first, start + first.length) >= 0 || content.indexOf(last, finish + last.length) >= 0) fail('E_BLOCK', 'Invalid or duplicate managed block markers.');
   return content.slice(start, finish + last.length);
+}
+
+// Releases before 0.0.5 recorded only the block of a whole entry file they wrote. The digest proves the
+// block and the earlier title proves that nothing was added around it, whatever the current template says.
+export function isEarlierEntrypoint(current, blockHash, path) {
+  try {
+    if (!blockHash || managedBlockDigest(current) !== blockHash) return false;
+    const source = current.toString('utf8');
+    return source === `${legacyEntrypointHeads[path]}\n\n${extractBlock(source)}\n`;
+  } catch { return false; }
 }
 
 export function blockDigest(path, content) {
