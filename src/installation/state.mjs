@@ -36,9 +36,11 @@ export function loadState(root, { rawClients = false } = {}) {
 }
 
 export function actualStatePath(root) {
+  // legacy-name: the earlier state folder.
   const legacy = stat(safePath(root, '.pbai4devs/estado'));
   const current = stat(safePath(root, '.pbai4devs/state'));
   if (legacy && !legacy.isDirectory() || current && !current.isDirectory()) fail('E_STATE', 'AgentDevKit state must be a directory.');
+  // legacy-name: the earlier state folder.
   if (legacy && current) fail('E_STATE', 'Both .pbai4devs/estado and .pbai4devs/state exist; preserve both and resolve the conflict.');
   return legacy ? legacyStatePath : statePath;
 }

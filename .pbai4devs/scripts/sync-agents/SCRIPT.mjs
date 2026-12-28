@@ -27,6 +27,7 @@ export function main(args = process.argv.slice(2)) {
     else if (option === '--root') {
       if (!args[index + 1] || args[index + 1].startsWith('--')) fail('--root requires a path.');
       options.root = args[++index];
+    // legacy-name: a removed option that is still recognized.
     } else if (option === '--documento') fail('--documento was removed: only skills, agents, commands, and rules are synced.');
     else fail(`Unknown option: ${option}`);
   }

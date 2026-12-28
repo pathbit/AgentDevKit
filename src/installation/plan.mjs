@@ -303,6 +303,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
     const migratedHuman = new Set();
     for (const item of migration?.files || []) {
       if (item.path === legacyStatePath) continue;
+      // legacy-name: the README of the earlier state folder.
       if (item.path === '.pbai4devs/estado/README.md') {
         const managed = previous?.files?.[item.path] === hash(item.content);
         const matchesTemplate = desired.get(item.target)?.equals(item.content);
@@ -463,6 +464,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       if (preserveTracked(path) || versioned && mode === 'sync' && path.startsWith('.pbai4devs/')) continue;
       if (preserved.get(path)?.reason === 'zcode-agent-preserved') continue;
       if (path === '.gitignore' || path.endsWith('/.gitignore')) { if (read(target, path)) recordPreserved(path, 'existing-ignore'); continue; }
+      // legacy-name: the migration handles the earlier folder.
       if (migration && path.startsWith('.pbai4devs/estado/')) continue;
       if (path === '.gitignore') { recordPreserved(path, 'project-owned'); continue; }
       if (aliasedEntrypoint(path)) continue;
@@ -478,6 +480,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
       changes.push({ path, action: 'remove', content: null, beforeHash: hash(current) });
     }
     for (const [recordedPath, digest] of Object.entries(knownBlocks)) {
+      // legacy-name: the migration handles the earlier folder.
       if (migration && recordedPath.startsWith('.pbai4devs/estado/')) continue;
       const path = canonicalEntrypoint(recordedPath) ? entryPaths.get(canonicalEntrypoint(recordedPath)) : recordedPath;
       if (preserveTracked(path)) continue;
@@ -663,6 +666,7 @@ export function planInstallation({ target, language, mode = 'init', force = fals
     if (protectedGitlinks.length) fail('E_STAGED', 'A planned change is inside a Git submodule; its contents are preserved.');
     const stagedChanges = changes.filter(change => stagedContains(target, stagedHuman, change.path) && !change.stagedDeletionAllowed && !change.stagedBlockAllowed && !change.stagedMigrationTarget);
     if (stagedChanges.length) fail('E_STAGED', `Staged content differs from the working tree for planned changes: ${stagedChanges.map(change => `${change.action} ${change.path}`).join(', ')}. Preserve and review these paths before updating.`);
+    // legacy-name: an earlier state folder moves to state/.
     assertNoNestedGit(target, [...changes.map(change => change.path), ...(migration?.directories || []).flatMap(item => [item.path, item.path.replace(/^\.pbai4devs\/estado/, '.pbai4devs/state')])]);
     if (backupNeeded) assertNoNestedGit(target, [installationBackupPath]);
     const retiredRoots = adapterRoots.filter(root => !active.roots.includes(root) && changes.some(change => change.action === 'remove' && change.path.startsWith(`${root}/`) && (previous?.files[change.path] || previous?.blocks[change.path])));

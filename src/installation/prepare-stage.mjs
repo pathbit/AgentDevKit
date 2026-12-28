@@ -46,6 +46,7 @@ export function prepareInstallationStage({
   }
   const supplied = new Set(bundled);
   const internal = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json',
+    // legacy-name: the earlier state folder.
     ...[adapterManifestPath, legacyManifest.path].map(path => path.slice('.pbai4devs/'.length)), '.gitignore', 'state/README.md', 'estado/README.md']);
   // Resources the project edited move to their current names; see legacy-layout.mjs.
   const edited = path => {

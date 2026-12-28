@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync } from 'node:fs';
 
 export const principals = { skills: 'SKILL.md', agents: 'AGENT.md', commands: 'COMMAND.md', rules: 'RULE.md' };
+// legacy-name: the earlier state folder holds no resources.
 export const auxiliary = ['templates', 'scripts', 'tools', 'external-skills', 'state', 'estado', 'tests', 'docs', 'adapters'];
 export const reserved = new Set(['.git', '.pbai4devs', '.agent-tests']);
 export const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;

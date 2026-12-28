@@ -9,9 +9,11 @@ import { text } from '../i18n.mjs';
 
 export function allowedManaged(path) {
   if (isGeneratedOutput(path)) return false;
+  // legacy-name: the README of the earlier state folder.
   if (['.pbai4devs/estado/README.md', '.pbai4devs/adapters/README.md'].includes(path)) return true;
   if (canonicalEntrypoint(path) || path === '.gitignore') return true;
   if (nativeMarkdown(path) || nativeToml(path)) return true;
+  // legacy-name: the earlier client manifest.
   if (['catalog.json', 'skills.json', 'agents.json', 'rules.json', 'mirrors.conf', 'espelhos.conf'].some(name => path === `.pbai4devs/${name}`)) return true;
   if (['.agents/skills.json', '.agents/agents.json', '.agents/rules.json'].includes(path)) return true;
   if (path.startsWith('.pbai4devs/')) return resourceAllowed(path.slice('.pbai4devs/'.length));
@@ -23,6 +25,7 @@ export function nativeMarkdown(path) {
     && adapterRoots.some(root => {
       if (!path.startsWith(`${root}/`)) return false;
       const relative = path.slice(root.length + 1).split('/');
+      // legacy-name: the earlier state folder holds no resources.
       return !['tools', 'scripts', 'templates', 'external-skills', 'estado', 'state', 'tests', 'docs', 'adapters', 'workflows'].includes(relative[0].toLowerCase())
         && !['readme.md', 'instructions.md'].includes(relative.at(-1).toLowerCase());
     });

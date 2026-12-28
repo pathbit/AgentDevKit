@@ -2,6 +2,7 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agentLanguageInstruction, extractManagedBlock, resolveEntrypoint } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
+// legacy-name: an installation of an earlier version keeps its record.
 const records = ['.pbai4devs/project.json', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/estado/agentdevkit.json'];
 const entry = path => { try { return lstatSync(path); } catch { return null; } };
 

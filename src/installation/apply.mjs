@@ -202,6 +202,7 @@ export function applyPlan(plan) {
     return true;
   });
   if (stagedChanges.length) fail('E_STAGED', `Staged content differs from the working tree for planned changes: ${stagedChanges.map(change => `${change.action} ${change.path}`).join(', ')}. Preserve and review these paths before updating.`);
+  // legacy-name: an earlier state folder moves to state/.
   assertNoNestedGit(target, [...plan.changes.map(change => change.path), ...(plan.migration?.directories || []).flatMap(item => [item.path, item.path.replace(/^\.pbai4devs\/estado/, '.pbai4devs/state')])]);
   const assertMigrationDirectories = () => {
     if (!plan.migration) return;
@@ -303,6 +304,7 @@ export function applyPlan(plan) {
     ...pruneCandidates.chains.flat().map(path => ({ path, action: 'remove' })),
     ...pruneCandidates.retiredRoots.filter(path => stat(safePath(target, path))?.isDirectory()).map(path => ({ path, action: 'remove' })),
     ...(plan.migration?.directories ?? []).flatMap(({ path }) => [
+      // legacy-name: an earlier state folder moves to state/.
       { path, action: 'remove' }, { path: path.replace(/^\.pbai4devs\/estado/, '.pbai4devs/state'), action: 'retain' },
     ]),
   ];
@@ -438,6 +440,7 @@ export function applyPlan(plan) {
     }
     if (plan.migration) {
       for (const directory of plan.migration.directories) {
+        // legacy-name: an earlier state folder moves to state/.
         const destination = directory.path.replace(/^\.pbai4devs\/estado/, '.pbai4devs/state');
         assertNoNestedGit(target, [directory.path, destination]);
         const file = safePath(target, destination), existing = stat(file);

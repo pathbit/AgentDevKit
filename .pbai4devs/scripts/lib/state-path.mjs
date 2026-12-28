@@ -14,15 +14,18 @@ export function stateDirectory(root) {
   };
   if (!inspect('.pbai4devs')) return '.pbai4devs/state';
   const current = inspect('.pbai4devs/state');
-  const legacy = inspect('.pbai4devs/estado');
-  if (current && legacy) throw new Error('Both .pbai4devs/state and .pbai4devs/estado exist; preserve the data and resolve the conflict before continuing.');
-  return legacy ? '.pbai4devs/estado' : '.pbai4devs/state';
+  const legacy = inspect('.pbai4devs/estado'); // legacy-name: the earlier state folder
+  if (current && legacy) throw new Error('Both .pbai4devs/state and .pbai4devs/estado exist; preserve the data and resolve the conflict before continuing.'); // legacy-name: the earlier state folder
+  return legacy ? '.pbai4devs/estado' : '.pbai4devs/state'; // legacy-name: the earlier state folder
 }
 
+// legacy-name: the earlier file.
 // Installations made by earlier versions keep configuracao/ESTADO.md, also after estado/ moves to state/.
 export function stateFile(root) {
   const directory = stateDirectory(root);
+  // legacy-name: the earlier file.
   const earlier = `${directory}/configuracao/ESTADO.md`;
+  // legacy-name: the earlier folder.
   if (directory === '.pbai4devs/estado') return earlier;
   const current = `${directory}/configuration/STATE.md`;
   const present = relative => {

@@ -196,6 +196,7 @@ export function explainError(language, code, error, { possiblePartial = false } 
   }[language || 'en'];
   if (code === 'E_LEGACY_PATH') return {
     pt: 'Ajuste os caminhos .pbai4devs/estado para .pbai4devs/state na configuração antes de executar update.',
+    // legacy-name: the message names the earlier folder.
     en: 'Change .pbai4devs/estado paths to .pbai4devs/state in the configuration before running update.',
     es: 'Cambie las rutas .pbai4devs/estado por .pbai4devs/state en la configuración antes de ejecutar update.',
   }[language || 'en'];

@@ -1,0 +1,238 @@
+{
+  "name": "AgentDevKit",
+  "layout": [
+    {
+      "source": ".github/PULL_REQUEST_TEMPLATE.md",
+      "translation": ".github/PULL_REQUEST_TEMPLATE/{lang}.md"
+    },
+    {
+      "source": ".pbai4devs/**",
+      "translation": "docs/{lang}/kit/{rest}"
+    },
+    {
+      "source": "docs/**",
+      "translation": "docs/{lang}/{rest}"
+    },
+    {
+      "source": "CHANGELOG.md",
+      "translation": "docs/{lang}/CHANGELOG.md"
+    },
+    {
+      "source": "CONTRIBUTING.md",
+      "translation": "docs/{lang}/CONTRIBUTING.md"
+    }
+  ],
+  "_legacy": "These modules and their tests hold the earlier names. Elsewhere, a legacy-name comment or an allowed_lines entry names each case.",
+  "legacy_files": [
+    ".pbai4devs/scripts/lib/legacy-names.mjs",
+    ".pbai4devs/scripts/lib/claude-legacy-exact.mjs",
+    ".pbai4devs/scripts/lib/legacy-exclude.mjs",
+    "src/installation/legacy-state.mjs",
+    "tests/claude-legacy-exact*.test.mjs",
+    "tests/git-legacy-exclude.test.mjs"
+  ],
+  "_legacy_names": "Earlier names that documents may quote in code spans, besides those the legacy modules hold.",
+  "legacy_names": [
+    ".pbai4devs/state/configuracao/ESTADO.md",
+    "estado/agentdevkit.json",
+    "formato|...",
+    "nativo|..."
+  ],
+  "allowed_lines": [
+    {
+      "files": "tests/**",
+      "pattern": "\\.(?:pbai4devs|PBAI4DEVS|PbAi4DeVs)\\\\?/(?:estado|ESTADO|EsTaDo|\\\\u0065stado)",
+      "why": "earlier state folder"
+    },
+    {
+      "files": ".pbai4devs/scripts/**/tests/**",
+      "pattern": "\\.(?:pbai4devs|PBAI4DEVS|PbAi4DeVs)\\\\?/(?:estado|ESTADO|EsTaDo|\\\\u0065stado)",
+      "why": "earlier state folder"
+    },
+    {
+      "files": "tests/**",
+      "pattern": "configuracao/ESTADO\\.md|[/']configuracao['`]|/ESTADO\\.md|'estado(?:/[A-Za-z./]+)?'|/estado/\\)",
+      "why": "earlier state folder and configuration file"
+    },
+    {
+      "files": ".pbai4devs/scripts/**/tests/**",
+      "pattern": "configuracao/ESTADO\\.md|[/']configuracao['`]|/ESTADO\\.md|'estado(?:/[A-Za-z./]+)?'|/estado/\\)",
+      "why": "earlier state folder and configuration file"
+    },
+    {
+      "files": "tests/**",
+      "pattern": "\\\\n(?:preparacao|configuracao_tecnica|documentos):|status: (?:aprovado|planejado)\\b|'(?:pendente|rascunho|aprovado|nao-aplicavel)'",
+      "why": "earlier front matter keys and statuses"
+    },
+    {
+      "files": "tests/**",
+      "pattern": "gerado: sincronizar-agentes|Leia e siga|\\[[Oo]rigem\\]|'origem'|Leia \\[manual\\]",
+      "why": "generated marker and reference words of earlier versions"
+    },
+    {
+      "files": ".pbai4devs/scripts/**/tests/**",
+      "pattern": "gerado: sincronizar-agentes|Leia e siga|\\[[Oo]rigem\\]|'origem'|Leia \\[manual\\]",
+      "why": "generated marker and reference words of earlier versions"
+    },
+    {
+      "files": "tests/**",
+      "pattern": "(?:agente|formato|nativo|documento)\\\\?\\||espelhos\\.conf|'arquivo'",
+      "why": "earlier client manifest: file name, row types and layout names"
+    },
+    {
+      "files": ".pbai4devs/scripts/**/tests/**",
+      "pattern": "(?:agente|formato|nativo|documento)\\\\?\\||espelhos\\.conf|'arquivo'",
+      "why": "earlier client manifest: file name, row types and layout names"
+    },
+    {
+      "files": "tests/**",
+      "pattern": "agents/(?:revisor|planejador|validador)|includes\\('planejador'\\)|rules\\\\?/(?:qualidade|ambiente-local)|\\.\\./qualidade/RULE\\.md",
+      "why": "earlier agent and rule names"
+    },
+    {
+      "files": "tests/**",
+      "pattern": "skills/(?:qualidade/)?revisar-codigo|skills/(?:projeto/)?configurar-projeto|commands/(?:revisar-entrega|diagnosticar)\\b|scripts/(?:sincronizar-agentes|diagnosticar-ambiente)|COMPATIBILIDADE\\.md",
+      "why": "earlier skill, command, script and file names"
+    },
+    {
+      "files": ".pbai4devs/scripts/sync-agents/tests/BASE.mjs",
+      "pattern": "'--documento'",
+      "why": "removed flag that must keep being refused"
+    },
+    {
+      "files": "tests/upgrade-packages.mjs",
+      "pattern": "'ambiente-local', 'documentacao', 'estrutura'",
+      "why": "rule names published by 0.0.21"
+    },
+    {
+      "files": "tests/claude-rule-cli.test.mjs",
+      "pattern": "publishedReference\\('(?:ambiente-local|git)'",
+      "why": "bytes of references published by earlier versions"
+    },
+    {
+      "files": "tests/early-entrypoints.test.mjs",
+      "pattern": "Instruções (?:do projeto )?para Claude",
+      "why": "entry file that releases before 0.0.5 wrote"
+    },
+    {
+      "files": "tests/claude-rule-cli.test.mjs",
+      "pattern": "'escopo equivalente comprovado'|/regras preservadas podem continuar ativas globalmente/",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/client-selection.test.mjs",
+      "pattern": "Elige los agentes de código|Selección cancelada|/Idioma/|/Agentes/",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/earlier-hub.test.mjs",
+      "pattern": "\\['pt', /\\^Este projeto|\\['es', /\\^Este proyecto",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/git-configuration-preservation.test.mjs",
+      "pattern": "planejamento falhou em um estágio temporário|pode ter deixado",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/hardlink-plan.test.mjs",
+      "pattern": "\\['es','enlaces físicos compartidos'\\]",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/hardlink-unknown.test.mjs",
+      "pattern": "\\['es', 'Número de enlaces físicos no verificado'\\]",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/json-diagnostics.test.mjs",
+      "pattern": "'JSON de (?:configuração|configuración) de adaptadores inválido\\.'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/linux-xattr-probe.test.mjs",
+      "pattern": "'não foram totalmente verificados'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/mac-acl-plan.test.mjs",
+      "pattern": "'ACL do arquivo não verificada'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/migration-tombstone.test.mjs",
+      "pattern": "'Migração interrompida'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/next.test.mjs",
+      "pattern": "\\['cancelada', 'publicada', 'concluída'\\]|'cancelado'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/recovery-diagnostics.test.mjs",
+      "pattern": "/revisão\\|review\\|revisión/|nenhum arquivo",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/release-pipeline.test.mjs",
+      "pattern": "'# Estado\\\\n'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/removed-file-diagnostic.test.mjs",
+      "pattern": "'Registro de (?:remoção sem entrada|eliminación sin entrada)'|'observado antes (?:da falha no planejamento|del fallo de planificación)'",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/state-directory-xattr.test.mjs",
+      "pattern": "'Diretório tem atributos estendidos",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/versioned-upgrade.test.mjs",
+      "pattern": "/nomes anteriores/",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": "tests/xattr-stage-diagnostics.test.mjs",
+      "pattern": "/estágio temporário/",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": ".pbai4devs/scripts/review-delivery/tests/TEST.mjs",
+      "pattern": "specCriteria\\('## (?:Criterios de aceptación|CRITERIOS DE ACEPTACIÓN)",
+      "why": "expected Portuguese or Spanish text"
+    },
+    {
+      "files": ".pbai4devs/.gitignore",
+      "pattern": "^/?(?:\\.pbai4devs/)?(?:espelhos\\.conf|estado/(?:agentdevkit\\.json|derived\\.json|\\*\\*))$",
+      "why": "local outputs of earlier versions must stay ignored"
+    },
+    {
+      "files": ".pbai4devs/.npmignore",
+      "pattern": "^/?(?:\\.pbai4devs/)?(?:espelhos\\.conf|estado/(?:agentdevkit\\.json|derived\\.json|\\*\\*))$",
+      "why": "local outputs of earlier versions must stay ignored"
+    },
+    {
+      "files": ".pbai4devs/templates/gitignore/*.ignore",
+      "pattern": "^/?(?:\\.pbai4devs/)?(?:espelhos\\.conf|estado/(?:agentdevkit\\.json|derived\\.json|\\*\\*))$",
+      "why": "local outputs of earlier versions must stay ignored"
+    },
+    {
+      "files": ".pbai4devs/rules/next-steps/RULE.md",
+      "pattern": "\\*\\*\\[ Próximo passo \\]\\*\\* in Portuguese or \\*\\*\\[ Próximo paso \\]\\*\\*",
+      "why": "the label the agent writes in each language"
+    },
+    {
+      "files": ".pbai4devs/state/configuration/STATE.md",
+      "pattern": "\\.agent-tests/(?:preparacao-recuperacao|revisao-recuperacao|configuracao-cli)-[A-Za-z0-9]{6}",
+      "why": "local evidence folders named before the translation"
+    },
+    {
+      "files": "docs/tasks/*/TASKS.md",
+      "pattern": "\\.agent-tests/(?:recovery-records/prova|sync-permissions/execucao)-[A-Za-z0-9]{6}/",
+      "why": "local evidence folders named before the translation"
+    }
+  ]
+}
