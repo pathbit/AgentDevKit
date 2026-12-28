@@ -121,7 +121,7 @@ export const portableProfiles = Object.freeze({
   'portable-resources': Object.freeze([
     'json-diagnostics.test.mjs', 'compose-package-smoke.test.mjs', 'documentation-compatibility.test.mjs',
     'github-packages.test.mjs', 'next.test.mjs', 'release-pipeline.test.mjs',
-    'release-resilience.test.mjs', 'resource-coverage.test.mjs',
+    'release-resilience.test.mjs', 'resource-coverage.test.mjs', 'check-language.test.mjs',
   ]),
   'portable-resources-clients': Object.freeze([
     'claude-agent-evidence.test.mjs', 'claude-evidence.test.mjs', 'claude-legacy-exact.test.mjs',
@@ -270,6 +270,7 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     guardSourceOnlyGit(root, checkEnv);
     run(root, [`${hub}/scripts/check-resources/SCRIPT.mjs`, '--source-only'], checkEnv);
     run(root, ['scripts/release/docs.mjs'], checkEnv);
+    run(root, ['scripts/check-language.mjs'], checkEnv);
   };
   if (profile === 'check') { check(); return; }
   if (profile === 'full') {

@@ -144,7 +144,7 @@ test("the Git check tells sources from outputs and creates no files in the check
   assert.ok(guardSourceOnlyGit(directory).files > 0);
   const calls = [];
   runPipeline('check', { root: directory, run(_root, args) { calls.push(args); } });
-  assert.deepEqual(calls, [['.pbai4devs/scripts/check-resources/SCRIPT.mjs', '--source-only'], ['scripts/release/docs.mjs']]);
+  assert.deepEqual(calls, [['.pbai4devs/scripts/check-resources/SCRIPT.mjs', '--source-only'], ['scripts/release/docs.mjs'], ['scripts/check-language.mjs']]);
   assert.equal(existsSync(join(directory, '.pbai4devs/catalog.json')), false);
   // legacy-name: outputs of earlier versions stay forbidden.
   const forbidden = ['.CoDeX/skills/probe/SKILL.md', 'CLAUDE.md', '.github/agents/probe.agent.md', '.github/prompts/probe.prompt.md', '.github/instructions/probe.md', '.github/skills/probe/SKILL.md', '.github/rules/probe/RULE.md', '.github/RuLeS/probe/RULE.md', '.pbai4devs/catalog.json', '.pbai4devs/mirrors.conf', '.pbai4devs/espelhos.conf', '.pbai4devs/state/agentdevkit.json', '.pbai4devs/state/derived.json', '.pbai4devs/estado/agentdevkit.json', '.pbai4devs/estado/derived.json', 'scripts/legacy.PS1'];

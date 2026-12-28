@@ -64,6 +64,19 @@ jobs:
         if: steps.scope.outputs.build == 'false'
         run: echo "No distribution inputs changed."
 
+  # Every change, whatever it touches: a comment or a name can bring Portuguese back.
+  language:
+    name: Check the language
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: node scripts/check-language.mjs
+
   documentation:
     name: Validate documentation
     needs: distribution
