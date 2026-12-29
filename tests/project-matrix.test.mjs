@@ -101,7 +101,8 @@ const fakePackage = (root, script, { install = true, fault = null, rule = null, 
   put(join(pkg, '.pbai4devs/templates/clients/ADAPTERS.json'), JSON.stringify({schemaVersion:1,adapters}));
   // Read fixture data relative to the package, even when the CLI runs in another directory.
   if (rule?.metadata) catalog.rules[0] = { ...catalog.rules[0], ...rule.metadata };
-  put(join(pkg, 'fixture.json'), JSON.stringify({ catalog, fault, rule, pointerLine }));
+  const agentProfile = '---\nname: synthetic\ndescription: Review files.\ntools: Read\n---\n\n# Synthetic\n\nReview the supplied files without editing them.\n';
+  put(join(pkg, 'fixture.json'), JSON.stringify({ catalog, fault, rule, pointerLine, agentProfile }));
   put(join(pkg, 'fixture.mjs'), `import { readFileSync } from 'node:fs';
     export function readFixture() {
       return JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'));
@@ -118,23 +119,24 @@ const fakePackage = (root, script, { install = true, fault = null, rule = null, 
       return kind === 'rules' && rule ? path.replace(/\\.txt$/, () => rule.extension) : path;
     }
   `);
-  for (const entries of Object.values(catalog)) for (const entry of entries) put(join(pkg, entry.path), `synthetic ${entry.path}\n`);
+  for (const [type, entries] of Object.entries(catalog)) for (const entry of entries) put(join(pkg, entry.path), type === 'agents' ? agentProfile : `synthetic ${entry.path}\n`);
   const fixture = `import { readFixture } from '../fixture.mjs';
   {
     const fs=await import('node:fs'), path=await import('node:path'), crypto=await import('node:crypto');
     const target=process.argv[process.argv.indexOf('--target')+1];
     const log=console.log;console.log=(value)=>{let data;try{data=JSON.parse(value)}catch{return log(value)};const cmd=process.argv[2];if(cmd==='init'){const statePath=path.join(target,'.pbai4devs/state/agentdevkit.json');const state=JSON.parse(fs.readFileSync(statePath));for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md','.agents/skills/project/create-skill/SKILL.md']){const f=path.join(target,p);if(!fs.existsSync(f))continue;const text=fs.readFileSync(f,'utf8'),begin='<!-- BEGIN AGENTDEVKIT -->',end='<!-- END AGENTDEVKIT -->',a=text.indexOf(begin),b=text.indexOf(end);if(a>=0&&b>a)state.blocks[p]=crypto.createHash('sha256').update(text.slice(a,b+end.length)).digest('hex');}fs.writeFileSync(statePath,JSON.stringify(state));}data.command??=cmd;if(cmd==='update')data.changed??=false;if(cmd==='doctor')data.issues??=[];if(cmd==='sync'){data.plan??=[];data.conflicts??=[]}log(JSON.stringify(data));};
     if(process.argv[2]==='init'){
-      const { catalog, fault, rule } = readFixture(), files = {};
+      const { catalog, fault, rule, agentProfile } = readFixture(), files = {};
       function write(p,v){const f=path.join(target,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,v);files[p]=crypto.createHash('sha256').update(v).digest('hex');}
-      for(const entries of Object.values(catalog))for(const e of entries)write(e.path,'synthetic '+e.path+'\\n');
+      for(const [type,entries] of Object.entries(catalog))for(const e of entries)write(e.path,type==='agents'?agentProfile:'synthetic '+e.path+'\\n');
       write('.pbai4devs/catalog.json',JSON.stringify(catalog));
       for(const p of ['skills','agents','rules'])write('.pbai4devs/'+p+'.json',JSON.stringify(fault==='index'?{}:{entries:catalog[p].map(e=>({path:p==='skills'?path.posix.dirname(e.path):e.path}))}));
-      if(fault!=='dest')for(const id of process.argv[process.argv.indexOf('--agents')+1].split(','))for(const entries of Object.values(catalog))for(const e of entries){
+      if(fault!=='dest')for(const id of process.argv[process.argv.indexOf('--agents')+1].split(','))for(const [type,entries] of Object.entries(catalog))for(const e of entries){
         let dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);
         if(id===rule?.client && e.path.startsWith('.pbai4devs/rules/')) dest=dest.replace(/\\.txt$/, () => rule.extension);
         const rel=path.relative(path.dirname(path.join(target,dest)),path.join(target,e.path)).split(path.sep).join('/');
-        write(dest,'---\\nname: synthetic\\n---\\n\\n# Synthetic\\n\\n<!-- generated: sync-agents -->\\nRead and follow [source]('+rel+').\\n');
+        const prefix=id==='claude'&&type==='agents'?agentProfile+'\\n':'---\\nname: synthetic\\n---\\n\\n# Synthetic\\n\\n';
+        write(dest,prefix+'<!-- generated: sync-agents -->\\nRead and follow [source]('+rel+').\\n');
       }
       const state={schemaVersion:1,version:'9.9.9',clients:process.argv[process.argv.indexOf('--agents')+1].split(','),files,blocks:{}};
       fs.mkdirSync(path.join(target,'.pbai4devs/state'),{recursive:true});fs.writeFileSync(path.join(target,'.pbai4devs/state/agentdevkit.json'),JSON.stringify(state));

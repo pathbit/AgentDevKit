@@ -10,10 +10,10 @@ import { extractManagedBlock, managedBlockDigest } from '../.pbai4devs/scripts/l
 import { extractTomlManagedBlock } from '../.pbai4devs/scripts/lib/managed-toml.mjs';
 import { mergeTomlContent } from './fixtures/legacy-toml-writer.mjs';
 
-test("a human edit in a generated file migrates to block ownership without unstaging it", async t => {
+test("a human edit in a generated Copilot agent migrates to block ownership without unstaging it", async t => {
   const { root, git, put, read } = fixture(t);
-  await cli(root, ['init', '--agents', 'claude', '--yes']);
-  const path = '.claude/agents/reviewer.md';
+  await cli(root, ['init', '--agents', 'copilot', '--yes']);
+  const path = '.github/agents/reviewer.agent.md';
   const original = read(path);
   git('add', '--force', path); const index = git('ls-files', '--stage', '-z');
   const human = `${original}\n# My addition\n\nThis rule belongs to the user.\n`;
@@ -29,6 +29,30 @@ test("a human edit in a generated file migrates to block ownership without unsta
   assert.equal(state.files[path], undefined);
   assert.equal(state.blocks[path], managedBlockDigest(read(path)));
   assert.equal((await cli(root, ['update', '--force'])).changed, false);
+});
+
+test("a staged Claude agent with a local edit stays intact and reports a conflict even with force", async t => {
+  const { root, git, put, read } = fixture(t);
+  await cli(root, ['init', '--agents', 'claude', '--yes']);
+  const path = '.claude/agents/reviewer.md';
+  const statePath = '.pbai4devs/state/agentdevkit.json';
+  const state = read(statePath);
+  assert.ok(JSON.parse(state).files[path]);
+  git('add', '--force', path);
+  const index = readFileSync(join(root, '.git/index'));
+  const human = `${read(path)}\n# My addition\n\nThis rule belongs to the user.\n`;
+  put(path, human);
+  if (process.platform !== 'win32') chmodSync(join(root, path), 0o640);
+  const mode = statSync(join(root, path)).mode & 0o777;
+  for (const args of [['update'], ['update', '--force']]) {
+    const result = await cli(root, args, 1);
+    assert.deepEqual(result.conflicts, [path]);
+    assert.ok(result.preserved.some(item => item.path === path && item.reason === 'staged-content-differs'));
+    assert.equal(read(path), human);
+    assert.equal(read(statePath), state);
+    assert.deepEqual(readFileSync(join(root, '.git/index')), index);
+    assert.equal(statSync(join(root, path)).mode & 0o777, mode);
+  }
 });
 
 test("removes a staged Gemini block and keeps the later human edit and the index", async t => {
@@ -131,7 +155,10 @@ for (const mode of ['sync', 'deselect']) test(`recreating a file after a mixed f
   const check = spawnSync(process.execPath, [join(root, '.pbai4devs/scripts/check-resources/SCRIPT.mjs')], { encoding: 'utf8', timeout: 180000 });
   assert.equal(check.status, 0, `check-resources: ${check.error?.stack || ''}\nsignal: ${check.signal || 'none'}\n${check.stdout || ''}${check.stderr || ''}`);
   const plan = planInstallation({ target: root, mode: mode === 'sync' ? 'sync' : 'agents', ...(mode === 'deselect' ? { clients: ['codex'] } : {}) });
-  assert.equal(plan.canApply, true, JSON.stringify(plan.conflicts));
+  assert.equal(plan.canApply, true, JSON.stringify({
+    conflicts: plan.conflicts, hardlinks: plan.hardlinkBlockers, owners: plan.ownerBlockers,
+    acls: plan.aclBlockers, xattrs: plan.xattrBlockers,
+  }));
   const retained = mode === 'deselect' ? read('.claude/rules/security/RULE.md') : null;
   const operation = await cli(root, mode === 'sync' ? ['sync'] : ['agents', 'codex']);
   if (mode === 'deselect') {
