@@ -333,12 +333,19 @@ test("a simulated full profile repeats the build and exposes a new path without 
   const policy='.pbai4devs/templates/clients/ADAPTERS.json';
   mkdirSync(dirname(join(root,policy)),{recursive:true});cpSync(join(project,policy),join(root,policy));
   const env={...Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^GIT_|^NODE_OPTIONS$/i.test(name))),GIT_CONFIG_GLOBAL:testGitConfig,GIT_CONFIG_NOSYSTEM:'1',GIT_TERMINAL_PROMPT:'0',GIT_OPTIONAL_LOCKS:'0',
-    RUNNER_TEMP:runner,GITHUB_OUTPUT:join(runner,'outputs'),npm_execpath:npmExecutable(),npm_config_offline:'true',npm_config_cache:join(root,'npm-cache')};
+    ADK_BUILD_DISTRIBUTION:'true',RUNNER_TEMP:runner,GITHUB_OUTPUT:join(runner,'outputs'),npm_execpath:npmExecutable(),npm_config_offline:'true',npm_config_cache:join(root,'npm-cache')};
   writeFileSync(env.GITHUB_OUTPUT,'');
   for(const args of [['init','--quiet'],['add','--','README.md']]){
     const r=spawnSync('git',args,{cwd:root,env,encoding:'utf8'});assert.equal(r.status,0,r.stderr);
   }
   const indexPath=join(root,'.git/index'),indexBefore=readFileSync(indexPath),calls=[];
+  const skippedCalls=[];
+  runPipeline('full',{root,env:{...env,ADK_BUILD_DISTRIBUTION:'false'},run:(_root,args)=>skippedCalls.push(args),artifactOutput:env.GITHUB_OUTPUT});
+  assert.ok(skippedCalls.some(args=>args.includes('scripts/check-language.mjs')));
+  assert.ok(!skippedCalls.some(args=>args.includes('tests/distribution.test.mjs')));
+  assert.equal(existsSync(output),false);
+  assert.equal(readFileSync(env.GITHUB_OUTPUT,'utf8'),'');
+  assert.deepEqual(readFileSync(indexPath),indexBefore);
   const stub=(_root,args)=>calls.push(args);
   runPipeline('full',{root,env,run:stub,artifactOutput:env.GITHUB_OUTPUT});
   const saved=Object.fromEntries(readdirSync(output).map(n=>[n,readFileSync(join(output,n))]));
