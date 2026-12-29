@@ -1,6 +1,7 @@
 // A clone of a hub installed with the earlier names has no state file: Git ignores it.
 import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
+import { migrationProtection } from './fixtures/migration-provenance.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -79,10 +80,16 @@ test('the message names the missing file and both ways to get it back, in the th
   assert.match(text.stdout, /> .*agentdevkit update --dry-run/);
 });
 
-test('the earlier state folder is named when the hub has it', t => {
+test('the earlier state folder is named for missing state or protected metadata', t => {
   const target = earlierHub(t);
   put(target, '.pbai4devs/estado/README.md', '# State\n');
-  const { output } = json(target, 'update', '--lang', 'en');
+  const protectedFolder = migrationProtection(target, ['.pbai4devs/estado']);
+  const { status, output } = json(target, 'update', '--lang', 'en');
+  if (protectedFolder) {
+    protectedFolder(t, status, output);
+    assert.equal(output.error.metadataReason, 'xattr-directory-present');
+    return;
+  }
   assert.equal(output.error.code, 'E_EARLIER_STATE');
   assert.ok(output.message.includes('.pbai4devs/estado/agentdevkit.json'), output.message);
 });

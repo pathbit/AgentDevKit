@@ -2,6 +2,7 @@
 // the earlier ones the kit can prove it wrote, keeps and reports the others, and breaks no link.
 import '../.pbai4devs/scripts/lib/test-git-environment.mjs';
 import test from 'node:test';
+import { migrationProtection } from './fixtures/migration-provenance.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -87,19 +88,34 @@ function earlierHub(t) {
   return { root, cli, record, commit };
 }
 
+function checkUpgrade(t, root, cli, retired = []) {
+  const removals = [...retired, '.pbai4devs/espelhos.conf', '.pbai4devs/scripts/sincronizar-agentes/SCRIPT.mjs'];
+  const protectedFiles = migrationProtection(root, removals);
+  const update = cli('update', '--yes');
+  if (protectedFiles) {
+    protectedFiles(t, update.status, update.body);
+    assert.equal(update.body.error.metadataReason, 'xattr-present');
+    assert.deepEqual(update.body.conflicts, []);
+    assert.deepEqual(update.body.plan.filter(item => item.action === 'remove').map(item => item.path), removals);
+  } else {
+    assert.equal(update.status, 0, JSON.stringify(update.body));
+    assert.equal(update.body.ok, true);
+  }
+  return update.body;
+}
+
 // apply refuses to remove this tracked file, so the retirement of earlier mirrors must not plan it.
-test('an old Git rule pointer that the team tracks does not stop the update', { timeout: 900000 }, t => {
+test('the update excludes the tracked Git rule pointer from its planned removals', { timeout: 900000 }, t => {
   const { root, cli, record, commit } = earlierHub(t);
   const gitRule = '.claude/rules/git/RULE.md';
   record(gitRule, pointer('../../../.pbai4devs/rules/git/RULE.md'));
   commit();
-  const update = cli('update', '--yes');
-  assert.equal(update.status, 0, JSON.stringify(update.body));
-  assert.equal(existsSync(join(root, gitRule)), true);
-  assert.equal(existsSync(join(root, '.pbai4devs/espelhos.conf')), false);
+  const update = checkUpgrade(t, root, cli);
+  assert.equal(read(root, gitRule), pointer('../../../.pbai4devs/rules/git/RULE.md'));
+  if (update.ok) assert.equal(existsSync(join(root, '.pbai4devs/espelhos.conf')), false);
 });
 
-test('update of a versioned earlier hub retires its own mirrors and keeps the edited ones', { timeout: 900000 }, t => {
+test('update of a versioned earlier hub retires only unprotected generated mirrors and keeps the edited ones', { timeout: 900000 }, t => {
   const { root, cli, record, commit } = earlierHub(t);
   const script = '.pbai4devs/scripts/inspect-project/SCRIPT.mjs';
   put(root, script, `${read(root, script)}// team change\n`);
@@ -112,16 +128,16 @@ test('update of a versioned earlier hub retires its own mirrors and keeps the ed
   put(root, rule, '---\ntrigger: always_on\ndescription: Team rule.\n---\n\n# Team rule\n\nFollow [quality](../qualidade/RULE.md).\n');
   commit(rule);
 
-  const update = cli('update', '--yes');
-  assert.equal(update.status, 0, JSON.stringify(update.body));
-  for (const path of [...retired, '.pbai4devs/espelhos.conf']) assert.equal(existsSync(join(root, path)), false, path);
+  const update = checkUpgrade(t, root, cli, retired);
   assert.equal(existsSync(join(root, '.claude/agents/reviewer.md')), true);
   assert.equal(read(root, edited), `${original}\nTeam note.\n`);
-  assert.deepEqual(update.body.keptMirrors, [edited]);
-  assert.deepEqual(update.body.keptScripts, [script]);
+  assert.deepEqual(update.keptMirrors, [edited]);
+  assert.deepEqual(update.keptScripts, [script]);
   assert.match(read(root, script), /\/\/ team change\n$/);
-  assert.ok(update.body.warnings.some(warning => warning.includes(edited)), JSON.stringify(update.body.warnings));
-  assert.ok(update.body.warnings.some(warning => warning.includes(upgradeLinks.pt)), JSON.stringify(update.body.warnings));
+  assert.ok(update.warnings.some(warning => warning.includes(edited)), JSON.stringify(update.warnings));
+  assert.ok(update.warnings.some(warning => warning.includes(upgradeLinks.pt)), JSON.stringify(update.warnings));
+  if (!update.ok) return;
+  for (const path of [...retired, '.pbai4devs/espelhos.conf']) assert.equal(existsSync(join(root, path)), false, path);
   // The rule of the team follows the renamed rule, also with Claude selected.
   assert.match(read(root, rule), /\(\.\.\/quality\/RULE\.md\)/);
   assert.equal(cli('sync', '--check').status, 0);
