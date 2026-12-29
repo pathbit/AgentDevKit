@@ -786,29 +786,30 @@ test("diagnosis continues only for an additive exclude and keeps the first failu
   assert.equal(diagnostic.preservation.observedDocumentsPreserved, true);
 });
 
-test("diagnosis refuses a non-additive exclude and any other user change", { skip: runtimeSkip, timeout: 20000 }, async t => {
-  const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const variants = [
-    `writeFileSync(join(target,'.git/info/exclude'),'replaced\\n')`,
-    `${fakeExcludeAppend};appendFileSync(join(target,'HUMAN-STAGED.txt'),'changed')`,
-    `${fakeExcludeAppend};appendFileSync(join(target,'.git/index'),'changed')`,
-    `${fakeExcludeAppend};writeFileSync(join(target,'.git/refs/heads/extra'),'0000000000000000000000000000000000000000\\n')`,
-    `appendFileSync(join(target,'.git/info/exclude'),'# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\\n/.claude/\\n# END AGENTDEVKIT LOCAL 0123456789abcdef\\n')`,
-    `${fakeExcludeAppend};appendFileSync(join(target,'.git/info/exclude'),'arbitrary suffix\\n')`,
-    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/*'))`,
-    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/human-rule/\\n/.claude/'))`,
-    `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','# human comment\\n/.claude/'))`,
-    `{${fakeExcludeAppend}};{${fakeExcludeAppend}}`,
-  ];
-  for (const [i, mutation] of variants.entries()) {
+// Each variant initializes a Git project and runs its own CLI process.
+const rejectedChanges = [
+  { name: 'a replaced exclude file', mutation: `writeFileSync(join(target,'.git/info/exclude'),'replaced\\n')` },
+  { name: 'a staged file edit', changesUserFiles: true, mutation: `${fakeExcludeAppend};appendFileSync(join(target,'HUMAN-STAGED.txt'),'changed')` },
+  { name: 'an index edit', changesUserFiles: true, mutation: `${fakeExcludeAppend};appendFileSync(join(target,'.git/index'),'changed')` },
+  { name: 'an extra ref', changesUserFiles: true, mutation: `${fakeExcludeAppend};writeFileSync(join(target,'.git/refs/heads/extra'),'0000000000000000000000000000000000000000\\n')` },
+  { name: 'an unrelated block', mutation: `appendFileSync(join(target,'.git/info/exclude'),'# BEGIN AGENTDEVKIT LOCAL 0123456789abcdef\\n/.claude/\\n# END AGENTDEVKIT LOCAL 0123456789abcdef\\n')` },
+  { name: 'a suffix after the block', mutation: `${fakeExcludeAppend};appendFileSync(join(target,'.git/info/exclude'),'arbitrary suffix\\n')` },
+  { name: 'a broader pattern', mutation: `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/*'))` },
+  { name: 'an extra rule', mutation: `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','/human-rule/\\n/.claude/'))` },
+  { name: 'an extra comment', mutation: `${fakeExcludeAppend};writeFileSync(join(target,'.git/info/exclude'),(await import('node:fs')).readFileSync(join(target,'.git/info/exclude'),'utf8').replace('/.claude/','# human comment\\n/.claude/'))` },
+  { name: 'a duplicate block', mutation: `{${fakeExcludeAppend}};{${fakeExcludeAppend}}` },
+];
+for (const [i, { name, mutation, changesUserFiles }] of rejectedChanges.entries()) {
+  test(`diagnosis refuses ${name}`, { skip: runtimeSkip, timeout: 20000 }, async t => {
+    const root = temp(t), results = join(root, 'results'); mkdirSync(results);
     const dir = join(root, `pkg-${i}`); mkdirSync(dir);
     const pkg = fakeLegacyPackage(dir, `import {appendFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){${mutation}}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
     const result = await projectCase({ number: i + 1, kind: 'existing', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
     assert.equal(result.status, 'failed'); assert.equal(result.diagnostic.triggered, false);
-    if ([1, 2, 3].includes(i)) assert.equal(result.diagnostic.stopReason, 'init did not keep the files or could not be verified.');
+    if (changesUserFiles) assert.equal(result.diagnostic.stopReason, 'init did not keep the files or could not be verified.');
     assert.equal(result.operations.at(-1).label, 'init'); assert.ok(!result.operations.some(op => op.label === 'update'));
-  }
-});
+  });
+}
 
 test("diagnosis refuses a later body change even with intact markers", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
