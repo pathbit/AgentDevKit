@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { applyPlan, planInstallation } from '../src/install.mjs';
-import { cli, fixture, put } from './fixtures/client-selection-helpers.mjs';
+import { cli, fixture, put, addClaudeOverride } from './fixtures/client-selection-helpers.mjs';
 import { localizeReference } from '../.pbai4devs/scripts/lib/managed-content.mjs';
 
 const timeout = 180000;
@@ -85,8 +85,9 @@ for (const altered of ['state', 'derived']) {
   test(`changed stage state blocks before writing: ${altered}`, { timeout }, t => {
     const root = fixture(t);
     const agent = '.claude/agents/implementer.md';
-    const metadata = '.pbai4devs/agents/implementer/claude.yaml';
     stagedHuman(root);
+    // Change the managed profile so sync also has to update its ownership record.
+    const metadata = '.pbai4devs/agents/implementer/AGENT.md';
     cli(root, ['init', '--agents', 'claude']);
     const original = readFileSync(join(root, metadata), 'utf8');
     assert.match(original, /^tools: Read, Grep, Glob, Bash, Edit, Write$/m);
@@ -176,10 +177,10 @@ for (const variant of ['valid', 'missing', 'wrong-digest']) {
 test("an earlier failure keeps the stage diagnosis and changes nothing in the project", { timeout, concurrency: false }, t => {
   const root = fixture(t);
   const agent = '.claude/agents/implementer.md';
-  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   put(root, '.gitignore', '# human\n');
   put(root, 'human.txt', 'staged\n');
   add(root, '.gitignore', 'human.txt');
+  const metadata = addClaudeOverride(root);
   cli(root, ['init', '--agents', 'claude']);
   const original = readFileSync(join(root, metadata), 'utf8');
   assert.match(original, /^tools: Read, Grep, Glob, Bash, Edit, Write$/m);

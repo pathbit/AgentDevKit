@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { earlierToolWrapper, toolWrapper } from '../.pbai4devs/scripts/prepare-tools/SCRIPT.mjs';
 import { applyLegacyLayout, currentHubPath, planLegacyMoves } from '../src/installation/legacy-layout.mjs';
+import { prepareInstallationStage } from '../src/installation/prepare-stage.mjs';
 
 const bin = fileURLToPath(new URL('../bin/agentdevkit.mjs', import.meta.url));
 const put = (root, path, content) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), content); };
@@ -101,6 +102,40 @@ test('the stage gets the moved files, new link targets outside code blocks and c
   assert.match(read(target, from), /rules\/qualidade/);
 });
 
+test('upgrade retains Claude tool limits through renames, missing policies and local edits', t => {
+  const target = folder(t), stage = folder(t), files = {};
+  const base = '.pbai4devs/agents/';
+  const old = name => `---\nname: ${name}\ndescription: Team profile.\n---\n`;
+  const policy = name => old(name).replace('\n---\n', '\ntools: Read, Grep, Glob\n---\n');
+  const custom = policy('validator').replace('Read, Grep, Glob', 'Read');
+  // legacy-name: exercise the earlier name of the reviewer with a customized source.
+  for (const name of ['revisor', 'architect', 'planner', 'validator']) {
+    const path = base + name + '/';
+    files[path + 'AGENT.md'] = sha(old(name));
+    files[path + 'claude.yaml'] = sha(policy(name));
+    put(target, path + 'AGENT.md', old(name) + '\n# Team role\n');
+    if (name !== 'planner') put(target, path + 'claude.yaml', name === 'validator' ? custom : policy(name));
+  }
+  const { supplied, preservedHub } = prepareInstallationStage({
+    target, stage, mode: 'update', previous: { files }, previousBlocks: {},
+    active: { roots: ['.claude'], skillRoots: [] }, selected: ['claude'],
+    derived: { entries: {}, outputs: {}, blocks: {}, files: {}, catalogs: {}, removedBlocks: [], removedFiles: {} },
+    stagedHuman: new Set(), stageDependencies: new Map(), preserveNative: () => false,
+    recordPreserved() {}, synchronizeStage() {},
+  });
+  for (const name of ['reviewer', 'architect', 'planner']) {
+    assert.equal(read(stage, base + name + '/AGENT.md'), old(name) + '\n# Team role\n');
+    const path = 'agents/' + name + '/claude.yaml';
+    assert.ok(supplied.has(path));
+    const header = read(stage, '.pbai4devs/' + path);
+    assert.match(header, /^tools: Read, Grep, Glob$/m);
+    assert.match(header, /^disallowedTools: Bash, Edit, Write, NotebookEdit$/m);
+  }
+  assert.ok(preservedHub.has(base + 'validator/claude.yaml'));
+  assert.equal(read(stage, base + 'validator/claude.yaml'), custom);
+  assert.ok(!supplied.has('agents/implementer/claude.yaml'));
+});
+
 test('update reports an occupied current name as a conflict and changes nothing', { timeout: 600000 }, t => {
   const root = folder(t);
   assert.equal(spawnSync('git', ['-C', root, 'init', '--quiet']).status, 0);
@@ -111,6 +146,7 @@ test('update reports an occupied current name as a conflict and changes nothing'
   assert.equal(cli('init', '--agents', 'none', '--yes').status, 0);
   const current = '.pbai4devs/agents/reviewer/claude.yaml', earlier = '.pbai4devs/agents/revisor/claude.yaml';
   const statePath = '.pbai4devs/state/agentdevkit.json';
+  put(root, current, '---\nname: reviewer\ndescription: A local override.\ntools: Read\n---\n');
   const original = read(root, current), state = JSON.parse(read(root, statePath));
   put(root, earlier, `${original}# team\n`);
   state.files[earlier] = sha(original);

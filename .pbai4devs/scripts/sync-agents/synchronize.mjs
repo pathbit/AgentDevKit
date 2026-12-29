@@ -19,7 +19,7 @@ import { stateDirectory } from '../lib/state-path.mjs';
 import { parseProjectConfig, projectConfigPath, readProjectConfigBytes } from '../lib/project-config.mjs';
 import { inspectProjectRecovery } from '../lib/project-recovery.mjs';
 import { auxiliary, principals, compare, sorted, fail, parseJson, normalize, read, stat } from './shared.mjs';
-import { marker, header, copilotApplyTo, isReference, legacyCopilotPrompt, link, followedTarget, earlierWording } from './references.mjs';
+import { marker, header, agentRole, divergentClaudeAgent, copilotApplyTo, isReference, legacyCopilotPrompt, link, followedTarget, earlierWording } from './references.mjs';
 import { indexAttributeFilesMatch, indexFileMatches } from './git-safety.mjs';
 import { readDerivedOwnership, derivedContent, validResourcePath } from './derived-state.mjs';
 import { migrateClients, parseManifest, resolveNativeTargets } from './manifest.mjs';
@@ -437,6 +437,8 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
         continue;
       }
     }
+    const agent = source.startsWith('.pbai4devs/agents/') && source.endsWith('/AGENT.md');
+    const claudeAgent = agent && /^\.claude\/agents\/[^/]+\.md$/.test(target);
     let frontmatter;
     if (claudeRule) {
       const scope = planClaudeRule({ trigger: claudeRule.trigger, nativeMetadata });
@@ -447,6 +449,12 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       const description = built.catalog.commands.find(command => command.path === source).description;
       frontmatter = `---\nname: ${JSON.stringify(name)}\ndescription: ${JSON.stringify([...description].slice(0, 1024).join(''))}\ndisable-model-invocation: true\n---\n`;
     } else if (metadata) frontmatter = header(read(safe(metadata)));
+    else if (agent && !claudeAgent) {
+      // Clients without native metadata get portable fields only. In
+      // particular, Claude's tool names and hooks must stay in Claude.
+      const profile = built.catalog.agents.find(item => item.path === source);
+      frontmatter = `---\nname: ${JSON.stringify(profile.name)}\ndescription: ${JSON.stringify(profile.description)}\n---\n`;
+    }
     else if (target.endsWith('.mdc')) {
       const rule = built.catalog.rules.find(entry => entry.path === source);
       if (!rule) fail(`A Cursor rule requires RULE.md: ${source}`);
@@ -466,7 +474,9 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
     const rule = !metadata && target.startsWith('.github/instructions/') && target.endsWith('.instructions.md') ? rules.get(source) : null;
     const exactFrontmatter = rule && ['always_on', 'glob'].includes(rule.trigger)
       ? `---\napplyTo: ${JSON.stringify(rule.trigger === 'glob' ? rule.globs : '**')}\n---\n` : frontmatter;
-    const exactGenerated = `${exactFrontmatter}\n${title}\n\n${wording.marker}\n${inclusion}\n`;
+    const role = claudeAgent ? agentRole(sourceText) : '';
+    const body = `\n${title}\n\n${role ? role + '\n\n' : ''}${wording.marker}\n${inclusion}\n`;
+    const exactGenerated = exactFrontmatter + body;
     // The pointer an earlier version wrote satisfies this one too.
     const satisfies = text => text === exactGenerated || text === earlierWording(exactGenerated);
     if (current && stagedLineEndingCandidates.has(target) && satisfies(normalize(current.toString('utf8')))) {
@@ -485,7 +495,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       // The recorded pointer with converted line endings also stays when only its words are from an earlier
       // version: it leads to the same source.
       const equivalent = satisfies(normalized) ? !installedHash || recorded
-        : recorded && followedTarget(normalized) !== null && followedTarget(normalized) === followedTarget(exactGenerated);
+        : !claudeAgent && recorded && followedTarget(normalized) !== null && followedTarget(normalized) === followedTarget(exactGenerated);
       if (text.includes('\r\n') && Buffer.from(text).equals(current) && equivalent) {
         captureInput(target, current); preservedHumanFiles.add(target);
         remember(target, 'existing-reference-satisfied'); expected.set(target, current); continue;
@@ -498,6 +508,13 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       && satisfies(current.toString('utf8')) && Buffer.from(current.toString('utf8')).equals(current)) {
       captureInput(target, current); preservedHumanFiles.add(target);
       remember(target, 'existing-reference-satisfied'); expected.set(target, current); continue;
+    }
+    if (current && !priorBlocks[target] && divergentClaudeAgent(target, current, installedHash || derivedHash)) {
+      // An old agent header or role is still active. A second link would
+      // leave it active and make the divergent projection look up to date.
+      remember(target, 'claude-agent-diverged');
+      conflicts.add(target); protectedConflicts.add(target);
+      preservedHumanFiles.add(target); expected.set(target, current); continue;
     }
     if (current && nativeZcodeAgent(target)) {
       // Its Markdown body is an active system prompt. A generic block would
@@ -516,7 +533,7 @@ function runSynchronization({ root = projectRoot, check = false, force = false, 
       && priorFiles[target] !== createHash('sha256').update(current).digest('hex') && extractManagedBlock(current)) {
       remember(target, 'existing-managed-block'); expected.set(target, current); continue;
     }
-    const content = merged ? merged.text : `${frontmatter}\n${title}\n\n${wording.marker}\n${inclusion}\n`;
+    const content = merged ? merged.text : frontmatter + body;
     if (target.startsWith('.claude/rules/') && info?.isFile() && !targetBytes.equals(Buffer.from(content))) {
       if (!canMigrateClaude(target, targetBytes, Buffer.from(content))) {
         remember(target, 'claude-metadata-unverified'); conflicts.add(target); protectedConflicts.add(target);

@@ -491,6 +491,58 @@ function skillDestination(adapter, entry) {
   throw Error(`Unknown skills format: ${adapter.id}/${format}.`);
 }
 
+// Copilot commands share the flat skill namespace. Reserve all catalog
+// names before assigning an alternate name to a command that collides.
+function copilotCommandPaths(inventory) {
+  const slug = entry => posix.basename(posix.dirname(entry.path));
+  const prefix = 'command-';
+  const taken = new Set(inventory.skills.map(entry => slug(entry).toLowerCase()));
+  const reserved = new Set(inventory.commands.map(slug));
+  const result = new Map();
+  for (const entry of inventory.commands) {
+    const base = slug(entry);
+    if (base.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(base)) throw Error(`Invalid Copilot command name: ${entry.path}.`);
+    let name = base;
+    if (taken.has(name)) {
+      for (let i = 1; ; i++) {
+        const suffix = i === 1 ? '' : `-${i}`;
+        const stem = base.slice(0, 64 - prefix.length - suffix.length).replace(/-+$/, '');
+        name = prefix + stem + suffix;
+        if (!taken.has(name) && !reserved.has(name)) break;
+      }
+    }
+    taken.add(name);
+    result.set(entry.path, { initial: `skills/${base}/SKILL.md`, destination: `.github/skills/${name}/SKILL.md` });
+  }
+  return result;
+}
+
+// A command projected as a skill must remain explicitly invoked. Compare
+// the full generated header so duplicate or additional fields fail too.
+export function matchesCopilotCommandHeader(path, description, content) {
+  if (typeof description !== 'string') return false;
+  const name = posix.basename(posix.dirname(path));
+  const summary = [...description].slice(0, 1024).join('');
+  const expected = `---\nname: ${JSON.stringify(name)}\ndescription: ${JSON.stringify(summary)}\ndisable-model-invocation: true\n---\n`;
+  return content.replaceAll('\r\n', '\n').startsWith(expected);
+}
+
+// Check the installed role against the package, independently of the
+// synchronizer. Keep the strict pointer grammar for the rest of the file.
+export function verifyClaudeProfile(content, profile, override) {
+  const normalized = profile.replaceAll('\r\n', '\n');
+  const header = /^---\n[\s\S]+?\n---\n/;
+  const expected = override?.replaceAll('\r\n', '\n') ?? normalized.match(header)?.[0];
+  const native = content.replaceAll('\r\n', '\n');
+  if (!expected || native.match(header)?.[0] !== expected) throw Error('Claude agent header differs from the supplied profile.');
+  const [heading, first] = normalized.replace(header, '').trim().split('\n\n');
+  const role = first?.split('\n').join(' ').trim();
+  if (!role || !/^[\p{L}\p{N}][\p{L}\p{N} ,.'’!?():;-]{0,499}$/u.test(role)) return native;
+  const prefix = expected + '\n' + heading + '\n\n';
+  if (!native.startsWith(prefix + role + '\n\n')) throw Error('Claude agent role differs from the supplied profile.');
+  return prefix + native.slice(prefix.length + role.length + 2);
+}
+
 function inspectInstallation(root, version, selection, packageData, humanPaths, expectedDocuments, outcome) {
   const { inventory, policy, pkg, resourcePath, buildCatalog } = packageData;
   const coverage = { status: 'verified', notVerified: [], checked: { skills: 0, agents: 0, commands: 0, rules: 0 } };
@@ -543,8 +595,12 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
   for (const id of selected) {
     const matches = policy.filter(adapter => adapter?.id === id);
     if (matches.length !== 1) throw Error(`Adapter not found: ${id}.`);
+    const adapter = matches[0];
+    const commands = id === 'copilot' && adapter.root === '.github' && adapter.formats?.commands === 'command-skill'
+      ? copilotCommandPaths(inventory) : null;
     for (const type of catalogTypes) for (const entry of inventory[type]) {
-      const adapter = matches[0], format = adapter.formats?.[type] || 'grouped';
+      const format = adapter.formats?.[type] || 'grouped';
+      const command = type === 'commands' && commands?.get(entry.path);
       let path, hasMetadata = false, metadata = null, packageMetadata = null;
       if (type === 'skills') path = skillDestination(adapter, entry);
       else if (typeof resourcePath !== 'function') { coverage.notVerified.push(`${id}/${type}: destination function not available`); continue; }
@@ -555,6 +611,7 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
         hasMetadata = Boolean(metadata && existsSync(join(pkg, metadata)));
         if (hasMetadata) packageMetadata = snapshot(pkg, metadata);
         const relativeTarget = resourcePath(entry.path, type, format, adapter.root, entry, Boolean(hasMetadata));
+        if (command && relativeTarget !== command.initial) throw Error(`Invalid Copilot command destination for ${entry.path}.`);
         if (relativeTarget === null) {
           const proof = id === 'claude' && adapter.root === '.claude' && type === 'rules' && format === 'grouped' && !hasMetadata
             ? inspectClaudeOmission(root, entry, state, humanPaths, outcome) : null;
@@ -562,7 +619,7 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
           else coverage.notVerified.push(`${id}/${type}: native scope not proven for ${entry.path}`);
           continue;
         }
-        path = `${adapter.root}/${relativeTarget}`;
+        path = command ? command.destination : `${adapter.root}/${relativeTarget}`;
         if (id === 'gemini' && type === 'commands') path = path.replace(/\.md$/, '.toml');
       }
       if (!safePath(path)) throw Error(`Invalid destination: ${path}.`);
@@ -582,8 +639,12 @@ function inspectInstallation(root, version, selection, packageData, humanPaths, 
         if (type === 'rules' && (path.endsWith('.mdc') || path.endsWith('.instructions.md'))) coverage.notVerified.push(`${id}/rules: user scope not verified for ${path}`);
         continue;
       }
-      const link = generatedPointer.exec(content);
+      const claudeProfile = id === 'claude' && type === 'agents' && !humanPaths.has(entry.path);
+      const pointer = claudeProfile ? verifyClaudeProfile(content, readProvenanceFile(join(pkg, entry.path)).toString('utf8'),
+        hasMetadata ? readProvenanceFile(join(pkg, metadata)).toString('utf8') : null) : content;
+      const link = generatedPointer.exec(pointer);
       if (!link || resolve(dirname(join(root, path)), decodeURIComponent(link[1])) !== join(root, entry.path) || !state.files[path]) throw Error(`Missing or different native pointer: ${id}/${path}.`);
+      if (command && !matchesCopilotCommandHeader(path, entry.description, content)) throw Error(`Invalid Copilot command header: ${path}.`);
       coverage.checked[type]++;
       if (type === 'rules' && (path.endsWith('.mdc') || path.endsWith('.instructions.md'))) {
         let scope = inspectGeneratedRuleScope({ path, entry, content, hasMetadata, sourceMatches: !humanPaths.has(entry.path) && snapshot(root, entry.path).sha256 === entry.sha256 });

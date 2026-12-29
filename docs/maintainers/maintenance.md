@@ -170,10 +170,16 @@ The command uses that version of the kit; it does not automatically revert Git
 history or the project's own files. Check the conflicts and make a backup before
 applying an earlier version.
 
-If the artifact expired or a CI job failed, use **Re-run all jobs** on the
-original push CI and wait for all jobs. **Re-run failed jobs** may keep the
-package from an earlier attempt, which the release does not accept. Then rerun
-the release.
+For a push to `main` that builds a package, **Linux / Node 24 / complete**
+runs after the language check, minimum runtime tests and the entire matrix.
+If a check fails, use **Re-run failed jobs** on the original push CI. Retrying
+a single required job also repeats the dependent Linux job once all checks
+pass. The Linux job builds and tests a fresh package for that attempt.
+
+If the artifact expired, rerun **Linux / Node 24 / complete** on the original
+push. For older workflows that built the package in parallel with the matrix,
+use **Re-run all jobs**. Confirm the artifact matches the successful attempt
+before retrying a failed release.
 A manual CI run is for diagnosis, but it does not replace that provenance. An
 existing release is not overwritten.
 

@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { canMigrateClaudeReference, isLegacyExact } from '../../.pbai4devs/scripts/lib/claude-legacy-exact.mjs';
 import { legacyMarkers, legacyReference } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
-import { earlierWording, followedTarget, marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
+import { divergentClaudeAgent, earlierWording, followedTarget, marker as generatedMarker } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { canonicalEntrypoint, localizeReference, mergeManagedContent, nativeZcodeAgent } from '../../.pbai4devs/scripts/lib/managed-content.mjs';
 import { hash, fail, read, sameBytes } from './filesystem.mjs';
 import { stagedContains } from './git-index.mjs';
@@ -19,6 +19,7 @@ export function reconcileNativeOutputs({
   const { entries: derivedEntries, outputs: derivedOutputs, blocks: derivedBlocks, files: derivedFiles,
     catalogs: derivedCatalogs, removedBlocks, removedFiles } = derived;
   const protectedClaude = new Set(), protectedUnknownRemoved = new Set(), protectedDivergedDerived = new Set(), legacyClaudeUnverified = new Set();
+  const protectedClaudeAgents = new Set();
   const copilotCommandSkills = new Set(synchronized.commandSkillTargets ?? []);
   const protectedCopilotCommands = new Set([...copilotCommandSkills].filter(path => !desired.has(path)));
   const canMigrateClaude = (path, current, replacement) => canMigrateClaudeReference({
@@ -97,7 +98,7 @@ export function reconcileNativeOutputs({
       // The recorded pointer with converted line endings also stays when only its words are from an
       // earlier version: it leads to the same source.
       const same = normalized.equals(content);
-      const equivalent = same ? !record || recorded : recorded && leads !== null && leads === followedTarget(content.toString('utf8'));
+      const equivalent = same ? !record || recorded : !path.startsWith('.claude/agents/') && recorded && leads !== null && leads === followedTarget(content.toString('utf8'));
       if (text.includes('\r\n') && Buffer.from(text).equals(current) && equivalent) {
         const match = normalized.toString('utf8').match(followedReference);
         let sourcePath;
@@ -120,6 +121,10 @@ export function reconcileNativeOutputs({
       && !Object.hasOwn(removedFiles, path) && (current.equals(content) || current.equals(Buffer.from(earlierWording(content.toString('utf8')))))) {
       recordPreserved(path, 'existing-reference-satisfied');
       satisfiedReferences.add(path); desired.delete(path); continue;
+    }
+    if (!blockHash(path) && divergentClaudeAgent(path, current, installedState?.files?.[path])) {
+      protectedClaudeAgents.add(path);
+      recordPreserved(path, 'claude-agent-diverged'); desired.delete(path); continue;
     }
     if (nativeZcodeAgent(path)) {
       recordPreserved(path, 'zcode-agent-preserved'); desired.delete(path); continue;
@@ -146,6 +151,6 @@ export function reconcileNativeOutputs({
     discovery.entries = discovery.entries.filter(entry => !overlapsPreserved(entry.path));
     desired.set(path, Buffer.from(`${JSON.stringify(discovery, null, 2)}\n`));
   }
-  const projectionConflicts = [...protectedClaude, ...protectedUnknownRemoved, ...protectedDivergedDerived, ...protectedCopilotCommands];
+  const projectionConflicts = [...protectedClaude, ...protectedClaudeAgents, ...protectedUnknownRemoved, ...protectedDivergedDerived, ...protectedCopilotCommands];
   return { projectionConflicts, legacyClaudeUnverified, canMigrateClaude, observeClaudeMigration, overlapsPreserved };
 }

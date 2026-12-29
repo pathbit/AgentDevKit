@@ -2,10 +2,11 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { adapterManifestPath, isEarlierHub } from '../../.pbai4devs/scripts/lib/adapter-manifest.mjs';
 import { legacyManifest, legacyNames } from '../../.pbai4devs/scripts/lib/legacy-names.mjs';
+import { header } from '../../.pbai4devs/scripts/sync-agents/references.mjs';
 import { writeAdapterManifest } from '../adapters/index.mjs';
 import { packageRoot } from '../config.mjs';
 import { hash, fail, safePath, write, read, stat, copyResources, bundledResource, sameBytes } from './filesystem.mjs';
-import { applyLegacyLayout, planLegacyMoves } from './legacy-layout.mjs';
+import { applyLegacyLayout, currentHubPath, planLegacyMoves } from './legacy-layout.mjs';
 import { stagedContains } from './git-index.mjs';
 import { actualStatePath } from './state.mjs';
 
@@ -43,6 +44,19 @@ export function prepareInstallationStage({
     if (!license?.length) fail('E_LICENSE', 'The AgentDevKit package is missing its LICENSE.');
     write(stage, '.pbai4devs/LICENSE', license);
     bundled.push('LICENSE');
+    // Older projects have a separate Claude policy. Deleting it can discard
+    // protected metadata or leave an edited AGENT.md without any tool limits.
+    // Refresh only recorded policies, including their pre-rename equivalents,
+    // from the packaged profile. The normal overlay below restores team edits.
+    for (const path of Object.keys(previous?.files ?? {})) {
+      if (!/^\.pbai4devs\/agents\/[a-z0-9-]+\/claude\.yaml$/.test(path)) continue;
+      const policy = currentHubPath(path.slice('.pbai4devs/'.length));
+      const profile = policy.replace(/claude\.yaml$/, 'AGENT.md');
+      if (!bundled.includes(profile) || bundled.includes(policy)) continue;
+      const defaults = header(read(stage, '.pbai4devs/' + profile).toString('utf8'));
+      write(stage, '.pbai4devs/' + policy, defaults);
+      bundled.push(policy);
+    }
   }
   const supplied = new Set(bundled);
   const internal = new Set(['catalog.json', 'skills.json', 'agents.json', 'rules.json',

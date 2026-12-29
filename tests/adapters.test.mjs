@@ -144,7 +144,7 @@ test("kit profiles in ZCode receive the tools provided for each function", t => 
   writeAdapterManifest(root, { clients: 'zcode' });
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
   for (const name of profiles) {
-    const scope = read(project, `${agents}/${name}/claude.yaml`).match(/^tools: (.+)$/m)?.[1];
+    const scope = read(project, `${agents}/${name}/AGENT.md`).match(/^tools: (.+)$/m)?.[1];
     assert.ok(scope, name);
     const native = read(root, `.zcode/agents/${name}.md`);
     assert.equal(native.match(/^tools: (.+)$/m)?.[1], `[${scope}]`, name);
@@ -203,9 +203,8 @@ test("OpenCode editor generated blocks editing, shell and delegation with V2 per
 test("implementer Claude declares skill preload and keeps notes to the sources", t => {
   const root = fixture(t);
   const agent = '.pbai4devs/agents/implementer/AGENT.md';
-  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   const skill = '.pbai4devs/skills/specs/implement-spec/SKILL.md';
-  for (const file of [agent, metadata, skill]) write(root, file, read(project, file));
+  for (const file of [agent, skill]) write(root, file, read(project, file));
   writeAdapterManifest(root, { clients: 'claude' });
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, output() {} }).exitCode, 0);
   const generated = read(root, '.claude/agents/implementer.md');
@@ -215,6 +214,10 @@ test("implementer Claude declares skill preload and keeps notes to the sources",
   assert.ok(generatedSkill.includes(skill));
   for (const wrapper of [generated, generatedSkill]) {
     const lines = wrapper.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim().split(/\r?\n/).filter(Boolean);
+    if (wrapper === generated) {
+      assert.match(lines[1], /^You are the implementation engineer\. .*independent reviewer\.$/);
+      lines.splice(1, 1);
+    }
     assert.equal(lines.length, 3);
     assert.match(lines[0], /^# .+$/);
     assert.equal(lines[1], '<!-- generated: sync-agents -->');
@@ -364,4 +367,69 @@ test('writer refuses a symlink and does not touch the external target', t => {
   symlinkSync(outside, join(root, '.pbai4devs/mirrors.conf'));
   assert.throws(() => writeAdapterManifest(root), /Symbolic link/);
   assert.equal(readFileSync(outside, 'utf8'), 'preserve\n');
+});
+
+test('all shipped agents deliver a role and scoped Claude tools without changing other clients', t => {
+  const root = fixture(t);
+  const folder = '.pbai4devs/agents';
+  const names = readdirSync(join(project, folder), { withFileTypes: true }).filter(item => item.isDirectory()).map(item => item.name);
+  assert.equal(names.length, 11);
+  rmSync(join(root, folder, 'reviewer/claude.yaml'));
+  for (const name of names) {
+    for (const file of ['AGENT.md', 'github.yaml']) {
+      const path = `${folder}/${name}/${file}`;
+      write(root, path, read(project, path));
+    }
+    assert.equal(existsSync(join(project, folder, name, 'claude.yaml')), false);
+  }
+  const settings = '{"hooks":{"SubagentStart":[]}}\n';
+  write(root, '.claude/settings.local.json', settings);
+  writeAdapterManifest(root, { clients: 'claude,copilot,codex' });
+  const options = { root, localIgnores: false, generateEntrypoints: false, output() {} };
+  assert.equal(synchronize(options).exitCode, 0);
+  for (const name of names) {
+    const path = `${folder}/${name}/AGENT.md`;
+    const [front, title, paragraph] = read(root, path).replaceAll('\r\n', '\n').split('\n\n');
+    const role = paragraph.replaceAll('\n', ' ');
+    assert.match(role, /^You are /);
+    const lines = front.split('\n');
+    const keys = lines.slice(1, -1).map(field => field.split(':')[0]);
+    assert.deepEqual(keys, ['name', 'description', 'tools', 'disallowedTools', 'model', 'color', ...(name === 'implementer' ? ['skills'] : [])]);
+    assert.equal(lines[1], 'name: ' + name);
+    assert.match(lines[2], /^description: Use /);
+    const shell = !['architect', 'planner', 'reviewer'].includes(name);
+    const edit = ['implementer', 'documenter', 'backend-specialist', 'frontend-specialist'].includes(name);
+    assert.equal(lines[3], 'tools: Read, Grep, Glob' + (shell ? ', Bash' : '') + (edit ? ', Edit, Write' : ''));
+    assert.equal(lines[4], 'disallowedTools: ' + (shell ? '' : 'Bash, ') + (edit ? '' : 'Edit, Write, ') + 'NotebookEdit');
+    assert.equal(lines[5], 'model: ' + (name === 'reviewer' ? 'sonnet' : 'inherit'));
+    assert.match(lines[6], /^color: (blue|green|purple|red|cyan|orange|yellow|pink)$/);
+    const native = read(root, `.claude/agents/${name}.md`);
+    assert.equal(native, `${front}\n\n${title}\n\n${role}\n\n<!-- generated: sync-agents -->\nRead and follow [source](../../${path}).\n`);
+    const copilot = read(root, `.github/agents/${name}.agent.md`);
+    assert.ok(copilot.startsWith(read(root, `${folder}/${name}/github.yaml`).replaceAll('\r\n', '\n')));
+    assert.doesNotMatch(read(root, `.codex/agents/${name}/AGENT.md`), /^(?:tools|disallowedTools|model|color|hooks|skills):/m);
+  }
+  assert.equal(synchronize({ ...options, check: true }).exitCode, 0);
+  assert.equal(read(root, '.claude/settings.local.json'), settings);
+  assert.equal(existsSync(join(root, '.claude/settings.json')), false);
+});
+
+test('project overrides replace Claude metadata and keep scoped hooks isolated', t => {
+  const root = fixture(t);
+  const source = '.pbai4devs/agents/reviewer/AGENT.md';
+  const profile = read(project, source).replaceAll('\r\n', '\n');
+  const override = '---\nname: reviewer\ndescription: Local review.\ntools: Read\nhooks:\n  Stop:\n    - hooks:\n        - type: command\n          command: "exit 9"\n---\n';
+  write(root, source, profile);
+  write(root, '.pbai4devs/agents/reviewer/claude.yaml', override);
+  writeAdapterManifest(root, { clients: 'claude,codex' });
+  const options = { root, localIgnores: false, generateEntrypoints: false, output() {} };
+  assert.equal(synchronize(options).exitCode, 0);
+  const path = '.claude/agents/reviewer.md';
+  assert.ok(read(root, path).startsWith(override));
+  assert.doesNotMatch(read(root, '.codex/agents/reviewer/AGENT.md'), /hooks:|exit 9|sonnet/);
+  write(root, source, profile.replace('a senior code reviewer', 'a reviewer of local code'));
+  assert.equal(synchronize(options).exitCode, 0);
+  assert.match(read(root, path), /You are a reviewer of local code/);
+  assert.equal(synchronize({ ...options, check: true }).exitCode, 0);
+  assert.equal(read(root, '.pbai4devs/agents/reviewer/claude.yaml'), override);
 });

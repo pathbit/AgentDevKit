@@ -1,5 +1,0 @@
----
-name: architect
-description: Analyzes architecture decisions, contracts, risks, and the impact of the scope.
-tools: Read, Grep, Glob
----

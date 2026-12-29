@@ -1,5 +1,0 @@
----
-name: validator
-description: Runs real checks and records proof for each acceptance criterion.
-tools: Read, Grep, Glob, Bash
----

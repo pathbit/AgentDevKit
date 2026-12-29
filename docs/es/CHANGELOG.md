@@ -6,6 +6,19 @@ description: Cambios verificables de AgentDevKit por versión.
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
+## 0.1.2
+
+- Cada uno de los 11 agentes define su función y los límites de herramientas
+  de Claude en `AGENT.md`. Claude recibe la función directamente. La
+  configuración del proyecto en `claude.yaml` conserva la prioridad.
+- El diagnóstico del entorno cuenta los hooks configurados por evento sin
+  ejecutarlos ni imprimir comandos. Comprueba la activación en Claude Code.
+- La matriz de proyectos distingue los comandos de las skills con el mismo
+  nombre en Copilot y verifica que los comandos exijan invocación manual.
+- CI divide las comprobaciones de clientes de Windows y vuelve a crear el
+  paquete tras superar las comprobaciones obligatorias, incluso en un
+  reintento parcial.
+
 ## 0.1.1
 
 Esta versión de mantenimiento conserva la CLI y el kit compartido sin cambios.

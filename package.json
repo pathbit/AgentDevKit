@@ -1,6 +1,6 @@
 {
   "name": "@pathbit/agentdevkit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A guided CLI for shared agent skills and on-demand planning in new and existing projects.",
   "type": "module",
   "license": "MIT",

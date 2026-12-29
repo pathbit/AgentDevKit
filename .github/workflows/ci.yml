@@ -138,10 +138,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            node: 24
-            profile: full
-            label: Linux / Node 24 / complete
           - os: windows-latest
             node: 24
             profile: portable-cli
@@ -154,6 +150,10 @@ jobs:
             node: 24
             profile: portable-selection
             label: Windows / Node 24 / client selection
+          - os: windows-latest
+            node: 24
+            profile: portable-selection-preservation
+            label: Windows / Node 24 / selection preservation
           - os: windows-latest
             node: 24
             profile: portable-selection-lifecycle
@@ -270,6 +270,10 @@ jobs:
             node: 24
             profile: portable-selection
             label: macOS / Node 24 / client selection
+          - os: macos-15-intel
+            node: 24
+            profile: portable-selection-preservation
+            label: macOS / Node 24 / selection preservation
           - os: macos-15-intel
             node: 24
             profile: portable-selection-lifecycle
@@ -391,13 +395,32 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Verify the selected profile
+        env:
+          NODE_OPTIONS: ''
+        run: node scripts/release/pipeline.mjs ${{ matrix.profile }}
+
+  # PRs, manual runs and test-only changes can run the full suite in parallel.
+  full:
+    name: Linux / Node 24 / full validation
+    needs: distribution
+    if: needs.distribution.outputs.validate == 'true' && (github.event_name != 'push' || needs.distribution.outputs.build == 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps: &full_steps
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
       - name: Install Linux metadata test tools
-        if: runner.os == 'Linux' && matrix.profile == 'full'
         run: |
           sudo apt-get update
           sudo apt-get install -y attr acl
       - name: Verify Linux ownership with real UID changes
-        if: runner.os == 'Linux' && matrix.profile == 'full'
         shell: bash
         run: |
           node_path=$(command -v node)
@@ -407,15 +430,15 @@ jobs:
           chmod 0755 "$source_dir"
           cd "$source_dir"
           sudo -- "$node_path" scripts/release/pipeline.mjs native-linux-ownership
-      - name: Verify the selected profile
+      - name: Verify the full profile
         env:
           NODE_OPTIONS: ''
           ADK_BUILD_DISTRIBUTION: ${{ needs.distribution.outputs.build }}
-          ADK_REQUIRE_LINUX_XATTR: ${{ runner.os == 'Linux' && matrix.profile == 'full' && '1' || '0' }}
-        run: node scripts/release/pipeline.mjs ${{ matrix.profile }} --github-output
+          ADK_REQUIRE_LINUX_XATTR: '1'
+        run: node scripts/release/pipeline.mjs full --github-output
         id: verify
       - name: Store the verified package
-        if: matrix.profile == 'full' && needs.distribution.outputs.build == 'true'
+        if: needs.distribution.outputs.build == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: agentdevkit-${{ github.sha }}-${{ github.run_attempt }}
@@ -424,3 +447,13 @@ jobs:
           retention-days: 14
           compression-level: 0
           overwrite: false
+
+  # GitHub also re-runs dependent jobs on a partial retry. Build the release
+  # after all required checks so its provenance always matches that attempt.
+  package:
+    name: Linux / Node 24 / complete
+    needs: [distribution, language, minimum-runtime, verify]
+    if: github.event_name == 'push' && needs.distribution.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps: *full_steps

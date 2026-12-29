@@ -11,12 +11,13 @@ import { cli, fixture, put } from './fixtures/client-selection-helpers.mjs';
 
 function overlayFixture(t) {
   const root = fixture(t), agent = '.claude/agents/implementer.md';
-  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   const state = '.pbai4devs/state/agentdevkit.json', derived = '.pbai4devs/state/derived.json';
   put(root, '.gitignore', '# human rule\n'); put(root, 'human.txt', 'staged\n');
   const git = spawnSync('git', ['-C', root, 'add', '--', '.gitignore', 'human.txt'], { encoding: 'utf8' });
   assert.equal(git.status, 0, git.stderr);
   put(root, 'human.txt', 'staged\nunstaged\n');
+  // Change the managed profile so sync also has to update its ownership record.
+  const metadata = '.pbai4devs/agents/implementer/AGENT.md';
   cli(root, ['init', '--agents', 'claude']);
   const original = readFileSync(join(root, metadata), 'utf8');
   assert.match(original, /^tools: Read, Grep, Glob, Bash, Edit, Write$/m);

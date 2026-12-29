@@ -158,6 +158,7 @@ test("the Git check tells sources from outputs and creates no files in the check
 
 test("portable profiles cover each suite once and the local command executes all", () => {
   assert.deepEqual(portableProfiles['portable-selection'], ['client-selection.test.mjs']);
+  assert.deepEqual(portableProfiles['portable-selection-preservation'], ['client-selection-preservation.test.mjs']);
   assert.deepEqual(portableProfiles['portable-selection-lifecycle'], [
     'exact-native-cli.test.mjs', 'agent-sidecar-sync.test.mjs', 'stale-agent-reference.test.mjs',
     'overlay-stale-plan.test.mjs', 'codex-derived-reference.test.mjs', 'stage-preview-combined.test.mjs',
@@ -190,7 +191,7 @@ test("portable profiles cover each suite once and the local command executes all
   expected.push('managed-content-lifecycle.test.mjs', 'managed-content-protection.test.mjs');
   expected.push('legacy-layout.test.mjs', 'earlier-hub.test.mjs', 'early-entrypoints.test.mjs', 'versioned-upgrade.test.mjs', 'installed-language.test.mjs');
   expected.push('mcp-adapters.test.mjs', 'mcp-config-editor.test.mjs', 'mcp-cli.test.mjs', 'mcp-sync.test.mjs');
-  expected.push('check-language.test.mjs');
+  expected.push('check-language.test.mjs', 'client-selection-preservation.test.mjs');
   expected.sort();
   const combined = Object.values(portableProfiles).flat();
   assert.equal(new Set(combined).size, combined.length);
@@ -247,8 +248,8 @@ test("the full profile isolates recovery and the heavy obstruction suites and ru
   const files = readdirSync(join(root, 'tests'));
   const groups = fullTestGroups(files);
   assert.deepEqual(groups[0], ['concurrent-recovery.test.mjs']);
-  const selection = ['client-selection.test.mjs', 'client-selection-obstructions-codex.test.mjs', 'client-selection-obstructions-all-root.test.mjs', 'client-selection-obstructions-all-leaf.test.mjs'];
-  assert.deepEqual(groups.slice(1, 5), selection.map(file => [file]));
+  const selection = ['client-selection.test.mjs', 'client-selection-preservation.test.mjs', 'client-selection-obstructions-codex.test.mjs', 'client-selection-obstructions-all-root.test.mjs', 'client-selection-obstructions-all-leaf.test.mjs'];
+  assert.deepEqual(groups.slice(1, 1 + selection.length), selection.map(file => [file]));
   const expected = files.filter(name => name.endsWith('.test.mjs') && name !== 'distribution.test.mjs').sort();
   assert.deepEqual(groups.flat().sort(), expected);
   assert.equal(new Set(groups.flat()).size, expected.length);
@@ -364,18 +365,12 @@ test("the matrix runs each portable group exactly once per OS and failures block
     const expectedProfiles = [...profiles, ...(os === 'macos-15-intel' ? ['native-macos-metadata'] : [])].sort();
     assert.deepEqual(rows.filter(row => row.os === os && row.node === '24').map(row => row.profile).sort(), expectedProfiles);
   }
-  assert.ok(rows.some(row => row.os === 'ubuntu-latest' && row.node === '24' && row.profile === 'full'));
-  assert.match(workflow, /if:\s*matrix\.profile == 'full'/);
-  const metadataStep = verifyBody.split(/^      - name: Install Linux metadata test tools\r?$/m)[1]?.split(/^      - /m)[0];
-  assert.ok(metadataStep, 'metadata tools installation missing');
-  assert.match(metadataStep, /^        if:\s*runner\.os == 'Linux' && matrix\.profile == 'full'\s*$/m);
-  assert.match(metadataStep, /^          sudo apt-get install -y attr acl\s*$/m);
+  assert.deepEqual(rows.filter(row => row.os === 'ubuntu-latest'), [{ os: 'ubuntu-latest', node: '26', profile: 'smoke' }]);
   const verifyStep = verifyBody.split(/^      - name: Verify the selected profile\r?$/m)[1]?.split(/^      - /m)[0];
   assert.ok(verifyStep, 'verify step missing');
   assert.match(verifyStep, /^        env:\s*$/m);
   assert.match(verifyStep, /^          NODE_OPTIONS:\s*''\s*$/m);
-  assert.match(verifyStep, /^          ADK_REQUIRE_LINUX_XATTR:\s*\$\{\{\s*runner\.os == 'Linux' && matrix\.profile == 'full' && '1' \|\| '0'\s*\}\}\s*$/m);
-  assert.match(verifyStep, /^        run:\s*node scripts\/release\/pipeline\.mjs \$\{\{ matrix\.profile \}\} --github-output\s*$/m);
+  assert.match(verifyStep, /^        run:\s*node scripts\/release\/pipeline\.mjs \$\{\{ matrix\.profile \}\}\s*$/m);
   for (const profile of ['portable', ...profiles]) {
     const calls = [];
     const failure = new Error('real suite failure');
@@ -764,11 +759,36 @@ test("the real workflow creates the tag only after CI completes and dispatches t
   assert.doesNotMatch(job, /gh run watch|workflow.*wait/);
 });
 
-test("CI uploads the run artifact by its unique path and an explicit option", () => {
-  const workflow=readFileSync(join(root,'.github/workflows/ci.yml'),'utf8');
-  assert.match(workflow,/node scripts\/release\/pipeline\.mjs \$\{\{ matrix\.profile \}\} --github-output/);
-  assert.match(workflow,/id: verify/);
-  assert.match(workflow,/path: \$\{\{ steps\.verify\.outputs\.artifact_path \}\}/);
+test("a retry of any required job rebuilds the distribution for the new attempt", () => {
+  const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const job = name => workflow.split(`\n  ${name}:\n`)[1].split(/^  [\w-]+:\s*$/m)[0];
+  const full = job('full'), release = job('package');
+  assert.match(full, /^    needs: distribution$/m);
+  assert.match(full, /^    if: needs\.distribution\.outputs\.validate == 'true' && \(github\.event_name != 'push' \|\| needs\.distribution\.outputs\.build == 'false'\)$/m);
+  assert.match(full, /^    steps: &full_steps$/m);
+  assert.match(release, /^    if: github\.event_name == 'push' && needs\.distribution\.outputs\.build == 'true'$/m);
+  assert.match(release, /^    steps: \*full_steps$/m);
+  // A failed or individually retried matrix cell, runtime, language check or
+  // scope decision must invalidate the package. Skipped jobs cannot block it.
+  assert.match(release, /^    needs: \[distribution, language, minimum-runtime, verify\]$/m);
+  for (const body of [full, release]) {
+    assert.match(body, /^    runs-on: ubuntu-latest$/m);
+    assert.match(body, /^    timeout-minutes: 60$/m);
+  }
+  assert.match(full, /^          node-version: 24$/m);
+  assert.match(full, /^          sudo apt-get install -y attr acl$/m);
+  assert.match(full, /^          sudo -- "\$node_path" scripts\/release\/pipeline\.mjs native-linux-ownership$/m);
+  assert.match(full, /^          NODE_OPTIONS: ''$/m);
+  assert.match(full, /^          ADK_REQUIRE_LINUX_XATTR: '1'$/m);
+  assert.match(full, /^          ADK_BUILD_DISTRIBUTION: \$\{\{ needs\.distribution\.outputs\.build \}\}$/m);
+  assert.match(full, /^        run: node scripts\/release\/pipeline\.mjs full --github-output$/m);
+  assert.match(full, /^        id: verify$/m);
+  assert.match(full, /^        if: needs\.distribution\.outputs\.build == 'true'$/m);
+  assert.match(full, /^          name: agentdevkit-\$\{\{ github\.sha \}\}-\$\{\{ github\.run_attempt \}\}$/m);
+  assert.match(full, /^          path: \$\{\{ steps\.verify\.outputs\.artifact_path \}\}$/m);
+  assert.match(full, /^          if-no-files-found: error$/m);
+  assert.match(full, /^          overwrite: false$/m);
+  assert.equal(workflow.match(/uses: actions\/upload-artifact@/g)?.length, 1);
 });
 
 test('docs: heading anchors use visible text around inline markup', () => {

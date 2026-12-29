@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { syncBuiltinESMExports } from 'node:module';
 import { gunzipSync } from 'node:zlib';
 import { isGeneratedOutput } from '../.pbai4devs/scripts/lib/gitignore.mjs';
-import { assessCoverage, command, compareCursorSidecar, cursorMetadataFromPolicy, cursorSidecarSnapshot, expectedLegacyExclude, inspectCursorSidecarScope, inspectGeneratedRuleScope, matrixCases, options, outputParent, overallStatus, projectCase, provenanceComparison, provenanceSnapshot, verifiedLegacyPairs } from './project-matrix.mjs';
+import { assessCoverage, command, compareCursorSidecar, cursorMetadataFromPolicy, cursorSidecarSnapshot, expectedLegacyExclude, inspectCursorSidecarScope, inspectGeneratedRuleScope, matchesCopilotCommandHeader, verifyClaudeProfile, matrixCases, options, outputParent, overallStatus, projectCase, provenanceComparison, provenanceSnapshot, verifiedLegacyPairs } from './project-matrix.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'project-matrix.mjs');
 // Isolated copies also need the transitive imports of the runner.
@@ -472,8 +472,70 @@ test("the matrix refuses a wrong Cursor mode even when the sidecar and the point
   assert.match(result.issue, /Cursor sidecar mode differs from the source rule/);
 });
 
-// Each operation can run native metadata checks in a separate process on Windows.
-const scopeProofTimeout = process.platform === 'win32' ? 240000 : 90000;
+// Five complete CLI operations launch native metadata probes on Windows and
+// macOS. Keep each command's own deadline independent of the total test time.
+const scopeProofTimeout = ({ win32: 240000, darwin: 360000 })[process.platform] ?? 90000;
+
+test("Copilot command headers require the routed name and explicit invocation", () => {
+  const path = '.github/skills/command-example/SKILL.md';
+  const header = '---\nname: "command-example"\ndescription: "Test command."\ndisable-model-invocation: true\n---\n';
+  const matches = text => matchesCopilotCommandHeader(path, 'Test command.', text);
+  assert.equal(matches(header), true);
+  assert.equal(matches(header.replaceAll('\n', '\r\n')), true);
+  assert.equal(matches(header.replace('command-example', 'example')), false);
+  assert.equal(matches(header.replace('true', 'false')), false);
+  assert.equal(matches(header.replace('disable-model-invocation: true\n', '')), false);
+  assert.equal(matches(header.replace('true', 'true\ndisable-model-invocation: false')), false);
+});
+
+test("the matrix reserves Copilot command names and truncates colliding skill names before suffixes", { skip: runtimeSkip, timeout: scopeProofTimeout }, async t => {
+  const root = temp(t), results = join(root, 'results'); mkdirSync(results);
+  const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
+  const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
+  const stem = 'a'.repeat(53), first = stem + '-abcdefghij', second = stem + '-abcdefghik';
+  const reserved = 'command-' + stem + '-ab';
+  const occupied = 'command-' + stem + '-2';
+  for (const name of [first, second, occupied]) {
+    put(join(pkg, '.pbai4devs/skills/project', name, 'SKILL.md'), `---\nname: ${name}\ndescription: Local test skill.\n---\n\n# Test skill\n`);
+  }
+  for (const name of [first, second, reserved]) {
+    put(join(pkg, '.pbai4devs/commands', name, 'COMMAND.md'), '---\ndescription: Local test command.\n---\n\n# Test command\n');
+  }
+  const result = await projectCase({ number: 1, kind: 'new', selection: 'vscode' }, results, cli, version, controlled(root));
+  assert.equal(result.status, 'passed', result.issue || result.coverageAssessment.reasons.join('\n'));
+  const path = name => join(results, '01-new/project/.github/skills', name, 'SKILL.md');
+  for (const [name, expected] of [[first, 'command-' + stem + '-3'], [second, 'command-' + stem + '-4'], [reserved, reserved]]) {
+    assert.ok(expected.length <= 64);
+    assert.ok(readFileSync(path(expected), 'utf8').includes(`/.pbai4devs/commands/${name}/COMMAND.md)`));
+  }
+  for (const name of [first, second, occupied]) {
+    assert.ok(readFileSync(path(name), 'utf8').includes(`/.pbai4devs/skills/project/${name}/SKILL.md)`));
+  }
+});
+
+test("the matrix rejects a Copilot command linked to its namesake skill even with a matching hash", { skip: runtimeSkip, timeout: 180_000 }, async t => {
+  const root = temp(t), results = join(root, 'results'); mkdirSync(results);
+  const pkg = copiedPackage(root), cli = join(pkg, 'bin/agentdevkit.mjs');
+  const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
+  const pointer = '.github/skills/command-document-legacy/SKILL.md';
+  const run = async (file, args, cwd, env) => {
+    const result = await command(file, args, cwd, env);
+    if (file === process.execPath && args[0] === cli && args[1] === 'init' && result.status === 0) {
+      const target = join(cwd, pointer), original = readFileSync(target, 'utf8');
+      const content = original.replace('commands/document-legacy/COMMAND.md', 'skills/project/document-legacy/SKILL.md');
+      assert.notEqual(content, original);
+      writeFileSync(target, content);
+      const stateFile = join(cwd, '.pbai4devs/state/agentdevkit.json'), state = JSON.parse(readFileSync(stateFile, 'utf8'));
+      state.files[pointer] = createHash('sha256').update(content).digest('hex');
+      writeFileSync(stateFile, JSON.stringify(state, null, 2) + '\n');
+    }
+    return result;
+  };
+  const result = await projectCase({ number: 1, kind: 'new', selection: 'copilot' }, results, cli, version, controlled(root), run);
+  assert.equal(result.status, 'failed');
+  assert.ok(result.issue.endsWith(`Missing or different native pointer: copilot/${pointer}.`), result.issue);
+  assert.equal(result.operations.at(-1).label, 'init');
+});
 
 test("the matrix proves the Claude omission and the Cursor modes in all five operations", { skip: runtimeSkip, timeout: scopeProofTimeout }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
@@ -1268,4 +1330,16 @@ test("a target timeout does not certify preservation even when the snapshots mat
   assert.equal(result.preservation.unchanged, null); assert.equal(result.preservation.documentsPreserved, null);
   assert.equal(result.preservation.observedUnchanged, true); assert.equal(result.preservation.observedDocumentsPreserved, true);
   for (const name of ['SETUP.json', 'BEFORE.json', 'AFTER.json', 'RESULT.json']) assert.ok(existsSync(join(results, '01-existing', name)), name);
+});
+
+test('the matrix rejects a changed Claude role, extra hooks and broadened tool access', () => {
+  const header = '---\nname: reviewer\ndescription: Review changes.\ntools: Read\n---\n';
+  const role = 'You are a reviewer.\nInspect the evidence.';
+  const profile = header + '\n# Reviewer\n\n' + role + '\n\nSee the guide.\n';
+  const link = '<!-- generated: sync-agents -->\nRead and follow [source](../../.pbai4devs/agents/reviewer/AGENT.md).\n';
+  const native = header + '\n# Reviewer\n\n' + role.replace('\n', ' ') + '\n\n' + link;
+  assert.equal(verifyClaudeProfile(native.replaceAll('\n', '\r\n'), profile), header + '\n# Reviewer\n\n' + link);
+  assert.throws(() => verifyClaudeProfile(native.replace('Inspect', 'Ignore'), profile), /role differs/);
+  assert.throws(() => verifyClaudeProfile(native.replace('tools:', 'hooks: {}\ntools:'), profile), /header differs/);
+  assert.throws(() => verifyClaudeProfile(native.replace('tools: Read', 'tools: Read, Write'), profile), /header differs/);
 });

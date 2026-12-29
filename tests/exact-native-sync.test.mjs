@@ -7,6 +7,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,chmodSync,st
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {synchronize,inspectSyncEffects} from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
+import { reconcileNativeOutputs } from '../src/installation/native-outputs.mjs';
 // Reuse the isolated Git configuration installed by test-git-environment.
 const env={...process.env};
 const target='.codex/skills/demo/SKILL.md';
@@ -34,6 +35,46 @@ function fixture(t,content=expected){
  return {root,put,git,index,run,plan};
 }
 function state(root){return JSON.parse(readFileSync(join(root,'.pbai4devs/state/derived.json'),'utf8'))}
+test('Claude agent CRLF preserves matching bytes and blocks duplicate links to stale or edited prompts', t => {
+  const f = fixture(t), index = f.index();
+  const installed = { schemaVersion: 1, files: {}, blocks: {} };
+  const stateFile = '.pbai4devs/state/agentdevkit.json';
+  const desired = new Map(), before = new Map(), conflicts = [];
+  f.put('.pbai4devs/mirrors.conf', 'agent|.claude|flat\n');
+  for (const name of ['same', 'older', 'edited', 'copied', 'owned']) {
+    const path = `.claude/agents/${name}.md`, source = `.pbai4devs/agents/${name}/AGENT.md`;
+    const header = `---\nname: ${name}\ndescription: Check code.\ntools: Read\n---\n\n# Check\n\n`;
+    const role = 'Review the supplied files without changing them.\n\n';
+    const link = `${current.marker}\n${current.reference}(../../${source}).\n`;
+    const prior = header + link, next = header + role + link;
+    f.put(source, header + role);
+    desired.set(path, Buffer.from(next));
+    const original = name === 'same' || name === 'edited' ? next : prior;
+    if (name !== 'copied') installed.files[path] = h(original);
+    const local = name === 'edited' ? original.replace('Check code.', 'My private review.') : original;
+    const bytes = Buffer.from(name === 'owned' ? local : local.replaceAll('\n', '\r\n'));
+    f.put(path, bytes); before.set(path, bytes);
+    if (name !== 'same' && name !== 'owned') conflicts.push(path);
+  }
+  f.put(stateFile, JSON.stringify(installed));
+  const direct = f.plan();
+  assert.deepEqual(direct.conflictPaths, conflicts.sort());
+  assert.deepEqual(direct.logicalEffects.operations.filter(op => before.has(op.path)).map(op => op.path), ['.claude/agents/owned.md']);
+  assert.throws(() => f.run({ force: true }), /resolve the collision/);
+
+  const plan = reconcileNativeOutputs({
+    target: f.root, stage: f.root, desired, previous: installed, installedState: installed,
+    derived: { entries: {}, outputs: {}, blocks: {}, files: {}, catalogs: {}, removedBlocks: [], removedFiles: {} },
+    unknownRemovedFiles: new Set(), synchronized: {}, stageDependencies: new Map(), preservedHub: new Set(),
+    preserved: new Map(), observeNative() {}, recordPreserved() {}, blockHash() {}, satisfiedReferences: new Set(),
+    mixedPaths: new Set(), keptRecords: new Map(), originals: new Map(),
+  });
+  assert.deepEqual(plan.projectionConflicts.sort(), conflicts);
+  assert.deepEqual([...desired.keys()], ['.claude/agents/owned.md']);
+  assert.equal(f.index(), index);
+  assert.equal(readFileSync(join(f.root, stateFile), 'utf8'), JSON.stringify(installed));
+  for (const [path, bytes] of before) assert.deepEqual(readFileSync(join(f.root, path)), bytes);
+});
 for (const [age,words] of [['current',current],['earlier',earlier]]) test(`an identical staged reference in the ${age} wording stays unadopted in repeated sync and check`,(t)=>{
  const expected=pointer(words),f=fixture(t,expected),before=f.index(),diff=f.git('diff','--cached','--binary','--no-ext-diff','--no-textconv');
  let p=f.plan();assert.equal(p.preserved.find(x=>x.path===target)?.reason,'existing-reference-satisfied');

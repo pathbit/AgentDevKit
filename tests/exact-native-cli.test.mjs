@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { planInstallation } from '../src/install.mjs';
-import { fixture, put, cli } from './fixtures/client-selection-helpers.mjs';
+import { fixture, put, cli, addClaudeOverride } from './fixtures/client-selection-helpers.mjs';
 
 const target = '.agents/skills/project/configure-project/SKILL.md';
 const discovery = '.agents/skills.json';
@@ -32,10 +32,10 @@ function snapshot(root) {
 
 test("the legitimate overlay of direct sync is accepted by the CLI", { timeout: 180000 }, t => {
   const root = fixture(t), agent = '.claude/agents/implementer.md';
-  const metadata = '.pbai4devs/agents/implementer/claude.yaml';
   put(root, '.gitignore', '# human\n'); put(root, 'human.txt', 'staged\n');
   git(root, 'add', '--', '.gitignore', 'human.txt');
   put(root, 'human.txt', 'staged\nunstaged\n');
+  const metadata = addClaudeOverride(root);
   cli(root, ['init', '--agents', 'claude']);
   const original = bytes(root, metadata).toString('utf8');
   assert.match(original, /^tools: Read, Grep, Glob, Bash, Edit, Write$/m);

@@ -166,10 +166,17 @@ O comando usa aquela versão do kit; não reverte automaticamente o histórico
 Git nem arquivos próprios do projeto. Confira os conflitos e faça backup antes
 de aplicar uma versão anterior.
 
-Se o artifact expirou ou um job do CI falhou, use **Re-run all jobs** no CI
-original do push e aguarde todos os jobs. **Re-run failed jobs** pode manter o
-pacote de uma tentativa anterior, que a release não aceita. Depois reexecute
-a release.
+Nos pushes para `main` que geram um pacote, **Linux / Node 24 / complete**
+aguarda a verificação de idioma, os testes da versão mínima do Node e toda
+a matriz. Se houver falha, use **Re-run failed jobs** no CI original do push.
+Ao repetir um único job obrigatório, o GitHub também repete o job do Linux
+assim que todas as verificações passam. Ele gera e testa um novo pacote para
+essa tentativa.
+
+Se o artefato expirou, repita **Linux / Node 24 / complete** no push original.
+Nos workflows antigos que geravam o pacote em paralelo com a matriz, use
+**Re-run all jobs**. Confira se o artefato corresponde à tentativa aprovada
+antes de repetir uma release que falhou.
 Uma execução manual de CI serve para diagnóstico, mas não substitui essa
 procedência. Uma release existente não é sobrescrita.
 

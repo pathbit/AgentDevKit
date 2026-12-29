@@ -23,6 +23,21 @@ el requisito previo. Este paso solo inspecciona y no inicia la aplicación.
 Interpreta la disponibilidad informada; un código de salida cero no aprueba
 dependencias ausentes ni herramientas aún sin verificar.
 
+Usa `--no-docker-probe` para consultar los
+[hooks de Claude Code](https://code.claude.com/docs/en/hooks) sin red.
+En `claudeHooks`, `project` y `local` cuentan las acciones reconocidas por
+evento en `.claude/settings.json` y `.claude/settings.local.json` por separado.
+`disabled` indica que ese archivo solicita `disableAllHooks`. Consulta la
+configuración de la sesión en `/hooks` en Claude Code. El diagnóstico no combina
+configuraciones, registra o ejecuta hooks ni muestra comandos o argumentos.
+
+`agents.markers` cuenta los archivos Markdown directamente en `.claude/agents`
+con una línea que empieza por la clave `hooks` en la cabecera de metadatos.
+La búsqueda es textual y puede omitir otras formas de YAML. La lectura omite
+enlaces y limita cada archivo a 64 KiB y el directorio a 64 entradas. Si aparece
+`unverified`, revisa localmente el origen y el motivo indicados. El recuento
+puede ser parcial. Omite los valores privados en los informes.
+
 Salida: tipo de proyecto, SO, herramientas disponibles y pendientes. Resume los
 resultados; guarda los informes en `.agent-tests/` cuando haga falta. Usa
 [prepare-dev](../prepare-dev/COMMAND.md) si la solicitud incluye reparación o

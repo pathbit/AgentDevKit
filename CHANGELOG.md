@@ -6,6 +6,18 @@ description: Verifiable changes in each version of AgentDevKit.
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
+## 0.1.2
+
+- Each of the 11 agents now defines its role and Claude tool limits in
+  `AGENT.md`. Claude receives the role directly. Project overrides in
+  `claude.yaml` still take precedence.
+- The environment diagnosis counts configured project hooks by event without
+  executing hooks or printing commands. Check activation in Claude Code.
+- The project matrix now distinguishes Copilot commands from skills with
+  matching names and checks that commands require manual invocation.
+- CI splits the Windows client checks and rebuilds the package after the
+  required checks pass, including on a partial retry.
+
 ## 0.1.1
 
 This maintenance release keeps the CLI and shared kit unchanged.

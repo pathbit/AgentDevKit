@@ -13,18 +13,24 @@ const source = '.pbai4devs/agents/inventory-docs/AGENT.md';
 const sidecar = '.pbai4devs/agents/inventory-docs/claude.yaml';
 const target = '.claude/agents/inventory-docs.md';
 
-test("CLI and direct sync converge after metadata is added to an agent of the project", { timeout: 300000 }, t => {
+const windows = process.platform === 'win32';
+test("CLI and direct sync converge after metadata is added to an agent of the project", { timeout: windows ? 600000 : 300000 }, t => {
   const root = mkdtempSync(join(tmpdir(), 'adk-agent-sidecar-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const put = (path, value) => { const file = join(root, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, value); };
-  const run = (program, args, expected = 0) => {
-    const result = spawnSync(program, args, { cwd: root, encoding: 'utf8', timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
-    assert.equal(result.error, undefined, result.error?.message);
-    assert.equal(result.status, expected, result.stdout + result.stderr);
+  const run = (program, args, timeout = 180000) => {
+    const result = spawnSync(program, args, { cwd: root, encoding: 'utf8', timeout, maxBuffer: 8 * 1024 * 1024 });
+    assert.equal(result.error, undefined, `${args.join(' ')} (${timeout} ms): ${result.error?.message}`);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
     return result.stdout;
   };
   const git = (...args) => run('git', args);
-  const command = (...args) => JSON.parse(run(process.execPath, [cli, ...args, '--target', root, '--json']));
+  const command = (...args) => {
+    // Applying a staged sidecar can take over three minutes on hosted Windows.
+    // Keep the original limit for Git, sync --check and the other commands.
+    const budget = windows && args.length === 1 && args[0] === 'sync' ? 300000 : undefined;
+    return JSON.parse(run(process.execPath, [cli, ...args, '--target', root, '--json'], budget));
+  };
   const direct = (...args) => run(process.execPath, [join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs'), '--root', root, ...args]);
   git('init', '--quiet');
   put('.gitignore', '# human ignore\n');

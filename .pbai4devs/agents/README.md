@@ -4,18 +4,30 @@ description: Purpose and creation of agent profiles.
 
 # Agents
 
-The shared profile uses portable metadata. YAML files next to the source adapt
-fields and permissions to each client. The integration uses `templates/clients/`,
-outside the instructions distributed to projects.
-See [compatibility](../COMPATIBILITY.md) before you promise discovery.
+Each profile has one source in `<name>/AGENT.md`. Use `create-agent` when
+a task needs a specialist. Define when to delegate, what input to supply,
+what the agent may do and what it must return.
 
-Profiles define role, input, result, tools, and limits. Use
-`create-agent` when a task justifies review or specialized delegation.
-Each profile uses `<name>/AGENT.md`.
+The [reviewer](reviewer/AGENT.md) reads the supplied changes and reports
+findings by impact, with file, line and verification steps. Its Claude
+profile allows `Read`, `Grep` and `Glob` and blocks shell access and edits.
+Give it the diff or the files to inspect.
 
-The [reviewer](reviewer/AGENT.md) examines changes without editing them. Each
-client receives the format its adapter defines. When an entry is not discovered
-automatically, ask for the shared source to be read explicitly.
+The 11 profiles keep Claude settings in the source header. The first
+paragraph after the title gives the role, limits and expected result.
+Claude receives that paragraph and a link to the detailed instructions.
+Other clients use their own YAML files where available. Generic references
+carry only `name` and `description` in the header.
+
+New installations use the Markdown header. When updating a project that
+recorded a separate `claude.yaml`, the kit refreshes an unmodified file
+from the packaged header and restores a missing one. This keeps tool
+limits in place even for an older, customized `AGENT.md`. A team's edited
+YAML stays in place and takes priority over the Markdown header.
+
+Check [compatibility](../COMPATIBILITY.md) for discovery support. If a
+client cannot find a profile, ask it to read the source explicitly. Client
+adapters live in `templates/clients/`.
 
 | Profile | Delivers |
 | --- | --- |
@@ -31,14 +43,13 @@ automatically, ask for the shared source to be read explicitly.
 | [Documenter](documenter/AGENT.md) | Documents consistent with the delivery. |
 | [Reviewer](reviewer/AGENT.md) | Independent opinion on the final state. |
 
-The main agent distributes the context, limits the files of each task,
-and gathers the results. A profile does not need to call another one directly:
-when the client forbids nested delegation, return the next step to the main agent.
+The main agent shares context, assigns files to each task and gathers
+results. If the client prevents nested delegation, return the next step
+to the main agent.
 See the [command catalog](../commands/README.md) to learn which flow
 calls each role and which results it receives.
 
-Sidecar files limit tools where the format allows it. The planner uses read
-access; the validators have a terminal to produce evidence, without editing
-sources. Allowing a terminal does not create per-directory isolation. Respect
-the environment's permissions and do not treat instructions as a substitute for
-a sandbox.
+Grant only the tools each role needs. The planner reads files. Validators
+can use a terminal to gather evidence and must leave sources untouched.
+Terminal access does not isolate directories. Enforce boundaries with
+environment permissions and a sandbox where needed.

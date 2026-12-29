@@ -7,18 +7,32 @@ language: pt-BR
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
-O perfil compartilhado usa metadados portáteis. YAMLs ao lado da origem adaptam
-campos e permissões por cliente. A integração usa `templates/clients/`,
-fora das instruções distribuídas aos projetos.
-Consulte a [compatibilidade](../COMPATIBILITY.md) antes de prometer descoberta.
+Cada perfil tem uma única fonte em `<nome>/AGENT.md`. Use `create-agent`
+quando a tarefa exigir um especialista. Defina quando delegar, quais
+dados fornecer, o que o agente pode fazer e o que deve entregar.
 
-Perfis definem papel, entrada, resultado, ferramentas e limites. Use
-`create-agent` quando uma tarefa justificar revisão ou delegação especializada.
-Cada perfil usa `<nome>/AGENT.md`.
+O [revisor](reviewer/AGENT.md) lê as alterações fornecidas e relata os
+problemas por impacto, com arquivo, linha e passos para verificá-los. Seu
+perfil no Claude permite `Read`, `Grep` e `Glob` e bloqueia o terminal e a
+edição. Forneça o diff ou os arquivos para análise.
 
-O [reviewer](reviewer/AGENT.md) examina alterações sem editá-las. Cada cliente
-recebe o formato previsto por seu adaptador; quando uma entrada não for
-descoberta automaticamente, peça leitura explícita da fonte compartilhada.
+Os 11 perfis trazem as configurações do Claude no cabeçalho da fonte. O
+primeiro parágrafo após o título apresenta o papel, os limites e a entrega
+esperada. O Claude recebe esse parágrafo e um link para as instruções
+detalhadas. Os demais clientes usam seus próprios arquivos YAML quando
+disponíveis. Referências genéricas levam apenas `name` e `description` no
+cabeçalho.
+
+Instalações novas usam o cabeçalho do Markdown. Quando o projeto já
+registrava um `claude.yaml` separado, a atualização usa o cabeçalho do
+pacote para renovar o arquivo intacto ou restaurar o ausente. Assim,
+até um `AGENT.md` antigo e personalizado mantém os limites de ferramentas.
+O YAML editado pela equipe é preservado e tem prioridade sobre o cabeçalho
+do Markdown.
+
+Consulte a [compatibilidade](../COMPATIBILITY.md) para saber como cada
+cliente encontra os perfis. Se um perfil não aparecer, peça a leitura
+explícita da fonte. Os adaptadores ficam em `templates/clients/`.
 
 | Perfil | Entrega |
 | --- | --- |
@@ -34,16 +48,16 @@ descoberta automaticamente, peça leitura explícita da fonte compartilhada.
 | [Documentador](documenter/AGENT.md) | Documentos coerentes com a entrega. |
 | [Revisor](reviewer/AGENT.md) | Parecer independente do estado final. |
 
-O agente principal distribui o contexto, limita os arquivos de cada tarefa
-e reúne os resultados. Um perfil não precisa chamar outro diretamente:
-quando o cliente proíbe delegação aninhada, devolva o próximo passo ao principal.
+O agente principal distribui o contexto, define os arquivos de cada tarefa
+e reúne os resultados. Se o cliente impedir a delegação aninhada, devolva
+o próximo passo ao agente principal.
 Veja o [catálogo de comandos](../commands/README.md) para saber qual fluxo
 aciona cada papel e quais resultados ele recebe.
 
-Sidecars limitam ferramentas onde o formato permite. O planejador usa leitura;
-os validadores têm terminal para produzir evidências, sem editar fontes.
-Permitir terminal não cria isolamento por diretório. Respeite as permissões
-do ambiente e não trate instruções como substitutas de sandbox.
+Conceda apenas as ferramentas necessárias a cada papel. O planejador lê
+arquivos. Validadores podem usar o terminal para coletar evidências e
+devem preservar as fontes. O terminal não isola diretórios. Aplique os
+limites com permissões do ambiente e, se necessário, um sandbox.
 
 [reading-en]: ../../../../.pbai4devs/agents/README.md
 [reading-pt]: README.md

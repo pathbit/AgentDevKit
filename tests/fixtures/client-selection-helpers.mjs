@@ -22,3 +22,13 @@ export function cli(root, args, status = 0) {
   const result = spawnSync(process.execPath, [bin, ...args, '--target', root, '--json'], { encoding: 'utf8', timeout: 600000 });
   assert.equal(result.status, status, `agentdevkit ${args.join(' ')}: ${result.error?.stack || ''}\nsignal: ${result.signal || 'none'}\n${result.stdout || ''}${result.stderr || ''}`); return JSON.parse(result.stdout);
 }
+
+// Recreate a project's explicit Claude override from the shipped Markdown.
+// Set it up before init so the first manifest records the policy.
+export function addClaudeOverride(root) {
+  const folder = '.pbai4devs/agents/implementer';
+  const source = read(project, folder + '/AGENT.md');
+  const metadata = folder + '/claude.yaml';
+  put(root, metadata, source.match(/^---\r?\n[\s\S]+?\r?\n---\r?\n/)[0]);
+  return metadata;
+}

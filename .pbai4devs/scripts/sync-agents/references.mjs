@@ -20,12 +20,37 @@ export const hasGeneratedMarker = text => text.split('\n').some(line => markers.
   || tomlMarkers.some(candidate => text.startsWith(candidate + '\n'));
 export const legacyCopilotPrompt = path => /^\.github\/prompts\/.+\.prompt\.md$/i.test(path);
 
+// Call only after checking exact ownership and equivalent projections. A
+// marker can prevent a duplicate pointer, never authorize a replacement.
+export function divergentClaudeAgent(path, current, recorded) {
+  return /^\.claude\/agents\/[^/]+\.md$/.test(path)
+    && (Boolean(recorded) || hasGeneratedMarker(normalize(current.toString('utf8'))));
+}
+
 export function header(text) {
   const lines = normalize(text).split('\n');
   if (lines[0] !== '---') fail('Missing YAML front matter.');
   const end = lines.indexOf('---', 1);
   if (end < 0) fail('Unclosed YAML front matter.');
   return lines.slice(0, end + 1).join('\n') + '\n';
+}
+
+// The first plain paragraph stands on its own in Claude's system prompt.
+// Keep Markdown links, code and longer procedures relative to AGENT.md.
+const plainRole = /^[\p{L}\p{N}][\p{L}\p{N} ,.'’!?():;-]{0,499}$/u;
+export function agentRole(sourceText) {
+  const body = sourceText.slice(header(sourceText).length).trimStart();
+  const paragraph = /^# [^\n]+\n\n([^\n]+(?:\n[^\n]+)*)/.exec(body)?.[1];
+  const role = paragraph?.replaceAll('\n', ' ').trim();
+  return role && plainRole.test(role) ? role : '';
+}
+
+// A matching format never grants ownership. Callers also verify recorded bytes.
+function agentReference(body) {
+  const lines = body.trim().split('\n');
+  return lines.length === 6 && /^# .+/.test(lines[0]) && !lines[1] && plainRole.test(lines[2])
+    && !lines[3] && markers.includes(lines[4]) && referenceLine.test(lines[5])
+    && /\(\.\.\/\.\.\/\.pbai4devs\/agents\/[^()\s]+\/AGENT\.md\)\.$/.test(lines[5]);
 }
 
 // Accept only unambiguous quoted scalars for applyTo and optional description.
@@ -63,6 +88,7 @@ export function isReference(text) {
   }
   if (body.startsWith('---\n')) {
     try { body = body.slice(header(body).length); } catch { return false; }
+    if (agentReference(body)) return true;
   }
   let title = false;
   const action = [];

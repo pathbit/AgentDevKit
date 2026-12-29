@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { ToolManager } from '../prepare-tools/SCRIPT.mjs';
 import { findExecutable, isMain, projectRoot, requireNode } from '../lib/runtime.mjs';
+import { inspectClaudeHooks } from './claude-hooks.mjs';
 
 export function diagnose({ root = projectRoot, environment = process.env, probe = spawnSync, probeDocker = true } = {}) {
   requireNode();
@@ -35,6 +36,7 @@ export function diagnose({ root = projectRoot, environment = process.env, probe 
       return { name, installed: info.installed?.version || null, supported: info.supported, ...(info.issue ? { issue: info.issue } : {}) };
     }),
     playwrightMcp: 'discover-through-agent-tools',
+    claudeHooks: inspectClaudeHooks(root),
   };
 }
 

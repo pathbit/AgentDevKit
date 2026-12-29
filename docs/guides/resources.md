@@ -89,15 +89,66 @@ Markdown files use YAML frontmatter and one H1. Skills need `name` and
 or `manual`; `glob` requires `globs`, and a model decision requires a useful
 description.
 
-Client-specific metadata goes in YAML next to the source, as in
-`agents/reviewer/claude.yaml`. The manifest records that it was applied. To
-evolve the AgentDevKit adapters, edit `templates/clients/ADAPTERS.json` in the
-hub. Check the [compatibility list][compatibility] before promising
-discovery.
+To change an adapter, edit `templates/clients/ADAPTERS.json` in the hub.
+Check [compatibility][compatibility] for discovery support.
 
 Grouping varies with the format the client actually supports.
 A correct reference does not prove that the application loaded it automatically.
 Do not use symlinks in place of the Markdown pointers.
+
+### A read-only reviewer
+
+Each of the 11 profiles has one source. This example shortens the
+description in [`agents/reviewer/AGENT.md`][reviewer]. Give the reviewer
+the diff or files to inspect. It can read and search them without running
+`git diff` itself.
+
+```markdown
+---
+name: reviewer
+description: Use after code changes to review correctness, security and tests.
+tools: Read, Grep, Glob
+disallowedTools: Bash, Edit, Write, NotebookEdit
+model: sonnet
+color: blue
+---
+
+# Reviewer
+
+You are a senior code reviewer. Review the supplied changes without editing
+files or running commands. Prioritize defects by impact, cite the file and line,
+and explain how to verify each finding.
+```
+
+The YAML header names the agent, describes when to delegate and sets the
+Claude tools, restrictions, model and color. Only the implementer preloads
+`implement-spec` through `skills: [implement-spec]`.
+
+After the H1, leave a blank line. In up to 500 plain-text characters, state
+the role, limits and expected output. Keep Markdown and links out of this
+paragraph. Put the detailed procedure and links to skills in the following
+paragraphs. With Claude selected, sync writes the opening paragraph and a
+link to the source in `.claude/agents/reviewer.md`.
+
+If you already maintain `claude.yaml` next to `AGENT.md`, its entire header
+takes priority. Review its permissions separately. The kit ships these 11
+profiles without that override. Other clients use their own YAML files
+where available. Generic references include only `name` and `description`
+in the header.
+
+New installations use the Markdown header. When updating a project that
+recorded a separate `claude.yaml`, the kit refreshes an unmodified file
+from the packaged header and restores a missing one. This keeps tool
+limits in place even for an older, customized `AGENT.md`. A team's edited
+YAML stays in place and takes priority over the Markdown header.
+
+Hooks are optional. The kit does not enable them automatically. Review a
+hook before you configure it explicitly. To inspect `claudeHooks` offline
+without running hooks or probing Docker, run this from the project root.
+
+```sh
+node .pbai4devs/scripts/diagnose-environment/SCRIPT.mjs --no-docker-probe
+```
 
 ## Synchronize and check
 

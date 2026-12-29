@@ -94,15 +94,70 @@ Markdown usa frontmatter YAML y un H1. Las skills necesitan `name` y
 `glob` o `manual`; `glob` exige `globs`, y la decisión del modelo exige una
 descripción útil.
 
-Los metadatos específicos de un cliente quedan en YAML junto a la fuente, como
-`agents/reviewer/claude.yaml`. El manifiesto registra su aplicación. Para hacer
-evolucionar los adaptadores de AgentDevKit, edita
-`templates/clients/ADAPTERS.json` en el hub. Consulta la
-[compatibilidad][compatibilidade] antes de prometer el descubrimiento.
+Para modificar un adaptador, edita `templates/clients/ADAPTERS.json` en el
+hub. Consulta la [compatibilidad][compatibilidade] para saber cómo
+encuentra los recursos cada cliente.
 
 El agrupamiento varía según el formato que el cliente realmente admite. Una
 referencia correcta no demuestra que la aplicación la haya cargado
 automáticamente. No uses symlinks para sustituir las referencias Markdown.
+
+### Un revisor con acceso de solo lectura
+
+Cada uno de los 11 perfiles tiene una única fuente. Este ejemplo abrevia
+la descripción de [`agents/reviewer/AGENT.md`][reviewer]. Proporciona al
+revisor el diff o los archivos que debe analizar. Puede leer el contenido y
+hacer búsquedas sin ejecutar `git diff`.
+
+```markdown
+---
+name: reviewer
+description: Use after code changes to review correctness, security and tests.
+tools: Read, Grep, Glob
+disallowedTools: Bash, Edit, Write, NotebookEdit
+model: sonnet
+color: blue
+---
+
+# Reviewer
+
+You are a senior code reviewer. Review the supplied changes without editing
+files or running commands. Prioritize defects by impact, cite the file and line,
+and explain how to verify each finding.
+```
+
+La cabecera YAML identifica al agente, describe cuándo delegar y define
+las herramientas, las restricciones, el modelo y el color en Claude. Solo
+el implementador precarga `implement-spec` con `skills: [implement-spec]`.
+
+Tras el H1, deja una línea en blanco. En un máximo de 500 caracteres de
+texto plano, describe el rol, los límites y el resultado esperado. Evita
+el Markdown y los enlaces en ese párrafo. Coloca los procedimientos
+detallados y los enlaces a las skills en los párrafos siguientes. Con
+Claude seleccionado, la sincronización escribe el primer párrafo y un
+enlace a la fuente en `.claude/agents/reviewer.md`.
+
+Si ya mantienes un archivo `claude.yaml` junto a `AGENT.md`, su cabecera
+completa tiene prioridad. Comprueba sus permisos por separado. El kit
+distribuye los 11 perfiles sin este archivo adicional. Los demás clientes
+usan sus propios YAML cuando están disponibles. Las referencias genéricas
+solo incluyen `name` y `description` en la cabecera.
+
+Las instalaciones nuevas usan la cabecera de Markdown. Si el proyecto
+ya registraba un archivo `claude.yaml` aparte, la actualización usa la
+cabecera del paquete para renovar el archivo intacto o restaurar el
+ausente. Así se mantienen los límites de herramientas incluso para un
+`AGENT.md` antiguo y personalizado. El YAML editado por el equipo se
+conserva y tiene prioridad sobre la cabecera de Markdown.
+
+Los hooks son opcionales. El kit no los activa automáticamente. Revisa
+cada hook antes de configurarlo explícitamente. Para consultar
+`claudeHooks` sin conexión, sin ejecutar los hooks ni consultar Docker,
+ejecuta el comando en la raíz del proyecto.
+
+```sh
+node .pbai4devs/scripts/diagnose-environment/SCRIPT.mjs --no-docker-probe
+```
 
 ## Sincronizar y comprobar
 

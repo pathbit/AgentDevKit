@@ -91,6 +91,7 @@ export const portableProfiles = Object.freeze({
   'portable-cli': Object.freeze(['cli.test.mjs', 'adapters.test.mjs', 'development-ecosystem.test.mjs', 'security-ecosystem.test.mjs', 'file-modes.test.mjs', 'runtime-minimum.test.mjs', 'plugins.test.mjs']),
   'portable-source-integration': Object.freeze(['source-integration.test.mjs']),
   'portable-selection': Object.freeze(['client-selection.test.mjs']),
+  'portable-selection-preservation': Object.freeze(['client-selection-preservation.test.mjs']),
   'portable-selection-lifecycle': Object.freeze([
     'exact-native-cli.test.mjs', 'agent-sidecar-sync.test.mjs', 'stale-agent-reference.test.mjs',
     'overlay-stale-plan.test.mjs', 'codex-derived-reference.test.mjs', 'stage-preview-combined.test.mjs',
@@ -183,6 +184,7 @@ export function fullTestGroups(files) {
   const names = files.filter(name => name.endsWith('.test.mjs') && name !== 'distribution.test.mjs').sort();
   const selection = [
     'client-selection.test.mjs',
+    'client-selection-preservation.test.mjs',
     'client-selection-obstructions-codex.test.mjs',
     'client-selection-obstructions-all-root.test.mjs',
     'client-selection-obstructions-all-leaf.test.mjs',

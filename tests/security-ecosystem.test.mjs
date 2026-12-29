@@ -80,7 +80,7 @@ test('OpenCode profiles that do not edit cannot write through other tools', () =
   const matches = (pattern, value) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`).test(value);
   for (const name of readdirSync(join(repository, '.pbai4devs/agents'), { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)) {
     const profile = file => readFileSync(join(repository, '.pbai4devs/agents', name, file), 'utf8');
-    const tools = /^tools: (.+)$/m.exec(profile('claude.yaml'))[1].split(', ');
+    const tools = /^tools: (.+)$/m.exec(profile('AGENT.md'))[1].split(', ');
     if (tools.includes('Edit')) continue;
     const rules = [...defaults, ...[...profile('opencode.yaml').matchAll(/- action: "?([^"\n]+)"?\n +resource: "?([^"\n]+)"?\n +effect: (\w+)/g)].map(match => match.slice(1))];
     const decide = (action, resource = 'src/app.js') => rules.findLast(([a, r]) => matches(a, action) && matches(r, resource))[2];
