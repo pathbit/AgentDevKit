@@ -6,6 +6,19 @@ description: Cambios verificables de AgentDevKit por versión.
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
+## 0.1.1
+
+Esta versión de mantenimiento conserva la CLI y el kit compartido sin cambios.
+
+- La automatización de etiquetas ahora consulta las tareas de CI en lotes más
+  pequeños y reintenta las solicitudes fallidas antes de decidir si debe
+  publicar un paquete.
+- Las comprobaciones de la documentación ahora reconocen comentarios HTML de
+  varias líneas y atributos entre comillas en los títulos.
+- Las pruebas comprueban que macOS conserva los archivos protegidos durante
+  las actualizaciones y ejecutan cada escenario de conservación de Git en un
+  proyecto temporal independiente.
+
 ## 0.1.0
 
 El kit pasa a tener el inglés como idioma principal: los nombres de carpetas,

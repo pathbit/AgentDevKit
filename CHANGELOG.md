@@ -6,6 +6,17 @@ description: Verifiable changes in each version of AgentDevKit.
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
+## 0.1.1
+
+This maintenance release keeps the CLI and shared kit unchanged.
+
+- Automatic tagging now reads CI jobs in smaller batches and retries failed
+  requests before deciding whether to publish a package.
+- Documentation checks now handle multiline HTML comments and quoted
+  attributes in headings.
+- Tests verify that macOS retains protected files during upgrades and run
+  each Git preservation scenario in its own temporary project.
+
 ## 0.1.0
 
 The kit is now English first: folder, agent, command, skill and rule names,

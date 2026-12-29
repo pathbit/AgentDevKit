@@ -6,6 +6,18 @@ description: Alterações verificáveis por versão do AgentDevKit.
 
 [English][reading-en] · [Português (Brasil)][reading-pt] · [Español][reading-es]
 
+## 0.1.1
+
+Esta versão de manutenção mantém a CLI e o kit compartilhado sem alterações.
+
+- A automação de tags agora consulta os jobs de CI em lotes menores e repete
+  as requisições que falham antes de decidir se deve publicar um pacote.
+- As verificações da documentação agora reconhecem comentários HTML de várias
+  linhas e atributos entre aspas nos títulos.
+- Os testes verificam se o macOS preserva arquivos protegidos durante as
+  atualizações e executam cada cenário de preservação do Git em um projeto
+  temporário próprio.
+
 ## 0.1.0
 
 O kit agora é em inglês primeiro: nomes de pastas, agentes, comandos, skills e
