@@ -130,7 +130,7 @@ export const portableProfiles = Object.freeze({
     'claude-rule-scope-integration.test.mjs', 'copilot-evidence.test.mjs', 'copilot-fleet-evidence.test.mjs',
     'exact-native-sync.test.mjs', 'native-client-matrix.test.mjs', 'scoped-rule-clients.test.mjs',
   ]),
-  'portable-claude-rule-cli': Object.freeze(['claude-rule-cli.test.mjs']),
+  'portable-claude-rule-cli': Object.freeze(['claude-rule-cli.test.mjs', 'claude-rule-diagnostics.test.mjs']),
   'portable-resources-managed': Object.freeze([
     'mcp-adapters.test.mjs', 'mcp-config-editor.test.mjs', 'mcp-cli.test.mjs', 'mcp-sync.test.mjs',
     'managed-content-helper.test.mjs', 'managed-toml.test.mjs',
