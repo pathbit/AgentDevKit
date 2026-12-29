@@ -210,10 +210,13 @@ test('release notes include both registries and follow the configured GitHub pri
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const notes = readFileSync(join(output, 'NOTES.txt'), 'utf8');
   assert.ok(notes.includes(`npx --yes --ignore-scripts --registry=https://npm.pkg.github.com --package=@pathbit/agentdevkit@${version} agentdevkit init`));
-  assert.ok(notes.includes('https://github.com/pathbit/AgentDevKit/pkgs/npm/agentdevkit'));
+  const packageLinks = Array.from(notes.matchAll(/\[@pathbit\/agentdevkit\]\(([^)\s]+)\)/g), match => match[1]);
+  assert.deepEqual(packageLinks, [
+    'https://github.com/pathbit/AgentDevKit/pkgs/npm/agentdevkit',
+    'https://www.npmjs.com/package/@pathbit/agentdevkit',
+  ]);
   assert.ok(notes.includes('npm login --registry=https://npm.pkg.github.com --auth-type=legacy --scope='));
   assert.ok(notes.includes(`npx --yes --ignore-scripts --package=@pathbit/agentdevkit@${version} agentdevkit init`));
-  assert.ok(notes.includes('https://www.npmjs.com/package/@pathbit/agentdevkit'));
   assert.ok(notes.indexOf('### GitHub Packages') < notes.indexOf('### Public npm'));
   assert.ok(notes.includes('read:packages'));
   assert.doesNotMatch(notes, /releases\/download|--package=https|--scope=@/);

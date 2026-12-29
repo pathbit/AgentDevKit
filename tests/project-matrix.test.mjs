@@ -91,7 +91,7 @@ test("the temporary copy does not follow links to external files or folders", t 
   assert.equal(existsSync(join(pkg, '.pbai4devs/rules/dir-link')), false);
   assert.equal(readFileSync(join(outside, 'sentinel'), 'utf8'), 'private synthetic data');
 });
-const fakePackage = (root, script, install = true, fault = null) => {
+const fakePackage = (root, script, { install = true, fault = null, rule = null, pointerLine } = {}) => {
   const pkg = join(root, 'fake-package');
   put(join(pkg, 'package.json'), '{"name":"@pathbit/agentdevkit","version":"9.9.9","type":"module"}\n');
   const catalog = Object.fromEntries(['skills', 'agents', 'commands', 'rules'].map(type => [type, [{ id: 'synthetic', name: 'synthetic', path: `.pbai4devs/${type}/synthetic.txt` }]]));
@@ -99,24 +99,48 @@ const fakePackage = (root, script, install = true, fault = null) => {
   const ids = ['codex','claude','opencode','vscode','copilot','cursor','kimi','minimax','deepseek','antigravity','antigravity-legacy','zcode','kimi-legacy','mimo'];
   const adapters = ids.map(id => ({ id, root: `.fake-${id}`, formats: {}, ...(id === 'cursor' ? { ruleMetadata: 'cursor.yaml' } : {}) }));
   put(join(pkg, '.pbai4devs/templates/clients/ADAPTERS.json'), JSON.stringify({schemaVersion:1,adapters}));
-  put(join(pkg, '.pbai4devs/scripts/lib/catalog.mjs'), `export function buildCatalog(){return {catalog:${JSON.stringify(catalog)}}}`);
-  put(join(pkg, '.pbai4devs/scripts/lib/resource-path.mjs'), fault === 'not-verified' ? 'export const unsupported=true;' : `export function clientResourcePath(source){return source.slice('.pbai4devs/'.length)}`);
+  // Read fixture data relative to the package, even when the CLI runs in another directory.
+  if (rule?.metadata) catalog.rules[0] = { ...catalog.rules[0], ...rule.metadata };
+  put(join(pkg, 'fixture.json'), JSON.stringify({ catalog, fault, rule, pointerLine }));
+  put(join(pkg, 'fixture.mjs'), `import { readFileSync } from 'node:fs';
+    export function readFixture() {
+      return JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'));
+    }
+  `);
+  put(join(pkg, '.pbai4devs/scripts/lib/catalog.mjs'), `import { readFixture } from '../../../fixture.mjs';
+    export function buildCatalog() { return { catalog: readFixture().catalog }; }
+  `);
+  put(join(pkg, '.pbai4devs/scripts/lib/resource-path.mjs'), fault === 'not-verified' ? 'export const unsupported=true;' : `
+    import { readFixture } from '../../../fixture.mjs';
+    const { rule } = readFixture();
+    export function clientResourcePath(source, kind) {
+      const path = source.slice('.pbai4devs/'.length);
+      return kind === 'rules' && rule ? path.replace(/\\.txt$/, () => rule.extension) : path;
+    }
+  `);
   for (const entries of Object.values(catalog)) for (const entry of entries) put(join(pkg, entry.path), `synthetic ${entry.path}\n`);
-  const fixture = `{
+  const fixture = `import { readFixture } from '../fixture.mjs';
+  {
     const fs=await import('node:fs'), path=await import('node:path'), crypto=await import('node:crypto');
     const target=process.argv[process.argv.indexOf('--target')+1];
     const log=console.log;console.log=(value)=>{let data;try{data=JSON.parse(value)}catch{return log(value)};const cmd=process.argv[2];if(cmd==='init'){const statePath=path.join(target,'.pbai4devs/state/agentdevkit.json');const state=JSON.parse(fs.readFileSync(statePath));for(const p of ['AGENTS.md','CLAUDE.md','.claude/skills/create-skill/SKILL.md','.agents/skills/project/create-skill/SKILL.md']){const f=path.join(target,p);if(!fs.existsSync(f))continue;const text=fs.readFileSync(f,'utf8'),begin='<!-- BEGIN AGENTDEVKIT -->',end='<!-- END AGENTDEVKIT -->',a=text.indexOf(begin),b=text.indexOf(end);if(a>=0&&b>a)state.blocks[p]=crypto.createHash('sha256').update(text.slice(a,b+end.length)).digest('hex');}fs.writeFileSync(statePath,JSON.stringify(state));}data.command??=cmd;if(cmd==='update')data.changed??=false;if(cmd==='doctor')data.issues??=[];if(cmd==='sync'){data.plan??=[];data.conflicts??=[]}log(JSON.stringify(data));};
     if(process.argv[2]==='init'){
-      const catalog=${JSON.stringify(catalog)}, files={};
+      const { catalog, fault, rule } = readFixture(), files = {};
       function write(p,v){const f=path.join(target,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,v);files[p]=crypto.createHash('sha256').update(v).digest('hex');}
       for(const entries of Object.values(catalog))for(const e of entries)write(e.path,'synthetic '+e.path+'\\n');
       write('.pbai4devs/catalog.json',JSON.stringify(catalog));
-      for(const p of ['skills','agents','rules'])write('.pbai4devs/'+p+'.json',JSON.stringify(${JSON.stringify(fault)}==='index'?{}:{entries:catalog[p].map(e=>({path:p==='skills'?path.posix.dirname(e.path):e.path}))}));
-      if(${JSON.stringify(fault)}!=='dest')for(const id of process.argv[process.argv.indexOf('--agents')+1].split(','))for(const entries of Object.values(catalog))for(const e of entries){const dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);const rel=path.relative(path.dirname(path.join(target,dest)),path.join(target,e.path)).split(path.sep).join('/');write(dest,'---\\nname: synthetic\\n---\\n\\n# Synthetic\\n\\n<!-- generated: sync-agents -->\\nRead and follow [source]('+rel+').\\n');}
+      for(const p of ['skills','agents','rules'])write('.pbai4devs/'+p+'.json',JSON.stringify(fault==='index'?{}:{entries:catalog[p].map(e=>({path:p==='skills'?path.posix.dirname(e.path):e.path}))}));
+      if(fault!=='dest')for(const id of process.argv[process.argv.indexOf('--agents')+1].split(','))for(const entries of Object.values(catalog))for(const e of entries){
+        let dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);
+        if(id===rule?.client && e.path.startsWith('.pbai4devs/rules/')) dest=dest.replace(/\\.txt$/, () => rule.extension);
+        const rel=path.relative(path.dirname(path.join(target,dest)),path.join(target,e.path)).split(path.sep).join('/');
+        write(dest,'---\\nname: synthetic\\n---\\n\\n# Synthetic\\n\\n<!-- generated: sync-agents -->\\nRead and follow [source]('+rel+').\\n');
+      }
       const state={schemaVersion:1,version:'9.9.9',clients:process.argv[process.argv.indexOf('--agents')+1].split(','),files,blocks:{}};
       fs.mkdirSync(path.join(target,'.pbai4devs/state'),{recursive:true});fs.writeFileSync(path.join(target,'.pbai4devs/state/agentdevkit.json'),JSON.stringify(state));
     }
   }\n`;
+  put(join(pkg, 'exclude-bodies.json'), JSON.stringify(legacyBodies));
   put(join(pkg, 'bin/agentdevkit.mjs'), (install ? fixture : '') + script);
   return pkg;
 };
@@ -135,7 +159,32 @@ const fakeLegacyPackage = (...args) => {
   writeFileSync(policyFile, JSON.stringify(policy));
   return pkg;
 };
-const fakeExcludeAppend = `const id=(await import('node:crypto')).createHash('sha256').update((await import('node:fs')).realpathSync(target)).digest('hex').slice(0,16);const body=(await import('node:fs')).existsSync(join(target,'.claude/settings.json'))?${JSON.stringify(legacyBodies.existing)}:${JSON.stringify(legacyBodies.new)};appendFileSync(join(target,'.git/info/exclude'),'# BEGIN AGENTDEVKIT LOCAL '+id+'\\n'+body+'# END AGENTDEVKIT LOCAL '+id+'\\n')`;
+const fakeExcludeAppend = `
+  const fs=await import('node:fs');
+  const id=(await import('node:crypto')).createHash('sha256').update(fs.realpathSync(target)).digest('hex').slice(0,16);
+  const bodies=JSON.parse(fs.readFileSync(new URL('../exclude-bodies.json', import.meta.url), 'utf8'));
+  const body=fs.existsSync(join(target,'.claude/settings.json')) ? bodies.existing : bodies.new;
+  appendFileSync(join(target,'.git/info/exclude'),'# BEGIN AGENTDEVKIT LOCAL '+id+'\\n'+body+'# END AGENTDEVKIT LOCAL '+id+'\\n')`;
+
+test("fixture metadata and extensions remain literal data in every generated module", async t => {
+  const root = temp(t);
+  const plain = fakePackage(root, '');
+  const description = "Quotes '\" and backticks ` with \\ and \u2028\u2029";
+  const extension = ".$&-${literal}";
+  const pkg = fakePackage(join(root, "space # ü '"), '', {
+    rule: { client: 'cursor', extension, metadata: { description } },
+  });
+  for (const file of ['fixture.mjs', 'bin/agentdevkit.mjs', '.pbai4devs/scripts/lib/catalog.mjs', '.pbai4devs/scripts/lib/resource-path.mjs']) {
+    assert.deepEqual(readFileSync(join(pkg, file)), readFileSync(join(plain, file)), file);
+  }
+  const lib = join(pkg, '.pbai4devs/scripts/lib');
+  const { buildCatalog } = await import(pathToFileURL(join(lib, 'catalog.mjs')).href);
+  const { clientResourcePath } = await import(pathToFileURL(join(lib, 'resource-path.mjs')).href);
+  const { catalog } = buildCatalog();
+  assert.equal(catalog.rules[0].description, description);
+  assert.equal(clientResourcePath(catalog.rules[0].path, 'rules'), 'rules/synthetic' + extension);
+  assert.equal(clientResourcePath(catalog.agents[0].path, 'agents'), 'agents/synthetic.txt');
+});
 
 test("provenance refuses an input that changed or vanished after the first read", t => {
   const root = temp(t), file = join(root, 'input'); put(file, 'original');
@@ -531,7 +580,9 @@ test("the CLI does not approve missing coverage in an earlier step, and failures
   for (const failure of [false, true]) {
     const scenario = join(root, failure ? 'failed' : 'unverified'), output = join(scenario, 'output');
     mkdirSync(output, { recursive: true });
-    const pkg = fakePackage(scenario, `console.log(JSON.stringify({ok:${failure ? "process.argv[2]!=='update'" : 'true'},version:'9.9.9'}));`);
+    const pkg = fakePackage(scenario, failure
+      ? "console.log(JSON.stringify({ok:process.argv[2]!=='update',version:'9.9.9'}));"
+      : "console.log(JSON.stringify({ok:true,version:'9.9.9'}));");
     const run = spawnSync(process.execPath, [testRunner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '1'], { encoding: 'utf8', timeout: 25000 });
     assert.equal(run.status, 1, `${run.error?.message || ''}\n${run.stderr}`);
     const summary = JSON.parse(run.stdout), report = JSON.parse(readFileSync(summary.report)), item = report.results[0];
@@ -598,7 +649,7 @@ test("the CLI reports not-verified when only coverage is incomplete", { skip: ru
   const original = readFileSync(runner, 'utf8');
   const reduced = original.replace('const cases = matrixCases(opts.rounds, opts.startRound, matrixPlan);', 'const cases = matrixCases(opts.rounds, opts.startRound, matrixPlan).slice(0, 1);');
   assert.notEqual(reduced, original); writeFileSync(testRunner, reduced);
-  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, true, 'not-verified');
+  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, { fault: 'not-verified' });
   const result = spawnSync(process.execPath, [testRunner, '--package', pkg, '--version', '9.9.9', '--output', output, '--jobs', '1'], { encoding: 'utf8', timeout: 25000 });
   assert.equal(result.status, 1, `${result.error?.message || ''}\n${result.stderr}`);
   const summary = JSON.parse(result.stdout), report = JSON.parse(readFileSync(summary.report));
@@ -807,7 +858,7 @@ test("diagnosis stops after a timeout; a missing mapping stays unverified", { sk
   assert.equal(result.operations.at(-1).label, 'update'); assert.equal(result.operations.at(-1).timedOut, true);
   assert.equal(result.preservation.status, 'not-verified'); assert.equal(result.preservation.unchanged, null);
   const unverifiedRoot = join(root, 'unverified'); mkdirSync(unverifiedRoot);
-  const unsupported = fakeLegacyPackage(unverifiedRoot, script, true, 'not-verified');
+  const unsupported = fakeLegacyPackage(unverifiedRoot, script, { fault: 'not-verified' });
   const unverified = await projectCase({ number: 2, kind: 'new', selection: 'codex' }, results, join(unsupported, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
   assert.equal(unverified.status, 'failed'); assert.equal(unverified.operations.at(-1).label, 'sync-check');
   assert.equal(unverified.diagnostic.continuedWithUnverifiedMapping, true);
@@ -821,7 +872,7 @@ test("diagnosis rejects an exclude file replaced by a symbolic link", { skip: ru
   try { symlinkSync(target, probe, 'file'); unlinkSync(probe); }
   catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('No permission to create a symlink on Windows.'); return; } throw error; }
   const results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakeLegacyPackage(root, `import {unlinkSync,symlinkSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){const f=join(target,'.git/info/exclude');unlinkSync(f);symlinkSync(${JSON.stringify(target)},f,'file')}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
+  const pkg = fakeLegacyPackage(root, `import {unlinkSync,symlinkSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init'){const f=join(target,'.git/info/exclude');unlinkSync(f);symlinkSync((await import('node:url')).fileURLToPath(new URL('../../sentinel',import.meta.url)),f,'file')}console.log(JSON.stringify({ok:true,version:'0.0.21'}));`);
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '0.0.21', controlled(root), command, { diagnoseExclude: true });
   assert.equal(result.status, 'failed'); assert.equal(result.diagnostic.triggered, false); assert.equal(result.operations.at(-1).label, 'init');
   assert.match(result.preservation.after['.git/info/exclude'].error, /Symbolic link/); assert.equal(readFileSync(target, 'utf8'), 'do not change\n');
@@ -863,7 +914,7 @@ test("rejects forged indexes and missing client pointers", { skip: runtimeSkip, 
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
   for (const [i, fault] of ['index', 'dest'].entries()) {
     const folder = join(root, fault); mkdirSync(folder);
-    const pkg = fakePackage(folder, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, true, fault);
+    const pkg = fakePackage(folder, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, { fault });
     const result = await projectCase({ number: i + 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
     assert.equal(result.passed, false, fault);
     assert.match(result.issue, fault === 'index' ? /Invalid index/ : /installation not verified/);
@@ -872,7 +923,7 @@ test("rejects forged indexes and missing client pointers", { skip: runtimeSkip, 
 
 test("a destination format without a mapping is explicitly not verified", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, true, 'not-verified');
+  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, { fault: 'not-verified' });
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
   assert.equal(result.status, 'not-verified'); assert.equal(result.passed, false);
   assert.equal(result.issue, null); assert.equal(result.coverage.status, 'not-verified');
@@ -882,13 +933,8 @@ test("a destination format without a mapping is explicitly not verified", { skip
 
 for (const [client, extension] of [['cursor', '.mdc'], ['copilot', '.instructions.md']]) test(`a ${client} pointer does not certify scope without validating the metadata`, { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
-  const mapper = join(pkg, '.pbai4devs/scripts/lib/resource-path.mjs');
-  writeFileSync(mapper, `export function clientResourcePath(source,kind){const p=source.slice('.pbai4devs/'.length);return kind==='rules'?p.replace(/\\.txt$/,${JSON.stringify(extension)}):p}\n`);
-  const cli = join(pkg, 'bin/agentdevkit.mjs'), body = readFileSync(cli, 'utf8');
-  const before = "const dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);";
-  const after = `let dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);if(id===${JSON.stringify(client)}&&e.path.startsWith('.pbai4devs/rules/'))dest=dest.replace(/\\.txt$/,${JSON.stringify(extension)});`;
-  assert.ok(body.includes(before)); writeFileSync(cli, body.replace(before, after));
+  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, { rule: { client, extension } });
+  const cli = join(pkg, 'bin/agentdevkit.mjs');
   const result = await projectCase({ number: 1, kind: 'new', selection: client }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.status, 'not-verified', result.issue);
   assert.ok(result.coverage.notVerified.some(reason => reason.includes('scope metadata not verified')));
@@ -897,17 +943,10 @@ for (const [client, extension] of [['cursor', '.mdc'], ['copilot', '.instruction
 
 test("the matrix refuses a different generated scope even with a valid link and hash", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
-  const catalogFile = join(pkg, '.pbai4devs/scripts/lib/catalog.mjs'), catalogSource = readFileSync(catalogFile, 'utf8');
-  const match = catalogSource.match(/return \{catalog:(.+)\}\}/); assert.ok(match);
-  const catalog = JSON.parse(match[1]); catalog.rules[0].trigger = 'always_on'; catalog.rules[0].description = 'Test';
-  writeFileSync(catalogFile, catalogSource.replace(match[1], JSON.stringify(catalog)));
-  writeFileSync(join(pkg, '.pbai4devs/scripts/lib/resource-path.mjs'), "export function clientResourcePath(source,kind){const p=source.slice('.pbai4devs/'.length);return kind==='rules'?p.replace(/\\.txt$/,'.instructions.md'):p}\n");
-  const cli = join(pkg, 'bin/agentdevkit.mjs'), body = readFileSync(cli, 'utf8');
-  const before = "const dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);";
-  const after = "let dest='.fake-'+id+'/'+e.path.slice('.pbai4devs/'.length);if(id==='copilot'&&e.path.startsWith('.pbai4devs/rules/'))dest=dest.replace(/\\.txt$/,'.instructions.md');";
-  assert.ok(body.includes(before) && body.includes(match[1]));
-  writeFileSync(cli, body.replace(before, after).replace(match[1], JSON.stringify(catalog)));
+  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, {
+    rule: { client: 'copilot', extension: '.instructions.md', metadata: { trigger: 'always_on', description: 'Test' } },
+  });
+  const cli = join(pkg, 'bin/agentdevkit.mjs');
   const result = await projectCase({ number: 1, kind: 'new', selection: 'copilot' }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.status, 'failed');
   assert.match(result.issue, /Scope metadata differs/);
@@ -916,7 +955,7 @@ test("the matrix refuses a different generated scope even with a valid link and 
 
 test("a CLI that only reports success does not prove an installation", { skip: runtimeSkip, timeout: 10000 }, async t => {
   const root = temp(t), results = join(root, 'results'); mkdirSync(results);
-  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, false);
+  const pkg = fakePackage(root, `console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, { install: false });
   const result = await projectCase({ number: 1, kind: 'new', selection: 'codex' }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
   assert.equal(result.passed, false); assert.match(result.issue, /installation not verified/);
   assert.ok(!result.operations.some(op => op.label === 'update'));
@@ -927,7 +966,7 @@ test("accepts only the expected managed block in the user skill", { skip: runtim
   // The current line and the one earlier releases wrote.
   for (const [index, line] of ['Read and follow [source]', 'Leia e siga [origem]'].entries()) {
     const folder = join(root, `case-${index}`), results = join(folder, 'results'); mkdirSync(results, { recursive: true });
-    const pkg = fakePackage(folder, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'\\n<!-- BEGIN AGENTDEVKIT -->\\n${line}(../../../../.pbai4devs/skills/project/create-skill/SKILL.md).\\n<!-- END AGENTDEVKIT -->\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+    const pkg = fakePackage(folder, `import {appendFileSync} from 'node:fs';import {join} from 'node:path';const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')appendFileSync(join(target,'.agents/skills/project/create-skill/SKILL.md'),'\\n<!-- BEGIN AGENTDEVKIT -->\\n'+readFixture().pointerLine+'(../../../../.pbai4devs/skills/project/create-skill/SKILL.md).\\n<!-- END AGENTDEVKIT -->\\n');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`, { pointerLine: line });
     const result = await projectCase({ number: 1, round: 4, kind: 'existing', selection: 'codex', fixture: 3 }, results, join(pkg, 'bin/agentdevkit.mjs'), '9.9.9', controlled(root));
     assert.equal(result.passed, true, result.issue);
     assert.equal(result.preservation.documents['.agents/skills/project/create-skill/SKILL.md'].allowedContent, true);
@@ -1119,7 +1158,7 @@ test("refuses a symbolic link inside refs", { skip: runtimeSkip, timeout: 10000 
   try { symlinkSync(probe, link, 'file'); unlinkSync(link); }
   catch (error) { if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(error.code)) { t.skip('No permission to create a symlink on Windows.'); return; } throw error; }
   const results = join(root, 'results'), cli = join(root, 'ref-link.cjs'); mkdirSync(results);
-  put(cli, `const {symlinkSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')symlinkSync(${JSON.stringify(probe)},join(target,'.git/refs/heads/extra'),'file');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
+  put(cli, `const {symlinkSync}=require('node:fs');const {join}=require('node:path');const target=process.argv[process.argv.indexOf('--target')+1];if(process.argv[2]==='init')symlinkSync(join(__dirname,'probe'),join(target,'.git/refs/heads/extra'),'file');console.log(JSON.stringify({ok:true,version:'9.9.9'}));`);
   const result = await projectCase({ number: 1, kind: 'existing', selection: 'codex' }, results, cli, '9.9.9', controlled(root));
   assert.equal(result.passed, false); assert.match(result.preservation.refs.error, /Symbolic link in a ref/);
 });

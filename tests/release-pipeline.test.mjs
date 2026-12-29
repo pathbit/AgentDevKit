@@ -771,6 +771,18 @@ test("CI uploads the run artifact by its unique path and an explicit option", ()
   assert.match(workflow,/path: \$\{\{ steps\.verify\.outputs\.artifact_path \}\}/);
 });
 
+test('docs: heading anchors use visible text around inline markup', () => {
+  const headings = [
+    '# <span title="2 > 1">[Café](guide.md)</span>',
+    "## <em title='x > y'>Café</em><!-- note > here -->",
+    '## A<!-- hidden -->B<br/>C',
+    '## A < B > C',
+    '## Keep <unfinished',
+  ];
+  assert.deepEqual(outline(headings.join('\n')).map(item => item.anchor),
+    ['café', 'café-1', 'abc', 'a--b--c', 'keep-unfinished']);
+});
+
 test('docs: local link anchors and translation structure', t => {
   const directory = join(fixture(t), 'docs-check');
   const put = (path, text) => { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); return join(directory, path); };

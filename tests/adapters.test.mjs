@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adapters, adapterRoots, availableClients, normalizeClients, resolveAdapters, adapterManifest, writeAdapterManifest } from '../src/adapters/index.mjs';
 import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
+import { protectedRemoval } from './fixtures/migration-provenance.mjs';
 
 const project = fileURLToPath(new URL('..', import.meta.url));
 const write = (root, file, text) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
@@ -83,6 +84,16 @@ test('clients receive the researched native groups and exceptions', t => {
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, check: true, output() {} }).exitCode, 0);
 });
 
+function verifyProtectedRemoval(t, options, path) {
+  const verify = protectedRemoval(options.root, [path]);
+  if (!verify) return false;
+  assert.throws(() => synchronize(options), error => {
+    verify(t, error);
+    return true;
+  });
+  return true;
+}
+
 test("migrate ZCode agents to native files without changing index or edited references", t => {
   const root = fixture(t);
   const config = '.pbai4devs/espelhos.conf';
@@ -106,6 +117,7 @@ test("migrate ZCode agents to native files without changing index or edited refe
   assert.throws(() => normalizeClients('.zcode'), /Unknown client/);
   assert.deepEqual(writeAdapterManifest(root, { clients: 'ZCODE' }).clients, ['zcode']);
   assert.ok(read(root, '.pbai4devs/mirrors.conf').includes(`native|${native}|.pbai4devs/agents/reviewer/AGENT.md|${sidecar}`));
+  if (verifyProtectedRemoval(t, options, old)) return;
   assert.equal(synchronize(options).exitCode, 0);
   assert.ok(!existsSync(join(root, old)));
   assert.equal(read(root, edited), human);
@@ -202,9 +214,11 @@ test("implementer Claude declares skill preload and keeps notes to the sources",
   const generatedSkill = read(root, '.claude/skills/implement-spec/SKILL.md');
   assert.ok(generatedSkill.includes(skill));
   for (const wrapper of [generated, generatedSkill]) {
-    const body = wrapper.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
-      .replace(/^# .+$/m, '').replace(/^<!--.*-->$/gm, '').trim();
-    assert.match(body, /^Read and follow \[source\]\([^\n]+\)\.$/);
+    const lines = wrapper.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim().split(/\r?\n/).filter(Boolean);
+    assert.equal(lines.length, 3);
+    assert.match(lines[0], /^# .+$/);
+    assert.equal(lines[1], '<!-- generated: sync-agents -->');
+    assert.match(lines[2], /^Read and follow \[source\]\([^\n]+\)\.$/);
   }
   assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, check: true, output() {} }).exitCode, 0);
 });
@@ -315,16 +329,19 @@ test("change selection preserves previous files and does not recreate deleted ro
   write(root, '.claude/settings.json', '{"custom":true}\n');
   write(root, '.vscode/settings.json', '{"custom":true}\n');
   writeAdapterManifest(root, { clients: ['codex'] });
-  assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, force: true, output() {} }).exitCode, 0);
+  const options = { localIgnores: false, generateEntrypoints: false, root, force: true, output() {} };
+  const protectedIndex = verifyProtectedRemoval(t, options, '.agents/agents.json');
+  if (!protectedIndex) assert.equal(synchronize(options).exitCode, 0);
   assert.equal(read(root, '.claude/skills/example/SKILL.md'), oldReference);
   assert.equal(read(root, '.claude/skills/personal/SKILL.md'), 'My file.\n');
   assert.equal(read(root, '.claude/settings.json'), '{"custom":true}\n');
   assert.equal(read(root, '.vscode/settings.json'), '{"custom":true}\n');
   for (const client of ['.claude', '.vscode']) rmSync(join(root, client), { recursive: true });
-  assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, force: true, output() {} }).exitCode, 0);
+  if (protectedIndex) assert.ok(verifyProtectedRemoval(t, options, '.agents/agents.json'));
+  else assert.equal(synchronize(options).exitCode, 0);
   assert.equal(existsSync(join(root, '.claude')), false);
   assert.equal(existsSync(join(root, '.vscode')), false);
-  assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, check: true, output() {} }).exitCode, 0);
+  if (!protectedIndex) assert.equal(synchronize({ localIgnores: false, generateEntrypoints: false, root, check: true, output() {} }).exitCode, 0);
 });
 
 test("selection invalidates failure before changing manifest or creating folders", t => {

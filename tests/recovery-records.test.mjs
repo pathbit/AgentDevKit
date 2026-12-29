@@ -146,7 +146,7 @@ test("refuses non-canonical or unknown data without disclosing the content", () 
     { ...c, bytes: c.bytes.subarray(0, -1) },
     { ...c, bytes: Buffer.from([0xff, 0xfe]) },
     { ...c, bytes: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), c.bytes]) },
-    { ...c, bytes: Buffer.from(c.bytes.toString().replace('{', '{ ')) },
+    { ...c, bytes: Buffer.concat([c.bytes.subarray(0, 1), Buffer.from(' '), c.bytes.subarray(1)]) },
   ];
   for (const record of bad) {
     const result = inspectRecoveryRecords([record]);

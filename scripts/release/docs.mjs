@@ -9,6 +9,32 @@ import { collectMarkdown, localLinks, translationLanguages, translationPath, tra
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
+// A greater-than sign inside a quoted attribute does not end the tag.
+function tagEnd(text, open) {
+  let quote;
+  for (let i = open + 1; i < text.length; i++) {
+    if (quote) {
+      if (text[i] === quote) quote = undefined;
+    } else if (text[i] === '"' || text[i] === "'") quote = text[i];
+    else if (text[i] === '>') return i;
+  }
+  return -1;
+}
+
+// Collect visible text for an anchor without reinterpreting the result as markup.
+function headingText(text) {
+  let plain = '', start = 0;
+  for (const match of text.matchAll(/<!--|<\/?[a-z]/gi)) {
+    if (match.index < start) continue;
+    const comment = match[0] === '<!--';
+    const close = comment ? text.indexOf('-->', match.index + 4) : tagEnd(text, match.index);
+    if (close < 0) break;
+    plain += text.slice(start, match.index);
+    start = close + (comment ? 3 : 1);
+  }
+  return plain + text.slice(start);
+}
+
 // Headings (level and GitHub anchor) and fenced code blocks (language), in document order.
 export function outline(text) {
   const items = [], seen = new Map();
@@ -22,7 +48,8 @@ export function outline(text) {
     }
     const heading = fence ? null : /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (!heading) continue;
-    const plain = heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/!?\[([^\]]*)\]\[[^\]]*\]/g, '$1').replace(/<[^>]+>/g, '').replace(/[`*]/g, '');
+    const label = heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/!?\[([^\]]*)\]\[[^\]]*\]/g, '$1');
+    const plain = headingText(label).replace(/[`*]/g, '');
     const base = plain.trim().toLowerCase().replace(/[^\p{L}\p{N}\p{M}\p{Pc}\- ]/gu, '').replaceAll(' ', '-');
     const count = seen.get(base) || 0;
     seen.set(base, count + 1);
