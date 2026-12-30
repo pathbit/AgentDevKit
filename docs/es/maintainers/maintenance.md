@@ -24,29 +24,30 @@ ignorados.
 
 ## Verificar sin desperdiciar CI
 
-El CI verifica Linux y reparte la portabilidad en grupos independientes:
+Cuando un cambio requiere validación, Linux ejecuta la suite completa una vez.
+Windows y macOS ejecutan una tarea cada uno para las pruebas que dependen
+del entorno nativo.
 
-| Perfil | Responsabilidad |
+| Sistema | Perfil y cobertura |
 | --- | --- |
-| Linux / Node 24 | Fuentes, producto, infraestructura, lint y paquete real. |
-| Windows / Node 24 | CLI, proyectos, recursos y layout en jobs separados. |
-| macOS / Node 24 | Los mismos grupos de portabilidad en jobs separados. |
-| Linux / Node 26 | Smoke de compatibilidad. |
-| Tres sistemas / Node 18.20.8 | El launcher selecciona el Node 24.13.1 del CI. |
-| macOS / Node 24 | Gate nativo de metadatos, además de los grupos portables. |
+| Linux / Node 24 | `full` comprueba el producto, la infraestructura, la documentación y los permisos de Linux. Cuando hay que generar el paquete, prueba el archivo exacto de la versión. |
+| Linux / Node 26 | `smoke` comprueba la compatibilidad de la CLI. |
+| Windows / Node 24 | `native-windows` prueba la instalación sin conexión, CRLF, permisos y flujos de NTFS, copias de seguridad y alias 8.3. |
+| macOS / Node 24 | `native-macos` prueba la instalación sin conexión, alias, ACL, atributos extendidos, recuperación y reglas de Claude. |
 
-El perfil de macOS usa el runner estándar `macos-15-intel`. El label
-`macos-latest` usa ARM64 y puede tener colas distintas; consulta los
-[runners disponibles][runners] antes de cambiar de arquitectura. Las pruebas
-locales deben indicar la arquitectura usada.
+En un push a `main` que cambia los archivos de la distribución, la tarea
+`package` ejecuta `full` cuando se aprueban las demás comprobaciones y guarda
+el artefacto verificado. En las demás ejecuciones que requieren validación,
+la tarea `full` puede ejecutarse en paralelo con las otras. Ambos perfiles
+nativos ejecutan `infrastructure.mjs --native`. El perfil de macOS también
+ejecuta `native-macos-metadata` en el runner `macos-15-intel`. Consulta los
+[runners disponibles][runners] antes de cambiar de arquitectura y registra la
+arquitectura utilizada en las pruebas locales.
 
-La distribución real se prueba una vez en el perfil completo. Todos los grupos
-de Windows y macOS tienen que pasar para aprobar el CI. Cada grupo tiene su
-propio log y límite, lo que facilita identificar la prueba que falló. Las
-ejecuciones antiguas de la misma referencia pueden
-cancelarse cuando se sustituyen, sin cancelar una publicación en curso.
-Las suites nuevas deben integrarse en un grupo portable o registrar una
-justificación explícita para ejecutarse solo en el perfil completo.
+El CI usa Node 24 y 26. El lanzador sigue admitiendo Node 18, opción que
+puedes probar en local. Los grupos `portable` son opcionales para el diagnóstico
+local. El CI no repite todos los grupos en cada sistema. Incluye cada suite
+nueva en un grupo portable o documenta por qué solo se ejecuta en `full`.
 
 El workflow [Security tools smoke][security-ci] instala los tres escáneres con
 pins revisados en Linux, macOS y Windows. Después analiza fixtures locales sin
@@ -55,8 +56,9 @@ las herramientas; no certifica la seguridad de una aplicación. Los informes
 normalizados se guardan como artifacts, sin binarios ni fuentes de las
 fixtures.
 
-`npm run verify` ejecuta el perfil completo. `ci:portable` y `ci:smoke`
-ejecutan los demás perfiles en local. `npm run test:examples` verifica los
+`npm run verify` ejecuta el perfil completo. Usa `npm run ci:portable` para
+ejecutar todos los grupos portables en local o `npm run ci:smoke` para una
+comprobación rápida de la CLI. `npm run test:examples` verifica los
 escenarios en una carpeta temporal fuera de Git cuando el cambio afecta a la
 generación.
 La [guía de contribución](../CONTRIBUTING.md) explica los checks durante el
@@ -94,9 +96,10 @@ pruebas obligatorias en la propia plataforma y falla si se omiten.
 
 El [CI][ci] se ejecuta en pushes y PRs; también se puede iniciar en
 **Run workflow**.
-El perfil completo produce `agentdevkit-<versión>.tgz`, `SHA256SUMS`, notas y
-manifiesto. El artifact incluye commit, ejecución y checksum para identificar
-exactamente lo que se probó. El nombre incluye el SHA y el intento del run.
+Cuando hay que generar el paquete, el perfil completo produce
+`agentdevkit-<versión>.tgz`, `SHA256SUMS`, notas y manifiesto. El artefacto
+registra el commit, la ejecución y el checksum para identificar lo que se probó.
+El nombre incluye el SHA y el número del intento.
 Las descargas de Actions exigen login y tienen una retención de 14 días.
 La instalación usa el paquete con nombre del [npm público](packages.md);
 las releases conservan los artefactos y los checksums para auditoría.
@@ -138,8 +141,8 @@ El perfil completo exige las pruebas estrictas de recuperación concurrente. Si
 alguna falla, el paquete sigue sin aprobación para publicarse. Consulta el
 [roadmap](../product/roadmap.md) y las [pruebas](https://github.com/pathbit/AgentDevKit/blob/main/tests/README.es.md).
 
-Después de que pase toda la matriz de CI, la automatización crea el tag
-`v<versión>` en el commit verificado e inicia el workflow de release. Un push
+Tras aprobar las comprobaciones obligatorias del CI, la automatización crea el
+tag `v<versión>` en el commit verificado e inicia la publicación. Un push
 sin cambio de la versión publicada no genera otra release. Un tag existente no
 se mueve: si la versión cambió y el tag apunta a otro commit, la automatización
 falla para que se revise. Tampoco se publican automáticamente las versiones
@@ -181,10 +184,10 @@ Git ni los archivos propios del proyecto. Comprueba los conflictos y haz un
 respaldo antes de aplicar una versión anterior.
 
 En los pushes a `main` que generan un paquete, **Linux / Node 24 / complete**
-espera la verificación de idioma, las pruebas de la versión mínima de Node y
-toda la matriz. Si hay un fallo, usa **Re-run failed jobs** en el CI original
-del push. Al repetir un solo job obligatorio, GitHub también repite el job de
-Linux una vez que pasan todas las verificaciones. Este job genera y prueba
+espera a que se aprueben la verificación de idioma, la prueba de compatibilidad
+y ambos perfiles nativos. Si hay un fallo, usa **Re-run failed jobs** en el
+CI original del push. Al repetir una tarea obligatoria, GitHub también repite
+la tarea de Linux cuando se aprueban las demás. Este job genera y prueba
 un paquete nuevo para ese intento.
 
 Si el artefacto ha caducado, repite **Linux / Node 24 / complete** en el push

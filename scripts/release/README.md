@@ -20,18 +20,25 @@ structure of the translations, according to the
 
 | Profile | What it checks |
 | --- | --- |
-| `full` | Product, infrastructure, Markdown, and the exact tarball, once. Runs all suites and the Linux cases, and prepares the `skills` CLI to test the real integration with a local fixture. |
-| `check` | Resources. |
-| `smoke` | Node 26. |
-| `portable` | All portability groups, locally. |
-| `portable-<group>` | One group per CI job, on Windows and macOS. The names are in `portableProfiles` and `portableSyncProfiles`, in `pipeline.mjs`. |
-| `native-macos-metadata` | Native metadata preservation, in a separate gate. |
+| `full` | Product, infrastructure, Markdown and Linux checks. Prepares the `skills` CLI for a local integration test. If a build is required, tests the exact tarball once. |
+| `check` | Tracked files, resources, documentation and language. |
+| `smoke` | CLI compatibility on Linux with Node 26 in CI. |
+| `native-windows` | Offline installation, CRLF, NTFS permissions and streams, backups and 8.3 aliases. |
+| `native-macos` | Offline installation, system aliases, ACLs, extended attributes, recovery and Claude rules. |
+| `native-macos-metadata` | Twelve required metadata tests included in `native-macos`. |
+| `portable` | All optional portability groups, locally. |
+| `portable-<group>` | One local group listed in `portableProfiles` or `portableSyncProfiles` in `pipeline.mjs`. |
 
-The infrastructure report records tests exclusive to another platform as partial,
-and the pipeline accepts only the expected omissions. Failures or missing tools
-block the check. The pipeline limits each process to 50 minutes on Windows and 40
-on the other systems; the check job has up to 60 minutes to run all its steps. On
-Actions, the portable profiles use TAP output to record failures as tests finish.
+CI runs `full` once on Linux with Node 24. Each native profile runs in one
+Node 24 job and includes `infrastructure.mjs --native`. The infrastructure
+report records tests exclusive to another system as partial. Only the expected
+platform exclusions are accepted. A failed test or missing tool blocks the
+check.
+
+Each verification job has 60 minutes. Individual test processes have up to
+50 minutes on Windows and 40 minutes on other systems.
+
+Use the portable profiles locally to investigate a specific area.
 
 - `portable-resources` exercises the infrastructure delegated to macOS and
   Windows.
@@ -42,10 +49,10 @@ Actions, the portable profiles use TAP output to record failures as tests finish
   the DACL of updated files on NTFS, using an explicit read rule in the fixture.
 - `portable-source-integration` isolates the convergence test between the CLI and
   direct sync, including preservation of the ignore and of the Git index.
-- Managed content, life cycle, and protection of human changes share the fixture
-  and run in dedicated jobs.
-- Isolated callbacks, matrix tests, the longer Git tests, and CRLF preservation
-  have their own jobs, to limit the duration of each job.
+- Managed content, its life cycle and protection of human changes share a
+  fixture across separate profiles.
+- Isolated callbacks, matrix tests, the longer Git tests and CRLF preservation
+  can each run independently.
 - In the `all` selection, the five obstruction cases are preserved; the three
   root and group cases and the two leaf ones are in separate profiles.
 

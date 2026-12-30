@@ -31,6 +31,9 @@ For a single file, use `node --test tests/<file>.test.mjs`.
 | Update of projects with the Gemini CLI selection | `node --test tests/retired-client-migration.test.mjs` | — |
 | Claude rule scope | `node --test tests/claude-rule-scope.test.mjs tests/claude-rule-scope-integration.test.mjs` | — |
 | Concurrent recovery with mandatory prerequisites | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | See "Prerequisites per platform". |
+| Windows CI profile | `node scripts/release/pipeline.mjs native-windows` | Windows, NTFS, Node 24, npm and Git. |
+| macOS CI profile | `node scripts/release/pipeline.mjs native-macos` | macOS, Node 24, npm and Git. |
+| All optional portability groups | `npm run ci:portable` | Local run on the current OS. |
 | Native metadata gate, same as CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
 | Mode of sync temporary files | `node --test tests/sync-temporary-privacy.test.mjs` | macOS or Linux. |
 | Managed block in 40 TOML examples | `node tests/toml-preservation-proof.mjs` | Outside the default suite. [Draft spec](../docs/specs/toml-preservation/SPEC.md). |
@@ -68,7 +71,7 @@ node tests/project-matrix.mjs --package "$work/package" --version "$version"
 | `claude-agent-evidence.mjs` | `--recorded-project <original path>` | Compares the paths recorded in the events of a moved proof. |
 | `copilot-fleet-evidence.mjs` | fourth argument `original` or `path` | `original` for package pointers; `path` for the experiment that makes the path visible in the link. |
 | Recovery and special bits | `ADK_STRICT_RECOVERY_TEST=1` | A missing prerequisite fails the test instead of skipping it. The pipeline `full` profile sets the variable. |
-| `runtime-minimum.test.mjs` with Node 18 | `ADK_TEST_NODE24=<absolute path>` | Node 24 with npm: the test prepares an isolated cache and confirms that the bootstrap selects it. It does not test the runtime download. |
+| Local launcher test with Node 18 (`runtime-minimum.test.mjs`) | `ADK_TEST_NODE24=<absolute path>` | Node 24 with npm: the test prepares an isolated cache and confirms that the bootstrap selects it. It does not test the runtime download. |
 
 ## Prerequisites per platform
 

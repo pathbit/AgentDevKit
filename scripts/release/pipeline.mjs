@@ -86,7 +86,7 @@ export function executeNode(root, args, env = process.env) {
   }
 }
 
-// Each named profile is an independent CI job; `portable` runs all locally.
+// Keep every portable group individually runnable for local diagnosis.
 export const portableProfiles = Object.freeze({
   'portable-cli': Object.freeze(['cli.test.mjs', 'adapters.test.mjs', 'development-ecosystem.test.mjs', 'security-ecosystem.test.mjs', 'file-modes.test.mjs', 'runtime-minimum.test.mjs', 'plugins.test.mjs']),
   'portable-source-integration': Object.freeze(['source-integration.test.mjs']),
@@ -260,7 +260,7 @@ function verifyLinuxOwnership(root, env) {
   console.log(JSON.stringify({ platform: process.platform, passed }));
 }
 
-export function runPipeline(profile, { root = releaseRoot, env = process.env, run = executeNode, artifactOutput } = {}) {
+export function runPipeline(profile, { root = releaseRoot, env = process.env, run = executeNode, artifactOutput, platform = process.platform, verify = verifyNativeTests } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Use Node.js 24+.');
   const hub = '.pbai4devs';
   const tests = 'tests';
@@ -321,6 +321,59 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
   }
   const reporter = env.GITHUB_ACTIONS === 'true' ? ['--test-reporter=tap'] : [];
   const portableArgs = ['--test-concurrency=2', ...reporter];
+  if (profile === 'native-windows' || profile === 'native-macos') {
+    const windows = profile === 'native-windows';
+    if (platform !== (windows ? 'win32' : 'darwin')) throw new Error(`Wrong host for ${profile}.`);
+    // The full Linux run already covers portable behavior. Require the named
+    // native cases to run, including those embedded in larger portable suites.
+    const strict = { ...env, ADK_STRICT_RECOVERY_TEST: '1', ADK_STRICT_CLAUDE_SCOPE_TEST: '1' };
+    const required = (file, names) => {
+      const passed = verify({ root, file: `tests/${file}.test.mjs`, names, env: strict, timeout: nodeProcessTimeoutMs });
+      console.log(`${file}: ${passed} required native tests passed`);
+    };
+    run(root, ['scripts/release/infrastructure.mjs', '--native'], strict);
+    if (windows) {
+      required('file-modes', [
+        'Windows: init incorporates instructions and preserves the explicit DACL of AGENTS.md',
+        'Windows: direct sync updates the pointer and preserves its explicit DACL',
+        'Windows: removal preserves a file with an additional NTFS stream',
+        'Windows: refuses mismatched hashes and keeps the original and the proposal',
+        'Windows: Pre-flight scans multiple targets and identifies the protected file',
+        'failure to create private root prevents changes in planned files',
+        'a failure after publishing a change reports the backup without claiming its integrity',
+      ]);
+      required('recovery-backup', ['Windows refuses a backup that grants access to everyone before writing']);
+      required('recovery-capture', ['refuses links and hardlinks without opening or changing the target']);
+      required('preservation-lifecycle', ['a letter-case alias in the index keeps the source on a case-insensitive file system']);
+      required('git-configuration-preservation', [
+        'NTFS protects existing and removed arbitrary short names',
+        'sync keeps a backup folder that was created concurrently',
+        'sync run directly asks for a review after a publication failure',
+      ]);
+      test(['runtime-minimum.test.mjs', 'cli-line-endings.test.mjs', 'native-coexistence.test.mjs'], portableArgs, strict);
+    } else {
+      run(root, ['scripts/release/native-macos-metadata.mjs'], strict);
+      required('cli', [
+        'macOS accepts only the system temporary aliases, keeps Git intact and refuses inner links',
+        'macOS refuses system aliases with an unexpected owner or destination',
+      ]);
+      required('project-matrix', ['accepts the macOS /tmp alias and refuses a user link']);
+      required('git-configuration-preservation', [
+        'the index is protected when the temporary path and Git use different physical names',
+      ]);
+      required('recovery-backup', [
+        'macOS refuses an inherited ACL on a private 0700 folder before writing data',
+        'macOS refuses an ACL added to a blob or private record',
+      ]);
+      test([
+        'runtime-minimum.test.mjs', 'mac-acl-plan.test.mjs', 'mac-acl-protection.test.mjs',
+        'mac-backup-acl.test.mjs', 'mac-xattr-probe.test.mjs', 'mac-xattr-removal.test.mjs',
+        'state-directory-xattr.test.mjs', 'native-metadata.test.mjs',
+        ...portableProfiles['portable-claude-rule-cli'],
+      ], portableArgs, strict);
+    }
+    return;
+  }
   if (Object.hasOwn(portableSyncProfiles, profile)) {
     const files = portableSyncProfiles[profile];
     console.log(`Profile ${profile}: ${files.join(', ')}`);
@@ -341,7 +394,7 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     for (const flag of ['--help', '--version']) run(root, ['bin/agentdevkit.mjs', flag], env);
     return;
   }
-  throw new Error(`Use full, portable, ${portableProfileNames.join(', ')}, native-macos-metadata, native-linux-ownership, smoke or check.`);
+  throw new Error(`Use full, native-windows, native-macos, portable, ${portableProfileNames.join(', ')}, native-macos-metadata, native-linux-ownership, smoke or check.`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

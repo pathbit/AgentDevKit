@@ -13,14 +13,14 @@ export const expectedNames = [
 
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function verifyNativeTests({ root, file, names, env = process.env, exec = spawnSync }) {
+export function verifyNativeTests({ root, file, names, env = process.env, exec = spawnSync, timeout = 180000 }) {
   const reserved = ['NODE_OPTIONS', 'NODE_TEST_CONTEXT', 'ADK_STRICT_RECOVERY_TEST'];
   const childEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !reserved.includes(key.toUpperCase())));
   childEnv.ADK_STRICT_RECOVERY_TEST = '1';
   const pattern = `^(?:${names.map(escape).join('|')})$`;
   const result = exec(process.execPath, [
     '--test', '--test-reporter=tap', `--test-name-pattern=${pattern}`, file,
-  ], { cwd: root, env: childEnv, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 180000 });
+  ], { cwd: root, env: childEnv, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout });
 
   if (result.error || result.status !== 0) {
     throw new Error(`Native gate failed: ${result.error?.message || result.status}.\n${result.stdout || ''}\n${result.stderr || ''}`);

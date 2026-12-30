@@ -20,20 +20,25 @@ locales y la estructura de las traducciones, según los
 
 | Perfil | Qué verifica |
 | --- | --- |
-| `full` | Producto, infraestructura, Markdown y el tarball exacto, una vez. Ejecuta todas las suites y los casos de Linux, y prepara la CLI `skills` para probar la integración real con una fixture local. |
-| `check` | Recursos. |
-| `smoke` | Node 26. |
-| `portable` | Todos los grupos de portabilidad, en local. |
-| `portable-<grupo>` | Un grupo por job en el CI, en Windows y en macOS. Los nombres están en `portableProfiles` y `portableSyncProfiles`, en `pipeline.mjs`. |
-| `native-macos-metadata` | Preservación nativa de metadatos, en un gate aparte. |
+| `full` | Producto, infraestructura, Markdown y pruebas de Linux. Prepara la CLI `skills` para probar la integración local. Cuando hay que generar el paquete, prueba el archivo exacto una vez. |
+| `check` | Archivos versionados, recursos, documentación e idioma. |
+| `smoke` | Compatibilidad de la CLI en Linux con Node 26 en el CI. |
+| `native-windows` | Instalación sin conexión, CRLF, permisos y flujos de NTFS, copias de seguridad y alias 8.3. |
+| `native-macos` | Instalación sin conexión, alias del sistema, ACL, atributos extendidos, recuperación y reglas de Claude. |
+| `native-macos-metadata` | Doce pruebas obligatorias de metadatos incluidas en `native-macos`. |
+| `portable` | Todos los grupos opcionales de portabilidad en local. |
+| `portable-<grupo>` | Un grupo local de `portableProfiles` o `portableSyncProfiles` en `pipeline.mjs`. |
 
-El informe de infraestructura registra como parciales las pruebas exclusivas de
-otra plataforma, y la pipeline solo acepta las omisiones previstas. Los fallos
-o las herramientas que falten bloquean la verificación. La pipeline limita cada
-proceso a 50 minutos en Windows y a 40 en los demás sistemas; el job de
-verificación tiene hasta 60 minutos para ejecutar todos sus pasos. En Actions,
-los perfiles portables usan la salida TAP para registrar los fallos a medida
-que terminan las pruebas.
+El CI ejecuta `full` una vez en Linux con Node 24. Cada perfil nativo se ejecuta
+en una tarea con Node 24 e incluye `infrastructure.mjs --native`. El informe de
+infraestructura registra como parciales las pruebas exclusivas de otro sistema.
+Solo se aceptan las exclusiones de plataforma previstas. Los fallos en las
+pruebas o la falta de herramientas bloquean la verificación.
+
+Cada tarea de verificación dispone de 60 minutos. Cada proceso de prueba
+dispone de hasta 50 minutos en Windows y 40 en los demás sistemas.
+
+Usa los perfiles portables en local para investigar un área concreta.
 
 - `portable-resources` ejercita la infraestructura delegada a macOS y Windows.
 - Los cuatro perfiles de sync ejecutan los siete módulos del punto de entrada
@@ -46,10 +51,9 @@ que terminan las pruebas.
   la sincronización directa, incluida la preservación del ignore y del índice
   de Git.
 - El contenido administrado, el ciclo de vida y la protección de los cambios
-  humanos comparten la fixture y se ejecutan en jobs dedicados.
-- Los callbacks aislados, las pruebas de matriz, las pruebas de Git más largas
-  y la preservación de CRLF tienen sus propios jobs, para limitar la duración
-  de cada job.
+  humanos comparten la misma fixture en perfiles separados.
+- Puedes probar por separado los callbacks aislados, la matriz, los casos de
+  Git de mayor duración y la preservación de CRLF.
 - En la selección `all`, se conservan los cinco casos de obstrucción; los tres
   casos de raíz y grupo y los dos de hoja quedan en perfiles separados.
 

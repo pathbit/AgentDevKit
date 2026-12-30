@@ -32,6 +32,9 @@ Para un solo archivo, usa `node --test tests/<archivo>.test.mjs`.
 | Actualización de proyectos con la selección de Gemini CLI | `node --test tests/retired-client-migration.test.mjs` | — |
 | Alcance de reglas Claude | `node --test tests/claude-rule-scope.test.mjs tests/claude-rule-scope-integration.test.mjs` | — |
 | Recuperación concurrente con requisitos previos obligatorios | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | Ver "Requisitos previos por plataforma". |
+| Perfil del CI en Windows | `node scripts/release/pipeline.mjs native-windows` | Windows, NTFS, Node 24, npm y Git. |
+| Perfil del CI en macOS | `node scripts/release/pipeline.mjs native-macos` | macOS, Node 24, npm y Git. |
+| Todos los grupos opcionales de portabilidad | `npm run ci:portable` | Ejecución local en el sistema actual. |
 | Gate de metadatos nativos, igual al del CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
 | Modo de los archivos temporales del sync | `node --test tests/sync-temporary-privacy.test.mjs` | macOS o Linux. |
 | Bloque administrado en 40 ejemplos TOML | `node tests/toml-preservation-proof.mjs` | Fuera de la suite predeterminada. [Spec en borrador](../docs/es/specs/toml-preservation/SPEC.md). |
@@ -69,7 +72,7 @@ node tests/project-matrix.mjs --package "$work/package" --version "$version"
 | `claude-agent-evidence.mjs` | `--recorded-project <ruta original>` | Compara las rutas registradas en los eventos de una prueba que se ha movido. |
 | `copilot-fleet-evidence.mjs` | cuarto argumento `original` o `path` | `original` para las referencias del paquete; `path` para el experimento que hace visible la ruta en el enlace. |
 | Recuperación y bits especiales | `ADK_STRICT_RECOVERY_TEST=1` | Un requisito previo ausente hace fallar la prueba en lugar de omitirla. El perfil `full` de la pipeline activa la variable. |
-| `runtime-minimum.test.mjs` con Node 18 | `ADK_TEST_NODE24=<ruta absoluta>` | Node 24 con npm: la prueba prepara una caché aislada y confirma que el bootstrap la selecciona. No prueba la descarga del runtime. |
+| Prueba local del lanzador con Node 18 (`runtime-minimum.test.mjs`) | `ADK_TEST_NODE24=<ruta absoluta>` | Node 24 con npm: la prueba prepara una caché aislada y confirma que el bootstrap la selecciona. No prueba la descarga del runtime. |
 
 ## Requisitos previos por plataforma
 

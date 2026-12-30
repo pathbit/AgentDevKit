@@ -342,7 +342,7 @@ test("the obstruction suites partition the five cases without doubling coverage"
   assert.equal(new Set(covered).size, obstructionKinds.length);
 });
 
-test("the matrix runs each portable group exactly once per OS and failures block CI", () => {
+test("CI runs one native job per OS and checks the second LTS only on Linux", () => {
   const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   assert.match(workflow, /fail-fast:\s*false/);
   assert.doesNotMatch(workflow, /continue-on-error:/);
@@ -351,21 +351,18 @@ test("the matrix runs each portable group exactly once per OS and failures block
   const jobTimeout = Number(verifyBody.match(/^    timeout-minutes:\s*(\d+)\s*$/m)?.[1]);
   assert.equal(nodeProcessTimeoutMs, (process.platform === 'win32' ? 50 : 40) * 60 * 1000);
   assert.ok(jobTimeout * 60 * 1000 >= nodeProcessTimeoutMs + 5 * 60 * 1000);
-  const minimumBody = workflow.split(/^  minimum-runtime:\s*$/m)[1]?.split(/^  [\w-]+:\s*$/m)[0];
-  assert.ok(minimumBody, 'minimum runtime job missing');
-  const minimumSystems = [...minimumBody.matchAll(/- os:\s*(\S+)/g)].map(match => match[1]).sort();
-  assert.deepEqual(minimumSystems, ['macos-15-intel', 'ubuntu-latest', 'windows-latest']);
-  assert.deepEqual([...minimumBody.matchAll(/node-version:\s*([\d.]+)/g)].map(match => match[1]), ['24.13.1', '18.20.8']);
-  assert.match(minimumBody, /ADK_TEST_NODE24=/);
-  assert.match(minimumBody, /ADK_EXPECT_NODE18:\s*'1'/);
-  assert.match(minimumBody, /node --test tests\/runtime-minimum\.test\.mjs/);
-  const rows = [...verifyBody.matchAll(/- os:\s*(\S+)\s+node:\s*(\d+)\s+profile:\s*(\S+)/g)].map(match => ({ os: match[1], node: match[2], profile: match[3] }));
+  assert.doesNotMatch(workflow, /^  minimum-runtime:/m);
+  assert.match(workflow, /test_changes=.*[.]github\/workflows\/ci[.]yml/);
+  assert.deepEqual([...workflow.matchAll(/node-version:\s*([\d.]+)/g)].map(match => match[1]), ['24', '24', '24']);
+  const rows = [...verifyBody.matchAll(/- os:\s*(\S+)\s+node:\s*(\d+)\s+profile:\s*(\S+)/g)].map(match => [match[1], match[2], match[3]]);
+  assert.equal(verifyBody.match(/- os:/g)?.length, 3);
+  assert.deepEqual(rows, [
+    ['windows-latest', '24', 'native-windows'],
+    ['macos-15-intel', '24', 'native-macos'],
+    ['ubuntu-latest', '26', 'smoke'],
+  ]);
+  assert.match(verifyBody, /node-version: \$\{\{ matrix\.node \}\}/);
   const profiles = [...Object.keys(portableProfiles), ...Object.keys(portableSyncProfiles)];
-  for (const os of ['windows-latest', 'macos-15-intel']) {
-    const expectedProfiles = [...profiles, ...(os === 'macos-15-intel' ? ['native-macos-metadata'] : [])].sort();
-    assert.deepEqual(rows.filter(row => row.os === os && row.node === '24').map(row => row.profile).sort(), expectedProfiles);
-  }
-  assert.deepEqual(rows.filter(row => row.os === 'ubuntu-latest'), [{ os: 'ubuntu-latest', node: '26', profile: 'smoke' }]);
   const verifyStep = verifyBody.split(/^      - name: Verify the selected profile\r?$/m)[1]?.split(/^      - /m)[0];
   assert.ok(verifyStep, 'verify step missing');
   assert.match(verifyStep, /^        env:\s*$/m);
@@ -381,6 +378,50 @@ test("the matrix runs each portable group exactly once per OS and failures block
   assert.throws(() => runPipeline('portable', { root, run() { if (++calls === 2) throw new Error('second group failed'); } }), /second group failed/);
   assert.equal(calls, 2);
 });
+
+for (const [profile, platform] of [['native-windows', 'win32'], ['native-macos', 'darwin']]) {
+  test(`${profile} requires platform checks and fails closed`, () => {
+    const calls = [], required = [];
+    const run = (_root, args, env) => {
+      assert.equal(env.ADK_STRICT_RECOVERY_TEST, '1');
+      calls.push(args);
+    };
+    const verify = ({ file, names }) => {
+      const source = readFileSync(join(root, file), 'utf8');
+      for (const name of names) assert.ok(source.includes(name), `missing native case: ${name}`);
+      required.push(...names);
+      return names.length;
+    };
+    const options = { root, platform, run, verify, env: { GITHUB_ACTIONS: 'true' } };
+    assert.throws(() => runPipeline(profile, { ...options, platform: 'linux' }), /Wrong host/);
+    runPipeline(profile, options);
+    assert.deepEqual(calls[0], ['scripts/release/infrastructure.mjs', '--native']);
+    const suite = calls.at(-1);
+    assert.equal(suite[0], '--test');
+    assert.ok(suite.includes('tests/runtime-minimum.test.mjs'));
+    if (platform === 'win32') {
+      assert.equal(required.length, 13);
+      assert.ok(required.some(name => name.includes('DACL')));
+      assert.ok(required.some(name => name.includes('NTFS')));
+      assert.ok(required.includes('failure to create private root prevents changes in planned files'));
+      assert.ok(required.includes('sync keeps a backup folder that was created concurrently'));
+      assert.ok(required.includes('sync run directly asks for a review after a publication failure'));
+      assert.ok(required.some(name => name.includes('case-insensitive')));
+      assert.ok(required.some(name => name.includes('hardlinks')));
+      assert.ok(suite.includes('tests/cli-line-endings.test.mjs'));
+    } else {
+      assert.equal(required.length, 6);
+      assert.ok(required.some(name => name.includes('physical names')));
+      assert.deepEqual(calls[1], ['scripts/release/native-macos-metadata.mjs']);
+      for (const file of ['mac-xattr-removal', 'mac-xattr-probe', 'mac-backup-acl', 'claude-rule-cli', 'claude-rule-diagnostics']) {
+        assert.ok(suite.includes(`tests/${file}.test.mjs`));
+      }
+    }
+    const fail = () => { throw new Error('native failure'); };
+    assert.throws(() => runPipeline(profile, { ...options, verify: fail }), /native failure/);
+    assert.throws(() => runPipeline(profile, { ...options, run: fail }), /native failure/);
+  });
+}
 
 test('the executor reports the status and signal of the failed process', () => {
   assert.throws(() => executeNode(root, ['-e', 'process.exit(7)']), /status=7; signal=none; error=none/);
@@ -768,9 +809,9 @@ test("a retry of any required job rebuilds the distribution for the new attempt"
   assert.match(full, /^    steps: &full_steps$/m);
   assert.match(release, /^    if: github\.event_name == 'push' && needs\.distribution\.outputs\.build == 'true'$/m);
   assert.match(release, /^    steps: \*full_steps$/m);
-  // A failed or individually retried matrix cell, runtime, language check or
+  // A failed or individually retried matrix cell, language check or
   // scope decision must invalidate the package. Skipped jobs cannot block it.
-  assert.match(release, /^    needs: \[distribution, language, minimum-runtime, verify\]$/m);
+  assert.match(release, /^    needs: \[distribution, language, verify\]$/m);
   for (const body of [full, release]) {
     assert.match(body, /^    runs-on: ubuntu-latest$/m);
     assert.match(body, /^    timeout-minutes: 60$/m);

@@ -31,6 +31,9 @@ Para um arquivo só, use `node --test tests/<arquivo>.test.mjs`.
 | Atualização de projetos com a seleção do Gemini CLI | `node --test tests/retired-client-migration.test.mjs` | — |
 | Escopo de regras Claude | `node --test tests/claude-rule-scope.test.mjs tests/claude-rule-scope-integration.test.mjs` | — |
 | Recuperação concorrente com pré-requisitos obrigatórios | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | Ver "Pré-requisitos por plataforma". |
+| Perfil do CI no Windows | `node scripts/release/pipeline.mjs native-windows` | Windows, NTFS, Node 24, npm e Git. |
+| Perfil do CI no macOS | `node scripts/release/pipeline.mjs native-macos` | macOS, Node 24, npm e Git. |
+| Todos os grupos opcionais de portabilidade | `npm run ci:portable` | Execução local no sistema atual. |
 | Gate de metadados nativos, igual ao do CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
 | Modo dos arquivos temporários do sync | `node --test tests/sync-temporary-privacy.test.mjs` | macOS ou Linux. |
 | Bloco gerenciado em 40 exemplos TOML | `node tests/toml-preservation-proof.mjs` | Fora da suíte padrão. [Spec em rascunho](../docs/pt-BR/specs/toml-preservation/SPEC.md). |
@@ -68,7 +71,7 @@ node tests/project-matrix.mjs --package "$work/package" --version "$version"
 | `claude-agent-evidence.mjs` | `--recorded-project <caminho original>` | Compara os caminhos registrados nos eventos de uma prova movida. |
 | `copilot-fleet-evidence.mjs` | quarto argumento `original` ou `path` | `original` para apontamentos do pacote; `path` para o experimento que torna o caminho visível no link. |
 | Recuperação e bits especiais | `ADK_STRICT_RECOVERY_TEST=1` | Pré-requisito ausente falha o teste em vez de pulá-lo. O perfil `full` do pipeline liga a variável. |
-| `runtime-minimum.test.mjs` com Node 18 | `ADK_TEST_NODE24=<caminho absoluto>` | Node 24 com npm: o teste prepara um cache isolado e confirma que o bootstrap o seleciona. Não testa o download do runtime. |
+| Teste local do inicializador com Node 18 (`runtime-minimum.test.mjs`) | `ADK_TEST_NODE24=<caminho absoluto>` | Node 24 com npm: o teste prepara um cache isolado e confirma que o bootstrap o seleciona. Não testa o download do runtime. |
 
 ## Pré-requisitos por plataforma
 

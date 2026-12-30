@@ -20,19 +20,25 @@ a estrutura das traduções, conforme os
 
 | Perfil | O que verifica |
 | --- | --- |
-| `full` | Produto, infraestrutura, Markdown e o tarball exato, uma vez. Executa todas as suítes e os casos Linux, e prepara o CLI `skills` para testar a integração real com uma fixture local. |
-| `check` | Recursos. |
-| `smoke` | Node 26. |
-| `portable` | Todos os grupos de portabilidade, localmente. |
-| `portable-<grupo>` | Um grupo por job no CI, no Windows e no macOS. Os nomes estão em `portableProfiles` e `portableSyncProfiles`, em `pipeline.mjs`. |
-| `native-macos-metadata` | Preservação nativa de metadados, em gate separado. |
+| `full` | Produto, infraestrutura, Markdown e testes do Linux. Prepara a CLI `skills` para testar a integração local. Quando é preciso gerar o pacote, testa o arquivo exato uma vez. |
+| `check` | Arquivos versionados, recursos, documentação e idioma. |
+| `smoke` | Compatibilidade da CLI no Linux com Node 26 no CI. |
+| `native-windows` | Instalação offline, CRLF, permissões e fluxos NTFS, backups e aliases 8.3. |
+| `native-macos` | Instalação offline, aliases do sistema, ACLs, atributos estendidos, recuperação e regras do Claude. |
+| `native-macos-metadata` | Doze testes obrigatórios de metadados incluídos em `native-macos`. |
+| `portable` | Todos os grupos opcionais de portabilidade, localmente. |
+| `portable-<grupo>` | Um grupo local listado em `portableProfiles` ou `portableSyncProfiles` em `pipeline.mjs`. |
 
-O relatório de infraestrutura registra como parciais os testes exclusivos de
-outra plataforma, e o pipeline aceita somente as omissões previstas. Falhas ou
-ferramentas ausentes bloqueiam a verificação. O pipeline limita cada processo a
-50 minutos no Windows e 40 nos demais sistemas; o job de verificação tem até 60
-minutos para executar todos os seus passos. No Actions, os perfis portáteis usam
-a saída TAP para registrar falhas conforme os testes terminam.
+O CI executa `full` uma vez no Linux com Node 24. Cada perfil nativo roda em uma
+tarefa com Node 24 e inclui `infrastructure.mjs --native`. O relatório de
+infraestrutura registra como parciais os testes exclusivos de outro sistema.
+O pipeline aceita apenas as exclusões de plataforma previstas. Falhas nos
+testes ou ferramentas ausentes bloqueiam a verificação.
+
+Cada tarefa de verificação tem 60 minutos. Cada processo de teste tem até
+50 minutos no Windows e 40 nos demais sistemas.
+
+Use os perfis portáteis localmente para investigar uma área específica.
 
 - `portable-resources` exerce a infraestrutura delegada a macOS e Windows.
 - Os quatro perfis de sync executam os sete módulos do ponto de entrada
@@ -44,9 +50,9 @@ a saída TAP para registrar falhas conforme os testes terminam.
 - `portable-source-integration` isola o teste de convergência entre a CLI e a
   sincronização direta, incluindo a preservação do ignore e do índice Git.
 - Conteúdo gerenciado, ciclo de vida e proteção de alterações humanas
-  compartilham a fixture e executam em jobs dedicados.
-- Callbacks isolados, testes de matriz, os testes Git de maior duração e a
-  preservação de CRLF têm jobs próprios, para limitar a duração de cada job.
+  compartilham a mesma fixture em perfis separados.
+- É possível testar separadamente os callbacks isolados, a matriz, os casos
+  mais longos do Git e a preservação de CRLF.
 - Na seleção `all`, os cinco casos de obstrução são preservados; os três casos
   de raiz e grupo e os dois de folha ficam em perfis separados.
 

@@ -47,7 +47,7 @@ jobs:
               paths+=("$path")
             done <<< "$path_list"
             runtime_changes="$(git diff --name-only --no-renames "$BASE_SHA" HEAD -- "${paths[@]}")"
-            test_changes="$(git diff --name-only --no-renames "$BASE_SHA" HEAD -- tests/ scripts/ ':(glob).pbai4devs/**/tests/**')"
+            test_changes="$(git diff --name-only --no-renames "$BASE_SHA" HEAD -- .github/workflows/ci.yml tests/ scripts/ ':(glob).pbai4devs/**/tests/**')"
             documentation_changes="$(git diff --name-only --no-renames "$BASE_SHA" HEAD -- docs/ '*.md')"
             if [[ -n "$documentation_changes" ]]; then
               documentation=true
@@ -92,42 +92,7 @@ jobs:
       - run: node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs install markdownlint-cli2
       - run: npm run check
 
-  minimum-runtime:
-    needs: distribution
-    if: needs.distribution.outputs.validate == 'true'
-    name: ${{ matrix.label }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            label: Linux / Node 18 / minimum runtime
-          - os: windows-latest
-            label: Windows / Node 18 / minimum runtime
-          - os: macos-15-intel
-            label: macOS / Node 18 / minimum runtime
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24.13.1
-      - name: Record the prepared runtime
-        env:
-          NODE_OPTIONS: ''
-        run: node -e "require('fs').appendFileSync(process.env.GITHUB_ENV, 'ADK_TEST_NODE24=' + process.execPath + String.fromCharCode(10))"
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 18.20.8
-      - name: Verify the declared minimum runtime
-        env:
-          NODE_OPTIONS: ''
-          ADK_EXPECT_NODE18: '1'
-        run: node --test tests/runtime-minimum.test.mjs
-
+  # Linux runs every suite once. Use one native job per additional platform.
   verify:
     needs: distribution
     if: needs.distribution.outputs.validate == 'true'
@@ -140,248 +105,12 @@ jobs:
         include:
           - os: windows-latest
             node: 24
-            profile: portable-cli
-            label: Windows / Node 24 / CLI
-          - os: windows-latest
-            node: 24
-            profile: portable-source-integration
-            label: Windows / Node 24 / source integration
-          - os: windows-latest
-            node: 24
-            profile: portable-selection
-            label: Windows / Node 24 / client selection
-          - os: windows-latest
-            node: 24
-            profile: portable-selection-preservation
-            label: Windows / Node 24 / selection preservation
-          - os: windows-latest
-            node: 24
-            profile: portable-selection-lifecycle
-            label: Windows / Node 24 / client lifecycle
-          - os: windows-latest
-            node: 24
-            profile: portable-selection-codex
-            label: Windows / Node 24 / Codex obstructions
-          - os: windows-latest
-            node: 24
-            profile: portable-selection-all-root
-            label: Windows / Node 24 / all-client root obstructions
-          - os: windows-latest
-            node: 24
-            profile: portable-selection-all-leaf
-            label: Windows / Node 24 / all-client leaf obstructions
-          - os: windows-latest
-            node: 24
-            profile: portable-projects
-            label: Windows / Node 24 / projects
-          - os: windows-latest
-            node: 24
-            profile: portable-projects-git
-            label: Windows / Node 24 / Git preservation
-          - os: windows-latest
-            node: 24
-            profile: portable-projects-callbacks
-            label: Windows / Node 24 / isolated callbacks
-          - os: windows-latest
-            node: 24
-            profile: portable-projects-matrix
-            label: Windows / Node 24 / native coexistence and matrix
-          - os: windows-latest
-            node: 24
-            profile: portable-recovery
-            label: Windows / Node 24 / recovery and metadata
-          - os: windows-latest
-            node: 24
-            profile: portable-recovery-metadata
-            label: Windows / Node 24 / recovery metadata and staging
-          - os: windows-latest
-            node: 24
-            profile: portable-migration
-            label: Windows / Node 24 / migration and preservation
-          - os: windows-latest
-            node: 24
-            profile: portable-cli-line-endings
-            label: Windows / Node 24 / CRLF preservation
-          - os: windows-latest
-            node: 24
-            profile: portable-resources
-            label: Windows / Node 24 / resources
-          - os: windows-latest
-            node: 24
-            profile: portable-resources-clients
-            label: Windows / Node 24 / client resources
-          - os: windows-latest
-            node: 24
-            profile: portable-claude-rule-cli
-            label: Windows / Node 24 / Claude rule CLI
-          - os: windows-latest
-            node: 24
-            profile: portable-resources-managed
-            label: Windows / Node 24 / managed resources
-          - os: windows-latest
-            node: 24
-            profile: portable-managed-content
-            label: Windows / Node 24 / managed content
-          - os: windows-latest
-            node: 24
-            profile: portable-managed-lifecycle
-            label: Windows / Node 24 / managed content lifecycle
-          - os: windows-latest
-            node: 24
-            profile: portable-managed-protection
-            label: Windows / Node 24 / managed content protection
-          - os: windows-latest
-            node: 24
-            profile: portable-legacy-toml
-            label: Windows / Node 24 / legacy TOML
-          - os: windows-latest
-            node: 24
-            profile: portable-retired-client-migration
-            label: Windows / Node 24 / retired client migration
-          - os: windows-latest
-            node: 24
-            profile: portable-sync-core
-            label: Windows / Node 24 / sync core scripts
-          - os: windows-latest
-            node: 24
-            profile: portable-sync-core-updates
-            label: Windows / Node 24 / sync core updates
-          - os: windows-latest
-            node: 24
-            profile: portable-sync-ownership
-            label: Windows / Node 24 / sync ownership scripts
-          - os: windows-latest
-            node: 24
-            profile: portable-sync-preservation
-            label: Windows / Node 24 / sync preservation scripts
-          - os: windows-latest
-            node: 24
-            profile: portable-layout
-            label: Windows / Node 24 / layout
+            profile: native-windows
+            label: Windows / Node 24 / native checks
           - os: macos-15-intel
             node: 24
-            profile: portable-cli
-            label: macOS / Node 24 / CLI
-          - os: macos-15-intel
-            node: 24
-            profile: portable-source-integration
-            label: macOS / Node 24 / source integration
-          - os: macos-15-intel
-            node: 24
-            profile: portable-selection
-            label: macOS / Node 24 / client selection
-          - os: macos-15-intel
-            node: 24
-            profile: portable-selection-preservation
-            label: macOS / Node 24 / selection preservation
-          - os: macos-15-intel
-            node: 24
-            profile: portable-selection-lifecycle
-            label: macOS / Node 24 / client lifecycle
-          - os: macos-15-intel
-            node: 24
-            profile: portable-selection-codex
-            label: macOS / Node 24 / Codex obstructions
-          - os: macos-15-intel
-            node: 24
-            profile: portable-selection-all-root
-            label: macOS / Node 24 / all-client root obstructions
-          - os: macos-15-intel
-            node: 24
-            profile: portable-selection-all-leaf
-            label: macOS / Node 24 / all-client leaf obstructions
-          - os: macos-15-intel
-            node: 24
-            profile: portable-projects
-            label: macOS / Node 24 / projects
-          - os: macos-15-intel
-            node: 24
-            profile: portable-projects-git
-            label: macOS / Node 24 / Git preservation
-          - os: macos-15-intel
-            node: 24
-            profile: portable-projects-callbacks
-            label: macOS / Node 24 / isolated callbacks
-          - os: macos-15-intel
-            node: 24
-            profile: portable-projects-matrix
-            label: macOS / Node 24 / native coexistence and matrix
-          - os: macos-15-intel
-            node: 24
-            profile: portable-recovery
-            label: macOS / Node 24 / recovery and metadata
-          - os: macos-15-intel
-            node: 24
-            profile: portable-recovery-metadata
-            label: macOS / Node 24 / recovery metadata and staging
-          - os: macos-15-intel
-            node: 24
-            profile: portable-migration
-            label: macOS / Node 24 / migration and preservation
-          - os: macos-15-intel
-            node: 24
-            profile: portable-cli-line-endings
-            label: macOS / Node 24 / CRLF preservation
-          - os: macos-15-intel
-            node: 24
-            profile: portable-resources
-            label: macOS / Node 24 / resources
-          - os: macos-15-intel
-            node: 24
-            profile: portable-resources-clients
-            label: macOS / Node 24 / client resources
-          - os: macos-15-intel
-            node: 24
-            profile: portable-claude-rule-cli
-            label: macOS / Node 24 / Claude rule CLI
-          - os: macos-15-intel
-            node: 24
-            profile: portable-resources-managed
-            label: macOS / Node 24 / managed resources
-          - os: macos-15-intel
-            node: 24
-            profile: portable-managed-content
-            label: macOS / Node 24 / managed content
-          - os: macos-15-intel
-            node: 24
-            profile: portable-managed-lifecycle
-            label: macOS / Node 24 / managed content lifecycle
-          - os: macos-15-intel
-            node: 24
-            profile: portable-managed-protection
-            label: macOS / Node 24 / managed content protection
-          - os: macos-15-intel
-            node: 24
-            profile: portable-legacy-toml
-            label: macOS / Node 24 / legacy TOML
-          - os: macos-15-intel
-            node: 24
-            profile: portable-retired-client-migration
-            label: macOS / Node 24 / retired client migration
-          - os: macos-15-intel
-            node: 24
-            profile: portable-sync-core
-            label: macOS / Node 24 / sync core scripts
-          - os: macos-15-intel
-            node: 24
-            profile: portable-sync-core-updates
-            label: macOS / Node 24 / sync core updates
-          - os: macos-15-intel
-            node: 24
-            profile: portable-sync-ownership
-            label: macOS / Node 24 / sync ownership scripts
-          - os: macos-15-intel
-            node: 24
-            profile: portable-sync-preservation
-            label: macOS / Node 24 / sync preservation scripts
-          - os: macos-15-intel
-            node: 24
-            profile: portable-layout
-            label: macOS / Node 24 / layout
-          - os: macos-15-intel
-            node: 24
-            profile: native-macos-metadata
-            label: macOS / Node 24 / native metadata gate
+            profile: native-macos
+            label: macOS / Node 24 / native checks
           - os: ubuntu-latest
             node: 26
             profile: smoke
@@ -452,7 +181,7 @@ jobs:
   # after all required checks so its provenance always matches that attempt.
   package:
     name: Linux / Node 24 / complete
-    needs: [distribution, language, minimum-runtime, verify]
+    needs: [distribution, language, verify]
     if: github.event_name == 'push' && needs.distribution.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60

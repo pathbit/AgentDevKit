@@ -615,7 +615,11 @@ test("Windows does not confuse existing staged folders with missing ancestors of
 });
 
 test("the index is protected when the temporary path and Git use different physical names", { timeout: 120000 }, t => {
-  const outer = mkdtempSync(join(tmpdir(), 'adk-physical-git-')); t.after(() => rmSync(outer, { recursive: true, force: true }));
+  // A macOS runner can set TMPDIR to a physical path. Exercise the system
+  // alias explicitly so this check still observes two names for the index.
+  const prefix = process.platform === 'darwin' ? '/tmp/adk-system-alias-' : join(tmpdir(), 'adk-physical-git-');
+  const outer = mkdtempSync(prefix);
+  t.after(() => rmSync(outer, { recursive: true, force: true }));
   const physical = fs.realpathSync.native(outer);
   if (outer.toLowerCase() === physical.toLowerCase()) return t.skip('The temporary folder has no physical alias on this system.');
   git(outer, 'init', '-q');

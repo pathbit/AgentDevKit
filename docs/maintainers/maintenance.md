@@ -22,28 +22,28 @@ Check results and captures stay ignored.
 
 ## Check without wasting CI
 
-CI checks Linux and spreads portability across independent groups:
+When a change requires validation, Linux runs the full suite once. Windows
+and macOS each run one job for the checks that need their native environment.
 
-| Profile | Responsibility |
+| System | Profile and coverage |
 | --- | --- |
-| Linux / Node 24 | Sources, product, infrastructure, lint, and the real package. |
-| Windows / Node 24 | CLI, projects, resources, and layout in separate jobs. |
-| macOS / Node 24 | The same portability groups in separate jobs. |
-| Linux / Node 26 | Compatibility smoke test. |
-| Three systems / Node 18.20.8 | Launcher selects the CI's Node 24.13.1. |
-| macOS / Node 24 | Native metadata gate, besides the portable groups. |
+| Linux / Node 24 | `full` checks the product, infrastructure, documentation and Linux permissions. When a build is required, it tests the exact release tarball. |
+| Linux / Node 26 | `smoke` checks CLI compatibility. |
+| Windows / Node 24 | `native-windows` tests offline installation, CRLF, NTFS permissions and streams, backups and 8.3 aliases. |
+| macOS / Node 24 | `native-macos` tests offline installation, aliases, ACLs, extended attributes, recovery and Claude rules. |
 
-The macOS profile uses the standard `macos-15-intel` runner. The `macos-latest`
-label uses ARM64 and may have different queues; check the
-[available runners][runners] before changing the architecture. Local proofs
-should state the architecture used.
+On a push to `main` that changes distribution inputs, the `package` job runs
+`full` after the other checks pass and stores the verified artifact. On other
+runs that require validation, the `full` job can run in parallel with them.
+Both native profiles run `infrastructure.mjs --native`. The macOS profile
+also runs `native-macos-metadata` on the `macos-15-intel` runner. Check the
+[available runners][runners] before changing architecture and record the
+architecture of local runs.
 
-The real distribution is tested once in the full profile. All Windows and macOS
-groups must pass for CI to pass. Each group has its own log and limit, which
-makes it easier to identify the test that failed. Old runs of the same ref may
-be canceled when superseded, without canceling a publication in progress.
-New suites must join a portable group or record an explicit justification for
-running only in the full profile.
+CI uses Node 24 and 26. The launcher still supports starting with Node 18,
+which you can test locally. The optional `portable` groups are available for
+local diagnosis. CI does not repeat every group on each system. Assign each
+new suite to a portable group or document why it runs only in `full`.
 
 The [Security tools smoke][security-ci] workflow installs the three scanners with
 reviewed pins on Linux, macOS, and Windows. Then it analyzes local fixtures with
@@ -51,8 +51,9 @@ no network, with unsafe and fixed cases. This proof validates that the tools
 work; it does not certify the security of an application. Normalized reports are
 kept as artifacts, without binaries or fixture sources.
 
-`npm run verify` runs the full profile. `ci:portable` and `ci:smoke` run the
-other profiles locally. `npm run test:examples` checks the scenarios in a
+`npm run verify` runs the full profile. Use `npm run ci:portable` to run all
+portable groups locally or `npm run ci:smoke` for a quick CLI check.
+`npm run test:examples` checks the scenarios in a
 temporary folder outside Git when the change affects generation.
 [Contributing](../../CONTRIBUTING.md) explains the checks during development.
 
@@ -87,10 +88,11 @@ on the platform itself and fails if they are skipped.
 ## Generate a package
 
 [CI][ci] runs on pushes and PRs; it can also be started from **Run workflow**.
-The full profile produces `agentdevkit-<version>.tgz`, `SHA256SUMS`, notes, and
-a manifest. The artifact includes commit, run, and checksum to identify exactly
-what was tested. The name includes the SHA and the run attempt. Actions
-downloads require login, with 14-day retention. Installation uses the named
+When a build is required, the full profile produces `agentdevkit-<version>.tgz`,
+`SHA256SUMS`, notes, and a manifest. The artifact records the commit, run and
+checksum to identify exactly what was tested. The name includes the SHA and
+the run attempt. Actions keeps artifacts for 14 days and requires sign-in for
+downloads. Installation uses the named
 package on [public npm](packages.md); releases preserve artifacts and checksums
 for audit.
 
@@ -129,7 +131,7 @@ The full profile requires the strict concurrent recovery tests. If any fails, th
 package stays without approval for publishing. See the
 [roadmap](../product/roadmap.md) and the [tests](https://github.com/pathbit/AgentDevKit/blob/main/tests/README.md).
 
-After the whole CI matrix passes, the automation creates the `v<version>` tag on
+After all required CI checks pass, automation creates the `v<version>` tag on
 the checked commit and starts the release workflow. A push with no change to the
 published version does not generate another release. An existing tag is not
 moved: if the version changed and the tag points to another commit, the
@@ -171,7 +173,8 @@ history or the project's own files. Check the conflicts and make a backup before
 applying an earlier version.
 
 For a push to `main` that builds a package, **Linux / Node 24 / complete**
-runs after the language check, minimum runtime tests and the entire matrix.
+runs after the language check, the compatibility smoke test and both native
+profiles pass.
 If a check fails, use **Re-run failed jobs** on the original push CI. Retrying
 a single required job also repeats the dependent Linux job once all checks
 pass. The Linux job builds and tests a fresh package for that attempt.
