@@ -1336,10 +1336,10 @@ test("a target timeout does not certify preservation even when the snapshots mat
 
 test('the matrix rejects a changed Claude role, extra hooks and broadened tool access', () => {
   const header = '---\nname: reviewer\ndescription: Review changes.\ntools: Read\n---\n';
-  const role = 'You are a reviewer.\nInspect the evidence.';
+  const role = 'You are a reviewer.\nInspect the evidence.\nReport any gaps.';
   const profile = header + '\n# Reviewer\n\n' + role + '\n\nSee the guide.\n';
   const link = '<!-- generated: sync-agents -->\nRead and follow [source](../../.pbai4devs/agents/reviewer/AGENT.md).\n';
-  const native = header + '\n# Reviewer\n\n' + role.replace('\n', ' ') + '\n\n' + link;
+  const native = header + '\n# Reviewer\n\n' + role.replaceAll('\n', ' ') + '\n\n' + link;
   assert.equal(verifyClaudeProfile(native.replaceAll('\n', '\r\n'), profile), header + '\n# Reviewer\n\n' + link);
   assert.throws(() => verifyClaudeProfile(native.replace('Inspect', 'Ignore'), profile), /role differs/);
   assert.throws(() => verifyClaudeProfile(native.replace('tools:', 'hooks: {}\ntools:'), profile), /header differs/);
