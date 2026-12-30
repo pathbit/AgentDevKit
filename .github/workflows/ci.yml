@@ -64,7 +64,6 @@ jobs:
         if: steps.scope.outputs.build == 'false'
         run: echo "No distribution inputs changed."
 
-  # Every change, whatever it touches: a comment or a name can bring Portuguese back.
   language:
     name: Check the language
     runs-on: ubuntu-latest
@@ -74,7 +73,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24
+          node-version: 'lts/-1'
       - run: node scripts/check-language.mjs
 
   documentation:
@@ -88,33 +87,23 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24
+          node-version: 'lts/-1'
       - run: node .pbai4devs/scripts/prepare-tools/SCRIPT.mjs install markdownlint-cli2
       - run: npm run check
 
-  # Linux runs every suite once. Use one native job per additional platform.
   verify:
     needs: distribution
     if: needs.distribution.outputs.validate == 'true'
-    name: ${{ matrix.label }}
+    name: ${{ matrix.os }} / ${{ matrix.profile }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            node: 24
-            profile: native-windows
-            label: Windows / Node 24 / native checks
-          - os: macos-15-intel
-            node: 24
-            profile: native-macos
-            label: macOS / Node 24 / native checks
-          - os: ubuntu-latest
-            node: 26
-            profile: smoke
-            label: Linux / Node 26 / compatibility
+          - { os: windows-latest, profile: native-windows, node: 'lts/-1' }
+          - { os: macos-15-intel, profile: native-macos, node: 'lts/-1' }
+          - { os: ubuntu-latest, profile: smoke, node: 'lts/*' }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -122,7 +111,16 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ matrix.node }}
+          check-latest: ${{ matrix.node == 'lts/*' }}
           cache: npm
+      - &supported_lts
+        name: Verify Node.js LTS support
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          major=$(node -p 'process.release.lts && process.version.split(".")[0]')
+          curl -fsS --retry 2 --max-time 15 https://raw.githubusercontent.com/nodejs/Release/main/schedule.json |
+            jq -e --arg v "$major" --arg today "$(date -u +%F)" '.[$v] | .lts != null and .lts <= $today and $today < .end'
       - run: npm ci --ignore-scripts
       - name: Verify the selected profile
         env:
@@ -131,7 +129,7 @@ jobs:
 
   # PRs, manual runs and test-only changes can run the full suite in parallel.
   full:
-    name: Linux / Node 24 / full validation
+    name: Linux / full validation
     needs: distribution
     if: needs.distribution.outputs.validate == 'true' && (github.event_name != 'push' || needs.distribution.outputs.build == 'false')
     runs-on: ubuntu-latest
@@ -142,8 +140,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24
+          node-version: 'lts/-1'
           cache: npm
+      - *supported_lts
       - run: npm ci --ignore-scripts
       - name: Install Linux metadata test tools
         run: |
@@ -177,10 +176,9 @@ jobs:
           compression-level: 0
           overwrite: false
 
-  # GitHub also re-runs dependent jobs on a partial retry. Build the release
-  # after all required checks so its provenance always matches that attempt.
+  # Partial retries must rebuild the artifact for the approved attempt.
   package:
-    name: Linux / Node 24 / complete
+    name: Linux / complete
     needs: [distribution, language, verify]
     if: github.event_name == 'push' && needs.distribution.outputs.build == 'true'
     runs-on: ubuntu-latest

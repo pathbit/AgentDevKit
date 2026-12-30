@@ -16,29 +16,25 @@ per-host authentication, and links to installation and prerequisites.
 structure of the translations, according to the
 [documentation languages](../../docs/maintainers/languages.md).
 
-`pipeline.mjs <profile>` runs one profile at a time:
+`pipeline.mjs <profile>` runs one profile at a time.
 
 | Profile | What it checks |
 | --- | --- |
 | `full` | Product, infrastructure, Markdown and Linux checks. Prepares the `skills` CLI for a local integration test. If a build is required, tests the exact tarball once. |
 | `check` | Tracked files, resources, documentation and language. |
-| `smoke` | CLI compatibility on Linux with Node 26 in CI. |
+| `smoke` | CLI compatibility on Linux with the latest Node.js LTS. |
 | `native-windows` | Offline installation, CRLF, NTFS permissions and streams, backups and 8.3 aliases. |
 | `native-macos` | Offline installation, system aliases, ACLs, extended attributes, recovery and Claude rules. |
 | `native-macos-metadata` | Twelve required metadata tests included in `native-macos`. |
 | `portable` | All optional portability groups, locally. |
 | `portable-<group>` | One local group listed in `portableProfiles` or `portableSyncProfiles` in `pipeline.mjs`. |
 
-CI runs `full` once on Linux with Node 24. Each native profile runs in one
-Node 24 job and includes `infrastructure.mjs --native`. The infrastructure
-report records tests exclusive to another system as partial. Only the expected
-platform exclusions are accepted. A failed test or missing tool blocks the
-check.
+Except for `smoke`, CI and releases use the previous Node.js LTS. Both native
+jobs run `infrastructure.mjs --native`. Only expected platform exclusions may
+produce a partial report. A failed test or missing tool blocks verification.
 
-Each verification job has 60 minutes. Individual test processes have up to
-50 minutes on Windows and 40 minutes on other systems.
-
-Use the portable profiles locally to investigate a specific area.
+Verification jobs have 60 minutes. Test processes have 50 on Windows and 40
+elsewhere.
 
 - `portable-resources` exercises the infrastructure delegated to macOS and
   Windows.

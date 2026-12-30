@@ -21,43 +21,35 @@ Resultados e capturas de verificação permanecem ignorados.
 
 ## Verificar sem desperdiçar CI
 
-Quando uma alteração exige validação, o Linux executa a suíte completa uma
-vez. O Windows e o macOS executam uma tarefa cada para os testes que dependem
-do ambiente nativo.
+No Linux, o CI confere o suporte das duas LTS mais recentes no calendário
+oficial do Node.js. Só `smoke` usa a mais nova (`lts/*`). As demais
+verificações e a publicação usam a anterior (`lts/-1`). Você ainda pode
+testar o inicializador localmente com Node 18.
 
 | Sistema | Perfil e cobertura |
 | --- | --- |
-| Linux / Node 24 | `full` verifica o produto, a infraestrutura, a documentação e as permissões do Linux. Quando é preciso gerar o pacote, testa o arquivo exato da versão. |
-| Linux / Node 26 | `smoke` verifica a compatibilidade da CLI. |
-| Windows / Node 24 | `native-windows` testa a instalação offline, CRLF, permissões e fluxos NTFS, backups e aliases 8.3. |
-| macOS / Node 24 | `native-macos` testa a instalação offline, aliases, ACLs, atributos estendidos, recuperação e regras do Claude. |
+| Linux | `full` verifica uma vez o produto, a infraestrutura, a documentação, as permissões e o pacote, quando gerado. |
+| Linux | `smoke` verifica a compatibilidade da CLI. |
+| Windows | `native-windows` testa a instalação offline, CRLF, permissões e fluxos NTFS, backups e aliases 8.3. |
+| macOS | `native-macos` testa a instalação offline, aliases, ACLs, atributos estendidos, recuperação e regras do Claude. |
 
-Em um push para `main` que altera os arquivos da distribuição, a tarefa
-`package` executa `full` após a aprovação das demais verificações e armazena
-o artefato validado. Nas outras execuções que exigem validação, a tarefa
-`full` pode rodar em paralelo com as demais. Os dois perfis nativos executam
-`infrastructure.mjs --native`. O perfil do macOS também executa
-`native-macos-metadata` no runner `macos-15-intel`. Confira os
+Se um push para `main` alterar a distribuição, `package` executa `full` após
+os testes de idioma, compatibilidade e perfis nativos e guarda o artefato
+validado. Nos demais casos, `full` pode rodar em paralelo. Os dois perfis
+nativos executam `infrastructure.mjs --native`. No runner `macos-15-intel`,
+`native-macos` também executa `native-macos-metadata`. Consulte os
 [runners disponíveis][runners] antes de mudar a arquitetura e registre a
-arquitetura usada nos testes locais.
+arquitetura usada localmente.
 
-O CI usa Node 24 e 26. O inicializador continua aceitando Node 18, opção que
-você pode testar localmente. Os grupos `portable` são opcionais para diagnóstico
-local. O CI não repete todos os grupos em cada sistema. Inclua cada nova suíte
-em um grupo portátil ou documente por que ela roda apenas em `full`.
+[Security tools smoke][security-ci] testa três scanners com versões fixas nos
+três sistemas, sem rede, em casos inseguros e corrigidos. O teste avalia os
+próprios scanners e guarda apenas os relatórios normalizados.
 
-O workflow [Security tools smoke][security-ci] instala os três scanners com
-pins revisados em Linux, macOS e Windows. Depois analisa fixtures locais sem
-rede, com casos inseguros e corrigidos. Essa prova valida o funcionamento das
-ferramentas; não certifica a segurança de uma aplicação. Relatórios normalizados
-são guardados como artifacts, sem binários ou fontes das fixtures.
-
-`npm run verify` executa o perfil completo. Use `npm run ci:portable` para rodar
-todos os grupos portáteis localmente ou `npm run ci:smoke` para uma verificação
-rápida da CLI. `npm run test:examples` verifica os
-cenários em uma pasta temporária fora de Git quando a mudança afeta a geração.
-A [contribuição](../CONTRIBUTING.md) explica os checks durante o
-desenvolvimento.
+Use `npm run verify` para a suíte completa, `npm run ci:smoke` para a CLI ou
+`npm run ci:portable` para todos os grupos portáteis locais. Inclua cada nova
+suíte em um grupo ou justifique por que ela exige `full`. Para mudanças na
+geração, `npm run test:examples` usa uma pasta temporária fora do Git.
+Consulte o [guia de contribuição](../CONTRIBUTING.md).
 
 ## Quando um teste pode ser pulado
 
@@ -170,20 +162,15 @@ O comando usa aquela versão do kit; não reverte automaticamente o histórico
 Git nem arquivos próprios do projeto. Confira os conflitos e faça backup antes
 de aplicar uma versão anterior.
 
-Nos pushes para `main` que geram um pacote, **Linux / Node 24 / complete**
-aguarda a aprovação da verificação de idioma, do teste de compatibilidade e
-dos dois perfis nativos. Se houver falha, use **Re-run failed jobs** no CI
-original do push.
-Ao repetir um único job obrigatório, o GitHub também repete o job do Linux
-assim que todas as verificações passam. Ele gera e testa um novo pacote para
-essa tentativa.
+Em caso de falha, use **Re-run failed jobs** no push original para `main`.
+Repetir qualquer tarefa obrigatória também repete **Linux / complete** após
+a aprovação das verificações. Essa tarefa gera e testa um novo pacote para
+aquela tentativa.
 
-Se o artefato expirou, repita **Linux / Node 24 / complete** no push original.
-Nos workflows antigos que geravam o pacote em paralelo com a matriz, use
-**Re-run all jobs**. Confira se o artefato corresponde à tentativa aprovada
-antes de repetir uma release que falhou.
-Uma execução manual de CI serve para diagnóstico, mas não substitui essa
-procedência. Uma release existente não é sobrescrita.
+Se o artefato expirou, repita **Linux / complete** no push original. Em
+workflows antigos que geravam o pacote em paralelo, use **Re-run all jobs**.
+Antes de repetir a release, confirme se o artefato veio da tentativa aprovada.
+O CI manual serve apenas para diagnóstico. Releases existentes ficam intactas.
 
 Se o upload falhar após a criação do rascunho, ele permanece privado. Confira
 o rascunho antes de tentar novamente: o publicador não substitui uma release

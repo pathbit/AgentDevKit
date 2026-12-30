@@ -22,40 +22,34 @@ Check results and captures stay ignored.
 
 ## Check without wasting CI
 
-When a change requires validation, Linux runs the full suite once. Windows
-and macOS each run one job for the checks that need their native environment.
+CI checks the two newest Node.js LTS lines against the official support
+schedule on Linux. Only `smoke` uses the latest (`lts/*`). Other checks and
+releases use the previous LTS (`lts/-1`). The launcher can still be tested
+locally with Node 18.
 
 | System | Profile and coverage |
 | --- | --- |
-| Linux / Node 24 | `full` checks the product, infrastructure, documentation and Linux permissions. When a build is required, it tests the exact release tarball. |
-| Linux / Node 26 | `smoke` checks CLI compatibility. |
-| Windows / Node 24 | `native-windows` tests offline installation, CRLF, NTFS permissions and streams, backups and 8.3 aliases. |
-| macOS / Node 24 | `native-macos` tests offline installation, aliases, ACLs, extended attributes, recovery and Claude rules. |
+| Linux | `full` runs once for the product, infrastructure, docs, permissions and any release tarball. |
+| Linux | `smoke` checks CLI compatibility. |
+| Windows | `native-windows` covers offline installation, CRLF, NTFS permissions and streams, backups and 8.3 aliases. |
+| macOS | `native-macos` covers offline installation, aliases, ACLs, extended attributes, recovery and Claude rules. |
 
-On a push to `main` that changes distribution inputs, the `package` job runs
-`full` after the other checks pass and stores the verified artifact. On other
-runs that require validation, the `full` job can run in parallel with them.
-Both native profiles run `infrastructure.mjs --native`. The macOS profile
-also runs `native-macos-metadata` on the `macos-15-intel` runner. Check the
-[available runners][runners] before changing architecture and record the
-architecture of local runs.
+When a push to `main` changes distribution inputs, `package` runs `full` after
+the language, smoke and native checks and stores the verified artifact.
+Otherwise `full` can run in parallel. Both native jobs run
+`infrastructure.mjs --native`. On `macos-15-intel`, `native-macos` also runs
+`native-macos-metadata`. Review [available runners][runners] before switching
+architectures and record the architecture used locally.
 
-CI uses Node 24 and 26. The launcher still supports starting with Node 18,
-which you can test locally. The optional `portable` groups are available for
-local diagnosis. CI does not repeat every group on each system. Assign each
-new suite to a portable group or document why it runs only in `full`.
+[Security tools smoke][security-ci] tests three pinned scanners offline on
+unsafe and corrected fixtures on all three systems. It stores only normalized
+reports. The checks assess the scanners themselves.
 
-The [Security tools smoke][security-ci] workflow installs the three scanners with
-reviewed pins on Linux, macOS, and Windows. Then it analyzes local fixtures with
-no network, with unsafe and fixed cases. This proof validates that the tools
-work; it does not certify the security of an application. Normalized reports are
-kept as artifacts, without binaries or fixture sources.
-
-`npm run verify` runs the full profile. Use `npm run ci:portable` to run all
-portable groups locally or `npm run ci:smoke` for a quick CLI check.
-`npm run test:examples` checks the scenarios in a
-temporary folder outside Git when the change affects generation.
-[Contributing](../../CONTRIBUTING.md) explains the checks during development.
+Run `npm run verify` for the full suite, `npm run ci:smoke` for the CLI or
+`npm run ci:portable` for all local portability groups. Assign new suites to a
+group or explain why they require `full`. For generation changes,
+`npm run test:examples` uses a temporary workspace outside Git.
+See [Contributing](../../CONTRIBUTING.md).
 
 ## When a test can be skipped
 
@@ -172,19 +166,15 @@ The command uses that version of the kit; it does not automatically revert Git
 history or the project's own files. Check the conflicts and make a backup before
 applying an earlier version.
 
-For a push to `main` that builds a package, **Linux / Node 24 / complete**
-runs after the language check, the compatibility smoke test and both native
-profiles pass.
-If a check fails, use **Re-run failed jobs** on the original push CI. Retrying
-a single required job also repeats the dependent Linux job once all checks
-pass. The Linux job builds and tests a fresh package for that attempt.
+On the original push to `main`, use **Re-run failed jobs** after a failure.
+Retrying any required job also reruns **Linux / complete** once all checks
+pass. It builds and tests a fresh package for that attempt.
 
-If the artifact expired, rerun **Linux / Node 24 / complete** on the original
-push. For older workflows that built the package in parallel with the matrix,
-use **Re-run all jobs**. Confirm the artifact matches the successful attempt
-before retrying a failed release.
-A manual CI run is for diagnosis, but it does not replace that provenance. An
-existing release is not overwritten.
+If the artifact expired, rerun **Linux / complete** on the original push.
+For older workflows that built in parallel, use **Re-run all jobs**.
+Verify that the artifact comes from the successful attempt before retrying
+the release. Manual CI runs are for diagnosis only. Existing releases stay
+intact.
 
 If the upload fails after the draft is created, it stays private. Check the draft
 before trying again: the publisher does not replace an existing release, even as

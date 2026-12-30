@@ -342,7 +342,7 @@ test("the obstruction suites partition the five cases without doubling coverage"
   assert.equal(new Set(covered).size, obstructionKinds.length);
 });
 
-test("CI runs one native job per OS and checks the second LTS only on Linux", () => {
+test("CI runs native checks on the previous LTS and tests the newest LTS on Linux", () => {
   const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   assert.match(workflow, /fail-fast:\s*false/);
   assert.doesNotMatch(workflow, /continue-on-error:/);
@@ -353,13 +353,13 @@ test("CI runs one native job per OS and checks the second LTS only on Linux", ()
   assert.ok(jobTimeout * 60 * 1000 >= nodeProcessTimeoutMs + 5 * 60 * 1000);
   assert.doesNotMatch(workflow, /^  minimum-runtime:/m);
   assert.match(workflow, /test_changes=.*[.]github\/workflows\/ci[.]yml/);
-  assert.deepEqual([...workflow.matchAll(/node-version:\s*([\d.]+)/g)].map(match => match[1]), ['24', '24', '24']);
-  const rows = [...verifyBody.matchAll(/- os:\s*(\S+)\s+node:\s*(\d+)\s+profile:\s*(\S+)/g)].map(match => [match[1], match[2], match[3]]);
-  assert.equal(verifyBody.match(/- os:/g)?.length, 3);
-  assert.deepEqual(rows, [
-    ['windows-latest', '24', 'native-windows'],
-    ['macos-15-intel', '24', 'native-macos'],
-    ['ubuntu-latest', '26', 'smoke'],
+  assert.doesNotMatch(workflow, /node-version:\s*['"]?\d/);
+  const rows = [...verifyBody.matchAll(/- \{ os: (\S+), profile: (\S+), node: '(\S+)' \}/g)];
+  assert.equal(verifyBody.match(/- \{/g)?.length, 3);
+  assert.deepEqual(rows.map(row => row.slice(1)), [
+    ['windows-latest', 'native-windows', 'lts/-1'],
+    ['macos-15-intel', 'native-macos', 'lts/-1'],
+    ['ubuntu-latest', 'smoke', 'lts/*'],
   ]);
   assert.match(verifyBody, /node-version: \$\{\{ matrix\.node \}\}/);
   const profiles = [...Object.keys(portableProfiles), ...Object.keys(portableSyncProfiles)];
@@ -816,7 +816,7 @@ test("a retry of any required job rebuilds the distribution for the new attempt"
     assert.match(body, /^    runs-on: ubuntu-latest$/m);
     assert.match(body, /^    timeout-minutes: 60$/m);
   }
-  assert.match(full, /^          node-version: 24$/m);
+  assert.match(full, /^          node-version: 'lts\/-1'$/m);
   assert.match(full, /^          sudo apt-get install -y attr acl$/m);
   assert.match(full, /^          sudo -- "\$node_path" scripts\/release\/pipeline\.mjs native-linux-ownership$/m);
   assert.match(full, /^          NODE_OPTIONS: ''$/m);

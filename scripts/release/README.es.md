@@ -16,29 +16,26 @@ autenticación por host y enlaces a la instalación y a los requisitos previos.
 locales y la estructura de las traducciones, según los
 [idiomas de la documentación](../../docs/es/maintainers/languages.md).
 
-`pipeline.mjs <perfil>` ejecuta un perfil cada vez:
+`pipeline.mjs <perfil>` ejecuta un perfil a la vez.
 
 | Perfil | Qué verifica |
 | --- | --- |
 | `full` | Producto, infraestructura, Markdown y pruebas de Linux. Prepara la CLI `skills` para probar la integración local. Cuando hay que generar el paquete, prueba el archivo exacto una vez. |
 | `check` | Archivos versionados, recursos, documentación e idioma. |
-| `smoke` | Compatibilidad de la CLI en Linux con Node 26 en el CI. |
+| `smoke` | Compatibilidad de la CLI en Linux con la LTS más reciente de Node.js. |
 | `native-windows` | Instalación sin conexión, CRLF, permisos y flujos de NTFS, copias de seguridad y alias 8.3. |
 | `native-macos` | Instalación sin conexión, alias del sistema, ACL, atributos extendidos, recuperación y reglas de Claude. |
 | `native-macos-metadata` | Doce pruebas obligatorias de metadatos incluidas en `native-macos`. |
 | `portable` | Todos los grupos opcionales de portabilidad en local. |
 | `portable-<grupo>` | Un grupo local de `portableProfiles` o `portableSyncProfiles` en `pipeline.mjs`. |
 
-El CI ejecuta `full` una vez en Linux con Node 24. Cada perfil nativo se ejecuta
-en una tarea con Node 24 e incluye `infrastructure.mjs --native`. El informe de
-infraestructura registra como parciales las pruebas exclusivas de otro sistema.
-Solo se aceptan las exclusiones de plataforma previstas. Los fallos en las
-pruebas o la falta de herramientas bloquean la verificación.
+Salvo en `smoke`, el CI y la publicación usan la LTS anterior de Node.js.
+Ambos perfiles nativos ejecutan `infrastructure.mjs --native`. Solo las
+exclusiones previstas por plataforma permiten un informe parcial. Una prueba
+fallida o la falta de herramientas bloquean la verificación.
 
-Cada tarea de verificación dispone de 60 minutos. Cada proceso de prueba
-dispone de hasta 50 minutos en Windows y 40 en los demás sistemas.
-
-Usa los perfiles portables en local para investigar un área concreta.
+Cada verificación dispone de 60 minutos. Los procesos de prueba tienen 50 en
+Windows y 40 en los demás sistemas.
 
 - `portable-resources` ejercita la infraestructura delegada a macOS y Windows.
 - Los cuatro perfiles de sync ejecutan los siete módulos del punto de entrada

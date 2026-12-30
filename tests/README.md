@@ -31,10 +31,10 @@ For a single file, use `node --test tests/<file>.test.mjs`.
 | Update of projects with the Gemini CLI selection | `node --test tests/retired-client-migration.test.mjs` | — |
 | Claude rule scope | `node --test tests/claude-rule-scope.test.mjs tests/claude-rule-scope-integration.test.mjs` | — |
 | Concurrent recovery with mandatory prerequisites | `ADK_STRICT_RECOVERY_TEST=1 node --test tests/concurrent-recovery.test.mjs` | See "Prerequisites per platform". |
-| Windows CI profile | `node scripts/release/pipeline.mjs native-windows` | Windows, NTFS, Node 24, npm and Git. |
-| macOS CI profile | `node scripts/release/pipeline.mjs native-macos` | macOS, Node 24, npm and Git. |
+| Windows CI profile | `node scripts/release/pipeline.mjs native-windows` | Windows, NTFS, Node 24+, npm and Git. |
+| macOS CI profile | `node scripts/release/pipeline.mjs native-macos` | macOS, Node 24+, npm and Git. |
 | All optional portability groups | `npm run ci:portable` | Local run on the current OS. |
-| Native metadata gate, same as CI | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
+| Native metadata checks | `node scripts/release/pipeline.mjs native-macos-metadata` | macOS. |
 | Mode of sync temporary files | `node --test tests/sync-temporary-privacy.test.mjs` | macOS or Linux. |
 | Managed block in 40 TOML examples | `node tests/toml-preservation-proof.mjs` | Outside the default suite. [Draft spec](../docs/specs/toml-preservation/SPEC.md). |
 | Audit a proof with a model that was already run | `node tests/<auditor>.mjs <proof> <original fixture> <local package>` | See "Evidence auditors". |

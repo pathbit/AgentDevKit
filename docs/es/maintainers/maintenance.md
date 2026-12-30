@@ -24,45 +24,35 @@ ignorados.
 
 ## Verificar sin desperdiciar CI
 
-Cuando un cambio requiere validación, Linux ejecuta la suite completa una vez.
-Windows y macOS ejecutan una tarea cada uno para las pruebas que dependen
-del entorno nativo.
+En Linux, el CI comprueba el soporte de las dos LTS más recientes en el
+calendario oficial de Node.js. Solo `smoke` usa la más reciente (`lts/*`).
+Las demás comprobaciones y la publicación usan la anterior (`lts/-1`).
+Puedes probar el lanzador en local con Node 18.
 
 | Sistema | Perfil y cobertura |
 | --- | --- |
-| Linux / Node 24 | `full` comprueba el producto, la infraestructura, la documentación y los permisos de Linux. Cuando hay que generar el paquete, prueba el archivo exacto de la versión. |
-| Linux / Node 26 | `smoke` comprueba la compatibilidad de la CLI. |
-| Windows / Node 24 | `native-windows` prueba la instalación sin conexión, CRLF, permisos y flujos de NTFS, copias de seguridad y alias 8.3. |
-| macOS / Node 24 | `native-macos` prueba la instalación sin conexión, alias, ACL, atributos extendidos, recuperación y reglas de Claude. |
+| Linux | `full` comprueba una vez el producto, la infraestructura, la documentación, los permisos y el paquete, si se genera. |
+| Linux | `smoke` comprueba la compatibilidad de la CLI. |
+| Windows | `native-windows` prueba la instalación sin conexión, CRLF, permisos y flujos de NTFS, copias de seguridad y alias 8.3. |
+| macOS | `native-macos` prueba la instalación sin conexión, alias, ACL, atributos extendidos, recuperación y reglas de Claude. |
 
-En un push a `main` que cambia los archivos de la distribución, la tarea
-`package` ejecuta `full` cuando se aprueban las demás comprobaciones y guarda
-el artefacto verificado. En las demás ejecuciones que requieren validación,
-la tarea `full` puede ejecutarse en paralelo con las otras. Ambos perfiles
-nativos ejecutan `infrastructure.mjs --native`. El perfil de macOS también
-ejecuta `native-macos-metadata` en el runner `macos-15-intel`. Consulta los
-[runners disponibles][runners] antes de cambiar de arquitectura y registra la
-arquitectura utilizada en las pruebas locales.
+Si un push a `main` cambia la distribución, `package` ejecuta `full` tras las
+pruebas de idioma, compatibilidad y perfiles nativos y guarda el artefacto
+verificado. En los demás casos, `full` puede ejecutarse en paralelo. Ambos
+perfiles nativos ejecutan `infrastructure.mjs --native`. En `macos-15-intel`,
+`native-macos` también ejecuta `native-macos-metadata`. Consulta los
+[runners disponibles][runners] antes de cambiar de arquitectura y registra
+la arquitectura utilizada en local.
 
-El CI usa Node 24 y 26. El lanzador sigue admitiendo Node 18, opción que
-puedes probar en local. Los grupos `portable` son opcionales para el diagnóstico
-local. El CI no repite todos los grupos en cada sistema. Incluye cada suite
-nueva en un grupo portable o documenta por qué solo se ejecuta en `full`.
+[Security tools smoke][security-ci] prueba tres escáneres con versiones fijas
+en los tres sistemas, sin red, con casos inseguros y corregidos. La prueba
+evalúa los propios escáneres y guarda solo los informes normalizados.
 
-El workflow [Security tools smoke][security-ci] instala los tres escáneres con
-pins revisados en Linux, macOS y Windows. Después analiza fixtures locales sin
-red, con casos inseguros y corregidos. Esa prueba valida el funcionamiento de
-las herramientas; no certifica la seguridad de una aplicación. Los informes
-normalizados se guardan como artifacts, sin binarios ni fuentes de las
-fixtures.
-
-`npm run verify` ejecuta el perfil completo. Usa `npm run ci:portable` para
-ejecutar todos los grupos portables en local o `npm run ci:smoke` para una
-comprobación rápida de la CLI. `npm run test:examples` verifica los
-escenarios en una carpeta temporal fuera de Git cuando el cambio afecta a la
-generación.
-La [guía de contribución](../CONTRIBUTING.md) explica los checks durante el
-desarrollo.
+Usa `npm run verify` para la suite completa, `npm run ci:smoke` para la CLI o
+`npm run ci:portable` para todos los grupos portables locales. Asigna cada
+suite nueva a un grupo o explica por qué requiere `full`. Para cambios en la
+generación, `npm run test:examples` usa una carpeta temporal fuera de Git.
+Consulta la [guía de contribución](../CONTRIBUTING.md).
 
 ## Cuándo se puede omitir una prueba
 
@@ -183,19 +173,16 @@ El comando usa esa versión del kit; no revierte automáticamente el historial d
 Git ni los archivos propios del proyecto. Comprueba los conflictos y haz un
 respaldo antes de aplicar una versión anterior.
 
-En los pushes a `main` que generan un paquete, **Linux / Node 24 / complete**
-espera a que se aprueben la verificación de idioma, la prueba de compatibilidad
-y ambos perfiles nativos. Si hay un fallo, usa **Re-run failed jobs** en el
-CI original del push. Al repetir una tarea obligatoria, GitHub también repite
-la tarea de Linux cuando se aprueban las demás. Este job genera y prueba
-un paquete nuevo para ese intento.
+Si hay un fallo, usa **Re-run failed jobs** en el push original a `main`.
+Repetir cualquier tarea obligatoria también repite **Linux / complete** tras
+aprobar las comprobaciones. Esta tarea genera y prueba un paquete nuevo para
+ese intento.
 
-Si el artefacto ha caducado, repite **Linux / Node 24 / complete** en el push
-original. En los workflows antiguos que generaban el paquete en paralelo con
-la matriz, usa **Re-run all jobs**. Comprueba que el artefacto corresponda al
-intento aprobado antes de repetir una release fallida.
-Una ejecución manual de CI sirve para diagnosticar, pero no sustituye esa
-procedencia. Una release existente no se sobrescribe.
+Si el artefacto ha caducado, repite **Linux / complete** en el push original.
+Si el workflow antiguo generaba el paquete en paralelo, usa **Re-run all jobs**.
+Antes de repetir la release, confirma que el artefacto procede del intento
+aprobado. El CI manual solo sirve para diagnosticar. Las releases existentes
+quedan intactas.
 
 Si la subida falla después de crear el borrador, este sigue siendo privado.
 Comprueba el borrador antes de volver a intentarlo: el publicador no sustituye
