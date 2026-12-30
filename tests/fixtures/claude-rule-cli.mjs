@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { migrationProtection } from './migration-provenance.mjs';
 
 const bin = resolve('bin/agentdevkit.mjs');
 const cliTimeout = process.platform === 'win32' ? 240000 : 120000;
@@ -50,6 +51,37 @@ function cli(root, ...args) {
 }
 const protectedGit = root => Object.fromEntries(['.git/index', '.git/info/exclude', '.git/config', '.git/HEAD', '.gitignore', 'human.txt'].map(p => [p, read(root, p)]));
 function init(root) { const r = cli(root, 'init', '--agents', 'claude'); assert.equal(r.status, 0, JSON.stringify(r.body)); return r.body; }
+// Move just the listed fixture outputs on the same filesystem. No attributes
+// are stripped, and no project files outside these temporary trees are used.
+export function setAside(t, root, paths) {
+  const saved = mkdtempSync(join(tmpdir(), 'adk-claude-outputs-'));
+  t.after(() => rmSync(saved, { recursive: true, force: true }));
+  for (const path of paths) {
+    const target = join(saved, path);
+    mkdirSync(dirname(target), { recursive: true });
+    renameSync(join(root, path), target);
+  }
+  return saved;
+}
+
+// A fresh installation also creates agents, commands, skills and an entrypoint.
+// On hosts that mark new files, first prove that even force cannot remove them.
+// Then model a rules-only installation so the selection itself is still tested.
+export function selectionFixture(t) {
+  const root = fixture(t);
+  init(root);
+  const first = '.claude/agents/architect.md';
+  const verify = migrationProtection(root, [first]);
+  if (verify) {
+    const { status, body } = cli(root, 'agents', 'none', '--force');
+    verify(t, status, body);
+    assert.equal(body.error.metadataReason, 'xattr-present');
+    assert.ok(body.plan.some(item => item.action === 'remove' && item.path === first));
+    setAside(t, root, ['.claude/agents', '.claude/commands', '.claude/skills', 'CLAUDE.md']);
+  }
+  return root;
+}
+
 function addOwnedLegacy(root, { tracked = false, edited = false } = {}) {
   const statePath = '.pbai4devs/state/agentdevkit.json', state = JSON.parse(read(root, statePath));
   put(root, legacy, pointer); state.files[legacy] = sha(Buffer.from(pointer)); put(root, statePath, JSON.stringify(state, null, 2) + '\n');

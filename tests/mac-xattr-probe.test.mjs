@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { initialProvenance } from './fixtures/migration-provenance.mjs';
 import { classifyXattr, inspectMacXattr, inspectMacXattrBlocker } from '../.pbai4devs/scripts/lib/xattr-probe.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,6 +31,23 @@ function snapshot(root) {
   }
   visit('');
   return rows;
+}
+
+// Some macOS hosts mark even newly created files. Establish the baseline
+// independently, including the exact bytes of any system provenance.
+function initialAttributes(file) {
+  const provenance = initialProvenance(file);
+  assert.equal(inspectMacXattr(file), provenance ? 'present' : 'empty');
+  assert.equal(inspectMacXattrBlocker(file, false), provenance ? 'xattr-present' : null);
+  return provenance;
+}
+
+function checkAttributes(file, name, provenance) {
+  const value = execFileSync('/usr/bin/xattr', ['-s', '-p', name, file]);
+  assert.deepEqual(value, Buffer.from(syntheticValue + '\n'));
+  if (provenance) {
+    assert.deepEqual(execFileSync('/usr/bin/xattr', ['-s', '-px', 'com.apple.provenance', file]), provenance);
+  }
 }
 
 function setAttribute(t, file, name = syntheticName) {
@@ -64,9 +82,10 @@ test("an attribute name made only of a space is identified", { skip: macOnly }, 
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = join(root, 'file with space');
   writeFileSync(file, 'fixture');
-  assert.equal(inspectMacXattr(file), 'empty');
-  assert.equal(inspectMacXattrBlocker(file, false), null);
+  const provenance = initialAttributes(file);
   if (!setAttribute(t, file, ' ')) return;
+  checkAttributes(file, ' ', provenance);
+  assert.equal(inspectMacXattr(file, { allowSystemProvenance: true }), 'present');
   assert.equal(inspectMacXattr(file), 'present');
   assert.equal(inspectMacXattrBlocker(file, false), 'xattr-present');
   assert.equal(inspectMacXattrBlocker(file, true), null);
@@ -102,10 +121,10 @@ for (const mode of ['init', 'unaffected']) test(`selective xattr: ${mode} in a G
     args = ['update', '--lang', 'en'];
   }
   const file = join(root, target);
-  assert.equal(inspectMacXattr(file), 'empty');
+  const provenance = initialAttributes(file);
   if (!setAttribute(t, file)) return;
   assert.equal(inspectMacXattr(file), 'present');
-  const attributeValue = spawnSync('/usr/bin/xattr', ['-p', syntheticName, file], { encoding: 'buffer' }).stdout;
+  checkAttributes(file, syntheticName, provenance);
   const before = snapshot(root);
   const gitPaths = ['.git/index', '.git/HEAD', '.git/config', '.git/info/exclude', '.gitignore', 'HUMAN.md'];
   const gitBefore = Object.fromEntries(gitPaths.map(path => [path, hash(readFileSync(join(root, path)))]));
@@ -129,5 +148,5 @@ for (const mode of ['init', 'unaffected']) test(`selective xattr: ${mode} in a G
     for (const path of gitPaths) assert.equal(hash(readFileSync(join(root, path))), gitBefore[path], `content preserved: ${path}`);
   }
   assert.equal(inspectMacXattr(file), 'present', 'the synthetic attribute is still listed');
-  assert.deepEqual(spawnSync('/usr/bin/xattr', ['-p', syntheticName, file], { encoding: 'buffer' }).stdout, attributeValue, 'the xattr value must be preserved');
+  checkAttributes(file, syntheticName, provenance);
 });

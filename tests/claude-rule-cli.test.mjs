@@ -9,7 +9,8 @@ import { inspectProjectRecovery } from '../.pbai4devs/scripts/lib/project-recove
 import { verifyRecoveryBackup } from '../.pbai4devs/scripts/lib/recovery-backup.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bin, legacy, pointer, sha, put, read, linkDirectory, git, fixture, cli, protectedGit, init, addOwnedLegacy } from './fixtures/claude-rule-cli.mjs';
+import { protectedRemoval } from './fixtures/migration-provenance.mjs';
+import { bin, legacy, pointer, sha, put, read, linkDirectory, git, fixture, selectionFixture, setAside, cli, protectedGit, init, addOwnedLegacy } from './fixtures/claude-rule-cli.mjs';
 
 // The exact pointer bytes that earlier versions published.
 const publishedReference = (name, trigger, description, title) => Buffer.from(
@@ -62,20 +63,42 @@ for (const route of ['CLI', 'direct']) test(`sync ${route} migrates proven Claud
 
   git(root, 'rm', '--cached', '-f', '--', modern, legacy);
   const before = protectedGit(root);
+  const removals = [oldGlobal, legacy];
+  const verify = protectedRemoval(root, removals);
+  let saved;
   if (route === 'CLI') {
     const result = cli(root, 'update');
-    assert.equal(result.status, 0, JSON.stringify(result.body));
     assert.ok(result.body.plan.some(item => item.path === modern && item.action === 'update'));
     assert.ok(!result.body.plan.some(item => item.path === renamed));
-    for (const path of [oldGlobal, legacy]) assert.ok(result.body.plan.some(item => item.path === path && item.action === 'remove'));
-    assert.equal(cli(root, 'sync', '--check').status, 0);
+    assert.deepEqual(result.body.plan.filter(item => item.action === 'remove').map(item => item.path), removals);
+    if (verify) {
+      assert.equal(result.status, 1);
+      assert.equal(result.body.ok, false);
+      assert.equal(result.body.error.metadataReason, 'xattr-present');
+      verify(t, result.body.error);
+    } else assert.equal(result.status, 0, JSON.stringify(result.body));
   } else {
     const preflight = direct({ check: true });
     assert.deepEqual(preflight.conflictPaths, []);
     assert.equal(preflight.stale, 2);
-    assert.equal(direct({}).exitCode, 0);
-    assert.equal(direct({ check: true }).exitCode, 0);
+    if (verify) {
+      assert.throws(() => direct({}), error => { verify(t, error); return true; });
+    } else assert.equal(direct({}).exitCode, 0);
   }
+  if (verify) {
+    assert.deepEqual(inspectProjectRecovery(root), beforeRecovery);
+    // A user can move the obsolete files aside. Keep their metadata intact
+    // and exercise the remaining update, including its recovery manifest.
+    saved = setAside(t, root, removals);
+    if (route === 'CLI') {
+      const retry = cli(root, 'update');
+      assert.equal(retry.status, 0, JSON.stringify(retry.body));
+      assert.ok(!retry.body.plan.some(item => item.action === 'remove'));
+      assert.ok(retry.body.plan.some(item => item.path === modern && item.action === 'update'));
+    } else assert.equal(direct({}).exitCode, 0);
+  }
+  if (route === 'CLI') assert.equal(cli(root, 'sync', '--check').status, 0);
+  else assert.equal(direct({ check: true }).exitCode, 0);
   assert.deepEqual(protectedGit(root), before);
   assert.deepEqual(read(root, human), originalHuman);
   assert.deepEqual(read(root, gitSource), originalSource);
@@ -99,6 +122,11 @@ for (const route of ['CLI', 'direct']) test(`sync ${route} migrates proven Claud
   const { entries } = JSON.parse(manifest);
   for (const [path, bytes] of previous) {
     const item = entries.find(entry => entry.path === path);
+    if (saved && removals.includes(path)) {
+      assert.equal(item, undefined);
+      assert.deepEqual(read(saved, path), bytes);
+      continue;
+    }
     assert.equal(item?.action, path === modern ? 'update' : 'remove');
     assert.equal(item?.sha256, sha(bytes));
   }
@@ -259,7 +287,7 @@ test("sync refuses a human Claude scope collision in force mode", t => {
 });
 
 test("historical alternative target with hash blocks sync and is preserved when Claude is unselected", t => {
-  const root = fixture(t); init(root);
+  const root = selectionFixture(t);
   const alt = '.claude/rules/custom.md', statePath = '.pbai4devs/state/agentdevkit.json';
   const state = JSON.parse(read(root, statePath));
   put(root, alt, pointer); state.files[alt] = sha(Buffer.from(pointer)); put(root, statePath, JSON.stringify(state, null, 2) + '\n');
@@ -297,7 +325,7 @@ test("warns about the risk of global activation in Portuguese, English, and Span
 });
 
 test("selection preserves replaced old rule, mode and index and keeps diagnosis pending", t => {
-  const root = fixture(t); init(root);
+  const root = selectionFixture(t);
   const alt = '.claude/rules/custom.md', statePath = '.pbai4devs/state/agentdevkit.json';
   const state = JSON.parse(read(root, statePath)); put(root, alt, pointer);
   state.files[alt] = sha(Buffer.from(pointer)); put(root, statePath, JSON.stringify(state, null, 2) + '\n');
@@ -327,7 +355,7 @@ test("selection preserves replaced old rule, mode and index and keeps diagnosis 
 });
 
 test("selecting Claude again recognises the rules kept while it was unselected", { timeout: 300000 }, t => {
-  const root = fixture(t); init(root);
+  const root = selectionFixture(t);
   const statePath = '.pbai4devs/state/agentdevkit.json';
   const installed = () => JSON.parse(read(root, statePath));
   const rules = Object.keys(installed().files).filter(path => path.startsWith('.claude/rules/'));
@@ -377,7 +405,7 @@ test("a link, file or folder over a retained rule does not stop the commands", {
     },
   };
   for (const [name, replace] of Object.entries(replaced)) {
-    const root = fixture(t); init(root);
+    const root = selectionFixture(t);
     assert.equal(cli(root, 'agents', 'none').status, 0, name);
     replace(root);
     const before = protectedGit(root);

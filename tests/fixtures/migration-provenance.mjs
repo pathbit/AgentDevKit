@@ -8,15 +8,19 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // Some macOS hosts mark new files and directories at creation. Check the real
 // fixture before the CLI runs. Only the exact system attribute qualifies.
+export function initialProvenance(file) {
+  const names = execFileSync('/usr/bin/xattr', ['-s', '--', file]);
+  if (!names.length) return null;
+  const name = 'com.apple.provenance';
+  assert.ok(names.equals(Buffer.from(name + '\n')), 'unexpected fixture metadata');
+  return execFileSync('/usr/bin/xattr', ['-s', '-px', name, file]);
+}
+
 export function protectedRemoval(root, paths) {
   if (process.platform !== 'darwin') return null;
-  const name = 'com.apple.provenance';
   const attributes = () => paths.flatMap(path => {
-    const file = join(root, path);
-    const names = execFileSync('/usr/bin/xattr', ['-s', '--', file]);
-    if (!names.length) return [];
-    assert.ok(names.equals(Buffer.from(name + '\n')), 'unexpected fixture metadata');
-    return [[path, digest(execFileSync('/usr/bin/xattr', ['-s', '-px', name, file]))]];
+    const value = initialProvenance(join(root, path));
+    return value ? [[path, digest(value)]] : [];
   });
   const expected = attributes();
   if (!expected.length) return null;

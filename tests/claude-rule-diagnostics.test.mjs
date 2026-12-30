@@ -9,10 +9,10 @@ import { synchronize } from '../.pbai4devs/scripts/sync-agents/SCRIPT.mjs';
 import { resemblesClaudeReference } from '../.pbai4devs/scripts/lib/claude-retained.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
-import { bin, legacy, pointer, put, read, linkDirectory, linkFile, git, fixture, cli, protectedGit, init, addOwnedLegacy } from './fixtures/claude-rule-cli.mjs';
+import { bin, legacy, pointer, put, read, linkDirectory, linkFile, git, fixture, selectionFixture, cli, protectedGit, init, addOwnedLegacy } from './fixtures/claude-rule-cli.mjs';
 
 test("selection reports a preserved rule symlink and keeps its target", t => {
-  const root = fixture(t); init(root);
+  const root = selectionFixture(t);
   const external = mkdtempSync(join(tmpdir(), 'adk-claude-external-'));
   t.after(() => rmSync(external, { recursive: true, force: true }));
   const sentinel = join(external, 'sentinel.md'); writeFileSync(sentinel, '# External human content\n');
@@ -48,7 +48,7 @@ test("an unselected client with a symbolic link ancestor is reported as not veri
 });
 
 test("doctor keeps the legacy warning next to another issue and does not assume invalid state", t => {
-  const root = fixture(t); init(root);
+  const root = selectionFixture(t);
   const selected = cli(root, 'agents', 'codex');
   assert.equal(selected.status, 0, JSON.stringify(selected.body));
   assert.ok(selected.body.retainedClaudeRules.length > 0);
@@ -70,7 +70,7 @@ test("doctor keeps the legacy warning next to another issue and does not assume 
 });
 
 test("rules in ignored folders stay unverified after Claude is unselected", t => {
-  const root = fixture(t); init(root);
+  const root = selectionFixture(t);
   const selection = cli(root, 'agents', 'codex'); assert.equal(selection.status, 0, JSON.stringify(selection.body));
   for (const folder of ['node_modules', '.local', '.cache', 'opencode-loop']) put(root, `.claude/rules/${folder}/human.md`, '# Human rule\n');
   const before = protectedGit(root);
@@ -82,7 +82,7 @@ test("rules in ignored folders stay unverified after Claude is unselected", t =>
 });
 
 test("depth limit keeps the Claude scope unverified", t => {
-  const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
+  const root = selectionFixture(t); assert.equal(cli(root, 'agents', 'codex').status, 0);
   let folder = join(root, '.claude/rules');
   for (let i = 0; i < 66; i++) { folder = join(folder, 'd'); mkdirSync(folder, { recursive: true }); }
   const before = protectedGit(root);
@@ -95,7 +95,7 @@ test("depth limit keeps the Claude scope unverified", t => {
 
 test("an unreadable folder keeps the Claude scope unverified", t => {
   if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('Unix permissions do not apply');
-  const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
+  const root = selectionFixture(t); assert.equal(cli(root, 'agents', 'codex').status, 0);
   const blocked = join(root, '.claude/rules/unreadable'); mkdirSync(blocked, { recursive: true }); chmodSync(blocked, 0);
   try {
     const before = protectedGit(root);
@@ -108,7 +108,7 @@ test("an unreadable folder keeps the Claude scope unverified", t => {
 });
 
 test("entry limit keeps the Claude scope unverified", t => {
-  const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
+  const root = selectionFixture(t); assert.equal(cli(root, 'agents', 'codex').status, 0);
   const directory = join(root, '.claude/rules/many'); mkdirSync(directory, { recursive: true });
   for (let i = 0; i < 10001; i++) writeFileSync(join(directory, `${i}.txt`), '');
   const before = protectedGit(root), result = cli(root, 'sync', '--check');
@@ -118,7 +118,7 @@ test("entry limit keeps the Claude scope unverified", t => {
 });
 
 test("direct sync --check detects Claude legacy after Claude is unselected and preserves Git", t => {
-  const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
+  const root = selectionFixture(t); assert.equal(cli(root, 'agents', 'codex').status, 0);
   const before = protectedGit(root), script = join(root, '.pbai4devs/scripts/sync-agents/SCRIPT.mjs');
   const result = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8', timeout: 60000 });
   assert.equal(result.status, 1, result.stdout + result.stderr);
@@ -241,7 +241,7 @@ for (const record of ['files', 'blocks']) test(`a Claude rule with a ${record} r
 });
 
 test("doctor keeps both error categories without exposing the fault content", async t => {
-  const root = fixture(t); init(root); assert.equal(cli(root, 'agents', 'codex').status, 0);
+  const root = selectionFixture(t); assert.equal(cli(root, 'agents', 'codex').status, 0);
   const before = protectedGit(root); put(root, '.pbai4devs/INSTRUCTIONS.md', '# Human change\n');
   const stagePrefix = join(fs.realpathSync(tmpdir()), 'agentdevkit-');
   const original = fs.writeFileSync; let output = '', code, injected = false;
