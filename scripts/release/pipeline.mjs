@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { buildRelease, releaseRoot, sha256 } from './assets.mjs';
-import { nativeGate, verifyNativeTests } from './native-macos-metadata.mjs';
+import { expectedNames, nativeGate, verifyNativeTests } from './native-macos-metadata.mjs';
 
 export function sourceOnlyViolations(files, policy) {
   if (policy?.schemaVersion !== 1 || !Array.isArray(policy.adapters)) throw new Error('Invalid client policy.');
@@ -42,7 +42,113 @@ const testEvidenceReporter = new URL(
   '../../.pbai4devs/scripts/test-infrastructure/REPORTER.mjs', import.meta.url,
 ).href;
 
-function checkTestEvidence(output, expectedFiles) {
+// A skip in CI needs a named test run by the other required profile.
+const ownership = {
+  'file-modes.test.mjs': ['CLI preserves file from another owner before installing'],
+  'recovery-store.test.mjs': [
+    'Linux root refuses a different real UID on all three directories without writing',
+    'Linux root refuses a record owned by another UID without writing',
+  ],
+  'sync-backup-failure.test.mjs': [
+    'sync on Linux refuses a group-readable file of another owner',
+    'sync on Linux keeps the read mode of its own file in the backup',
+  ],
+};
+const windowsCases = {
+  'file-modes.test.mjs': [
+    'Windows: init incorporates instructions and preserves the explicit DACL of AGENTS.md',
+    'Windows: direct sync updates the pointer and preserves its explicit DACL',
+    'Windows: removal preserves a file with an additional NTFS stream',
+    'Windows: refuses mismatched hashes and keeps the original and the proposal',
+    'Windows: Pre-flight scans multiple targets and identifies the protected file',
+    'failure to create private root prevents changes in planned files',
+    'a failure after publishing a change reports the backup without claiming its integrity',
+  ],
+  'recovery-backup.test.mjs': ['Windows refuses a backup that grants access to everyone before writing'],
+  'recovery-capture.test.mjs': ['refuses links and hardlinks without opening or changing the target'],
+  'preservation-lifecycle.test.mjs': ['a letter-case alias in the index keeps the source on a case-insensitive file system'],
+  'git-configuration-preservation.test.mjs': [
+    'NTFS protects existing and removed arbitrary short names',
+    'sync keeps a backup folder that was created concurrently',
+    'sync run directly asks for a review after a publication failure',
+  ],
+};
+const macCases = {
+  'cli.test.mjs': [
+    'macOS accepts only the system temporary aliases, keeps Git intact and refuses inner links',
+    'macOS refuses system aliases with an unexpected owner or destination',
+  ],
+  'project-matrix.test.mjs': ['accepts the macOS /tmp alias and refuses a user link'],
+  'git-configuration-preservation.test.mjs': [
+    'the index is protected when the temporary path and Git use different physical names',
+  ],
+  'recovery-backup.test.mjs': [
+    'macOS refuses an inherited ACL on a private 0700 folder before writing data',
+    'macOS refuses an ACL added to a blob or private record',
+  ],
+};
+const linuxMetadata = 'Linux checks the visible attributes of the copy even without getfattr and getfacl';
+const macMetadata = {
+  'mac-acl-plan.test.mjs': [
+    'plan and dry-run accept a preservable ACL without changing anything',
+    'direct check reports ACLs only for the file that needs to change',
+    'an ACL added after planning is refused during apply',
+    'plan reports an inconclusive ACL query without exposing its output',
+    'a preservable ACL does not hide the hardlink blocker',
+    'a human conflict keeps priority and a preservable ACL adds no false blocker',
+  ],
+  'mac-acl-protection.test.mjs': [
+    'the installer refuses when the ACL query fails',
+    ...['install', 'sync'].flatMap(kind => [false, true].map(x => `${kind}: update preserves an existing readable ACL (xattr=${x})`)),
+    ...['pt', 'en', 'es'].flatMap(lang => [false, true].map(json => `CLI preserves a readable ACL during init in ${lang} json=${json}`)),
+  ],
+  'mac-backup-acl.test.mjs': [
+    ...['install', 'sync'].flatMap(kind => ['inherited', 'unavailable', 'not-inherited'].map(mode => `${kind}: a backup with ${mode} ACL respects privacy`)),
+    'CLI init refuses an inherited ACL before copying any data',
+  ],
+  'mac-xattr-probe.test.mjs': [
+    'an attribute name made only of a space is identified',
+    ...['init', 'unaffected'].map(mode => `selective xattr: ${mode} in a Git fixture`),
+  ],
+  'mac-xattr-removal.test.mjs': ['agents', 'agents-force', 'sync-force'].map(mode => `planned removal ${mode} preserves two synthetic xattrs`),
+  'native-metadata.test.mjs': [
+    'macOS metadata verification accepts a new system provenance attribute',
+    'macOS metadata verification rejects a changed user attribute',
+    'macOS metadata verification preserves an existing provenance attribute',
+  ],
+  'state-directory-xattr.test.mjs': [
+    ...[false, true].map(nested => `a synthetic xattr on a legacy directory makes update refuse: nested=${nested}`),
+    'simulated failure of the directory probe refuses without changing data',
+    'queries in the presence of directory xattr do not change data',
+    'an xattr revalidation that cannot be checked blocks the apply before the backup',
+    'doctor with another problem reports the xattr of the legacy directory',
+    ...['present', 'unknown'].map(mode => `late revalidation during migration: ${mode}`),
+  ],
+};
+
+export function verifyMatrixCases(profile, files, skipped, passed) {
+  const linux = profile === 'full';
+  const mac = profile === 'native-macos';
+  const delegates = linux
+    ? [ownership, windowsCases, macCases, macMetadata, { 'concurrent-recovery.test.mjs': expectedNames }]
+    : mac ? [{ 'native-metadata.test.mjs': [linuxMetadata] }] : [];
+  const seen = new Set();
+  for (const { file, name, kind, event } of skipped) {
+    const key = JSON.stringify([file, name]);
+    if (seen.has(key) || !file.startsWith('tests/') || kind !== 'test' || event !== 'test:pass' || !files.includes(file)
+        || !delegates.some(group => group[file.slice('tests/'.length)]?.includes(name))) {
+      throw new Error(`Unexpected skip in ${profile}: ${file} / ${name}`);
+    }
+    seen.add(key);
+  }
+  const required = mac ? Object.values(macMetadata).flat()
+    : linux && files.includes('tests/native-metadata.test.mjs') ? [linuxMetadata] : [];
+  for (const name of required) {
+    if (passed.filter(value => value === name).length !== 1) throw new Error(`Missing or duplicated native pass: ${name}`);
+  }
+}
+
+function checkTestEvidence(output, files, profile) {
   const match = output.match(/\nADK_INFRA_EVIDENCE (\{[^\n]*\})\r?\n$/);
   if (!match) throw new Error('The test run has no runner summary.');
   const { counts, observed, fileSummaries, skipped, pending } = JSON.parse(match[1]);
@@ -53,13 +159,18 @@ function checkTestEvidence(output, expectedFiles) {
   if (unexplained.length) {
     throw new Error(`Skips without a reason: ${unexplained.map(item => `${item.file ?? '?'}: ${item.name}`).join(', ')}`);
   }
-  if (fileSummaries !== expectedFiles || !counts.passed || counts.tests !== observed || counts.skipped !== skipped.length
+  if (fileSummaries !== files.length || !counts.passed || counts.tests !== observed || counts.skipped !== skipped.length
       || counts.passed + counts.skipped !== counts.tests) {
     throw new Error('The test run lacks complete coverage evidence.');
   }
+  if (profile) {
+    const passed = [...output.matchAll(/^PASS (.+)$/gm)].map(match => JSON.parse(match[1]));
+    verifyMatrixCases(profile, files, skipped, passed);
+    console.log(`${profile}: ${counts.passed} passed locally, ${skipped.length} assigned to required native checks`);
+  }
 }
 
-export function executeNode(root, args, env = process.env) {
+export function executeNode(root, args, env = process.env, profile) {
   const test = args[0] === '--test';
   const reserved = test ? ['NODE_OPTIONS', 'NODE_TEST_CONTEXT', 'ADK_INFRA_ENTRY'] : ['NODE_TEST_CONTEXT'];
   const childEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !reserved.includes(key.toUpperCase())));
@@ -78,8 +189,8 @@ export function executeNode(root, args, env = process.env) {
       throw new Error(`Failed: node ${args.join(' ')}; status=${result.status}; signal=${result.signal || 'none'}; error=${result.error?.code || 'none'}${result.error?.message ? ` (${result.error.message})` : ''}`);
     }
     if (test) {
-      const expectedFiles = args.slice(1).filter(arg => !arg.startsWith('--')).length;
-      checkTestEvidence(readFileSync(evidence, 'utf8'), expectedFiles);
+      const files = args.slice(1).filter(arg => !arg.startsWith('--'));
+      checkTestEvidence(readFileSync(evidence, 'utf8'), files, profile);
     }
   } finally {
     if (staging) rmSync(staging, { recursive: true, force: true });
@@ -242,19 +353,8 @@ function verifyLinuxOwnership(root, env) {
   if (process.platform !== 'linux' || process.getuid() !== 0) {
     throw new Error('The ownership gate needs Linux and permission to change UID.');
   }
-  const fixtures = {
-    'file-modes.test.mjs': ['CLI preserves file from another owner before installing'],
-    'recovery-store.test.mjs': [
-      'Linux root refuses a different real UID on all three directories without writing',
-      'Linux root refuses a record owned by another UID without writing',
-    ],
-    'sync-backup-failure.test.mjs': [
-      'sync on Linux refuses a group-readable file of another owner',
-      'sync on Linux keeps the read mode of its own file in the backup',
-    ],
-  };
   let passed = 0;
-  for (const [file, names] of Object.entries(fixtures)) {
+  for (const [file, names] of Object.entries(ownership)) {
     passed += verifyNativeTests({ root, file: `tests/${file}`, names, env });
   }
   console.log(JSON.stringify({ platform: process.platform, passed }));
@@ -264,7 +364,10 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Use Node.js 24+.');
   const hub = '.pbai4devs';
   const tests = 'tests';
-  const test = (names, options = [], testEnv = env) => run(root, ['--test', ...options, ...names.map(name => `${tests}/${name}`)], testEnv);
+  const matrix = (profile === 'full' && platform === 'linux' && env.GITHUB_ACTIONS === 'true')
+    || ['native-macos', 'native-windows', 'smoke'].includes(profile);
+  const test = (names, options = [], testEnv = env) =>
+    run(root, ['--test', ...options, ...names.map(name => `${tests}/${name}`)], testEnv, matrix ? profile : undefined);
   if (profile === 'full' || profile === 'portable' || portableProfileNames.includes(profile)) {
     verifyPortableClassification(readdirSync(join(root, tests)));
   }
@@ -290,11 +393,13 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     run(root, [`${hub}/scripts/prepare-tools/SCRIPT.mjs`, 'install', 'markdownlint-cli2'], strictEnv);
     check(strictEnv);
     if (env.ADK_BUILD_DISTRIBUTION === 'false') {
-      console.log('Package build skipped. The distribution inputs are unchanged.');
+      const local = Object.fromEntries(Object.entries(strictEnv).filter(([key]) => key.toUpperCase() !== 'AGENTDEVKIT_TARBALL'));
+      test(['distribution.test.mjs'], [], local);
+      console.log('Tested a temporary package. Release staging is unnecessary.');
       return;
     }
     const artifact = buildRelease(root, { env: strictEnv });
-    run(root, ['--test', `${tests}/distribution.test.mjs`], { ...strictEnv, AGENTDEVKIT_TARBALL: artifact.file });
+    test(['distribution.test.mjs'], [], { ...strictEnv, AGENTDEVKIT_TARBALL: artifact.file });
     const staged = markVerified(artifact.directory, strictEnv);
     if(artifactOutput) {
       try {
@@ -327,51 +432,15 @@ export function runPipeline(profile, { root = releaseRoot, env = process.env, ru
     // The full Linux run already covers portable behavior. Require the named
     // native cases to run, including those embedded in larger portable suites.
     const strict = { ...env, ADK_STRICT_RECOVERY_TEST: '1', ADK_STRICT_CLAUDE_SCOPE_TEST: '1' };
-    const required = (file, names) => {
-      const passed = verify({ root, file: `tests/${file}.test.mjs`, names, env: strict, timeout: nodeProcessTimeoutMs });
-      console.log(`${file}: ${passed} required native tests passed`);
-    };
     run(root, ['scripts/release/infrastructure.mjs', '--native'], strict);
-    if (windows) {
-      required('file-modes', [
-        'Windows: init incorporates instructions and preserves the explicit DACL of AGENTS.md',
-        'Windows: direct sync updates the pointer and preserves its explicit DACL',
-        'Windows: removal preserves a file with an additional NTFS stream',
-        'Windows: refuses mismatched hashes and keeps the original and the proposal',
-        'Windows: Pre-flight scans multiple targets and identifies the protected file',
-        'failure to create private root prevents changes in planned files',
-        'a failure after publishing a change reports the backup without claiming its integrity',
-      ]);
-      required('recovery-backup', ['Windows refuses a backup that grants access to everyone before writing']);
-      required('recovery-capture', ['refuses links and hardlinks without opening or changing the target']);
-      required('preservation-lifecycle', ['a letter-case alias in the index keeps the source on a case-insensitive file system']);
-      required('git-configuration-preservation', [
-        'NTFS protects existing and removed arbitrary short names',
-        'sync keeps a backup folder that was created concurrently',
-        'sync run directly asks for a review after a publication failure',
-      ]);
-      test(['runtime-minimum.test.mjs', 'cli-line-endings.test.mjs', 'native-coexistence.test.mjs'], portableArgs, strict);
-    } else {
-      run(root, ['scripts/release/native-macos-metadata.mjs'], strict);
-      required('cli', [
-        'macOS accepts only the system temporary aliases, keeps Git intact and refuses inner links',
-        'macOS refuses system aliases with an unexpected owner or destination',
-      ]);
-      required('project-matrix', ['accepts the macOS /tmp alias and refuses a user link']);
-      required('git-configuration-preservation', [
-        'the index is protected when the temporary path and Git use different physical names',
-      ]);
-      required('recovery-backup', [
-        'macOS refuses an inherited ACL on a private 0700 folder before writing data',
-        'macOS refuses an ACL added to a blob or private record',
-      ]);
-      test([
-        'runtime-minimum.test.mjs', 'mac-acl-plan.test.mjs', 'mac-acl-protection.test.mjs',
-        'mac-backup-acl.test.mjs', 'mac-xattr-probe.test.mjs', 'mac-xattr-removal.test.mjs',
-        'state-directory-xattr.test.mjs', 'native-metadata.test.mjs',
-        ...portableProfiles['portable-claude-rule-cli'],
-      ], portableArgs, strict);
+    if (!windows) run(root, ['scripts/release/native-macos-metadata.mjs'], strict);
+    for (const [file, names] of Object.entries(windows ? windowsCases : macCases)) {
+      const passed = verify({ root, file: `tests/${file}`, names, env: strict, timeout: nodeProcessTimeoutMs });
+      console.log(`${file.replace('.test.mjs', '')}: ${passed} required native tests passed`);
     }
+    const files = windows ? ['cli-line-endings.test.mjs', 'native-coexistence.test.mjs']
+      : [...Object.keys(macMetadata), ...portableProfiles['portable-claude-rule-cli']];
+    test(['runtime-minimum.test.mjs', ...files], portableArgs, strict);
     return;
   }
   if (Object.hasOwn(portableSyncProfiles, profile)) {

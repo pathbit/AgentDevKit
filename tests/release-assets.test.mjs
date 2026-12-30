@@ -342,10 +342,13 @@ test("a simulated full profile repeats the build and exposes a new path without 
     const r=spawnSync('git',args,{cwd:root,env,encoding:'utf8'});assert.equal(r.status,0,r.stderr);
   }
   const indexPath=join(root,'.git/index'),indexBefore=readFileSync(indexPath),calls=[];
-  const skippedCalls=[];
-  runPipeline('full',{root,env:{...env,ADK_BUILD_DISTRIBUTION:'false'},run:(_root,args)=>skippedCalls.push(args),artifactOutput:env.GITHUB_OUTPUT});
-  assert.ok(skippedCalls.some(args=>args.includes('scripts/check-language.mjs')));
-  assert.ok(!skippedCalls.some(args=>args.includes('tests/distribution.test.mjs')));
+  const temporaryCalls=[];
+  runPipeline('full',{root,env:{...env,ADK_BUILD_DISTRIBUTION:'false',AGENTDEVKIT_TARBALL:'stale',agentdevkit_tarball:'stale'},
+    run:(_root,args,environment)=>temporaryCalls.push({args,environment}),artifactOutput:env.GITHUB_OUTPUT});
+  assert.ok(temporaryCalls.some(({args})=>args.includes('scripts/check-language.mjs')));
+  const distribution=temporaryCalls.filter(({args})=>args.includes('tests/distribution.test.mjs'));
+  assert.equal(distribution.length,1);
+  assert.ok(!Object.keys(distribution[0].environment).some(key=>key.toUpperCase()==='AGENTDEVKIT_TARBALL'));
   assert.equal(existsSync(output),false);
   assert.equal(readFileSync(env.GITHUB_OUTPUT,'utf8'),'');
   assert.deepEqual(readFileSync(indexPath),indexBefore);

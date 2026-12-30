@@ -9,7 +9,7 @@ import { npmExecutable, sha256 } from '../scripts/release/assets.mjs';
 import { checkAnchors, checkDocumentation, checkTranslations, outline } from '../scripts/release/docs.mjs';
 import { translationSource } from '../.pbai4devs/scripts/check-resources/SCRIPT.mjs';
 import { verifyInfrastructure, verifyNativeInfrastructure } from '../scripts/release/infrastructure.mjs';
-import { executeNode, fullTestGroups, guardSourceOnlyGit, markVerified, nodeProcessTimeoutMs, portableProfiles, portableSyncProfiles, runPipeline, verifyPortableClassification } from '../scripts/release/pipeline.mjs';
+import { executeNode, verifyMatrixCases, fullTestGroups, guardSourceOnlyGit, markVerified, nodeProcessTimeoutMs, portableProfiles, portableSyncProfiles, runPipeline, verifyPortableClassification } from '../scripts/release/pipeline.mjs';
 import { assertApprovedSource, githubRequest, publishVerifiedPackage, releaseTag, resolveVerifiedPackage, verifyDistribution } from '../scripts/release/publish.mjs';
 import { obstructionKinds } from './fixtures/client-selection-obstructions.mjs';
 
@@ -322,6 +322,29 @@ test("the runner gate refuses TODO, skips without a reason and runs without evid
   const empty = join(directory, 'empty.mjs');
   writeFileSync(empty, 'export {};\n');
   assert.throws(() => executeNode(directory, ['--test', runner, empty]), /lacks complete coverage evidence/);
+});
+
+test('CI rejects skips unless a required job runs that exact test', () => {
+  const file = 'tests/file-modes.test.mjs';
+  const skip = { file, name: 'CLI preserves file from another owner before installing', kind: 'test', event: 'test:pass' };
+  const check = (skips, files = [file]) => verifyMatrixCases('full', files, skips, []);
+  check([skip]);
+  assert.throws(() => check([skip, skip]), /Unexpected skip/);
+  assert.throws(() => check([skip], ['tests/other.test.mjs']), /Unexpected skip/);
+  for (const change of [{ name: 'other' }, { file: 'tests/other.test.mjs' }, { kind: 'suite' }, { event: 'test:fail' }]) {
+    const item = { ...skip, ...change };
+    assert.throws(() => check([item], [item.file]), /Unexpected skip/);
+  }
+  for (const profile of ['native-windows', 'native-macos', 'smoke']) {
+    assert.throws(() => verifyMatrixCases(profile, [file], [skip], []), /Unexpected skip/);
+  }
+  const linux = 'Linux checks the visible attributes of the copy even without getfattr and getfacl';
+  const files = ['tests/native-metadata.test.mjs'];
+  verifyMatrixCases('full', files, [], [linux]);
+  for (const passes of [[], [linux, linux]]) {
+    assert.throws(() => verifyMatrixCases('full', files, [], passes), /native pass/);
+  }
+  assert.throws(() => verifyMatrixCases('native-macos', files, [], []), /native pass/);
 });
 
 test("the obstruction suites partition the five cases without doubling coverage", () => {
